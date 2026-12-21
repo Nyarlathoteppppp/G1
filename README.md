@@ -1,5 +1,13 @@
 # 宇树 G1 EDU 室内建图实验
 
+**最新进展**　已在 M1 Pro 16 GB 上用 LingBot-Map 2.0 基础权重完成横屏视频的 CPU 离线重建。68 帧全部输出预测，耗时约 7 分 39 秒。相邻帧重投影偏差中位数为 0.81 像素，但全局轨迹与 COLMAP 有明显分歧，尚未完成米制标定和雷达配准。
+
+[横屏实验报告与复现步骤](map2/README.md) · [下载彩色点云与相机轨迹查看器](https://raw.githubusercontent.com/Nyarlathoteppppp/G1/main/map2/results/office.html) · [Mac CPU 适配](map2/port/README.md)
+
+![LingBot-Map 2.0 横屏视频重建预览](map2/results/preview.png)
+
+## G1 激光雷达静态采集
+
 在一台 Jetson Orin NX 16 GB 的 G1 EDU 上，实测读取 Livox MID-360、RealSense D435i 和机身状态，并把一次 30.47 秒的办公室静态扫描做成了离线三维查看器。当前已验证传感器读数和几何处理，尚未验证行走建图、自动避障或 LingBot-Navi 端侧推理。
 
 **[下载真实办公室点云查看器](https://raw.githubusercontent.com/Nyarlathoteppppp/G1/main/examples/office.html)**，将文件保存为 HTML，用支持 WebGL 2 的 Chrome 打开。无需安装 Python、连接机器人或启动服务器。也可下载仓库后双击 `examples/office.html`。

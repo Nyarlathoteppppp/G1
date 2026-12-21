@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>办公室 · 手机相机轨迹</title>
+<style>
+*{box-sizing:border-box}body{background:#090f18;margin:0;color:#f1f5ff;font:14px/1.5 system-ui,-apple-system,sans-serif;overflow:hidden;display:grid;grid-template-rows:auto 1fr auto;height:100dvh}header,footer{background:#101b2a;padding:14px 24px}header,.row,.modes{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}h1{font-size:19px;margin:0}small{color:#a1b5cc;font-size:12px}strong{color:#54e4c7}button{background:#192c43;border:1px solid #39516c;color:#e9f4ff;border-radius:7px;cursor:pointer;padding:7px 13px;font:inherit}button.active,button:hover{background:#133f40;border-color:#50cbbb;color:#77f8da}main{min-height:0;position:relative;background:radial-gradient(ellipse at 55% 45%,#102235,#080e19)}#view{width:100%;height:100%;position:absolute;inset:0;cursor:grab;touch-action:none}#view:active{cursor:grabbing}.stats,.modes,#legend{position:absolute;left:22px;top:18px}.stats{pointer-events:none;background:#0b1424de;padding:11px 17px;border-radius:10px;border:1px solid #263c51}.stats b{font-size:20px;color:#f2f8ff;font-variant-numeric:tabular-nums}.modes{right:20px;left:auto;justify-content:end}#legend{bottom:12px;top:auto;pointer-events:none;background:#07121edd;border-radius:8px;padding:6px 11px;color:#bcd1e8;font-size:12px}#legend span{padding-right:15px}#readout{font-size:15px;font-variant-numeric:tabular-nums}.track{margin:14px 0;position:relative;height:25px}input{position:absolute;inset:0;width:100%;margin:0;accent-color:#52e1c0;cursor:pointer;opacity:.96}#ticks{display:flex;gap:2px;position:absolute;left:7px;right:7px;bottom:-3px;height:5px}#ticks i{flex:1;background:#4ab49f}#ticks i.empty{background:#b66551}#status{margin-left:auto}#play{min-width:64px}
+@media(max-width:680px){header,footer{padding:10px}.modes{top:10px;left:10px;right:auto;gap:6px}.stats{top:58px;left:10px;padding:5px 8px}.stats b{font-size:13px}.stats br{display:none}button{padding:6px 8px;font-size:12px}#legend{left:8px}#readout{font-size:12px}header small{display:none}}
+</style>
+<header><h1><strong>02</strong>　办公室 · 手机相机轨迹</h1><small>COLMAP　/　横屏视频　/　离线查看</small><span style="color:#ffc785">相对尺度 · 未与雷达配准</span></header>
+<main><canvas id="view"></canvas>
+<div class="stats" id="stats"></div>
+<div class="modes"><button data-mode="0" class="active">三维</button><button data-mode="1">俯视</button><button data-mode="2">侧视</button><button id="reset">复位</button></div>
+<div id="legend"><span style="color:#58efd0">━━ 已注册轨迹</span><span style="color:#ffb059">◉ 当前相机及朝向</span>RGB 稀疏点云</div></main>
+<footer>
+<div class="row"><button id="play">播放</button><button id="prev">上一帧</button><button id="next">下一帧</button><span id="readout"></span><span id="status"></span></div>
+<div class="track"><div id="ticks"></div><input id="frame" type="range" min="1" value="1" step="1" aria-label="采样帧序号"></div>
+<div class="row"><small>拖动旋转　·　右键拖动平移　·　滚轮缩放</small><small>棕色区间未定位，不插值　·　俯视方向根据相机姿态估计</small></div>
+</footer>
+<script>
+const model=MODEL_JSON;
+const $=id=>document.getElementById(id), canvas=$('view'),ctx=canvas.getContext('2d'),slider=$('frame'),c=model.c;
+slider.max=c.length;
+$('stats').innerHTML='<b>'+model.p.length.toLocaleString('en-US')+'</b>　<small>三维点</small><br><b>'+model.n+' / '+c.length+'</b>　<small>注册帧</small><br><b>'+model.e+'</b>　<small>像素重投影误差</small>';
+for(const f of c){let i=document.createElement('i');if(!f[2])i.className='empty';$('ticks').append(i)}
+const sq=document.createElement('canvas'), sc=sq.getContext('2d');
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const colors=model.p.map(p=>'rgb('+p.slice(3).join(',')+')');
+let yaw,pitch,scale,offsetX,offsetY,w,h,r,u,d,s,drag,timer,req=0;
+const base=Math.max(...model.size);
+function project(p){return [w*.5+offsetX+s*dot(p,r),h*.5+offsetY-s*dot(p,u)]}
+function render(){
+ req=0;w=canvas.clientWidth;h=canvas.clientHeight;
+ const ratio=Math.min(window.devicePixelRatio,2);
+ canvas.width=sq.width=Math.round(w*ratio);canvas.height=sq.height=Math.round(h*ratio);sc.setTransform(ratio,0,0,ratio,0,0);
+ const co=Math.cos(yaw),si=Math.sin(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch);
+ r=[co,si,0];u=[-si*sp,co*sp,cp];d=[si*cp,-co*cp,sp];
+ s=Math.min(w*.83/model.size.reduce((a,v,i)=>a+Math.abs(v*r[i]),0),h*.83/model.size.reduce((a,v,i)=>a+Math.abs(v*u[i]),0))*scale;
+ const pts=model.p.map((p,i)=>[...project(p),dot(p,d),i]);pts.sort((a,b)=>a[2]-b[2]);
+ const m=Math.max(1.6,Math.min(4.2,2.3*Math.sqrt(scale)));
+ for(const [x,y,z,i] of pts){sc.fillStyle=colors[i];sc.fillRect(x-m/2,y-m/2,m,m)}
+ paint();
+}
+function path(ps,tone,width=1.5){
+ ctx.beginPath();for(let j=0;j<ps.length;j++){let q=project(ps[j]);if(!j)ctx.moveTo(...q);else ctx.lineTo(...q)}
+ ctx.strokeStyle=tone;ctx.lineWidth=width;ctx.stroke()
+}
+function marker(p,color,rad){ctx.fillStyle=color;ctx.beginPath();ctx.arc(...project(p),rad,0,Math.PI*2);ctx.fill()}
+function paint(){
+ if(!r)return;
+ let k=+slider.value-1,f=c[k];$('readout').textContent='采样帧 '+(k+1)+' / '+c.length+'　·　原帧 '+f[1]+'　·　'+f[0].toFixed(2)+' s';
+ $('status').textContent=f[2]?'已注册':'该帧无位姿';$('status').style.color=f[2]?'#60eacc':'#ffa66b';
+ ctx.resetTransform();ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(sq,0,0);ctx.scale(Math.min(window.devicePixelRatio,2),Math.min(window.devicePixelRatio,2));
+ for(let i=0;i<c.length;i++){
+ const a=c[i][2];if(!a)continue;
+ if(i&&c[i-1][2]){let seg=[c[i-1][2][0],a[0]];path(seg,'#051321',5);path(seg,'#50e8c7',2.5)}
+ }
+ for(const v of c)if(v[2])marker(v[2][0],'#abffee',2);
+ if(f[2]){
+ const [pos,F,R,U]=f[2],l=base*.09;
+ const corners=[[-1,1],[1,1],[1,-1],[-1,-1]].map(([x,y])=>pos.map((v,i)=>v+l*(F[i]+.53*x*R[i]+.30*y*U[i])));
+ for(const q of corners)path([pos,q],'#ffbe6c',1.6);
+ path([...corners,corners[0]],'#ffb456',2);marker(pos,'#fff',6.5);marker(pos,'#f7852b',5);
+ }
+}
+function redraw(){if(!req)req=requestAnimationFrame(render)}
+function preset(v){yaw=v===0?-.34:0;pitch=[.53,Math.PI/2,0][v];offsetX=offsetY=0;scale=v===0?1.42:1;document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',+b.dataset.mode===v));redraw()}
+for(let b of document.querySelectorAll('[data-mode]'))b.onclick=()=>preset(+b.dataset.mode);
+$('reset').onclick=()=>preset(0);window.onresize=redraw;
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,yaw,pitch,offsetX,offsetY,pan:e.button!==0||e.shiftKey}};
+canvas.onpointermove=e=>{if(!drag)return;let x=e.clientX-drag.x,y=e.clientY-drag.y;if(drag.pan){offsetX=drag.offsetX+x;offsetY=drag.offsetY+y}else{yaw=drag.yaw+x*.007;pitch=Math.min(Math.PI/2,Math.max(-Math.PI/2,drag.pitch+y*.006));document.querySelectorAll('[data-mode]').forEach(b=>b.classList.remove('active'))}redraw()};
+canvas.onpointerup=canvas.onpointercancel=()=>drag=null;canvas.oncontextmenu=e=>e.preventDefault();
+canvas.onwheel=e=>{e.preventDefault();let m=Math.min(18,Math.max(.25,scale*Math.exp(-e.deltaY*.002))),k=m/scale;offsetX=offsetX*k+(1-k)*(e.offsetX-w*.5);offsetY=offsetY*k+(1-k)*(e.offsetY-h*.5);scale=m;redraw()};
+function stop(){clearInterval(timer);timer=0;$('play').textContent='播放'}
+slider.oninput=()=>{stop();paint()};
+$('next').onclick=()=>{stop();slider.stepUp();paint()};
+$('prev').onclick=()=>{stop();slider.stepDown();paint()};
+$('play').onclick=()=>{if(timer)return stop();if(+slider.value===c.length)slider.value=1;paint();$('play').textContent='暂停';timer=setInterval(()=>{slider.stepUp();paint();if(+slider.value===c.length)stop()},200)};
+preset(0);
+</script></html>

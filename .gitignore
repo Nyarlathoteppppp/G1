@@ -15,3 +15,14 @@
 .env*
 __pycache__/
 .DS_Store
+*.pt
+*.safetensors
+*.db
+*.db-*
+map2/work*/
+map2/weights/
+/upstream-lingbot-map-v2/
+/map2/Map2/
+/map2/frames/
+/map2/frames.csv
+/map2/sparse/
