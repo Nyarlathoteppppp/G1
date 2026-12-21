@@ -1,0 +1,623 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>G1 Lab · 静态点云查看器</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: #08121c;
+      color: #ecf5fc;
+      margin: 0;
+      font:
+        14px/1.6 -apple-system,
+        sans-serif;
+    }
+    header,
+    footer,
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    header,
+    footer {
+      position: fixed;
+      width: 100%;
+      padding: 0 24px;
+      background: #101d29;
+      border: 1px solid #233444;
+    }
+    header {
+      height: 68px;
+    }
+    footer {
+      height: 40px;
+      bottom: 0;
+      font-size: 12px;
+      color: #a0b6c7;
+    }
+    main {
+      position: fixed;
+      inset: 68px 298px 40px 0;
+    }
+    canvas,
+    svg {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    svg {
+      pointer-events: none;
+    }
+    canvas {
+      cursor: grab;
+    }
+    aside {
+      position: fixed;
+      right: 0;
+      top: 68px;
+      bottom: 40px;
+      width: 298px;
+      overflow: auto;
+      background: #0f1b27;
+      border-left: 1px solid #27394b;
+      padding: 0 21px;
+    }
+    section {
+      padding: 18px 0;
+      border-bottom: 1px solid #243647;
+    }
+    b {
+      font-size: 18px;
+    }
+    strong {
+      color: #61e5d3;
+    }
+    small,
+    p {
+      color: #97afc3;
+      font-size: 12px;
+    }
+    p {
+      margin: 9px 0 0;
+    }
+    h3 {
+      font-size: 13px;
+      color: #cbdae7;
+      margin: 0 0 11px;
+    }
+    button,
+    input {
+      accent-color: #5ae4cb;
+    }
+    button {
+      cursor: pointer;
+      color: #c0d2e1;
+      background: #1b2c3c;
+      border: 1px solid #32495b;
+      border-radius: 7px;
+      padding: 8px 11px;
+      font: inherit;
+      font-size: 13px;
+    }
+    button:hover {
+      border-color: #72dacf;
+    }
+    button.on {
+      background: #183e42;
+      border-color: #4ecfbf;
+      color: #78f1da;
+    }
+    .row button {
+      flex: auto;
+    }
+    input[type="range"] {
+      width: 100%;
+      margin: 10px 0;
+    }
+    #bar {
+      height: 5px;
+      border-radius: 3px;
+      margin-top: 15px;
+      background: linear-gradient(to right, #446adb, #27dfd2, #ffc363);
+    }
+    #tools,
+    #scale,
+    #note {
+      position: absolute;
+      left: 20px;
+    }
+    #tools {
+      top: 18px;
+    }
+    #scale {
+      bottom: 16px;
+      border-bottom: 2px solid white;
+      text-align: center;
+      font: 12px/2 monospace;
+    }
+    #note {
+      bottom: 18px;
+      left: auto;
+      right: 16px;
+      background: #0f1b27dd;
+      padding: 6px 10px;
+      border-radius: 6px;
+      color: #b7cedf;
+    }
+    #output {
+      font-size: 15px;
+      color: #70edd5;
+      margin: 12px 0;
+      min-height: 24px;
+    }
+    #list div {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin: 6px 0;
+    }
+    #list input {
+      width: 100%;
+      background: #142737;
+      color: white;
+      border: 1px solid #32495b;
+      padding: 6px;
+    }
+    #list button {
+      padding: 3px 8px;
+    }
+    #list small {
+      display: block;
+      font: 12px monospace;
+    }
+    @media (max-width: 840px) {
+      aside {
+        width: 232px;
+        padding: 0 12px;
+      }
+      main {
+        right: 232px;
+      }
+      footer span:last-child,
+      header small,
+      #note {
+        display: none;
+      }
+      button {
+        padding: 6px;
+      }
+    }
+  </style>
+  <header>
+    <div>
+      <strong>G1 Lab　/　G1</strong>　<b>静态点云查看器</b>　<small
+        >@@LABEL@@</small
+      >
+    </div>
+    <div><small id="count">正在解码</small>　<strong>● 离线查看</strong></div>
+  </header>
+  <main>
+    <canvas></canvas><svg></svg>
+    <div id="tools">
+      <button data-view="3" class="on">三维</button>
+      <button data-view="1">俯视</button> <button data-view="2">侧视</button>
+      <button id="reset">复位</button>
+    </div>
+    <div id="scale"></div>
+    <div id="note">加载中…</div>
+  </main>
+  <aside>
+    <section>
+      <h3>点云显示</h3>
+      <div class="row" id="colors">
+        <button class="on">高度</button><button>反射强度</button>
+      </div>
+      <div id="bar"></div>
+      <div class="row">
+        <small id="low">0 m</small><small id="high">2.7 m</small>
+      </div>
+      <div class="row" style="margin-top: 14px">
+        点大小<input
+          id="size"
+          type="range"
+          min="1"
+          max="6"
+          step=".25"
+          value="2"
+          style="width: 65%"
+        />
+      </div>
+      <div class="row">
+        <label><input type="checkbox" id="floor" checked /> 隐藏地面</label
+        ><label><input type="checkbox" id="roof" checked /> 隐藏顶面</label>
+      </div>
+      <p>地面估计为 0 m。隐藏时保留 0.12 至 2.45 m 高的点。</p>
+    </section>
+    <section>
+      <h3>空间工具</h3>
+      <div class="row" id="modes">
+        <button class="on">浏览</button><button>测距</button
+        ><button>标点</button>
+      </div>
+      <div id="output"></div>
+      <button id="clear">清除测量</button>
+      <p>点击可见回波取点，测量三维直线距离。橙色圆点为雷达位置。</p>
+    </section>
+    <section>
+      <h3 class="row">候选点位 <span id="num">0</span></h3>
+      <div id="list"></div>
+      <button id="save">导出点位 JSON</button>
+      <p>
+        点位保存在此浏览器。坐标相对雷达，Z
+        相对估计地面，单位米。未验证可通行性，不下发指令。
+      </p>
+    </section>
+  </aside>
+  <footer>
+    <span>左键旋转　·　右键或 Shift 拖动平移　·　滚轮缩放</span
+    ><span>重力对齐　 /　单站遮挡区域未知</span>
+  </footer>
+  <script>
+    const $ = (s) => document.querySelector(s),
+      c = $("canvas"),
+      g = c.getContext("webgl2", { antialias: false }),
+      svg = $("svg");
+    if (!g) {
+      $("#note").textContent = "请在支持 WebGL 2 的浏览器打开";
+      throw Error("WebGL2");
+    }
+    const raw = atob("@@DATA@@"),
+      bytes = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+    const A = new Int16Array(bytes.buffer),
+      N = A.length / 4;
+    $("#count").textContent = N.toLocaleString("en-US") + " 个回波";
+    let prog = g.createProgram();
+    function shader(kind, src) {
+      let s = g.createShader(kind);
+      g.shaderSource(s, src);
+      g.compileShader(s);
+      if (!g.getShaderParameter(s, g.COMPILE_STATUS))
+        throw Error(g.getShaderInfoLog(s));
+      g.attachShader(prog, s);
+    }
+    shader(
+      g.VERTEX_SHADER,
+      `#version 300 es
+    layout(location=0) in vec4 a;uniform vec3 r,u,d;uniform vec4 lens,opts;uniform float reflectMode;out vec3 col;
+    void main(){vec3 p=a.xyz*.001;
+    gl_Position=vec4(dot(p,r)*lens.x+lens.z,dot(p,u)*lens.y+lens.w,-dot(p,d)*.03,1.);
+    if(p.z<opts.x||p.z>opts.y)gl_Position.x=3.;
+    gl_PointSize=opts.z;
+    float t=clamp(mix(p.z/2.7,a.w/opts.w,reflectMode),0.,1.);
+    col=mix(mix(vec3(.27,.42,.86),vec3(.15,.88,.82),min(t*2.,1.)),vec3(1.,.76,.39),max(0.,t*2.-1.));}`,
+    );
+    shader(
+      g.FRAGMENT_SHADER,
+      `#version 300 es
+    precision mediump float;in vec3 col;out vec4 outc;void main(){outc=vec4(col,1.);}`,
+    );
+    g.linkProgram(prog);
+    g.useProgram(prog);
+    g.enable(g.DEPTH_TEST);
+    g.clearColor(0.031, 0.071, 0.11, 1);
+    let buf = g.createBuffer();
+    g.bindBuffer(g.ARRAY_BUFFER, buf);
+    g.bufferData(g.ARRAY_BUFFER, A, g.STATIC_DRAW);
+    g.enableVertexAttribArray(0);
+    g.vertexAttribPointer(0, 4, g.SHORT, false, 8, 0);
+    const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+      loc = (n) => g.getUniformLocation(prog, n);
+    let W,
+      H,
+      S,
+      R,
+      U,
+      D,
+      X,
+      Y,
+      yaw,
+      pitch,
+      zoom,
+      dx,
+      dy,
+      mode = 0,
+      color = 0,
+      drag,
+      measure = [],
+      marks = [],
+      frame = 0;
+    const key = "g1-lab-@@ID@@";
+    try {
+      marks = JSON.parse(localStorage.getItem(key) || "[]");
+    } catch {}
+    function view(v) {
+      yaw = v == 3 ? 0.58 : 0;
+      pitch = v == 1 ? Math.PI / 2 : v == 2 ? 0 : 0.67;
+      zoom = 1;
+      dx = dy = 0;
+      document
+        .querySelectorAll("[data-view]")
+        .forEach((b) => b.classList.toggle("on", b.dataset.view == v));
+      draw();
+    }
+    function screen(p) {
+      return [X + S * dot(p, R), Y - S * dot(p, U)];
+    }
+    function draw() {
+      if (!frame) frame = requestAnimationFrame(paint);
+    }
+    function paint() {
+      frame = 0;
+      W = c.clientWidth;
+      H = c.clientHeight;
+      let ratio = Math.min(devicePixelRatio, 2);
+      if (
+        c.width != Math.round(W * ratio) ||
+        c.height != Math.round(H * ratio)
+      ) {
+        c.width = Math.round(W * ratio);
+        c.height = Math.round(H * ratio);
+      }
+      g.viewport(0, 0, c.width, c.height);
+      g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
+      let co = Math.cos(yaw),
+        si = Math.sin(yaw),
+        sp = Math.sin(pitch),
+        cp = Math.cos(pitch);
+      R = [si, co, 0];
+      U = [-co * sp, si * sp, cp];
+      D = [co * cp, -si * cp, sp];
+      S = zoom * Math.min(W / 22, H / (11 * sp + 4 * cp + 3));
+      let center = [3, -1, 1.25];
+      X = W / 2 + dx - S * dot(center, R);
+      Y = H / 2 + dy + S * dot(center, U);
+      for (let [n, v] of [
+        ["r", R],
+        ["u", U],
+        ["d", D],
+      ])
+        g.uniform3fv(loc(n), v);
+      g.uniform4f(
+        loc("lens"),
+        (2 * S) / W,
+        (2 * S) / H,
+        (2 * X) / W - 1,
+        1 - (2 * Y) / H,
+      );
+      g.uniform4f(
+        loc("opts"),
+        $("#floor").checked ? 0.12 : -30,
+        $("#roof").checked ? 2.45 : 30,
+        $("#size").value * ratio,
+        100,
+      );
+      g.uniform1f(loc("reflectMode"), color);
+      g.drawArrays(g.POINTS, 0, N);
+      let m =
+        [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50].find((v) => v * S > 65) ||
+        50;
+      $("#scale").style.width = m * S + "px";
+      $("#scale").textContent = m + " m";
+      let html = "";
+      function marker(p, t, col) {
+        let [x, y] = screen(p);
+        html +=
+          '<circle cx="' +
+          x +
+          '" cy="' +
+          y +
+          '" r="5" stroke="white" fill="' +
+          col +
+          '"/><text x="' +
+          (x + 9) +
+          '" y="' +
+          (y - 7) +
+          '" fill="white" stroke="#07121a" stroke-width="3" paint-order="stroke">' +
+          t +
+          "</text>";
+      }
+      if (measure.length == 2)
+        html +=
+          '<polyline points="' +
+          measure.map(screen).join(" ") +
+          '" stroke="#ffdb74" stroke-width="2"/>';
+      marker([0, 0, SENSOR_HEIGHT], "G1", "#ff893f");
+      marks.forEach((v, i) => marker(v.xyz, i + 1, "#01b297"));
+      measure.forEach((p, i) => marker(p, "AB"[i], "#ef952a"));
+      svg.innerHTML = html;
+    }
+    function pick(mx, my) {
+      let best = 1e9,
+        id = -1,
+        dep = -1e9,
+        lo = $("#floor").checked ? 120 : -30000,
+        hi = $("#roof").checked ? 2450 : 30000,
+        k = S * 0.001;
+      for (let i = 0; i < A.length; i += 4) {
+        let x = A[i],
+          y = A[i + 1],
+          z = A[i + 2];
+        if (z < lo || z > hi) continue;
+        let a = X - mx + k * (R[0] * x + R[1] * y);
+        if (Math.abs(a) > 9) continue;
+        let b = Y - my - k * (U[0] * x + U[1] * y + U[2] * z),
+          q = Math.floor(Math.hypot(a, b)),
+          d = D[0] * x + D[1] * y + D[2] * z;
+        if (q <= 9 && (q < best || (q == best && d > dep))) {
+          best = q;
+          dep = d;
+          id = i;
+        }
+      }
+      if (id < 0) {
+        $("#output").textContent = "附近无回波，请放大后再选";
+        return;
+      }
+      let p = [A[id] / 1000, A[id + 1] / 1000, A[id + 2] / 1000];
+      if (mode == 1) {
+        if (measure.length == 2) measure = [];
+        measure.push(p);
+        $("#output").textContent =
+          measure.length == 1
+            ? "已选 A，请选 B"
+            : Math.hypot(...p.map((a, i) => a - measure[0][i])).toFixed(3) +
+              " m";
+      }
+      if (mode == 2) {
+        marks.push({ name: "点位 " + (marks.length + 1), xyz: p });
+        list();
+        $("#output").textContent = "已标记，可在下方改名";
+      }
+      draw();
+    }
+    function persist() {
+      try {
+        localStorage.setItem(key, JSON.stringify(marks));
+      } catch {
+        $("#note").textContent = "请导出点位以保存";
+      }
+    }
+    function list() {
+      $("#list").replaceChildren();
+      $("#num").textContent = marks.length;
+      marks.forEach((v, i) => {
+        let row = document.createElement("div"),
+          name = document.createElement("input"),
+          del = document.createElement("button"),
+          pos = document.createElement("small");
+        name.value = v.name;
+        name.oninput = () => {
+          v.name = name.value;
+          persist();
+        };
+        del.textContent = "删除";
+        del.onclick = () => {
+          marks.splice(i, 1);
+          list();
+          draw();
+        };
+        pos.textContent = v.xyz.join("  ");
+        row.append(i + 1, name, del);
+        $("#list").append(row, pos);
+      });
+      persist();
+    }
+    c.onpointerdown = (e) => {
+      c.setPointerCapture(e.pointerId);
+      drag = {
+        x: e.clientX,
+        y: e.clientY,
+        dx,
+        dy,
+        yaw,
+        pitch,
+        pan: e.shiftKey || e.button !== 0,
+        moved: false,
+      };
+    };
+    c.onpointermove = (e) => {
+      if (!drag) return;
+      let x = e.clientX - drag.x,
+        y = e.clientY - drag.y;
+      if (!drag.moved && Math.hypot(x, y) < 3) return;
+      drag.moved = true;
+      if (drag.pan) {
+        dx = drag.dx + x;
+        dy = drag.dy + y;
+      } else {
+        yaw = drag.yaw + x * 0.006;
+        pitch = Math.min(Math.PI / 2, Math.max(-1.55, drag.pitch + y * 0.006));
+        document
+          .querySelectorAll("[data-view]")
+          .forEach((b) => b.classList.remove("on"));
+      }
+      draw();
+    };
+    c.onpointerup = (e) => {
+      if (drag && !drag.pan && !drag.moved && mode) pick(e.offsetX, e.offsetY);
+      drag = null;
+    };
+    c.onpointercancel = () => (drag = null);
+    c.oncontextmenu = (e) => e.preventDefault();
+    c.onwheel = (e) => {
+      e.preventDefault();
+      let nz = Math.min(35, Math.max(0.2, zoom * Math.exp(-e.deltaY * 0.002))),
+        k = nz / zoom;
+      dx = dx * k + (e.offsetX - W / 2) * (1 - k);
+      dy = dy * k + (e.offsetY - H / 2) * (1 - k);
+      zoom = nz;
+      draw();
+    };
+    document
+      .querySelectorAll("[data-view]")
+      .forEach((b) => (b.onclick = () => view(+b.dataset.view)));
+    $("#reset").onclick = () => view(3);
+    function select(id, fn) {
+      let buttons = document.querySelectorAll(id + " button");
+      buttons.forEach(
+        (b, i) =>
+          (b.onclick = () => {
+            buttons.forEach((o) => o.classList.toggle("on", o == b));
+            fn(i);
+            draw();
+          }),
+      );
+    }
+    select("#colors", (i) => {
+      color = i;
+      $("#low").textContent = i ? "0" : "0 m";
+      $("#high").textContent = i ? "100+" : "2.7 m";
+    });
+    select("#modes", (i) => {
+      mode = i;
+      c.style.cursor = i ? "crosshair" : "grab";
+      $("#output").textContent = [
+        "拖动调整视角",
+        "依次选取 A、B 两点",
+        "点击回波添加候选点",
+      ][i];
+    });
+    $("#clear").onclick = () => {
+      measure = [];
+      $("#output").textContent = "测量已清除";
+      draw();
+    };
+    $("#save").onclick = () => {
+      let a = document.createElement("a");
+      a.href = URL.createObjectURL(
+        new Blob(
+          [
+            JSON.stringify(
+              {
+                frame:
+                  "G1 static scan, gravity aligned, estimated floor z=0, sensor at [0,0,SENSOR_HEIGHT]",
+                unit: "m",
+                points: marks,
+              },
+              null,
+              2,
+            ),
+          ],
+          { type: "application/json" },
+        ),
+      );
+      a.download = "候选点.json";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    };
+    document.querySelectorAll("aside input").forEach((b) => (b.oninput = draw));
+    window.onresize = draw;
+    list();
+    view(3);
+    $("#note").textContent = "橙点 G1　·　局部坐标系";
+    $("#output").textContent = "拖动调整视角";
+  </script>
+</html>
