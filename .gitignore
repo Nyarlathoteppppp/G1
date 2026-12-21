@@ -1,0 +1,17 @@
+*.bin
+*.dat
+*.np[yz]
+*.ply
+*.jpg
+*.png
+*.mp4
+*.mov
+*.html
+*.log
+*.json
+*.bag
+*.db3
+*.mcap
+.env*
+__pycache__/
+.DS_Store
