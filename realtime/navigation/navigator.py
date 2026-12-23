@@ -36,7 +36,7 @@ class NavigatorConfig:
     goal_yaw_tolerance: float = 0.20   # [rad]
     reaction: float = 0.35             # controller lag used for the stopping distance [s]
     decel: float = 0.8                 # [m/s^2]
-    stop_margin: float = 0.30          # gap that must remain in front of the body centre line [m]
+    stop_margin: float = 0.45          # distance from the body centre at which it must stand still; the hands reach 0.39 [m]
     creep_speed: float = 0.22          # a walking robot does not follow much smaller commands [m/s]
     replan_period: float = 0.5         # global plan [s]
     path_switch: float = 0.12          # relative gain needed to leave the current route

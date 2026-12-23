@@ -13,6 +13,7 @@ namespace {
 using Clock = std::chrono::steady_clock;
 double ms_since(Clock::time_point t) { return std::chrono::duration<double, std::milli>(Clock::now() - t).count(); }
 constexpr float kNever = -1e9f;
+constexpr float kReturn = 16.f;  // one return in units of recent_
 }  // namespace
 
 LocalMap::LocalMap(const LocalMapConfig& c) : cfg_(c), inv_(float(1.0 / c.cell)) {
@@ -104,6 +105,7 @@ void LocalMap::seed(const float* xyz, size_t n) {
     odds_[k] = std::max(odds_[k], cfg_.occupied + 0.5f);
     zmean_[k] = xyz[2] - float(z) * float(cfg_.cell);
     count_[k] = 1;
+    recent_[k] = uint16_t(cfg_.min_recent_hits * int(kReturn));
     known_[q] |= level_bit(z), occupied_[q] |= level_bit(z), empty_[q] &= ~level_bit(z);
   }
 }
@@ -212,6 +214,7 @@ LocalMapStats LocalMap::update(double t, const float* xyz, size_t n, const V3& o
   }
   st.dynamic_points = int(dyn_index_.size());
 
+  const float fresh_need = (float(cfg_.min_recent_hits) - 0.5f) * kReturn, confirmed = (float(cfg_.confirmed_hits) - 0.5f) * kReturn;
   const size_t columns = occupied_.size();
   for (size_t q = 0; q < columns; ++q) {
     const uint64_t crossed = ray1_[q] | ray2_[q];
@@ -232,8 +235,9 @@ LocalMapStats LocalMap::update(double t, const float* xyz, size_t n, const V3& o
       if (odds[z] >= cfg_.occupied) continue;
       occupied_[q] &= ~bit;
       if (odds[z] >= 0.f) continue;
-      known_[q] &= ~bit, fresh_[q] &= ~bit;
       const size_t k = q * kLevels + size_t(z);
+      if (recent_[k] >= confirmed && now - last_hit_[k] <= float(cfg_.confirmed_hold)) continue;
+      known_[q] &= ~bit, fresh_[q] &= ~bit;
       count_[k] = 0, zmean_[k] = 0.f, recent_[k] = 0, last_hit_[k] = kNever;
       ++st.cleared;
       auto unwrap = [](int a, int base, int m) { return base + ((a - base) & (m - 1)); };  // torus -> world index
@@ -255,11 +259,17 @@ LocalMapStats LocalMap::update(double t, const float* xyz, size_t n, const V3& o
       if ((Eigen::Vector2d(xyz[3 * i], xyz[3 * i + 1]) - p).squaredNorm() < r * r) on_track[size_t(i)] = 1;
   }
 
-  // Fresh returns block at once; the flag expires when they are not confirmed.
-  while (!fresh_log_.empty() && now - fresh_log_.front().first > float(cfg_.obstacle_hold)) {
-    for (uint32_t k : fresh_log_.front().second)
-      if (now - last_hit_[k] > float(cfg_.obstacle_hold)) fresh_[k / kLevels] &= ~(1ull << (k % kLevels));
+  // Fresh returns block at once; the flag expires early when they are not confirmed.
+  auto expire = [&](const std::vector<uint32_t>& list, float hold, float below) {
+    for (uint32_t k : list)
+      if (now - last_hit_[k] > hold && recent_[k] < below) fresh_[k / kLevels] &= ~(1ull << (k % kLevels));
+  };
+  for (; settled_ < fresh_log_.size() && now - fresh_log_[settled_].first > float(cfg_.obstacle_hold); ++settled_)
+    expire(fresh_log_[settled_].second, float(cfg_.obstacle_hold), confirmed);
+  while (!fresh_log_.empty() && now - fresh_log_.front().first > float(std::max(cfg_.confirmed_hold, cfg_.obstacle_hold))) {
+    expire(fresh_log_.front().second, float(cfg_.confirmed_hold), 1e9f);
     fresh_log_.pop_front();
+    if (settled_) --settled_;
   }
   fresh_log_.emplace_back(now, std::vector<uint32_t>());
   for (size_t i = 0; i < n; ++i) {
@@ -270,8 +280,11 @@ LocalMapStats LocalMap::update(double t, const float* xyz, size_t n, const V3& o
     const int c = std::min<int>(count_[k], 50);
     zmean_[k] += (z - zmean_[k]) / float(c + 1);
     if (count_[k] < 255) ++count_[k];
-    if (now - last_hit_[k] > float(cfg_.obstacle_hold)) recent_[k] = 0;
-    if (!on_track[i] && recent_[k] < 255 && ++recent_[k] == cfg_.min_recent_hits) fresh_[q] |= bit;
+    if (last_hit_[k] != now) recent_[k] = uint16_t(float(recent_[k]) * std::exp((last_hit_[k] - now) / float(cfg_.evidence_time)));
+    if (!on_track[i]) {
+      recent_[k] = uint16_t(std::min(int(recent_[k]) + int(kReturn), 65000));
+      if (recent_[k] >= fresh_need) fresh_[q] |= bit;
+    }
     if (last_hit_[k] != now) {  // evidence counts once per scan
       odds_[k] = std::min(cfg_.hi, odds_[k] + (odds_[k] < cfg_.confident_free * 0.5f ? cfg_.hit_in_free : cfg_.hit));
       last_hit_[k] = now;
@@ -320,26 +333,59 @@ void LocalMap::analyse_ground(double t, const V3& foot) {
     const float up = float(cfg_.step_height), down = float(cfg_.drop_height);
     float best = std::numeric_limits<float>::quiet_NaN(), below = -std::numeric_limits<float>::infinity();
     const size_t q = column(x, y);
-    for (uint64_t r = solid(q, ifloor((from - 0.9f) * inv_), ifloor((from + up + cell) * inv_)); r;) {
+    const uint64_t low = solid(q, ifloor((from - 0.9f) * inv_), ifloor((from + up + cell) * inv_));
+    auto mean_height = [&](int i) { return float(bz_ + i) * cell + zmean_[q * kLevels + level(bz_ + i)]; };
+    int ib = -1;
+    for (uint64_t r = low; r;) {
       const int top = 63 - __builtin_clzll(r);
       r ^= 1ull << top;
-      const float s = float(bz_ + top) * cell + zmean_[q * kLevels + level(bz_ + top)];
+      const float s = mean_height(top);
       if (s > from + up) continue;
       if (s >= from - down) {
-        if (!(std::fabs(best - from) <= std::fabs(s - from))) best = s;
+        if (!(std::fabs(best - from) <= std::fabs(s - from))) best = s, ib = top;
       } else if (s > below) {
         below = s;
       }
+    }
+    if (ib >= 0) {
+      // A surface close to a voxel boundary leaves returns on both sides of it; either side alone is biased.
+      float sum = 0, weight = 0;
+      for (int i = std::max(ib - 1, 0); i <= std::min(ib + 1, kLevels - 1); ++i) {
+        if (!((low >> i) & 1)) continue;
+        const float s = mean_height(i), n = float(std::max<int>(count_[q * kLevels + level(bz_ + i)], 1));
+        if (std::fabs(s - best) < cell && s <= from + up && s >= from - down) sum += n * s, weight += n;
+      }
+      if (weight > 0) best = sum / weight;
     }
     if (!std::isfinite(best)) {
       if (assumed_[q] && std::fabs(assumed_z_[q] - from) < 0.25f) best = assumed_z_[q];
     }
     const float base = std::isfinite(best) ? best : from;
     height = base;
+    const float noisy = base + up + float(cfg_.noise_band);
+    uint64_t doubtful = 0;
     for (uint64_t r = solid(q, ifloor((base + up) * inv_), ifloor((base + float(cfg_.robot_height)) * inv_)); r; r &= r - 1) {
-      const int z = bz_ + __builtin_ctzll(r);
-      const float s = float(z) * cell + zmean_[q * kLevels + level(z)];
-      if (s > base + up && s < base + float(cfg_.robot_height)) return kObstacle;
+      const int i = __builtin_ctzll(r);
+      const float s = mean_height(i);
+      if (s <= base + up || s >= base + float(cfg_.robot_height)) continue;
+      if (s >= noisy) return kObstacle;
+      doubtful |= 1ull << i;
+    }
+    if (doubtful) {
+      // Compare with the returns from the ground in the same column, as of the last time it was seen at all.
+      const uint64_t surface = solid(q, ifloor((base - down) * inv_), ifloor((base + up) * inv_)) & ~doubtful;
+      float seen = kNever;
+      for (uint64_t r = doubtful | surface; r; r &= r - 1) seen = std::max(seen, last_hit_[q * kLevels + level(bz_ + __builtin_ctzll(r))]);
+      auto returns = [&](uint64_t levels) {
+        float n = 0;
+        for (uint64_t r = levels; r; r &= r - 1) {
+          const size_t k = q * kLevels + level(bz_ + __builtin_ctzll(r));
+          n += float(recent_[k]) * std::exp((last_hit_[k] - seen) / float(cfg_.evidence_time));
+        }
+        return n / kReturn;
+      };
+      const float above = returns(doubtful), total = above + returns(surface);
+      if (above >= float(cfg_.min_recent_hits) - 0.5f && above >= float(cfg_.min_share) * total) return kObstacle;
     }
     if (std::isfinite(best)) return kFree;
     return std::isfinite(below) ? kDrop : kUnknown;

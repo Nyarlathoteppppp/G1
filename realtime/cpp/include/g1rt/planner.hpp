@@ -27,7 +27,7 @@ struct GridView {        // row-major [y][x]
 };
 
 struct GridPlannerConfig {
-  double inscribed = 0.30;        // less clearance than this is a collision [m]
+  double inscribed = 0.26;        // less clearance than this is a collision [m]
   double comfortable = 0.75;      // more clearance than this is free of extra cost [m]
   double clearance_weight = 5.0;
   double unknown_cost = 2.5;      // cost factor of cells nobody has seen yet
@@ -71,8 +71,12 @@ struct MovingDisc {
 };
 
 struct LocalPlannerConfig {
-  std::vector<Disc> footprint = {{0.02, 0.13, 0.19}, {0.02, -0.13, 0.19}, {0.06, 0.0, 0.20}};
-  double margin = 0.06;           // body sway of the gait + map error [m]
+  // Horizontal envelope of the walking G1 with the forearms pointing forward, taken from the official model:
+  // hands up to 0.37 m ahead, 0.20 m to the side, feet 0.23 m behind the pelvis. Measure it again on the robot.
+  std::vector<Disc> footprint = {{0.23, 0.08, 0.165}, {0.23, -0.08, 0.165}, {0.02, 0.06, 0.19}, {0.02, -0.06, 0.19}, {-0.10, 0.0, 0.21}};
+  double margin = 0.03;           // clearance needed when turning on the spot: map error, sway [m]
+  double margin_speed = 0.06;     // and additionally per m/s
+  double own_radius = 0.45;       // unknown cells this close to the start are the robot's own shadow [m]
   double comfortable = 0.45;      // desired clearance beyond the footprint [m]
 
   double max_vx = 0.6, min_vx = -0.15, max_vy = 0.15, max_wz = 0.6;

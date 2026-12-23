@@ -32,8 +32,18 @@ struct LocalMapConfig {
   double step_height = 0.06;          // larger height differences are not walkable [m]
   double drop_height = 0.10;          // ground lower than this next to walkable ground is an edge [m]
   double max_slope = 0.27;            // tan of the steepest walkable slope
-  double obstacle_hold = 0.4;         // fresh returns block for this long even without evidence [s]
+  // Fresh returns block at once, whatever the free-space evidence says. A single stray cluster is forgotten after
+  // `obstacle_hold`; a voxel with `confirmed_hits` recent returns keeps blocking for `confirmed_hold` after the last
+  // one. Most rays pass a rope, a cable or a chair leg, so rays that got through do not prove that it is gone.
+  double obstacle_hold = 0.4;         // [s]
   int min_recent_hits = 2;
+  double confirmed_hold = 2.0;        // [s]
+  int confirmed_hits = 3;
+  double evidence_time = 1.0;         // returns fade with this time constant when they are compared [s]
+  // Just above the step height the noise of thousands of ground returns imitates small obstacles. Up to this height
+  // above the step a voxel only counts with a fair share of the returns that the same column gets.
+  double noise_band = 0.06;           // [m]
+  double min_share = 0.12;
 
   // Moving objects.
   double cluster_gap = 0.25;          // [m]
@@ -121,11 +131,12 @@ class LocalMap {
   std::vector<float> zmean_;           // mean height of the returns, relative to the voxel bottom
   std::vector<float> last_hit_;        // seconds after t_ref_
   std::vector<uint8_t> count_;         // returns used for zmean_
-  std::vector<uint8_t> recent_;        // returns in the current hold interval
+  std::vector<uint16_t> recent_;       // returns that fade with evidence_time, in 1/16, value at last_hit_
   // Per column, one bit per level. A few hundred kilobytes that stay in the cache during the ray walk.
   std::vector<uint64_t> occupied_, fresh_, known_, empty_;   // odds >= occupied, just hit, ever hit, saturated free
   std::vector<uint64_t> hit_, ray1_, ray2_;                  // this scan: returns, crossings (two-bit counter)
   std::deque<std::pair<float, std::vector<uint32_t>>> fresh_log_;
+  size_t settled_ = 0;                 // entries of fresh_log_ whose unconfirmed voxels have been dropped
   double t_ref_ = -1;
 
   std::vector<uint8_t> assumed_;       // 2D, torus addressing

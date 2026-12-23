@@ -112,6 +112,8 @@ void bind_planner(py::module_& m) {
   py::class_<LocalPlannerConfig>(m, "LocalPlannerConfig")
       .def(py::init<>())
       .def_readwrite("footprint", &LocalPlannerConfig::footprint)
+      .def_readwrite("margin_speed", &LocalPlannerConfig::margin_speed)
+      .def_readwrite("own_radius", &LocalPlannerConfig::own_radius)
       .def_readwrite("margin", &LocalPlannerConfig::margin)
       .def_readwrite("comfortable", &LocalPlannerConfig::comfortable)
       .def_readwrite("max_vx", &LocalPlannerConfig::max_vx)

@@ -285,21 +285,30 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
       m = std::min(m, sample(g.esdf, x + cy * float(d.x) - sy * float(d.y), y + sy * float(d.x) + cy * float(d.y), 0.f) - float(d.r));
     return m;
   };
-  auto moving_clearance = [&](float x, float y, float cy, float sy, float t) {
+  // Nominal clearance to moving objects at time t, and the probability of contact given how badly their
+  // position is known by then. Growing the objects by the uncertainty instead would rate somebody who may come
+  // close like somebody who is certainly in the way.
+  auto moving_clearance = [&](float x, float y, float cy, float sy, float t, float& risk) {
     float m = kInf;
+    risk = 0;
     for (const MovingDisc& o : q.moving) {
       const float mx = float(o.p.x() + o.v.x() * t), my = float(o.p.y() + o.v.y() * t);
-      const float grow = float(o.r) + float(o.sigma_v) * std::min(t, 2.f);
+      float near = kInf;
       for (const Disc& d : c.footprint) {
         const float dx = x + cy * float(d.x) - sy * float(d.y) - mx, dy = y + sy * float(d.x) + cy * float(d.y) - my;
-        m = std::min(m, std::sqrt(dx * dx + dy * dy) - float(d.r) - grow);
+        near = std::min(near, std::sqrt(dx * dx + dy * dy) - float(d.r) - float(o.r));
       }
+      m = std::min(m, near);
+      const float sigma = 0.05f + float(o.sigma_v) * std::min(t, 2.f);
+      if (near < 3.f * sigma) risk = std::max(risk, 0.5f * std::erfc(near / (1.41421356f * sigma)));
     }
     return m;
   };
 
   const double vmax = std::max(0.0, std::min(c.max_vx, q.speed_limit));
-  const double vside = std::min(c.max_vy, q.speed_limit), vback = std::max(c.min_vx, -q.speed_limit);
+  // The speed limit comes from what lies ahead. Stepping back or aside slowly stays possible, or the robot could
+  // not leave a wall that it faces; the rollouts check those directions themselves.
+  const double vside = std::min(c.max_vy, std::max(0.1, q.speed_limit)), vback = c.min_vx;
   std::vector<double> vxs, vys, wzs;
   for (int i = 0; i < c.samples_vx; ++i) vxs.push_back(vmax * double(i) / double(std::max(1, c.samples_vx - 1)));
   if (vback < -0.01) vxs.push_back(vback);
@@ -314,8 +323,16 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
   const int all_steps = q.moving.empty() ? steps : std::max(steps, int(std::lround(c.dynamic_horizon / c.dt)));
   // Every rollout starts from the same pose, so its first clearance does not depend on the command.
   const float c0 = static_clearance(float(q.pose.x()), float(q.pose.y()), float(std::cos(q.pose.z())), float(std::sin(q.pose.z())));
-  const float need = float(c.margin);
-  const bool tight = c0 < need;  // already inside the margin: any motion that opens the gap is allowed
+  // Nobody has seen the floor there: as bad as an obstacle, except in the shadow of the robot itself.
+  auto unseen = [&](double x, double y, double cy, double sy) {
+    for (const Disc& d : c.footprint) {
+      const double px = x + cy * d.x - sy * d.y, py = y + sy * d.x + cy * d.y;
+      if (std::hypot(px - q.pose.x(), py - q.pose.y()) < c.own_radius) continue;
+      const int xi = ifloor(float((px - g.origin.x()) / g.cell)), yi = ifloor(float((py - g.origin.y()) / g.cell));
+      if (xi < 0 || yi < 0 || xi >= g.w || yi >= g.h || g.state[size_t(yi) * size_t(g.w) + size_t(xi)] == 0) return true;
+    }
+    return false;
+  };
 
   double best_score = 1e18;
   std::vector<V3> traj;
@@ -326,10 +343,14 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
         if (vx < 0 && std::fabs(vy) > 1e-6) continue;
         ++best.candidates;
         traj.clear();
+        const float need = float(c.margin + c.margin_speed * std::hypot(vx, vy));
+        // In a gap that is tighter than the margin the robot may move as long as the gap does not get smaller;
+        // when it already touches something in the map, only motion that gets away from it is allowed.
+        const bool tight = c0 < need;
         double x = q.pose.x(), y = q.pose.y(), yaw = q.pose.z();
         double cvx = q.velocity.x(), cvy = q.velocity.y(), cw = q.velocity.z();
         float min_clear = kInf;
-        double ttc = c.horizon, contact = std::numeric_limits<double>::infinity(), clear_cost = 0, dyn_cost = 0;
+        double ttc = c.horizon, contact = std::numeric_limits<double>::infinity(), clear_cost = 0, dyn_cost = 0, risk = 0;
         bool hit = false;
         for (int s = 0; s < all_steps; ++s) {
           const double t = (s + 1) * c.dt;
@@ -344,9 +365,9 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
             const double nx = x + (cs * cvx - sn * cvy) * c.dt, ny = y + (sn * cvx + cs * cvy) * c.dt, na = yaw + cw * c.dt;
             if (s < steps) {
               const float cl = static_clearance(float(nx), float(ny), float(std::cos(na)), float(std::sin(na)));
-              const float limit = tight ? std::min(need, c0 + 0.02f * float(s)) : need;
+              const float limit = !tight ? need : c0 > 0.f ? std::max(0.5f * c0, c0 - 0.01f) : std::min(need, c0 + 0.02f * float(s));
               min_clear = std::min(min_clear, cl);
-              if (cl < limit) {  // it will have to stop in front of this; for moving objects it stands here from now on
+              if (cl < limit || unseen(nx, ny, std::cos(na), std::sin(na))) {  // it will have to stop in front of this; for moving objects it stands here from now on
                 hit = true;
                 ttc = t;
                 if (traj.empty()) traj.emplace_back(x, y, yaw);
@@ -361,11 +382,11 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
             }
           }
           if (!q.moving.empty()) {
-            const float m = moving_clearance(float(x), float(y), float(std::cos(yaw)), float(std::sin(yaw)), float(t));
-            if (m < 0.f) {
-              contact = t;
-              break;
-            }
+            float p;
+            const float m = moving_clearance(float(x), float(y), float(std::cos(yaw)), float(std::sin(yaw)), float(t), p);
+            risk = std::max(risk, double(p) * (2.0 - t / c.dynamic_horizon));  // sooner is worse
+            if (m < 0.f) contact = std::min(contact, t);
+            if (p > 0.95f) break;
             const double ld = std::clamp((0.6 - double(m)) / 0.6, 0.0, 1.0);
             dyn_cost += ld * ld * c.dt;
           } else if (hit) {
@@ -412,7 +433,7 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
         const double miss = hit ? (c.horizon - ttc) / c.horizon : 0.0;  // will need replanning later
         const double score = c.w_goal * goal_cost + c.w_heading * heading + c.w_clearance * clear_cost / c.horizon * 2.0 +
                              c.w_dynamic * dyn_cost / c.dynamic_horizon * 2.0 +
-                             (contact < 1e9 ? c.w_dynamic_hit * (2.0 - contact / c.dynamic_horizon) : 0.0) + c.w_reference * ref + 1.5 * miss +
+                             c.w_dynamic_hit * risk + c.w_reference * ref + 1.5 * miss +
                              c.w_smooth * (std::fabs(vx - q.velocity.x()) + 0.6 * std::fabs(wz - q.velocity.z())) +
                              c.w_lateral * std::fabs(vy) + (vx < 0 ? c.w_backward * (0.3 - vx) : 0.0);
         if (score < best_score) {
