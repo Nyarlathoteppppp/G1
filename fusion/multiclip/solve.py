@@ -211,6 +211,7 @@ def refine(
     anchors,
     initial,
     *,
+    clip_records=None,
     levels=LEVELS,
     verbose=False,
 ):
@@ -256,7 +257,10 @@ def refine(
     refined = poses_c2w.astype(float, copy=True)
     refined[:, :3, :3] = R @ poses_c2w[:, :3, :3]
     refined[:, :3, 3] = P0 + dp
-    return dict(poses_c2w=refined, depth_scale=np.exp(ls), dp=dp, R=R, ls=ls, fit_frames=fit_frames)
+    result = dict(poses_c2w=refined, depth_scale=np.exp(ls), dp=dp, R=R, ls=ls, fit_frames=fit_frames)
+    if clip_records is not None:
+        result["clip_records"] = clip_records
+    return result
 
 
 def main():

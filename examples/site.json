@@ -1,0 +1,18 @@
+{
+  "map_id": "hall_a_floor1_v1",
+  "lidar": "lidar/mobile.npy",
+  "clips": [
+    {
+      "site": "entrance_01",
+      "region": "入口",
+      "frames": "entrance/frames",
+      "map2": "entrance/map2"
+    },
+    {
+      "site": "east_01",
+      "region": "东区",
+      "frames": "east/frames",
+      "map2": "east/map2"
+    }
+  ]
+}

@@ -80,26 +80,56 @@ def zero_based(numbers, count):
     return rows.astype(int) - 1
 
 
+def clip_record(entry, site, n, alignment):
+    """Equal-length clips can otherwise be silently swapped when applying a solution."""
+    record = dict(
+        site=entry["site"],
+        name=site.get("site"),
+        map_id=site["map_id"],
+        count=n,
+        alignment=entry.get("alignment"),
+    )
+    if alignment is not None:
+        record.update({key: alignment[key] for key in ("first", "last", "anchors")})
+        if "floor_z_m" in alignment:
+            record["floor_z_m"] = alignment["floor_z_m"]
+    return json.dumps(record, sort_keys=True, ensure_ascii=False)
+
+
 def prepare(path):
     """All frame references in the JSON are one-based, including global match endpoints."""
     path = Path(path)
     cfg = json.loads(path.read_text(encoding="utf-8"))
     rng = np.random.default_rng(230636)
     poses, samples, temporal, anchors, usable, initial = [], [], [], [], [], []
+    records = []
     offset = 0
     for entry in cfg["clips"]:
         source = path.parent / entry["site"]
         site = json.loads(source.read_text(encoding="utf-8"))
+        if "refined_from" in site:
+            raise ValueError("请使用单段初配准的 site.json，避免重复修正深度")
         if not poses:
             map_id = site["map_id"]
             scan = training_returns(np.load(source.parent / site["lidar"], mmap_mode="r"))
         elif site["map_id"] != map_id:
             raise ValueError("各片段必须已配准到同一版本雷达底图")
+        alignment = None
         with np.load(source.parent / site["poses"]) as camera:
             p, k, fit = camera["poses_c2w"], camera["intrinsics"], camera["paint_eligible"].astype(bool)
+            if "alignment" in entry:
+                alignment = json.loads((path.parent / entry["alignment"]).read_text(encoding="utf-8"))
+                frames = camera["source_frames"]
+                if not np.array_equal(frames, np.arange(alignment["first"], alignment["last"] + 1)):
+                    raise ValueError(f"{source} 与 alignment 的源帧范围不符")
+                held = [
+                    f for a in alignment["anchors"] if a["role"] == "check" for f, _, _ in a["views"]
+                ]
+                fit[np.isin(frames, held)] = False
         depth = np.load(source.parent / site["depth"], mmap_mode="r")
         confidence = np.load(source.parent / site["confidence"], mmap_mode="r")
         n = len(p)
+        records.append(clip_record(entry, site, n, alignment))
         fit[zero_based(entry.get("exclude", []), n)] = False
         for local, x, y, z in entry.get("anchors", []):
             anchors.append([int(zero_based(local, n)) + offset, x, y, z])
@@ -114,6 +144,7 @@ def prepare(path):
     matches = np.asarray(cfg.get("matches", [])).reshape(-1, 3)
     matches[:, :2] = zero_based(matches[:, :2], offset)
     return dict(
+        clip_records=np.asarray(records),
         poses_c2w=np.concatenate(poses),
         scan=scan,
         samples=np.concatenate(samples),

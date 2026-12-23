@@ -59,7 +59,10 @@ map2/weights/
 !/fusion/ui/index.html
 !/examples/office.npz
 !/examples/landmarks.json
+!/examples/site.json
 
-# Renderings of the public sample embedded in both READMEs.
+# Public coverage plots and renderings of the single-station numeric sample.
+!/docs/images/office-coverage.png
+!/docs/images/office-coverage.en.png
 !/docs/images/office-registration.png
 !/docs/images/office-viewer.png

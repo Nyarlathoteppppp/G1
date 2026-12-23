@@ -54,7 +54,7 @@ def errors(T, x, y):
     return np.linalg.norm(T.apply(x) - y, axis=1)
 
 
-def robust(x, y, tol):
+def robust(x, y, tol, solver=solve):
     """Three-point RANSAC. Check points are never passed to this function."""
     n = len(x)
     if n < 3:
@@ -68,7 +68,7 @@ def robust(x, y, tol):
     for ids in triplets:
         ix = list(ids)
         try:
-            T = solve(x[ix], y[ix])
+            T = solver(x[ix], y[ix])
         except ValueError:
             continue
         e = errors(T, x, y)
@@ -81,7 +81,7 @@ def robust(x, y, tol):
     for _ in range(8):
         if mask.sum() < 3 or mask.sum() * 2 <= n:
             raise ValueError("fit 地标失配，没有过半且至少 3 点的几何一致集")
-        T = solve(x[mask], y[mask])
+        T = solver(x[mask], y[mask])
         keep = errors(T, x, y) <= tol
         if np.array_equal(mask, keep):
             return T, keep
@@ -97,9 +97,11 @@ class Clip:
     Z: np.ndarray
     C: np.ndarray
 
-    def landmark(self, row):
-        method = row.get("method", "depth")
-        if method not in ("depth", "triangulate") or not row["views"]:
+    def landmark(self, row, ground=None):
+        method = row.get("method", "floor" if ground is not None else "depth")
+        if (method == "floor") != (ground is not None):
+            raise ValueError("地面约束要求该段所有地标均取固定结构的落地点，使用 floor 方法")
+        if method not in ("depth", "triangulate", "floor") or not row["views"]:
             raise ValueError(f"{row['name']} 缺少观测或 method 不支持")
         origins, rays, points = [], [], []
         h, w = self.Z.shape[1:]
@@ -109,7 +111,14 @@ class Clip:
                 raise ValueError(f"{row['name']} 源帧号或归一化坐标越界")
             centre = self.P[i, :3, 3]
             ray = self.P[i, :3, :3] @ np.linalg.solve(self.K[i], [w * u, h * v, 1])
-            if method == "triangulate":
+            if method == "floor":
+                origin, level, _ = ground
+                normal = level[2]
+                height = (centre - origin) @ normal
+                if height <= 0 or ray @ normal >= 0:
+                    raise ValueError(f"{row['name']} 第 {num} 帧没有朝向相机下方的地面")
+                points.append(centre - ray * (height / (ray @ normal)))
+            elif method == "triangulate":
                 origins.append(centre)
                 rays.append(ray / np.linalg.norm(ray))
             else:
@@ -119,6 +128,8 @@ class Clip:
                 if not z.size:
                     raise ValueError(f"{row['name']} 第 {num} 帧缺少有效深度")
                 points.append(centre + ray * np.median(z))
+        if method == "floor":
+            return np.mean(points, axis=0)
         if method == "depth":
             return np.median(points, axis=0)
         a = np.asarray(rays)
@@ -159,7 +170,7 @@ class Clip:
         return p[ok] @ T.R + self.P[i, :3, 3]
 
 
-def read_clip(folder, first, last):
+def prediction_files(folder):
     manifest = folder / "manifest.json"
     if manifest.is_file():
         info = json.loads(manifest.read_text(encoding="utf-8"))
@@ -167,15 +178,20 @@ def read_clip(folder, first, last):
         if info.get("pose_convention", "C2W") != "C2W":
             raise ValueError("只支持 Map2 原生 C2W 相机位姿")
     else:
-        names = sorted(folder.glob("[0-9]*_[0-9]*.npz"))
-        names = [f.name for f in names]
+        return sorted(folder.glob("[0-9]*_[0-9]*.npz"))
+    return [folder / name for name in names]
+
+
+def read_clip(folder, first, last):
     if not 1 <= first <= last:
         raise ValueError("请指定连续的源帧区间 1 ≤ first ≤ last")
     found = {}
-    for name in names:
-        with np.load(folder / name) as data:
+    for path in prediction_files(folder):
+        with np.load(path) as data:
             ids = [
-                (j, int(n) + 1) for j, n in enumerate(data["raw_indices"]) if first <= int(n) + 1 <= last
+                (j, int(n) + 1)
+                for j, n in enumerate(data["raw_indices"])
+                if first <= int(n) + 1 <= last
             ]
             if not ids:
                 continue
@@ -253,13 +269,32 @@ def fit_clip(clip, anchors, lidar, cfg):
     fit = np.array([a["role"] == "fit" for a in anchors], dtype=bool)
     if fit.all():
         raise ValueError("需要独立的 check 地标")
-    X = np.stack([clip.landmark(a) for a in anchors])
+    ground, floor_stats, solver = None, None, solve
+    if "floor_z_m" in cfg:
+        # The CLI can run this file directly or load it as alignment.align.
+        if __package__:
+            from .floor import camera_floor, floor_similarity
+        else:
+            from floor import camera_floor, floor_similarity
+        if cfg.get("surface"):
+            raise ValueError("自由三维表面微调会破坏地面约束，请关闭 surface")
+        level = float(cfg["floor_z_m"])
+        ground, ratio = camera_floor(clip)
+        target = (np.array([0.0, 0.0, level]), np.eye(3), 0)
+        floor_stats = dict(z_m=level, inlier_fraction=ratio, normal_visual=ground[1][2].tolist())
+
+        def solver(x, y):
+            return Similarity(*floor_similarity(x, y, ground, target))
+
+    X = np.stack([clip.landmark(a, ground) for a in anchors])
     Y = np.asarray([a["lidar_xyz"] for a in anchors], dtype=float)
     if Y.shape != X.shape or not np.isfinite(Y).all():
         raise ValueError("每个地标需要 3 个有限的米制雷达坐标")
     if len(np.unique(Y, axis=0)) != len(Y) or len(np.unique(X, axis=0)) != len(X):
         raise ValueError("地标坐标重复，请分开配准与核验地标")
-    base, keep = robust(X[fit], Y[fit], tol)
+    if floor_stats and not np.allclose(Y[:, 2], floor_stats["z_m"], atol=1e-6, rtol=0):
+        raise ValueError("地面模式的每个 lidar_xyz 必须使用同一个实测地面高度 floor_z_m")
+    base, keep = robust(X[fit], Y[fit], tol, solver)
     used = fit.copy()
     used[fit] = keep
     x, y = X[used], Y[used]
@@ -290,7 +325,7 @@ def fit_clip(clip, anchors, lidar, cfg):
             dict(
                 name=a["name"],
                 role=a["role"],
-                method=a.get("method", "depth"),
+                method=a.get("method", "floor" if floor_stats else "depth"),
                 inlier=bool(used[i]) if fit[i] else None,
                 target_m=Y[i].tolist(),
                 predicted_m=T.apply(X[i]).tolist(),
@@ -326,6 +361,8 @@ def fit_clip(clip, anchors, lidar, cfg):
         )
     eligible = np.asarray([r["paint_eligible"] for r in frames], dtype=bool)
     flags = []
+    if floor_stats:
+        flags.append("地面约束的地标误差只检验平面落点，请另查高处表面")
     if len(x) == 3:
         flags.append("仅最少三个内点，建议增加控制地标")
     if not keep.all():
@@ -366,6 +403,8 @@ def fit_clip(clip, anchors, lidar, cfg):
             neighbor_m=0.10,
         ),
     )
+    if floor_stats:
+        quality["floor"] = floor_stats
     return T, eligible, quality, frames
 
 

@@ -102,6 +102,7 @@ summary{cursor:pointer}summary small{margin-left:12px}
     </select>
     <select id="method" aria-label="视觉测点方式">
       <option value="depth">深度反投影</option><option value="triangulate">多帧三角化</option>
+      <option id="onFloor" value="floor" hidden>与地面求交</option>
     </select>
     <span class="grow"></span>
     <div id="coords">
@@ -138,9 +139,10 @@ summary{cursor:pointer}summary small{margin-left:12px}
 const $ = id => document.getElementById(id);
 const msg = (s, bad=false) => { $('notice').textContent=s; $('notice').classList.toggle('bad',bad) };
 const round=(v,n)=>Number(v.toFixed(n));
-const blank=()=>({name:'',role:'fit',method:'depth',views:[]});
-let records=[blank()], current=records[0], files=new Map(), frame=0, photo=null, cloud=null, bounds, dirty=false;
 let config={}, exportName='anchors.json', stride=3, mapTicket=0;
+const useFloor=()=>Number.isFinite(config.floor_z_m);
+const blank=()=>({name:'',role:'fit',method:useFloor()?'floor':'depth',views:[]});
+let records=[blank()], current=records[0], files=new Map(), frame=0, photo=null, cloud=null, bounds, dirty=false;
 const touched=r=>Boolean(r.name.trim() || r.views.length || r.lidar_xyz);
 const label=r=>r.name.trim() || '未命名';
 const kind={fit:'拟合',check:'核验'};
@@ -184,6 +186,7 @@ function profile(){
   const title=document.createElement('b');
   title.textContent='8 cm 内 '+n.toLocaleString()+' 点 · Z '+lo.toFixed(2)+' 至 '+hi.toFixed(2)+' m';
   box.replaceChildren(title);
+  if(useFloor())return;
   for(const [s,k] of [...bins.values()].sort((a,b)=>b[1]-a[1]).slice(0,3)){
     const z=round(s/k,3);
     const button=createButton(z.toFixed(3)+' m',()=>{$('z').value=z; updateXYZ();msg('已填入该高度段的平均 Z。请确认它对应照片中的特征。')});
@@ -192,7 +195,7 @@ function profile(){
   }
 }
 function showXYZ(){
-  coordNames.forEach((key,j)=>{$(key).value=current.lidar_xyz?.[j]??''});
+  coordNames.forEach((key,j)=>{$(key).value=current.lidar_xyz?.[j]??(j===2&&useFloor()?config.floor_z_m:'')});
   $('delxy').hidden=!current.lidar_xyz;
   $('focusMap').disabled=!(cloud && hasXY(current));
   $('focusAll').disabled=!(cloud && records.some(hasXY));
@@ -279,7 +282,7 @@ class Pane{
       const [x,y]=this.world(...pos(e));
       if(this.radar){
         if(!cloud)return;
-        current.lidar_xyz=[round(x,4),round(-y,4),current.lidar_xyz?.[2]??NaN];
+        current.lidar_xyz=[round(x,4),round(-y,4),current.lidar_xyz?.[2]??config.floor_z_m??NaN];
         showXYZ();
       }else{
         if(!photo || x<0 || y<0 || x>=photo.width || y>=photo.height)return;
@@ -287,7 +290,9 @@ class Pane{
         current.views.push([frame,x/photo.width,y/photo.height]);
         current.views.sort((a,b)=>a[0]-b[0])
       }
-      changed();msg(this.radar?'已更新 XY。请手填实际 Z，或核对后点击高度样本。换 XY 会保留原 Z。':'已更新手机观测。换帧继续标记同一角点，或新建下一个地标。')
+      changed();
+      if(useFloor()){msg('地面约束已开启，请仅标同一地面上固定结构的落地点。');return}
+      msg(this.radar?'已更新 XY。请手填实际 Z，或核对后点击高度样本。换 XY 会保留原 Z。':'已更新手机观测。换帧继续标记同一角点，或新建下一个地标。')
     };
     this.canvas.onpointercancel=()=>{this.drag=null};
     this.canvas.onwheel=e=>{
@@ -488,7 +493,9 @@ function fillConfig(input){
   for(const key of paths)$(key).value=input[key];
   $('first').value=input.first;
   $('last').value=input.last;
-  $('surface').checked=Boolean(input.surface);
+  $('method').disabled=$('z').disabled=$('surface').disabled=useFloor();
+  $('onFloor').hidden=!useFloor();
+  $('surface').checked=!useFloor() && Boolean(input.surface);
   $('rangeHint').textContent=exportName+' · 源帧 '+input.first+' – '+input.last+' · 请保存在配置目录'
 }
 function validRange(f,l){return Number.isInteger(f)&&Number.isInteger(l)&&f>=1&&l>=f}
@@ -519,7 +526,7 @@ $('save').onclick=()=>{
   a.download=exportName;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
   const draft=out.anchors.filter(r=>r.role==='fit').length<3||!out.anchors.some(r=>r.role==='check');
   dirty=false;list();fillConfig(out);
-  msg((draft?'已导出草稿。还需要至少 3 个不共线拟合点和 1 个独立核验点。':'已请求下载。')+' 请把 '+exportName+' 放在配置目录，并核对三个输入路径。',draft)
+  msg((draft?'已导出草稿。还需要至少 3 个'+(useFloor()?'不同的落地':'不共线')+'拟合点和 1 个独立核验点。':'已请求下载。')+' 请把 '+exportName+' 放在配置目录，并核对三个输入路径。',draft)
 };
 $('load').onchange=async e=>{
   const file=e.target.files[0];if(!file)return;e.target.value='';
@@ -527,9 +534,15 @@ $('load').onchange=async e=>{
     const input=JSON.parse(await file.text()),rows=input.anchors;
     if(!Array.isArray(rows)||paths.some(p=>typeof input[p]!=='string')||!validRange(input.first,input.last))
       throw Error('缺少输入路径、源帧范围或 anchors');
+    const floor='floor_z_m' in input;
+    if(floor&&(!Number.isFinite(input.floor_z_m)||input.surface))throw Error('请核对地面高度并关闭表面微调');
     for(const r of rows){
+      if(floor){
+        r.method??='floor';
+        if(r.method!=='floor'||r.lidar_xyz?.[2]!==input.floor_z_m)throw Error('地标需要在同一地面上，并使用 floor 方法');
+      }
       if(typeof r.name!=='string'||!Object.hasOwn(kind,r.role)||!Array.isArray(r.views)||
-        !['depth','triangulate'].includes(r.method??'depth')||
+        (!floor&&!['depth','triangulate'].includes(r.method??'depth'))||
         !r.views.every(v=>Array.isArray(v)&&v.length===3&&Number.isInteger(v[0])&&v[0]>0&&v.slice(1).every(x=>Number.isFinite(x)&&x>=0&&x<1))||
         !Array.isArray(r.lidar_xyz)||r.lidar_xyz.length!==3||!r.lidar_xyz.every(Number.isFinite))
         throw Error('请检查地标的 fit/check、米制 lidar_xyz 和归一化 views')
@@ -537,7 +550,8 @@ $('load').onchange=async e=>{
     if(dirty&&records.some(touched)&&!confirm('载入会替换未导出的标记，是否继续？'))return;
     config=input;exportName=file.name;fillConfig(input);
     records=rows.length?rows:[blank()];dirty=false;select(records[0]);focusMarkers();
-    msg('已载入 '+rows.length+' 个地标。另选同一场地的原帧和雷达文件，配置本身不含图像或点云。')
+    msg(floor?'地面约束已开启，仅标同一地面的固定落地点。地面 Z 为 '+config.floor_z_m+' 米。':
+      '已载入 '+rows.length+' 个地标。另选同一场地的原帧和雷达文件，配置本身不含图像或点云。')
   }catch(ex){msg('配置载入失败，'+ex.message,true)}
 };
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});

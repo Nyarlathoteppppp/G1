@@ -4,6 +4,23 @@
 
 本目录汇总移动雷达建图、单段与可选多片配准、多视角语义工作台、只读地标检索、5 cm 栅格 A* 试算及可选局部规划器回放脚本。全部流程默认本机离线执行，不连接机器人，不含机内运动控制程序。以下全部命令默认在 `fusion/` 目录内运行。
 
+## 手里已经有两份模型
+
+| 入口 | 使用条件 | 输出 |
+| --- | --- | --- |
+| [场地模板](../examples/site.json)与[跨场地操作手册](docs/跨场地融合.md) | 一份米制雷达图、每段的 JPEG 和 Map2 批次 NPZ | 全图 `fused.ply`、颜色和像素证据、分段核验、工作台档案 |
+| [点云配准](docs/点云配准.md) | 只有雷达 NPY / PLY 和视觉 PLY | 米制视觉点云、变换和留出点偏差 |
+| [合并已配准片段](sitefusion/merge.py) | 同一底图、同一行序、不同片段的 `site.json` 及引用文件 | 一份逐点去重的全图和[着色覆盖图](sitefusion/overview.py) |
+
+先在当前目录执行 `bash run.sh setup`。使用已经建好的逐帧结果时，将路径填入 `field/project.json` 后运行下面三条命令。每张新底图单独建目录、填写 `map_id`、选地标。想先跑一遍可用[两套已知几何的输入](demo/surveys.py)，见[自检步骤](docs/跨场地融合.md)。
+
+```bash
+bash run.sh site init field/project.json --out field/jobs
+# 逐段打开 alignment/picker.html 填写 field/jobs/clip-XXX/alignment.json
+bash run.sh site fuse field/jobs --out field/result
+bash run.sh -m sitefusion.overview field/result/merged --out field/coverage.png
+```
+
 ## 公开样本试算与自检
 
 运行公开单站样本不需要地图模型、机器人、原始照片或浏览器。首次需要 Bash 与 [uv](https://docs.astral.sh/uv/) 联网预取 Python 3.12 依赖，运行完整端到端流程测试另需 FFmpeg 与 ffprobe。
@@ -50,15 +67,20 @@ bash run.sh pipeline.py align field/job field/fit
 - [pipeline.py](pipeline.py) 串联抽帧、推理与配准，手动对应点既可直接编辑 `field/job/alignment.json`，也可使用可选图形页 [alignment/picker.html](alignment/picker.html)。核心求解与留出点验收在 [alignment/align.py](alignment/align.py)，也可独立执行 `bash run.sh alignment/align.py field/job/alignment.json --out field/fit` 只产出几何结果。
 - 每次重新配准均使用新输出目录，避免新位姿混入旧标注。通用 `pipeline.py` 一次处理一个连续 16:9 横屏片段。两段独立配准后的一致性检查见 [crosscheck.py](crosscheck.py) 与 [alignment/README.md](alignment/README.md)。
 
+若希望一次得到核验报告、着色层与完整雷达点云，可在选点之后用 `bash run.sh site fuse field/job --out field/result` 替换最后的 `align`。后续将 `field/fit/site.json` 换成 `field/result/clip-001/site.json`。多个独立片段从本页顶部的场地模板开始。
+
 ### 3. 可选多片联合优化
 
-已有各段初配准结果与人工对应点时，可用 [multiclip/prepare.py](multiclip/prepare.py) 与 [multiclip/solve.py](multiclip/solve.py) 做跨片位姿与尺度联合优化，输入格式与参数说明见 [multiclip/README.md](multiclip/README.md)。
+已有各段初配准结果与人工对应点时，可用 [multiclip/prepare.py](multiclip/prepare.py) 与 [multiclip/solve.py](multiclip/solve.py) 做跨片位姿与尺度联合优化，输入格式与参数说明见 [multiclip/README.md](multiclip/README.md)。若前一步使用 `site fuse`，下方 `field/clips.json` 改用 `field/result/clips.json`。
 
 ```bash
 bash run.sh -m multiclip.prepare field/clips.json --out field/problem.npz
 bash run.sh -m multiclip.solve field/problem.npz --out field/refined.npz
 bash run.sh -m multiclip.evaluate field/problem.npz field/refined.npz field/lidar/mobile.npy \
   --out field/registration.csv
+# 查看分区结果后再应用，初配准和优化后的结果各自保留
+bash run.sh -m multiclip.apply field/clips.json field/refined.npz --out field/refined
+bash run.sh site merge field/refined/clips.json --out field/refined-merged
 ```
 
 [evaluate.py](multiclip/evaluate.py) 用留出的帧比较优化前后的表面距离。准备输入时要给每个待评估的区域留出可观测的样本。该模块提炼自历史长片组 03 的核心求解和评估流程，手工分段、匹配边和初值需按场地准备。优化结果另存，不会覆盖后续命令所用的单段配准档案。
@@ -94,10 +116,12 @@ bash run.sh edge_plan.py plan field/poi.json field/stands.json field/grid.json \
 
 | 源码入口 | 说明文档 | 主要职责 |
 | --- | --- | --- |
+| [fieldkit.py](fieldkit.py)、[merge.py](sitefusion/merge.py)、[overview.py](sitefusion/overview.py) | [跨场地融合](docs/跨场地融合.md) | 接入已有模型，逐段核验，保留全图坐标、点序与颜色来源 |
+| [cloud_pair.py](cloud_pair.py) | [两份点云配准](docs/点云配准.md) | 由两侧点号或 XYZ 求 Sim(3) 并保留核验误差 |
 | [example.py](example.py)、[alignment/floor.py](alignment/floor.py) | [../examples/METHOD.md](../examples/METHOD.md) | 公开单站样本的地面约束相似变换试算，输出矩阵、残差与点云 |
 | [lidar/capture.py](lidar/capture.py)、[lidar/estimate.py](lidar/estimate.py)、[lidar/surfel.cpp](lidar/surfel.cpp)、[lidar/map.py](lidar/map.py) | [lidar/README.md](lidar/README.md) | G1 倒装 MID-360 双流 CDR 解析、去畸变、点面估计与体素建图 |
 | [pipeline.py](pipeline.py)、[alignment/align.py](alignment/align.py)、[crosscheck.py](crosscheck.py) | [alignment/README.md](alignment/README.md) | 单段横屏抽帧、Map2 推理调度、Sim(3) 配准、留出核验与跨片核查 |
-| [multiclip/prepare.py](multiclip/prepare.py)、[multiclip/solve.py](multiclip/solve.py)、[multiclip/evaluate.py](multiclip/evaluate.py) | [multiclip/README.md](multiclip/README.md) | 可选多片位姿与尺度联合优化，依赖初配准与人工对应 |
+| [multiclip/prepare.py](multiclip/prepare.py)、[multiclip/solve.py](multiclip/solve.py)、[multiclip/evaluate.py](multiclip/evaluate.py)、[multiclip/apply.py](multiclip/apply.py) | [multiclip/README.md](multiclip/README.md) | 可选多片位姿与尺度联合优化，依赖初配准与人工对应 |
 | [workbench.py](workbench.py)、[sitefusion/paint.py](sitefusion/paint.py)、[sitefusion/geometry.py](sitefusion/geometry.py)、[sitefusion/poi.py](sitefusion/poi.py) | [docs/api.md](docs/api.md) | 点云着色、本机多视角语义复核与标准库只读地标检索 |
 | [deepseek_labels.py](deepseek_labels.py)、[deepseek_points.py](deepseek_points.py) | [docs/DeepSeek.md](docs/DeepSeek.md) | 可选 DeepSeek 预标注，默认本机预览不发图，未测线上 |
 | [edge_plan.py](edge_plan.py)、[planner.py](planner.py)、[prepare_local.py](prepare_local.py)、[prepare_replay.py](prepare_replay.py)、[edge_replay.py](edge_replay.py) | [docs/局部权重.md](docs/局部权重.md) | 5 cm 栅格 A* 试算、局部权重提取与 Mac CPU 开环回放 |
