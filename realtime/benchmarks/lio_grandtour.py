@@ -36,7 +36,7 @@ def run(mission: GrandTourMission, cfg: _core.LioConfig, split: int = 1, start: 
     t, T, rows = [], [], []
     for scan in mission.scans(start, stop):
         for part in scan.split(split):
-            j = np.searchsorted(imu[:, 0], part.t_end + 0.006)
+            j = np.searchsorted(imu[:, 0], part.t_end + cfg.lidar_time_offset + 0.006)
             lio.add_imu_batch(imu[k:j])
             k = j
             r = lio.process(part.t0, part.t_end, part.xyz, part.rel_time)

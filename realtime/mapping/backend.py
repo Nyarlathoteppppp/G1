@@ -112,8 +112,11 @@ class MapBackend:
         return self._localised
 
     # ---- input --------------------------------------------------------------------------------
-    def add_scan(self, t: float, T_odom_imu: np.ndarray, points_imu: np.ndarray) -> Keyframe | None:
-        """Collects a scan; returns the new keyframe when the robot has moved far enough."""
+    def add_scan(self, t: float, T_odom_imu: np.ndarray, points_imu: np.ndarray, drift: float = 0.0) -> Keyframe | None:
+        """Collects a scan; returns the new keyframe when the robot has moved far enough.
+
+        `drift`: position error since the last keyframe that the odometry knows it cannot see [m]. It loosens the
+        edge, so that a later loop closure puts the correction there instead of bending good parts of the map."""
         c = self.cfg
         if self._last_T is not None:
             self._travel += float(np.linalg.norm(T_odom_imu[:3, 3] - self._last_T[:3, 3]))
@@ -127,9 +130,9 @@ class MapBackend:
             if len(self._parts) > 40:  # standing still: keep the freshest scans only
                 del self._parts[1:21], self._part_poses[1:21]
             return None
-        return self._close_keyframe(t)
+        return self._close_keyframe(t, drift)
 
-    def _close_keyframe(self, t: float) -> Keyframe:
+    def _close_keyframe(self, t: float, drift: float = 0.0) -> Keyframe:
         T = self._part_poses[-1]
         Ti = inv(T)
         cloud = np.concatenate([transform(Ti @ P, p) for P, p in zip(self._part_poses, self._parts)])
@@ -141,7 +144,7 @@ class MapBackend:
             prev = self.keyframes[-1]
             step = max(1.0, (kf.travel - prev.travel) / self.cfg.keyframe_distance)
             self.edges.append((prev.id, kf.id, inv(prev.T_odom_imu) @ T, self.cfg.odom_sigma_rot * step ** 0.5,
-                               self.cfg.odom_sigma_pos * step ** 0.5, False))
+                               float(np.hypot(self.cfg.odom_sigma_pos * step ** 0.5, drift)), False))
         self.keyframes.append(kf)
         self._parts, self._part_poses = [], []
         return kf

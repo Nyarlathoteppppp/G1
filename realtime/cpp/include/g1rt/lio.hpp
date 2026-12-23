@@ -4,6 +4,7 @@
 //   [ dtheta | dp | dv | dbg | dba | dg ]
 // The world frame is gravity aligned once the filter has settled ("levelled").
 #pragma once
+#include <array>
 #include <deque>
 #include <mutex>
 #include <string>
@@ -52,7 +53,20 @@ struct LioConfig {
   double huber = 1.5;              // robust threshold in standard deviations
   int threads = 1;               // one scan takes a few ms; more threads only add wake-up jitter
 
+  // Errors of the map normals look like information in directions where nothing is there to be seen (corridor
+  // with blank walls, open floor). A pose direction with less than `degeneracy_ratio` times that noise is
+  // examined point by point: only normals that lean into it by `degeneracy_sigma` standard deviations count.
+  // If they hold less than `degeneracy_kept` of the noise information, LiDAR does not update the direction.
+  double degeneracy_ratio = 20.0, degeneracy_sigma = 6.0, degeneracy_kept = 1.0;
+
+  double max_weak_correction = 0.3;  // largest correction one scan may make along a weak direction [m]; rotation: a third, in rad
+  double max_correction = 1.0;       // ... and along any direction; a scan that wants more is not used
+  V3 blind_axis = V3::Zero();        // tests only: LiDAR does not measure position along this world axis
+  double standstill_sigma = 0.03;    // velocity uncertainty assumed while the IMU is perfectly quiet [m/s]; 0: off
+
   double init_time = 0.5;          // IMU averaging window for the initial attitude [s]
+  V3 gyro_bias = V3::Zero(), accel_bias = V3::Zero();  // from an earlier session; standing still cannot separate
+  double accel_bias_sigma = 0.063;                     // an accelerometer bias from a tilt of the start pose [m/s^2]
   double level_gravity_sigma = 0.05;  // tangential gravity std [m/s^2] that ends the levelling phase
   double level_min_time = 1.0, level_max_time = 5.0;
   int level_scans = 16;               // scans kept for rebuilding the map after levelling; bounds the pause
@@ -84,9 +98,17 @@ struct LioResult {
   V3 velocity = V3::Zero(), gyro_bias = V3::Zero(), accel_bias = V3::Zero(), gravity = V3::Zero();
   M6 pose_cov = M6::Identity();
   int points_in = 0, points_valid = 0, points_match = 0, matched = 0, iterations = 0, clipped_imu = 0;
+  double imu_gap = 0;             // longest interval without an IMU sample during the scan [s]
   double residual_rms = 0;        // metres
   double normalized_rms = 0;      // residual / predicted sigma, about 1 when the noise model is right
   V3 localizability = V3::Zero(); // std [m] that LiDAR alone leaves along each principal direction (ascending info)
+  double information_ratio = 0;   // measured over noise information in the weakest direction of the pose
+  bool rejected = false;          // the scan asked for an implausible correction and was not used
+  int weak_directions = 0;        // directions in which only significant normals were used
+  int ignored_directions = 0;     // directions without any LiDAR update
+  double kept_information = 0;    // significant information in the weakest of them, in units of the noise
+  V3 weak_direction = V3::Zero(); // world direction of the largest position uncertainty of the filter
+  double position_sigma = 0;      // standard deviation along it [m], after all updates
   double ms_propagate = 0, ms_undistort = 0, ms_match = 0, ms_map = 0, ms_total = 0;
   size_t map_cells = 0, map_bytes = 0;
 };
@@ -96,6 +118,11 @@ class Lio {
   explicit Lio(const LioConfig& cfg);
 
   void add_imu(double t, const V3& gyro, const V3& accel);
+
+  // Velocity of the IMU, expressed in the IMU frame, from leg odometry, wheel odometry or knowledge that the
+  // robot stands still. Used once per scan with the sample nearest to its end. It bounds the drift where LiDAR
+  // sees no structure and is too weak to matter elsewhere; `sigma` has to cover slip and scale errors.
+  void add_velocity(double t, const V3& v_imu, double sigma);
 
   // Points are in the LiDAR frame; rel_time is seconds after t0. Blocks for one registration.
   LioResult process(double t0, double t_end, const float* xyz, const float* rel_time, size_t n);
@@ -110,6 +137,9 @@ class Lio {
   // Undistorted points of the last scan, IMU frame at scan end. Same order as the valid mask.
   const std::vector<V3f>& last_points_imu() const { return points_; }
   const std::vector<int32_t>& last_point_index() const { return index_; }
+  // What the weak directions of the last scan were judged by: rows (x y z in the world, nx ny nz, map level,
+  // significance in standard deviations, share of the noise information). Empty when nothing was weak.
+  const std::vector<std::array<float, 9>>& last_significant() const { return significant_; }
 
   bool initialized() const { return initialized_; }
   double last_time() const { return x_.t; }
@@ -135,11 +165,13 @@ class Lio {
   };
 
   bool initialize(double t);
-  void propagate(double t_end, std::vector<Node>& path, int& clipped);
+  void propagate(double t_end, std::vector<Node>& path, int& clipped, double& gap);
   void undistort(const std::vector<Node>& path, double t0, const float* xyz, const float* rel_time, size_t n);
   static void downsample(const std::vector<V3f>& in, double leaf, size_t limit, std::vector<V3f>& out);
   void insert_map(const std::vector<V3f>& pts_imu, const SE3& T);
   bool level(LioResult& r);
+  void update_velocity();
+  void forget(const M18& P_before, const NavState& before, const Eigen::MatrixXd& C);
   static SE3 node_pose(const Node& a, double t);
 
   LioConfig cfg_;
@@ -152,11 +184,17 @@ class Lio {
 
   mutable std::mutex imu_mutex_, history_mutex_;
   std::deque<ImuSample> imu_;
+  struct VelocitySample {
+    double t, sigma;
+    V3 v;
+  };
+  std::deque<VelocitySample> velocity_;
   ImuSample last_imu_;
   std::deque<Stamped> history_;
   NavState published_;
 
   std::vector<V3f> points_, match_, insert_;
+  std::vector<std::array<float, 9>> significant_;
   std::vector<int32_t> index_;
   std::vector<std::pair<SE3, std::vector<V3f>>> level_buffer_;
   int level_skip_ = 0, level_stride_ = 1;

@@ -66,6 +66,7 @@ class RunConfig:
     background_rate: float = 5.0
     command_duration: float = 0.4          # robot-side watchdog of the velocity command
     auto_arm: float = 2.5                  # simulated operator arms the robot at this time
+    legs: bool = True                      # joint angles are available for leg odometry
     self_hits: bool = False                # cast rays against the robot mesh too (slow)
     faults: tuple = ()
     explore: bool = False
@@ -83,6 +84,7 @@ class ClosedLoop:
         self.history = PoseHistory()
         self.lidar = Mid360(np.random.default_rng(r.seed + 1))
         self.imu = ImuModel(np.random.default_rng(r.seed + 2))
+        self.joint_offset = np.random.default_rng(r.seed + 4).normal(0, 0.01, 12)  # zero-position errors [rad]
         self.core = core or RealtimeCore(config or g1.core_config())
         self.camera = None
         if r.camera:
@@ -167,6 +169,8 @@ class ClosedLoop:
     def _on_scan(self, scan) -> None:
         self._flush_imu()
         out = self.core.on_scan(scan)
+        if out is None:
+            return
         if out.lio.just_levelled or (out.lio.levelled and self.T_true_map is None):
             self.T_true_map = self._true_pose(out.t) @ inv(np.asarray(out.lio.T_world_imu))
             self._map_aligned()
@@ -250,9 +254,11 @@ class ClosedLoop:
             n += 1
             if n == 2:
                 if not self.fault("imu_loss"):
-                    self._imu_out.append([t - self.robot.dt / 2, *self.imu.measure(imu_sum / 2)])
+                    self._imu_out.append([t - self.robot.dt / 2 + self.core.cfg.imu_delay, *self.imu.measure(imu_sum / 2)])  # stamped late, like the real one
                 imu_sum[:] = 0
                 n = 0
+            if r.legs and self.robot._n % 4 == 0:
+                self.core.on_feet(t, g1.feet_in_imu(self.robot.leg_angles() + self.joint_offset))
             if t - self._last_command > r.command_duration:
                 self.robot.command = np.zeros(3)  # robot-side watchdog
             while self._queue and self._queue[0][0] <= t + 1e-9:
@@ -290,7 +296,7 @@ class ClosedLoop:
             e.append(np.linalg.norm((self.T_true_map @ T)[:3, 3] - G[:3, 3]))
             a.append(np.arccos(np.clip((np.trace(D[:3, :3]) - 1) / 2, -1, 1)))
         e, a = np.array(e), np.degrees(a)
-        return {"rmse_cm": round(float(np.sqrt((e ** 2).mean()) * 100), 2), "max_cm": round(float(e.max() * 100), 2),
+        return {"rmse_cm": round(float(np.sqrt((e ** 2).mean()) * 100), 2), "sigma_final_cm": round(self.core.last_scan.lio.position_sigma * 100, 1), "max_cm": round(float(e.max() * 100), 2),
                 "final_cm": round(float(e[-1] * 100), 2), "rot_rmse_deg": round(float(np.sqrt((a ** 2).mean())), 3)}
 
     def report(self) -> dict:
@@ -325,12 +331,13 @@ def main() -> None:
     ap.add_argument("--camera", default="", choices=["", "forward", "factory"])
     ap.add_argument("--explore", action="store_true")
     ap.add_argument("--self-hits", action="store_true")
+    ap.add_argument("--no-legs", action="store_true", help="no leg odometry")
     ap.add_argument("--fault", action="append", default=[], metavar="KIND:START:DURATION[:VALUE]")
     ap.add_argument("--save", default=None, help="write trace and maps for plotting (.npz)")
     ap.add_argument("--quiet", action="store_true")
     a = ap.parse_args()
     faults = tuple(Fault(p[0], *map(float, p[1:])) for p in (f.split(":") for f in a.fault))
-    sim = ClosedLoop(SCENES[a.scene](), RunConfig(a.seed, a.max_time, camera=a.camera, explore=a.explore, self_hits=a.self_hits, faults=faults,
+    sim = ClosedLoop(SCENES[a.scene](), RunConfig(a.seed, a.max_time, camera=a.camera, explore=a.explore, self_hits=a.self_hits, legs=not a.no_legs, faults=faults,
                                                   progress=not a.quiet))
     rep = sim.run()
     print(json.dumps(rep, ensure_ascii=False, default=str))

@@ -31,7 +31,10 @@ struct SurfelMapConfig {
   double contradiction_sigma = 4.0;
   int contradiction_points = 40;
   double plane_sigma_floor = 0.006;  // systematic error that averaging cannot remove [m]
+  double slope_sigma_floor = 0.002;  // the same for the slope: height error over one standard deviation of spread [m]
+  double range_noise = 0.02;         // of a single return, along the ray [m]
   double max_range = 80.0;
+  int max_age = 0;                   // forget voxels not seen for this many scans; 0 keeps them (odometry tests)
   size_t max_cells = 800000;
 };
 
@@ -54,6 +57,8 @@ struct SurfelMatch {
   V3f normal;
   float distance = 0;   // signed point-to-plane distance
   float variance = 0;   // variance of the plane prediction at the query point
+  V3f e1;               // in-plane direction of the largest spread
+  float tilt1 = 0, tilt2 = 0;  // variance of the normal's error along e1 and along normal x e1 [rad^2]
   int level = -1;
 };
 
@@ -117,12 +122,16 @@ class SurfelMap {
     return false;
   }
 
-  void prune(const V3& center) {
+  void prune(const V3& center, uint32_t now = 0) {
     for (Level& lv : levels_) {
       const double r2 = cfg_.max_range * cfg_.max_range;
       for (size_t i = 0; i < lv.cells.size(); ++i) {
         Surfel& s = lv.cells[i];
         if (!s.alive) continue;
+        if (cfg_.max_age > 0 && now > s.stamp + uint32_t(cfg_.max_age)) {
+          release(lv, int32_t(i));
+          continue;
+        }
         int x, y, z;
         unpack_key(s.key, x, y, z);
         const V3 c((x + 0.5) * lv.size, (y + 0.5) * lv.size, (z + 0.5) * lv.size);
@@ -165,18 +174,23 @@ class SurfelMap {
     return b;
   }
 
-  // Planar surfels as rows (x y z nx ny nz thickness count level) for inspection and tests.
-  std::vector<std::array<float, 9>> export_planes() const {
-    std::vector<std::array<float, 9>> out;
+  // Planar surfels as rows (x y z nx ny nz thickness count level sx sy sz) for inspection and tests; the last
+  // three are the predicted standard deviations of the normal's components.
+  std::vector<std::array<float, 12>> export_planes() const {
+    std::vector<std::array<float, 12>> out;
     for (int l = 0; l < cfg_.levels; ++l) {
       const Level& lv = levels_[size_t(l)];
       for (const Surfel& s : lv.cells) {
         if (!s.alive || !s.planar) continue;
         int x, y, z;
         unpack_key(s.key, x, y, z);
+        float t1, t2;
+        tilt_variance(s, t1, t2);
+        const V3f e1(s.e1[0], s.e1[1], s.e1[2]), e2 = V3f(s.normal[0], s.normal[1], s.normal[2]).cross(e1);
+        const V3f sd = (t1 * e1.cwiseAbs2() + t2 * e2.cwiseAbs2()).cwiseSqrt();
         out.push_back({float((x + 0.5) * lv.size) + s.mean[0], float((y + 0.5) * lv.size) + s.mean[1],
                        float((z + 0.5) * lv.size) + s.mean[2], s.normal[0], s.normal[1], s.normal[2],
-                       std::sqrt(std::max(0.f, s.lambda[0])), s.n, float(l)});
+                       std::sqrt(std::max(0.f, s.lambda[0])), s.n, float(l), sd.x(), sd.y(), sd.z()});
       }
     }
     return out;
@@ -208,7 +222,23 @@ class SurfelMap {
     out.normal = V3f(s.normal[0], s.normal[1], s.normal[2]);
     out.distance = dist;
     out.variance = l0 / s.n * lever + floor2;
+    out.e1 = V3f(s.e1[0], s.e1[1], s.e1[2]);
+    tilt_variance(s, out.tilt1, out.tilt2);
     return true;
+  }
+
+  // Variance of the slope error of the fitted plane along e1 and along normal x e1. Four sources: independent
+  // noise, which averages out with the count; errors shared by all points of a scan (pose, calibration); a cell
+  // that is thicker than range noise explains, because it mixes two surfaces (floor and wall meet there and give
+  // a slanted plane that does not exist); and a bias, because range noise moves a point along its ray, that is
+  // along the surface and off it at once.
+  void tilt_variance(const Surfel& s, float& t1, float& t2) const {
+    const float l0 = std::max(s.lambda[0], 1e-6f), a = std::max(s.lambda[2], l0), b = std::max(s.lambda[1], l0);
+    const float noise2 = float(cfg_.range_noise * cfg_.range_noise), bias = 0.5f * noise2;
+    // l0 / (n - 3) instead of l0 / n: the thickness of a plane fitted to few points comes out too small.
+    const float h2 = l0 / std::max(1.f, s.n - 3.f) + float(cfg_.slope_sigma_floor * cfg_.slope_sigma_floor) + std::max(0.f, l0 - noise2);
+    t1 = h2 / a + bias * bias / (a * a);
+    t2 = h2 / b + bias * bias / (b * b);
   }
 
   void insert_point(Level& lv, const V3f& p, uint32_t stamp) {

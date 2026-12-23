@@ -12,6 +12,7 @@ import numpy as np
 
 from realtime import _core
 from realtime.geometry import inv, make, rot
+from realtime.localization.leg_odometry import feet_in_pelvis, torso_in_pelvis
 from realtime.runtime.core import CoreConfig
 from realtime.sensors.types import CameraModel
 
@@ -36,7 +37,14 @@ R_BODY_OPTICAL = np.array([[0.0, 0.0, 1.0], [-1.0, 0.0, 0.0], [0.0, -1.0, 0.0]])
 T_BODY_LIDAR = T_PELVIS_TORSO @ T_TORSO_LIDAR
 T_BODY_IMU = T_BODY_LIDAR @ T_LIDAR_IMU
 T_IMU_LIDAR = inv(T_LIDAR_IMU)
+IMU_STAMP_DELAY = 0.0087          # MID-360: IMU stamps are later than point stamps; measured on public recordings, see BENCHMARKS.md [s]
 STANDING_PELVIS_HEIGHT = 0.76     # walking posture of the reference policy [m], to be measured on the robot
+
+
+def feet_in_imu(leg_angles: np.ndarray, waist: tuple = (0.0, 0.0, 0.0)) -> np.ndarray:
+    """Both soles in the MID-360 IMU frame. leg_angles: first 12 motors of rt/lowstate; waist: yaw, roll, pitch."""
+    T = inv(torso_in_pelvis(*waist) @ T_TORSO_LIDAR @ T_LIDAR_IMU)
+    return feet_in_pelvis(leg_angles) @ T[:3, :3].T + T[:3, 3]
 
 
 def camera(name: str, T_torso_camera: np.ndarray, width: int, height: int, hfov_deg: float, readout: float = 0.0) -> CameraModel:
@@ -81,6 +89,7 @@ def core_config(**overrides) -> CoreConfig:
     lio.min_range = 0.25
     lio.self_filter = self_filter()
     c.T_body_imu = T_BODY_IMU
+    c.imu_delay = IMU_STAMP_DELAY
     c.sensor_height = STANDING_PELVIS_HEIGHT + T_BODY_IMU[2, 3]
     for k, v in overrides.items():
         setattr(c, k, v)

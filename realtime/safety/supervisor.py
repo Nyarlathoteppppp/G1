@@ -36,12 +36,14 @@ class SafetyConfig:
     recover_time: float = 0.5             # inputs must be healthy for this long before HOLD ends
     lost_time: float = 1.0                # localisation unhealthy for this long latches
     min_match_ratio: float = 0.35         # share of LiDAR points explained by the map
-    max_position_sigma: float = 0.10      # weakest LiDAR direction [m]
+    max_position_sigma: float = 0.8       # drift the filter admits to within the life of the local map: stop [m]
+    degraded_position_sigma: float = 0.35  # walk slowly from here on: obstacles are still seen, the way to the goal is not certain [m]
+    degraded_speed: float = 0.3
     max_tilt: float = 0.45                # [rad]
     max_body_rate: float = 2.5            # [rad/s]
     # Protective field on the raw scan.
-    half_width: float = 0.32              # [m]
-    front: float = 0.22                   # body extent ahead of the sensor axis [m]
+    half_width: float = 0.30              # [m]
+    front: float = 0.39                   # body extent ahead of the sensor axis; forearms and hands reach furthest [m]
     margin: float = 0.12
     reaction: float = 0.35
     decel: float = 0.8
@@ -175,6 +177,9 @@ class SafetySupervisor:
             reasons.append("command_stale" if np.isfinite(cmd).all() else "command_invalid")
             cmd = np.zeros(3)
         cmd = np.clip(cmd, [-0.5 * c.max_vx, -c.max_vy, -c.max_wz], [c.max_vx, c.max_vy, c.max_wz])
+        if x.position_sigma > c.degraded_position_sigma:
+            cmd[:2] *= min(1.0, c.degraded_speed / max(1e-6, float(np.hypot(cmd[0], cmd[1]))))
+            reasons.append("localisation_degraded")
 
         # Protective field: distance to the first raw return in the corridor swept by the command.
         speed = float(np.hypot(cmd[0], cmd[1]))

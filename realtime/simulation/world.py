@@ -198,4 +198,13 @@ def ledge() -> World:
     return w
 
 
-SCENES = {"office": office, "crossing": crossing, "ledge": ledge}
+def corridor() -> World:
+    """Long corridor with blank walls and no end in sight: LiDAR cannot observe the motion along it."""
+    w = World(name="corridor", start=(0.0, 0.0, 0.0), goal=(20.0, 0.0, None))
+    w.floor(-48, -1.2, 72, 1.2)
+    w.wall(-48, -1.26, 72, -1.26).wall(-48, 1.26, 72, 1.26)
+    w.box(-48, -1.3, 2.7, 72, 1.3, 2.8, color_a=WALL_A, color_b=WALL_B, checker=0.9, label="ceiling")
+    return w
+
+
+SCENES = {"office": office, "crossing": crossing, "ledge": ledge, "corridor": corridor}

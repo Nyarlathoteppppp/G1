@@ -6,12 +6,14 @@ what is tested is what runs. All times are host times in seconds and are passed 
 from __future__ import annotations
 
 import time
+from collections import deque
 from dataclasses import dataclass, field
 
 import numpy as np
 
 from realtime import _core
 from realtime.geometry import inv, make, rot, transform, yaw_of
+from realtime.localization.leg_odometry import LegConfig, LegOdometry
 from realtime.mapping.backend import BackendConfig, MapBackend
 from realtime.mapping.global_grid import GlobalGrid
 from realtime.navigation.navigator import Navigator, NavigatorConfig, NavOutput
@@ -30,11 +32,17 @@ class CoreConfig:
     backend: BackendConfig = field(default_factory=BackendConfig)
     navigator: NavigatorConfig = field(default_factory=NavigatorConfig)
     safety: SafetyConfig = field(default_factory=SafetyConfig)
+    legs: LegConfig = field(default_factory=LegConfig)
     T_body_imu: np.ndarray = field(default_factory=lambda: np.eye(4))  # body: x forward, z up, origin on the vertical robot axis
     sensor_height: float = 1.24           # expected LiDAR IMU height above the ground, only a first guess [m]
     clear_static_map: bool = True         # remove voxels of the coloured map that rays have passed through
     color_period: float = 0.4             # at most one fused image per camera and period [s]
     control_latency: float = 0.08         # time until a command changes the motion [s]
+    drift_window: float = 5.0             # the local map lives about this long; drift within it is what planning feels [s]
+    imu_delay: float = 0.0                # IMU stamps are later than LiDAR stamps by this; removed here, once, for everything [s]
+    max_scan_time: float = 0.25           # longer or empty scans mean wrong time units in the driver [s]
+    min_scan_points: int = 200
+    max_imu_gap: float = 0.1              # the odometry is not trusted across longer holes in the IMU stream [s]
 
 
 @dataclass
@@ -56,7 +64,11 @@ class RealtimeCore:
         self.grid = GlobalGrid()
         self.nav = Navigator(self.cfg.navigator)
         self.safety = SafetySupervisor(self.cfg.safety)
+        self.legs = LegOdometry(self.cfg.legs)
         self.T_imu_body = inv(self.cfg.T_body_imu)
+        self._gyro = np.zeros(3)
+        self._sigma: deque = deque()                  # (time, position variance), to tell drift from an old, constant error
+        self._keyframe_variance = 0.0
         self.last_scan: ScanOutput | None = None
         self.scan_count = 0
         self.prediction: StampedPath | None = None
@@ -75,10 +87,42 @@ class RealtimeCore:
     def on_imu(self, rows: np.ndarray) -> None:
         """rows: (N, 7) time [s], angular rate [rad/s], specific force [m/s^2], LiDAR IMU frame."""
         if len(rows):
+            if self.cfg.imu_delay:
+                rows = np.column_stack([rows[:, 0] - self.cfg.imu_delay, rows[:, 1:]])
             self.lio.add_imu_batch(rows)
             self._last_imu = float(rows[-1, 0])
+            self._gyro = rows[-1, 1:4]
 
-    def on_scan(self, scan) -> ScanOutput:
+    def on_feet(self, t: float, feet_imu: np.ndarray, velocity: np.ndarray | None = None) -> None:
+        """Positions of both soles in the IMU frame, IMU time. Optional: without them blank corridors end in a stop."""
+        s = self.last_scan
+        if s is None or not s.lio.ok:
+            return
+        self.legs.push(t, feet_imu, velocity, self._gyro - np.asarray(s.lio.gyro_bias), np.asarray(s.lio.T_world_imu)[2, :3])
+
+    def scan_problem(self, scan) -> str | None:
+        """Why a scan cannot be used. A driver that reports point times in other units fails here, not in the map."""
+        span = scan.t_end - scan.t0
+        if not np.isfinite(span) or not 0.0 < span <= self.cfg.max_scan_time:
+            return "duration"
+        if len(scan.xyz) < self.cfg.min_scan_points:
+            return "too_few_points"
+        lo, hi = float(np.min(scan.rel_time)), float(np.max(scan.rel_time))
+        if not (-1e-3 <= lo and hi <= span + 1e-3):
+            return "point_times"
+        if self.last_scan is not None and scan.t_end <= self.last_scan.t:
+            return "not_newer"
+        return None
+
+    def on_scan(self, scan) -> ScanOutput | None:
+        """Registers a scan and updates the maps. Returns None for a scan that cannot be used; it is counted."""
+        problem = self.scan_problem(scan)
+        if problem is not None:
+            self.lat.count("scan_" + problem)
+            return None
+        leg = self.legs.velocity(scan.t_end + self.cfg.lio.lidar_time_offset)
+        if leg is not None:
+            self.lio.add_velocity(*leg)
         with self.lat.span("lio"):
             r = self.lio.process(scan.t0, scan.t_end, scan.xyz, scan.rel_time)
         out = ScanOutput(r.t, r, None)
@@ -98,6 +142,15 @@ class RealtimeCore:
         with self.lat.span("local_map"):
             out.local = self.local.update(r.t, pts, origin, self._foot(T))
         self._track_ground(T)
+        self._sigma.append((r.t, r.position_sigma ** 2))
+        while r.t - self._sigma[0][0] > self.cfg.drift_window:
+            self._sigma.popleft()
+        if r.imu_gap > self.cfg.max_imu_gap:
+            self.lat.count("imu_gap")
+        if self.drift_sigma > self.cfg.safety.max_position_sigma:  # lost: what is written now would only spoil the map
+            self.lat.count("map_paused")
+            self.last_scan = out
+            return out
         with self.lat.span("map_insert"):
             T_mo = self.backend.T_map_odom
             dyn = self.local.dynamic_index
@@ -105,12 +158,18 @@ class RealtimeCore:
             self.color.insert(transform(T_mo, static), min(self.backend.current_id, 65535), self.scan_count)
             if self.cfg.clear_static_map:
                 self._clear_static(T_mo)
-            out.keyframe = self.backend.add_scan(r.t, T, pts_imu)
+            out.keyframe = self.backend.add_scan(r.t, T, pts_imu, float(np.sqrt(max(0.0, r.position_sigma ** 2 - self._keyframe_variance))))
             if out.keyframe is not None:
+                self._keyframe_variance = r.position_sigma ** 2
                 self.grid.add(self.grid.make_patch(out.keyframe.id, self.local, T), out.keyframe.T_map_imu)
         self.last_scan = out
         self._fuse_pending()
         return out
+
+    @property
+    def drift_sigma(self) -> float:
+        """Growth of the position uncertainty over the last seconds [m]. Zero while LiDAR sees every direction."""
+        return float(np.sqrt(max(0.0, self._sigma[-1][1] - min(v for _, v in self._sigma)))) if self._sigma else np.inf
 
     @property
     def _lidar_origin(self) -> np.ndarray:
@@ -275,8 +334,8 @@ class RealtimeCore:
             command=nav.command if nav is not None else np.zeros(3),
             command_age=now - self.last_nav_time if nav is not None else np.inf,
             match_ratio=r.matched / max(1, r.points_match) if r is not None and r.levelled else 0.0,
-            position_sigma=float(np.max(r.localizability)) if r is not None and r.levelled else np.inf,
-            localisation_ok=bool(r is not None and r.ok and r.levelled), tilt=self.tilt() if p is not None else 0.0, body_rate=rate,
+            position_sigma=self.drift_sigma,
+            localisation_ok=bool(r is not None and r.ok and r.levelled and r.imu_gap <= self.cfg.max_imu_gap), tilt=self.tilt() if p is not None else 0.0, body_rate=rate,
             velocity=p[1] if p is not None else np.zeros(3), points_body=pts, points_age=lidar_age, **external)
         with self.lat.span("safety"):
             self.last_safety = self.safety.step(x)
@@ -287,5 +346,6 @@ class RealtimeCore:
         return {
             "scans": self.scan_count, "keyframes": len(self.backend.keyframes), "color_voxels": len(self.color),
             "colored": self.color.colored(1), "mode": self.nav.mode.value, "safety": self.safety.state.value,
+            "blind_directions": r.ignored_directions if r else 0, "drift_sigma": round(min(self.drift_sigma, 99.0), 3),
             "map_mb": round((self.color.bytes + self.backend.bytes() + self.grid.nbytes + (r.map_bytes if r else 0)) / 1e6, 2),
         }

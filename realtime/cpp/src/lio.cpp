@@ -30,6 +30,24 @@ void boxplus(NavState& x, const V18& d) {
   x.g += d.segment<3>(15);
 }
 
+struct Normal {  // sums over all correspondences
+  M6 A = M6::Zero(), N = M6::Zero();
+  V6 b = V6::Zero(), kept = V6::Zero();
+  double ss = 0, ns = 0;
+  int m = 0;
+  std::vector<std::array<float, 9>> rows;
+  Normal& operator+=(const Normal& o) {
+    rows.insert(rows.end(), o.rows.begin(), o.rows.end());
+    A += o.A, N += o.N, b += o.b, kept += o.kept, ss += o.ss, ns += o.ns, m += o.m;
+    return *this;
+  }
+};
+
+struct Weak {  // pose directions v whose measured information could be noise; u is the dual basis
+  int count = 0;
+  M6 v = M6::Zero(), u = M6::Zero();
+};
+
 M3 rotation_between(const V3& from, const V3& to) {
   return Quat::FromTwoVectors(from.normalized(), to.normalized()).toRotationMatrix();
 }
@@ -43,6 +61,53 @@ void Lio::add_imu(double t, const V3& gyro, const V3& accel) {
   if (!imu_.empty() && t <= imu_.back().t) return;  // duplicated or reordered sample
   imu_.push_back({t, gyro, accel});
   while (imu_.size() > 4 && imu_.back().t - imu_.front().t > 10.0) imu_.pop_front();
+}
+
+void Lio::add_velocity(double t, const V3& v, double sigma) {
+  if (!v.allFinite() || !(sigma > 0)) return;
+  std::lock_guard<std::mutex> lock(imu_mutex_);
+  velocity_.push_back({t, sigma, v});
+  while (velocity_.back().t - velocity_.front().t > 2.0) velocity_.pop_front();
+}
+
+void Lio::update_velocity() {
+  VelocitySample z{0, 0, V3::Zero()};
+  {
+    std::lock_guard<std::mutex> lock(imu_mutex_);
+    if (cfg_.standstill_sigma > 0) {
+      // A walking robot never keeps its IMU this quiet. A robot that glides (lift, cart) might; the test
+      // on the innovation below keeps such a sample from doing harm.
+      V3 mw = V3::Zero(), ma = V3::Zero();
+      double sw = 0, sa = 0;
+      int n = 0;
+      for (auto it = imu_.rbegin(); it != imu_.rend() && it->t > x_.t - 0.25; ++it)
+        if (it->t <= x_.t) mw += it->w, ma += it->a, sw += it->w.squaredNorm(), sa += it->a.squaredNorm(), ++n;
+      if (n >= 20) {
+        mw /= n, ma /= n;
+        const double vw = sw / n - mw.squaredNorm(), va = sa / n - ma.squaredNorm();
+        if (vw < 0.015 * 0.015 && va < 0.12 * 0.12 && (mw - x_.bg).norm() < 0.02) z = {x_.t, cfg_.standstill_sigma, V3::Zero()};
+      }
+    }
+    double best = z.sigma > 0 ? 0.0 : 0.05;
+    for (const auto& s : velocity_)
+      if (std::fabs(s.t - x_.t) < best) best = std::fabs(s.t - x_.t), z = s;
+  }
+  if (!(z.sigma > 0)) return;
+  const V3 predicted = x_.R.transpose() * x_.v, r = z.v - predicted;
+  Eigen::Matrix<double, 3, 18> H = Eigen::Matrix<double, 3, 18>::Zero();
+  H.block<3, 3>(0, 0) = skew(predicted);
+  H.block<3, 3>(0, 6) = x_.R.transpose();
+  const Eigen::Matrix<double, 18, 3> PHt = P_ * H.transpose();
+  M3 S = H * PHt;
+  // A foot that slips produces an outlier: widen the noise until the sample is plausible.
+  double var = z.sigma * z.sigma;
+  const double chi2 = r.dot((S + M3::Identity() * var).ldlt().solve(r));
+  if (chi2 > 11.3) var *= chi2 / 11.3;
+  S.diagonal().array() += var;
+  const Eigen::Matrix<double, 18, 3> K = S.ldlt().solve(PHt.transpose()).transpose();
+  boxplus(x_, K * r);
+  const M18 A = M18::Identity() - K * H;
+  P_ = A * P_ * A.transpose() + var * K * K.transpose();
 }
 
 bool Lio::initialize(double t) {
@@ -72,13 +137,28 @@ bool Lio::initialize(double t) {
     const V3 b = x_.R * (cfg_.T_body_imu.R.transpose() * cfg_.T_body_imu.p);  // from the body origin to the IMU
     x_.p = V3(b.x(), b.y(), 0);
   }
-  if (still) x_.bg = mw;
+  x_.bg = still ? mw : cfg_.gyro_bias;
+  x_.ba = cfg_.accel_bias;
+  x_.R = rotation_between(x_.R * (ma - x_.ba), V3::UnitZ()) * x_.R;
   // Attitude and position of the first pose define the world, so they carry almost no
   // uncertainty; the tilt error lives in the gravity vector instead.
   V18 d;
   d << V3::Constant(1e-6), V3::Constant(1e-8), V3::Constant(still ? 1e-3 : 0.5), V3::Constant(still ? 1e-6 : 4e-4),
-      V3::Constant(4e-3), V3(still ? 0.02 : 1.0, still ? 0.02 : 1.0, 1e-3);
+      V3::Constant(cfg_.accel_bias_sigma * cfg_.accel_bias_sigma), V3(still ? 0.02 : 1.0, still ? 0.02 : 1.0, 1e-3);
   P_ = d.asDiagonal();
+  if (still) {
+    // Standing still, gravity and bias add up to the measured force. Their sum is known far better than either:
+    // a bias error is an equal and opposite gravity error, and the bias along the vertical is what exceeds 1 g.
+    const V3 up = V3::UnitZ();
+    const M3 H = M3::Identity() - up * up.transpose();
+    x_.ba += x_.R.transpose() * up * (up.dot(x_.R * (ma - x_.ba)) - x_.g.norm());
+    const double sb2 = cfg_.accel_bias_sigma * cfg_.accel_bias_sigma, sn2 = 0.01 * 0.01;
+    const M3 B = x_.R.transpose() * (sb2 * H + sn2 * up * up.transpose()) * x_.R;
+    P_.block<3, 3>(12, 12) = B;
+    P_.block<3, 3>(15, 15) = sb2 * H + sn2 * H + 1e-6 * up * up.transpose();
+    P_.block<3, 3>(15, 12) = -H * x_.R * B;
+    P_.block<3, 3>(12, 15) = P_.block<3, 3>(15, 12).transpose();
+  }
   last_imu_ = s.back();
   t_start_ = t;
   initialized_ = true;
@@ -90,7 +170,7 @@ SE3 Lio::node_pose(const Node& a, double t) {
   return {a.R * so3_exp(a.w * dt), a.p + a.v * dt + 0.5 * dt * dt * a.a};
 }
 
-void Lio::propagate(double t_end, std::vector<Node>& path, int& clipped) {
+void Lio::propagate(double t_end, std::vector<Node>& path, int& clipped, double& gap) {
   std::vector<ImuSample> s;
   s.push_back(last_imu_);
   s.back().t = x_.t;
@@ -102,6 +182,8 @@ void Lio::propagate(double t_end, std::vector<Node>& path, int& clipped) {
       if (m.t >= t_end) break;
     }
   }
+  gap = t_end - s.back().t;
+  for (size_t i = 0; i + 1 < s.size(); ++i) gap = std::max(gap, s[i + 1].t - s[i].t);
   if (s.back().t < t_end) {  // IMU data ends early: hold the last sample
     s.push_back(s.back());
     s.back().t = t_end;
@@ -284,6 +366,20 @@ bool Lio::level(LioResult& r) {
   return true;
 }
 
+// A scan that cannot see a direction must not make the filter more certain about it. What remains of the map
+// noise in the other directions does exactly that, a little with every scan, through the correlations. This
+// takes the information about C x back out: its mean and covariance return to their values before the scan,
+// everything else stays as measured.
+void Lio::forget(const M18& P_before, const NavState& before, const Eigen::MatrixXd& C) {
+  const Eigen::MatrixXd prior = C * P_before * C.transpose(), post = C * P_ * C.transpose();
+  const Eigen::MatrixXd L = post.ldlt().solve(C * P_).transpose();
+  if (!L.allFinite()) return;
+  const V18 undo = -L * (C * boxminus(x_, before));
+  P_ += L * (prior - post) * L.transpose();
+  P_ = 0.5 * (P_ + P_.transpose()).eval();
+  boxplus(x_, undo);
+}
+
 LioResult Lio::process(double t0, double t_end, const float* xyz, const float* rel_time, size_t n) {
   LioResult r;
   const auto start = Clock::now();
@@ -300,9 +396,7 @@ LioResult Lio::process(double t0, double t_end, const float* xyz, const float* r
   ++scan_;
 
   std::vector<Node> path;
-  const V3 v_before = x_.v;
-  propagate(t1, path, r.clipped_imu);
-  (void)v_before;
+  propagate(t1, path, r.clipped_imu, r.imu_gap);
   r.ms_propagate = ms_since(start);
 
   auto mark = Clock::now();
@@ -314,7 +408,19 @@ LioResult Lio::process(double t0, double t_end, const float* xyz, const float* r
   r.ms_undistort = ms_since(mark);
 
   mark = Clock::now();
+  const NavState predicted = x_;
+  significant_.clear();
+  update_velocity();
   const NavState prior = x_;
+  const M18 P_prior = P_;
+  std::array<bool, 6> ignored{}, banned{};
+  Weak weak;
+  // Position (or attitude) along weak direction k, taken from an error state.
+  auto weak_axis = [&weak](int k, bool& moves) -> V3 {
+    const V3 turn = weak.v.col(k).head<3>(), shift = weak.v.col(k).tail<3>();
+    moves = shift.norm() > 3.0 * turn.norm();  // 3 m: typical distance of the structure around the robot
+    return moves ? shift.normalized() : turn.normalized();
+  };
   M18 Lambda;
   bool registered = false;
   M6 A_last = M6::Zero();
@@ -323,79 +429,184 @@ LioResult Lio::process(double t0, double t_end, const float* xyz, const float* r
     const double sr2 = cfg_.range_noise * cfg_.range_noise, sb2 = cfg_.bearing_noise * cfg_.bearing_noise;
     const V3f origin = cfg_.T_imu_lidar.p.cast<float>();
     const int count = int(match_.size());
+    bool judged = false;
     for (int it = 0; it < cfg_.max_iterations; ++it) {
       const double u = cfg_.max_iterations > 1 ? double(it) / double(cfg_.max_iterations - 1) : 1.0;
       const float gate = float(cfg_.gate_initial + u * (cfg_.gate_final - cfg_.gate_initial));
       const M3f R = x_.R.cast<float>();
       const V3f p = x_.p.cast<float>();
-      M6 A = M6::Zero();
-      V6 b = V6::Zero();
-      double ss = 0, ns = 0, sw = 0;
-      int m = 0;
+      Normal sum;
+      auto accumulate = [&](bool judge) {
+        sum = Normal();
 #pragma omp parallel num_threads(cfg_.threads) if (cfg_.threads > 1)
-      {
-        M6 Al = M6::Zero();
-        V6 bl = V6::Zero();
-        double ssl = 0, nsl = 0, swl = 0;
-        int ml = 0;
-#pragma omp for schedule(static) nowait
-        for (int i = 0; i < count; ++i) {
-          const V3f& q = match_[size_t(i)];
-          SurfelMatch s;
-          if (!map_.match(R * q + p, gate, s)) continue;
-          const V3f nb = R.transpose() * s.normal;  // normal in the body frame
-          const V3f ray = q - origin;
-          const double range2 = std::max(0.01, double(ray.squaredNorm()));
-          const double c = double(nb.dot(ray)), c2 = c * c / range2;
-          const double var = c2 * sr2 + (1.0 - c2) * range2 * sb2 + double(s.variance);
-          const double z = double(s.distance), nz = std::fabs(z) / std::sqrt(var);
-          const double w = (nz <= cfg_.huber ? 1.0 : cfg_.huber / nz) / var * cfg_.information_scale;
-          V6 h;
-          h.head<3>() = q.cross(nb).cast<double>();
-          h.tail<3>() = s.normal.cast<double>();
-          Al.noalias() += (w * h) * h.transpose();
-          bl.noalias() += (w * z) * h;
-          ssl += z * z;
-          nsl += std::min(nz * nz, 25.0);
-          swl += 1.0;
-          ++ml;
-        }
-#pragma omp critical
         {
-          A += Al;
-          b += bl;
-          ss += ssl;
-          ns += nsl;
-          sw += swl;
-          m += ml;
+          Normal part;
+#pragma omp for schedule(static) nowait
+          for (int i = 0; i < count; ++i) {
+            const V3f& q = match_[size_t(i)];
+            SurfelMatch s;
+            if (!map_.match(R * q + p, gate, s)) continue;
+            const V3f nb = R.transpose() * s.normal;  // normal in the body frame
+            const V3f ray = q - origin;
+            const double range2 = std::max(0.01, double(ray.squaredNorm()));
+            const double c = double(nb.dot(ray)), c2 = c * c / range2;
+            const double var = c2 * sr2 + (1.0 - c2) * range2 * sb2 + double(s.variance);
+            const double z = double(s.distance), nz = std::fabs(z) / std::sqrt(var);
+            const double w = (nz <= cfg_.huber ? 1.0 : cfg_.huber / nz) / var * cfg_.information_scale;
+            V6 h;
+            h.head<3>() = q.cross(nb).cast<double>();
+            h.tail<3>() = s.normal.cast<double>();
+            if (judge || weak.count) {
+              // Derivatives of h with respect to the two ways in which the normal can be tilted.
+              const V3f e2 = s.normal.cross(s.e1);
+              V6 t1, t2;
+              t1.head<3>() = q.cross(R.transpose() * s.e1).cast<double>();
+              t1.tail<3>() = s.e1.cast<double>();
+              t2.head<3>() = q.cross(R.transpose() * e2).cast<double>();
+              t2.tail<3>() = e2.cast<double>();
+              if (judge) {
+                part.N.noalias() += (w * double(s.tilt1) * t1) * t1.transpose();
+                part.N.noalias() += (w * double(s.tilt2) * t2) * t2.transpose();
+              }
+              const V6 full = h;
+              for (int k = 0; k < weak.count; ++k) {
+                const double g = weak.v.col(k).dot(full), g1 = weak.v.col(k).dot(t1), g2 = weak.v.col(k).dot(t2);
+                const double noise = double(s.tilt1) * g1 * g1 + double(s.tilt2) * g2 * g2;
+                if (g * g < cfg_.degeneracy_sigma * cfg_.degeneracy_sigma * noise)
+                  h.noalias() -= g * weak.u.col(k);
+                else {
+                  part.kept[k] += w * g * g;
+                  if (k == 0) part.rows.push_back({p.x() + (R * q).x(), p.y() + (R * q).y(), p.z() + (R * q).z(), s.normal.x(), s.normal.y(), s.normal.z(),
+                                                   float(s.level), float(std::sqrt(g * g / std::max(noise, 1e-300))), float(w * g * g)});
+                }
+              }
+            }
+            part.A.noalias() += (w * h) * h.transpose();
+            part.b.noalias() += (w * z) * h;
+            part.ss += z * z;
+            part.ns += std::min(nz * nz, 25.0);
+            ++part.m;
+          }
+#pragma omp critical
+          sum += part;
         }
+      };
+      const bool judge = !judged && cfg_.degeneracy_ratio > 0;
+      judged = true;
+      accumulate(judge);
+      if (sum.m < 30) break;
+      if (judge) {
+        // Generalised eigenvectors of (measured, noise) information: V' N V = I, V' A V = diag(ratio).
+        // Errors of the map normals make every direction look observed. Where that explains the information,
+        // the pull goes towards the old point pattern and holds the pose back while the robot walks.
+        sum.N.diagonal().array() += 1e-9 * (1.0 + sum.A.diagonal().array());
+        Eigen::GeneralizedSelfAdjointEigenSolver<M6> es(sum.A, sum.N);
+        if (es.info() == Eigen::Success) {
+          r.information_ratio = es.eigenvalues()[0];
+          for (int k = 0; k < 6 && es.eigenvalues()[k] < cfg_.degeneracy_ratio; ++k) {
+            weak.v.col(k) = es.eigenvectors().col(k);
+            weak.u.col(k) = sum.N * es.eigenvectors().col(k);
+            weak.count = k + 1;
+          }
+        }
+        if (weak.count) accumulate(false);  // again, now without the noise in the weak directions
       }
-      if (m < 30) break;
+      M6& A = sum.A;
+      V6& b = sum.b;
+      r.weak_directions = weak.count;
+      significant_.swap(sum.rows);
+      r.ignored_directions = 0;
+      ignored.fill(false);
+      for (int k = 0; k < weak.count; ++k) {
+        r.kept_information = k == 0 ? sum.kept[k] : std::min(r.kept_information, sum.kept[k]);
+        if (sum.kept[k] >= cfg_.degeneracy_kept && !banned[size_t(k)]) continue;
+        ignored[size_t(k)] = true;
+        // Too little real structure in this direction: leave it to the IMU and the velocity measurements.
+        const M6 K = M6::Identity() - weak.u.col(k) * weak.v.col(k).transpose();
+        A = K * A * K.transpose();
+        b = K * b;
+        ++r.ignored_directions;
+      }
+      const bool blind = cfg_.blind_axis.squaredNorm() > 0;
+      if (blind) {  // as if this scan had an unknown offset along the axis: marginalise it
+        V6 v = V6::Zero();
+        v.tail<3>() = cfg_.blind_axis.normalized();
+        const V6 Av = A * v;
+        const double vAv = std::max(1e-12, v.dot(Av));
+        b -= Av * (v.dot(b) / vAv);
+        A -= Av * Av.transpose() / vAv;
+        r.ignored_directions = std::max(1, r.ignored_directions);
+      }
       const V18 d = boxminus(x_, prior);
       M18 J = M18::Identity();
       J.block<3, 3>(0, 0) = right_jacobian_inv(d.head<3>());
       const Eigen::Matrix<double, 18, 18> JtP = J.transpose() * Pinv;
       Lambda = JtP * J;
-      Lambda.topLeftCorner<6, 6>() += A;
+      Lambda.topLeftCorner<6, 6>() += 0.5 * (A + A.transpose());
       V18 rhs = -(JtP * d);
       rhs.head<6>() -= b;
       const V18 dx = Lambda.ldlt().solve(rhs);
       if (!dx.allFinite()) break;
       boxplus(x_, dx);
+      {
+        // Planes are matched where the prediction puts them, so a scan can only confirm small corrections. A large
+        // one along a direction that is hardly observed is noise that met a very uncertain prior.
+        const V18 total = boxminus(x_, prior);
+        bool again = false;
+        for (int k = 0; k < weak.count; ++k) {
+          if (ignored[size_t(k)]) continue;
+          bool moves;
+          const V3 axis = weak_axis(k, moves);
+          if (std::fabs(axis.dot(moves ? total.segment<3>(3) : total.head<3>())) > (moves ? cfg_.max_weak_correction : cfg_.max_weak_correction / 3.0))
+            banned[size_t(k)] = again = true;
+        }
+        if (again) {
+          x_ = prior;
+          it = -1;
+          continue;
+        }
+        if (total.segment<3>(3).norm() > cfg_.max_correction || total.head<3>().norm() > cfg_.max_correction / 3.0) {
+          x_ = prior;
+          r.rejected = true;
+          registered = false;
+          break;
+        }
+      }
       registered = true;
       A_last = A;
       r.iterations = it + 1;
-      r.matched = m;
-      r.residual_rms = std::sqrt(ss / sw);
-      r.normalized_rms = std::sqrt(ns / sw);
+      r.matched = sum.m;
+      r.residual_rms = std::sqrt(sum.ss / sum.m);
+      r.normalized_rms = std::sqrt(sum.ns / sum.m);
       if (it >= 1 && dx.head<3>().norm() < 2e-4 && dx.segment<3>(3).norm() < 5e-4) break;
     }
   }
   if (registered) {
     P_ = Lambda.llt().solve(M18::Identity());
     P_ = 0.5 * (P_ + P_.transpose()).eval();
+    if (r.ignored_directions > 0) {
+      Eigen::Matrix<double, 14, 18> C = Eigen::Matrix<double, 14, 18>::Zero();
+      int rows = 0;
+      if (cfg_.blind_axis.squaredNorm() > 0) {
+        C.block<1, 3>(rows++, 3) = cfg_.blind_axis.normalized().transpose();
+        C.block<1, 3>(rows++, 6) = cfg_.blind_axis.normalized().transpose();
+      }
+      for (int k = 0; k < weak.count; ++k) {
+        if (!ignored[size_t(k)]) continue;
+        bool moves;
+        const V3 axis = weak_axis(k, moves);
+        C.block<1, 3>(rows++, moves ? 3 : 0) = axis.transpose();  // position (attitude) along the axis
+        C.block<1, 3>(rows++, moves ? 6 : 9) = axis.transpose();  // and its rate: speed (gyro bias)
+      }
+      forget(P_prior, prior, C.topRows(rows));
+    }
     Eigen::SelfAdjointEigenSolver<M3> es(A_last.block<3, 3>(3, 3));
     for (int k = 0; k < 3; ++k) r.localizability[k] = 1.0 / std::sqrt(std::max(es.eigenvalues()[k], 1e-9));
+  }
+  {
+    Eigen::SelfAdjointEigenSolver<M3> es(P_.block<3, 3>(3, 3));
+    r.position_sigma = std::sqrt(std::max(0.0, es.eigenvalues()[2]));
+    r.weak_direction = es.eigenvectors().col(2);
   }
   r.ms_match = ms_since(mark);
 
@@ -404,8 +615,8 @@ LioResult Lio::process(double t0, double t_end, const float* xyz, const float* r
   // History: intra-scan motion comes from the IMU; the registration correction is blended in
   // over the scan so that the published trajectory has no steps at scan boundaries.
   {
-    const SE3 T_prior(prior.R, prior.p);
-    const V3 dth = so3_log(T_prior.R.transpose() * T_end.R), dp = T_end.p - T_prior.p, dv = x_.v - prior.v;
+    const SE3 T_prior(predicted.R, predicted.p);
+    const V3 dth = so3_log(T_prior.R.transpose() * T_end.R), dp = T_end.p - T_prior.p, dv = x_.v - predicted.v;
     const double span = std::max(1e-6, x_.t - path.front().t);
     std::lock_guard<std::mutex> lock(history_mutex_);
     for (size_t i = history_.empty() ? 0 : 1; i < path.size(); ++i) {
@@ -432,7 +643,7 @@ LioResult Lio::process(double t0, double t_end, const float* xyz, const float* r
     std::lock_guard<std::mutex> lock(history_mutex_);
     published_ = x_;
   }
-  if (cfg_.prune_every > 0 && scan_ % uint32_t(cfg_.prune_every) == 0) map_.prune(x_.p);
+  if (cfg_.prune_every > 0 && scan_ % uint32_t(cfg_.prune_every) == 0) map_.prune(x_.p, scan_);
   r.ms_map = ms_since(mark);
 
   r.ok = registered || scan_ == 1;

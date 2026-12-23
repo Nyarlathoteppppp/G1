@@ -116,6 +116,10 @@ class G1Robot:
     def imu_reading(self) -> np.ndarray:
         return self.data.sensordata[:6].copy()
 
+    def leg_angles(self) -> np.ndarray:
+        """Left leg, then right leg: hip pitch, hip roll, hip yaw, knee, ankle pitch, ankle roll."""
+        return self.data.qpos[self._qa].copy()
+
     def pose(self) -> np.ndarray:
         w, x, y, z = self.data.qpos[3:7]
         return np.array([self.data.qpos[0], self.data.qpos[1], np.arctan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z))])

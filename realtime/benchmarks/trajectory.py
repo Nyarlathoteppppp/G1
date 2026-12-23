@@ -31,6 +31,9 @@ def prism_error(t: np.ndarray, T_world_imu: np.ndarray, tq: np.ndarray, prism: n
     with the rigid alignment unless `lever` is given. With thousands of positions and only three extra
     unknowns this hides at most the constant part of the error.
     """
+    # Epoch seconds only resolve 0.2 us, too coarse for the numeric derivative with respect to time.
+    epoch = float(t[0])
+    t, tq = np.asarray(t) - epoch, np.asarray(tq) - epoch
     ok = (tq > t[0] + 0.1) & (tq < t[-1] - 0.1)
     k = np.clip(np.searchsorted(t, tq), 1, len(t) - 1)
     ok &= (t[k] - t[k - 1]) < max_gap
@@ -71,4 +74,4 @@ def prism_error(t: np.ndarray, T_world_imu: np.ndarray, tq: np.ndarray, prism: n
     return {"n": int(len(e)), "path_m": float(path), "ate_rmse": float(np.sqrt((e ** 2).mean())),
             "ate_median": float(np.median(e)), "ate_p95": float(np.percentile(e, 95)), "ate_max": float(e.max()),
             "lever": x[6:9].tolist(), "time_offset": float(x[9]), **rel,
-            "_est": est, "_gt": prism, "_t": tq}
+            "_est": est, "_gt": prism, "_t": tq + epoch}

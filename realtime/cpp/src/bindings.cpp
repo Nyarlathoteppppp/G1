@@ -21,6 +21,9 @@ void bind_lio(py::module_& m) {
       .def_readwrite("contradiction_sigma", &SurfelMapConfig::contradiction_sigma)
       .def_readwrite("contradiction_points", &SurfelMapConfig::contradiction_points)
       .def_readwrite("plane_sigma_floor", &SurfelMapConfig::plane_sigma_floor)
+      .def_readwrite("range_noise", &SurfelMapConfig::range_noise)
+      .def_readwrite("slope_sigma_floor", &SurfelMapConfig::slope_sigma_floor)
+      .def_readwrite("max_age", &SurfelMapConfig::max_age)
       .def_readwrite("max_range", &SurfelMapConfig::max_range)
       .def_readwrite("max_cells", &SurfelMapConfig::max_cells);
 
@@ -50,6 +53,16 @@ void bind_lio(py::module_& m) {
       .def_readwrite("gate_final", &LioConfig::gate_final)
       .def_readwrite("huber", &LioConfig::huber)
       .def_readwrite("threads", &LioConfig::threads)
+      .def_readwrite("degeneracy_ratio", &LioConfig::degeneracy_ratio)
+      .def_readwrite("degeneracy_sigma", &LioConfig::degeneracy_sigma)
+      .def_readwrite("degeneracy_kept", &LioConfig::degeneracy_kept)
+      .def_readwrite("gyro_bias", &LioConfig::gyro_bias)
+      .def_readwrite("accel_bias", &LioConfig::accel_bias)
+      .def_readwrite("accel_bias_sigma", &LioConfig::accel_bias_sigma)
+      .def_readwrite("standstill_sigma", &LioConfig::standstill_sigma)
+      .def_readwrite("blind_axis", &LioConfig::blind_axis)
+      .def_readwrite("max_weak_correction", &LioConfig::max_weak_correction)
+      .def_readwrite("max_correction", &LioConfig::max_correction)
       .def_readwrite("init_time", &LioConfig::init_time)
       .def_readwrite("level_gravity_sigma", &LioConfig::level_gravity_sigma)
       .def_readwrite("level_min_time", &LioConfig::level_min_time)
@@ -81,6 +94,14 @@ void bind_lio(py::module_& m) {
       .def_readonly("residual_rms", &LioResult::residual_rms)
       .def_readonly("normalized_rms", &LioResult::normalized_rms)
       .def_readonly("localizability", &LioResult::localizability)
+      .def_readonly("information_ratio", &LioResult::information_ratio)
+      .def_readonly("weak_directions", &LioResult::weak_directions)
+      .def_readonly("rejected", &LioResult::rejected)
+      .def_readonly("imu_gap", &LioResult::imu_gap)
+      .def_readonly("ignored_directions", &LioResult::ignored_directions)
+      .def_readonly("kept_information", &LioResult::kept_information)
+      .def_readonly("weak_direction", &LioResult::weak_direction)
+      .def_readonly("position_sigma", &LioResult::position_sigma)
       .def_readonly("ms_propagate", &LioResult::ms_propagate)
       .def_readonly("ms_undistort", &LioResult::ms_undistort)
       .def_readonly("ms_match", &LioResult::ms_match)
@@ -98,6 +119,8 @@ void bind_lio(py::module_& m) {
              const double* d = a.data();
              for (py::ssize_t i = 0; i < a.shape(0); ++i, d += 7) s.add_imu(d[0], V3(d[1], d[2], d[3]), V3(d[4], d[5], d[6]));
            })
+      .def("add_velocity", &Lio::add_velocity, py::arg("t"), py::arg("v_imu"), py::arg("sigma"),
+           "Velocity of the IMU in the IMU frame from leg odometry; bounds drift where LiDAR sees no structure")
       .def("process",
            [](Lio& s, double t0, double t_end, FArray xyz, FArray rel_time) {
              check_xyz(xyz, "xyz");
@@ -129,14 +152,22 @@ void bind_lio(py::module_& m) {
              const auto& v = s.last_point_index();
              return py::array_t<int32_t>(py::ssize_t(v.size()), v.data());
            })
-      .def("map_planes",
+      .def("last_significant",
            [](const Lio& s) {
-             const auto v = s.map().export_planes();
+             const auto& v = s.last_significant();
              py::array_t<float> a({py::ssize_t(v.size()), py::ssize_t(9)});
              if (!v.empty()) std::memcpy(a.mutable_data(), v.data(), v.size() * sizeof(v[0]));
              return a;
            },
-           "Planar surfels: x y z nx ny nz thickness count level")
+           "Points that hold information in the weakest direction: x y z nx ny nz level significance information")
+      .def("map_planes",
+           [](const Lio& s) {
+             const auto v = s.map().export_planes();
+             py::array_t<float> a({py::ssize_t(v.size()), py::ssize_t(12)});
+             if (!v.empty()) std::memcpy(a.mutable_data(), v.data(), v.size() * sizeof(v[0]));
+             return a;
+           },
+           "Planar surfels: x y z nx ny nz thickness count level, predicted standard deviation of nx ny nz")
       .def("reset_pose", [](Lio& s, const Eigen::Matrix4d& T, double sr, double sp) { s.reset_pose(from_matrix(T), sr, sp); },
            py::arg("T_world_imu"), py::arg("sigma_rot") = 0.05, py::arg("sigma_pos") = 0.1)
       .def_property_readonly("initialized", &Lio::initialized)
