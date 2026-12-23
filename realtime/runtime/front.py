@@ -139,7 +139,7 @@ class FrontEnd:
         track = self.lio.history_after(max(self._sent, r.t - 1.0))
         self._sent = r.t
         # A robot that is lost would only spoil the map with what it writes now.
-        trusted = self.drift_sigma <= self.cfg.safety.max_position_sigma
+        trusted = self.drift_sigma <= self.cfg.safety.max_position_sigma and not r.conflict
         return out, ScanPacket(r.t, self.session, self.index, T, track, pts_imu, self.local.dynamic_index, self.local.take_cleared(),
                                r.position_sigma, trusted, self._ground_offset, view)
 
@@ -224,6 +224,7 @@ class FrontEnd:
             if p is not None and scan.lio.levelled:
                 r = scan.lio
                 x.localisation_ok = bool(r.ok and r.imu_gap <= self.cfg.max_imu_gap)
+                x.motion_conflict = bool(r.conflict)
                 x.match_ratio, x.position_sigma = r.matched / max(1, r.points_match), s.drift_sigma
                 T_wi, _, w_i, _ = self.lio.state_at(now)
                 up = T_wi[2, :3] @ self.cfg.T_body_imu[:3, :3].T[:, 2]

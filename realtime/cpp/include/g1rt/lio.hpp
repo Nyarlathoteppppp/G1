@@ -47,6 +47,20 @@ struct LioConfig {
   double min_range = 0.5, max_range = 40.0;
   double match_leaf = 0.25;        // down-sampling for registration [m]
   double map_leaf = 0.10;          // down-sampling for map insertion [m]
+  // A direction without trustworthy normals is asked once more: the scan is moved along it by up to four steps of profile_step
+  // and has to fit worse on both sides by profile_rise standard deviations, and still by profile_spread without the two sectors
+  // that contribute most. The best position is then used as a measurement. 0 switches it off.
+  double profile_step = 0.075;                 // [m]
+  double profile_rise = 3.0, profile_spread = 1.0;
+  double profile_known = 30;                   // points in a coarse voxel from which on it counts as mapped
+  // The scans may lock on to something that moves along with the robot, a person ahead in a bare corridor, and then report
+  // with great confidence that the robot does not move. Leg odometry is the witness: when both disagree on average by more
+  // than dispute_speed + dispute_share * walking speed, the two sectors that speak most for the motion seen by the scan are
+  // left out. On real walks of a G1 (18 min, fast turns included) the average stays 0.03 m/s below. 0 switches it off.
+  double dispute_speed = 0.12;                 // [m/s]
+  double dispute_share = 0.35;
+  double dispute_time = 2.0;                   // time constant of the averages [s]
+  double dispute_ratio = 4.0;                  // degeneracy_ratio while they disagree: weak support is what misleads
   int max_match_points = 3000;
   int max_iterations = 5;
   double gate_initial = 0.5, gate_final = 0.15;  // point-to-plane gate, shrinks over iterations [m]
@@ -57,7 +71,10 @@ struct LioConfig {
   // with blank walls, open floor). A pose direction with less than `degeneracy_ratio` times that noise is
   // examined point by point: only normals that lean into it by `degeneracy_sigma` standard deviations count.
   // If they hold less than `degeneracy_kept` of the noise information, LiDAR does not update the direction.
-  double degeneracy_ratio = 20.0, degeneracy_sigma = 6.0, degeneracy_kept = 1.0;
+  // The ratio is below 0.4 in a corridor or hall without any structure (synthetic) and above it in 99 % of the scans of all
+  // recordings. What is above is real information, and leaving it out costs accuracy.
+  double degeneracy_ratio = 0.5, degeneracy_sigma = 6.0, degeneracy_kept = 1.0;
+  double degeneracy_tilt = 0.25;  // share of roll and pitch from which on an ignored direction still keeps what gravity tells
 
   double max_weak_correction = 0.3;  // largest correction one scan may make along a weak direction [m]; rotation: a third, in rad
   double max_correction = 1.0;       // ... and along any direction; a scan that wants more is not used
@@ -108,7 +125,11 @@ struct LioResult {
   int ignored_directions = 0;     // directions without any LiDAR update
   double kept_information = 0;    // significant information in the weakest of them, in units of the noise
   V3 weak_direction = V3::Zero(); // world direction of the largest position uncertainty of the filter
-  double position_sigma = 0;      // standard deviation along it [m], after all updates
+  double position_sigma = 0;      // standard deviation along it [m], after all updates, with what disputes may have cost
+  int profiles = 0, profiles_used = 0;           // weak directions tested by moving the scan, and those that it could tell after all
+  V3 dispute = V3::Zero();        // average velocity by the scans minus velocity by the legs, world frame [m/s]
+  bool disputed = false;          // some objects are left out because they contradict the legs
+  bool conflict = false;          // the rest of the scan contradicts them as well: nobody knows how the robot moves
   double ms_propagate = 0, ms_undistort = 0, ms_match = 0, ms_map = 0, ms_total = 0;
   size_t map_cells = 0, map_bytes = 0;
 };
@@ -174,6 +195,15 @@ class Lio {
   void insert_map(const std::vector<V3f>& pts_imu, const SE3& T);
   bool level(LioResult& r);
   void update_velocity();
+  bool witness(double since, V3& v) const;
+  void blame(const V3& axis);
+  struct Profile {
+    double shift = 0, sigma = 0;                    // position of the minimum and its standard deviation [m]
+    double rise[2] = {0, 0}, spread[2] = {0, 0};    // cost at both ends over the noise: all points, without the two best sectors
+    double curvature = 0;
+    bool ok = false;
+  };
+  Profile slide(const V6& v) const;
   void forget(const M18& P_before, const NavState& before, const Eigen::MatrixXd& C);
   static SE3 node_pose(const Node& a, double t);
 
@@ -192,11 +222,18 @@ class Lio {
     V3 v;
   };
   std::deque<VelocitySample> velocity_;
+  VelocitySample heard_{0, 0, V3::Zero()};      // velocity measurement used with the last scan
+  V3 dispute_ = V3::Zero(), rest_ = V3::Zero(), axis_ = V3::Zero();
+  bool disputed_ = false;
+  double agreed_ = 0, silent_ = 0, deaf_ = 0;   // time in agreement, without evidence and without a witness [s]
+  double lost_ = 0, lost2_ = 0;                 // way that this dispute may have kept from us [m] and the squares of earlier ones
+  double pace_ = 0;                             // average speed by the legs [m/s]
   ImuSample last_imu_;
   std::deque<Stamped> history_;
   NavState published_;
 
   std::vector<V3f> points_, match_, insert_;
+  std::vector<uint8_t> mask_;                   // points of match_ to leave out; empty: none
   std::vector<std::array<float, 9>> significant_;
   std::vector<int32_t> index_;
   std::vector<std::pair<SE3, std::vector<V3f>>> level_buffer_;

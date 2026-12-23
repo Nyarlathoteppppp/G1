@@ -86,40 +86,45 @@ class SurfelMap {
     for (int l = 0; l < cfg_.levels; ++l) insert_level(l, pts, stamp);
   }
 
-  // Coarse-to-fine lookup. `gate` is the largest accepted |distance| [m].
-  bool match(const V3f& p, float gate, SurfelMatch& out) const {
-    for (int l = cfg_.levels - 1; l >= 0; --l) {
-      const Level& lv = levels_[size_t(l)];
-      const int x = ifloor(p.x() * lv.inv), y = ifloor(p.y() * lv.inv), z = ifloor(p.z() * lv.inv);
-      const int32_t id = lv.index.find(pack_key(x, y, z));
-      if (id >= 0) {
-        const Surfel& s = lv.cells[size_t(id)];
-        if (s.planar && evaluate(lv, s, x, y, z, p, gate, out)) {
-          out.level = l;
-          return true;
-        }
-        if (s.n >= float(cfg_.min_points)) continue;  // structured but not planar: go finer
-      }
-      // Sparse or empty voxel: the surface may continue from the face neighbour that is closest.
-      const V3f f(float(p.x() * lv.inv - x) - 0.5f, float(p.y() * lv.inv - y) - 0.5f,
-                  float(p.z() * lv.inv - z) - 0.5f);
-      int a = 0;
-      if (std::fabs(f.y()) > std::fabs(f[a])) a = 1;
-      if (std::fabs(f.z()) > std::fabs(f[a])) a = 2;
-      if (std::fabs(f[a]) > 0.2f) {
-        int q[3] = {x, y, z};
-        q[a] += f[a] > 0 ? 1 : -1;
-        const int32_t nid = lv.index.find(pack_key(q[0], q[1], q[2]));
-        if (nid >= 0) {
-          const Surfel& s = lv.cells[size_t(nid)];
-          if (s.planar && evaluate(lv, s, q[0], q[1], q[2], p, gate * 0.5f, out)) {
-            out.level = l;
-            return true;
-          }
-        }
-      }
+  // Whether the map has seen the voxel around p (coarsest level) often enough to tell that a point does not fit there.
+  bool known(const V3f& p, float points) const {
+    const Level& lv = levels_[size_t(cfg_.levels - 1)];
+    const int32_t id = lv.index.find(pack_key(ifloor(p.x() * lv.inv), ifloor(p.y() * lv.inv), ifloor(p.z() * lv.inv)));
+    return id >= 0 && lv.cells[size_t(id)].n >= points;
+  }
+  // Plane that explains p. `gate` is the largest accepted |distance| [m]. Coarse planes first: they average more points and
+  // guide the registration from further away. Fine planes first show steps that a coarse plane smooths over.
+  bool match(const V3f& p, float gate, SurfelMatch& out, bool fine_first = false) const {
+    for (int k = cfg_.levels - 1; k >= 0; --k) {
+      const int l = fine_first ? cfg_.levels - 1 - k : k;
+      if (!match_level(l, p, gate, out)) continue;
+      out.level = l;
+      return true;
     }
     return false;
+  }
+
+  bool match_level(int l, const V3f& p, float gate, SurfelMatch& out) const {
+    const Level& lv = levels_[size_t(l)];
+    const int x = ifloor(p.x() * lv.inv), y = ifloor(p.y() * lv.inv), z = ifloor(p.z() * lv.inv);
+    const int32_t id = lv.index.find(pack_key(x, y, z));
+    if (id >= 0) {
+      const Surfel& s = lv.cells[size_t(id)];
+      if (s.planar && evaluate(lv, s, x, y, z, p, gate, out)) return true;
+      if (s.n >= float(cfg_.min_points)) return false;  // structured but not planar
+    }
+    // Sparse or empty voxel: the surface may continue from the face neighbour that is closest.
+    const V3f f(float(p.x() * lv.inv - x) - 0.5f, float(p.y() * lv.inv - y) - 0.5f, float(p.z() * lv.inv - z) - 0.5f);
+    int a = 0;
+    if (std::fabs(f.y()) > std::fabs(f[a])) a = 1;
+    if (std::fabs(f.z()) > std::fabs(f[a])) a = 2;
+    if (std::fabs(f[a]) <= 0.2f) return false;
+    int q[3] = {x, y, z};
+    q[a] += f[a] > 0 ? 1 : -1;
+    const int32_t nid = lv.index.find(pack_key(q[0], q[1], q[2]));
+    if (nid < 0) return false;
+    const Surfel& s = lv.cells[size_t(nid)];
+    return s.planar && evaluate(lv, s, q[0], q[1], q[2], p, gate * 0.5f, out);
   }
 
   void prune(const V3& center, uint32_t now = 0) {

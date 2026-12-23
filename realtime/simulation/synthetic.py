@@ -69,10 +69,14 @@ def walk(world: World, seconds: float, speed: float = 0.8, start=(0.0, 0.0), sta
     n = len(raw) // 5
     rows = np.array([np.r_[t[1 + 5 * k] + 2 * dt, imu.measure(raw[5 * k:5 * k + 5].mean(0))] for k in range(n)])
     vel = np.einsum("nji,nj->ni", Ri[1:-1], (pi[2:] - pi[:-2]) / (2 * dt))[::5]
-    scene, _ = world.scene()
+    scene, people = world.scene()
+    place = [w.position() for w in world.walkers]
     track, lidar = _Track(t[0], dt, Ri, pi), Mid360(rng, points=points)
     scans, truth = [], []
     for te in np.arange(0.9, seconds - 0.05, lidar.period):
+        m = int(round((te - 0.5 * lidar.period - t[0]) / dt))
+        for i, w, q in zip(people, world.walkers, place):             # people of the scene keep pace with the robot
+            scene.move(i, (q[0] + x[m], q[1] + y[m], w.height / 2), np.eye(3, dtype=np.float32))
         scan: LidarScan = lidar.scan(scene, track, te)
         k = int(round((te - t[0]) / dt))
         T = np.eye(4)

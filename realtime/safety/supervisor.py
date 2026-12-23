@@ -69,6 +69,7 @@ class SafetyInput:
     match_ratio: float = 1.0
     position_sigma: float = 0.0
     localisation_ok: bool = True
+    motion_conflict: bool = False          # LiDAR and legs disagree on how the robot moves, and nobody knows who is right
     tilt: float = 0.0
     body_rate: float = 0.0
     velocity: np.ndarray = field(default_factory=lambda: np.zeros(3))      # measured, body frame
@@ -141,6 +142,8 @@ class SafetySupervisor:
             fault.append("imu_timeout")
         if not x.controller_ready:
             fault.append("controller_not_walking")
+        if x.motion_conflict:
+            fault.append("motion_conflict")    # both agree again once the robot stands
         lost = not x.localisation_ok or x.match_ratio < c.min_match_ratio or x.position_sigma > c.max_position_sigma
         if lost:
             self._lost_since = x.now if self._lost_since is None else self._lost_since

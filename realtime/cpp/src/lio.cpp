@@ -92,6 +92,7 @@ void Lio::update_velocity() {
     for (const auto& s : velocity_)
       if (std::fabs(s.t - x_.t) < best) best = std::fabs(s.t - x_.t), z = s;
   }
+  heard_ = z;
   if (!(z.sigma > 0)) return;
   const V3 predicted = x_.R.transpose() * x_.v, r = z.v - predicted;
   Eigen::Matrix<double, 3, 18> H = Eigen::Matrix<double, 3, 18>::Zero();
@@ -380,6 +381,149 @@ void Lio::forget(const M18& P_before, const NavState& before, const Eigen::Matri
   boxplus(x_, undo);
 }
 
+// Does the scan fit worse when it is moved along v? The gradient of the matching cost cannot tell: normals are noisy, and
+// steps in a wall (door frames) do not show up in the normals at all. So the scan is really moved, and the cost has to
+// rise on both sides by more than chance explains, and not only because of one object, which may be moving itself.
+Lio::Profile Lio::slide(const V6& v) const {
+  constexpr int H = 4, S = 8;
+  const double sr2 = cfg_.range_noise * cfg_.range_noise, sb2 = cfg_.bearing_noise * cfg_.bearing_noise, h = cfg_.profile_step;
+  const float gate = float(cfg_.gate_final);
+  const float lost = float(cfg_.huber * (5.0 - 0.5 * cfg_.huber));      // a point without a plane costs as much as one 5 sigma away
+  const V3f origin = cfg_.T_imu_lidar.p.cast<float>();
+  // Cost of a point at a pose; with N, also the normal equations of the pose (rotation on the right, translation in the world).
+  struct Normal { M6 H = M6::Zero(); V6 g = V6::Zero(); };
+  auto cost = [&](const V3f& q, const M3f& R, const V3f& p, Normal& N) {
+    SurfelMatch s;
+    if (!map_.match(R * q + p, gate, s, true)) return lost;
+    const V3f ray = q - origin, nb = R.transpose() * s.normal;
+    const double range2 = std::max(0.01, double(ray.squaredNorm())), c = double(nb.dot(ray)), c2 = c * c / range2;
+    const double sd = std::sqrt(c2 * sr2 + (1.0 - c2) * range2 * sb2 + double(s.variance)), nz = double(s.distance) / sd, a = std::fabs(nz);
+    if (a >= 5.0) return lost;
+    V6 J;
+    J << q.cross(nb).cast<double>() / sd, s.normal.cast<double>() / sd;
+    const double w = a <= cfg_.huber ? 1.0 : cfg_.huber / a;
+    N.H.selfadjointView<Eigen::Upper>().rankUpdate(J, w), N.g += w * nz * J;
+    return float(a <= cfg_.huber ? 0.5 * nz * nz : cfg_.huber * (a - 0.5 * cfg_.huber));
+  };
+  static thread_local std::vector<float> here;
+  static thread_local std::vector<uint8_t> sector;
+  here.resize(match_.size()), sector.resize(match_.size());
+  const M3f R0 = x_.R.cast<float>();
+  const V3f p0 = x_.p.cast<float>();
+  const V3f turn = v.head<3>().cast<float>(), move = v.tail<3>().cast<float>();
+  // Shifting along v alone would also show every small error of the map in the other directions as a rise. So they are
+  // fitted again at each shift: the cost falls by half g' H^-1 g within the space across v.
+  Eigen::Matrix<double, 6, 5> across;
+  {
+    M6 q = M6::Identity();
+    q.col(0) = v;
+    across = Eigen::HouseholderQR<M6>(q).householderQ() * M6::Identity().rightCols<5>();
+  }
+  struct Sum { double cost = 0; Normal n; };
+  auto settled = [&](const Sum& s) {
+    const M6 full = s.n.H.selfadjointView<Eigen::Upper>();
+    Eigen::Matrix<double, 5, 5> H5 = across.transpose() * full * across;
+    H5.diagonal().array() += 1e-3 * H5.trace() / 5 + 1e-9;
+    const Eigen::Matrix<double, 5, 1> g5 = across.transpose() * s.n.g;
+    return s.cost - 0.5 * g5.dot(H5.ldlt().solve(g5));
+  };
+  std::array<Sum, S> base{};
+  const float enough = float(cfg_.profile_known);
+  for (size_t i = 0; i < match_.size(); ++i) {
+    // A shifted point only speaks against the shift where the map is complete. At its edge, and between the rings that a
+    // standing robot draws on the floor, it finds nothing because nothing has been mapped there yet.
+    const V3f rd = R0 * match_[i], w = rd + p0, s = (R0 * turn.cross(match_[i]) + move) * float(H * h);
+    sector[i] = uint8_t(std::min(S - 1, int((std::atan2(rd.y(), rd.x()) + float(M_PI)) * float(S / (2 * M_PI)))));
+    Sum& b = base[sector[i]];
+    here[i] = map_.known(w + s, enough) && map_.known(w - s, enough) ? cost(match_[i], R0, p0, b.n) : -1.f;
+    if (here[i] >= 0) b.cost += double(here[i]);
+  }
+  Profile r;
+  double C[2 * H + 1] = {};
+  auto evaluate = [&](int j, double& rise, double& spread) {
+    const double a = j * h;
+    const M3f R = (x_.R * so3_exp(a * v.head<3>())).cast<float>();
+    const V3f p = (x_.p + a * v.tail<3>()).cast<float>();
+    std::array<Sum, S> part{};
+    double sq = 1e-9;
+    for (size_t i = 0; i < match_.size(); ++i) {
+      if (here[i] < 0) continue;
+      Sum& b = part[sector[i]];
+      const float c = cost(match_[i], R, p, b.n);
+      b.cost += double(c), sq += double(c - here[i]) * double(c - here[i]);
+    }
+    // All sectors, and then without the two that speak most for a rise.
+    std::array<std::pair<double, int>, S> order;
+    for (int k = 0; k < S; ++k) order[size_t(k)] = {base[size_t(k)].cost - part[size_t(k)].cost, k};
+    std::sort(order.begin(), order.end());
+    auto total = [&](int skip) {
+      Sum now, then;
+      for (int k = skip; k < S; ++k) {
+        const size_t i = size_t(order[size_t(k)].second);
+        now.cost += part[i].cost, now.n.H += part[i].n.H, now.n.g += part[i].n.g;
+        then.cost += base[i].cost, then.n.H += base[i].n.H, then.n.g += base[i].n.g;
+      }
+      return settled(now) - settled(then);
+    };
+    C[j + H] = total(0);
+    rise = C[j + H] / std::sqrt(sq), spread = total(2) / std::sqrt(sq);
+  };
+  evaluate(-H, r.rise[0], r.spread[0]);
+  evaluate(H, r.rise[1], r.spread[1]);
+  if (std::min(r.rise[0], r.rise[1]) < cfg_.profile_rise || std::min(r.spread[0], r.spread[1]) < cfg_.profile_spread) return r;
+  double unused[2];
+  for (int j = -H + 1; j < H; ++j)
+    if (j) evaluate(j, unused[0], unused[1]);
+  // Parabola through all shifts: C = c0 + c1 s + c2 s^2.
+  M3 A = M3::Zero();
+  V3 b = V3::Zero();
+  for (int j = -H; j <= H; ++j) {
+    const V3 f(1.0, j * h, j * h * j * h);
+    A += f * f.transpose(), b += f * C[j + H];
+  }
+  const V3 c = A.ldlt().solve(b);
+  r.curvature = 2.0 * c[2];
+  if (!(c[2] > 0)) return r;
+  r.shift = -c[1] / (2.0 * c[2]);
+  r.sigma = std::sqrt(1.0 / (r.curvature * cfg_.information_scale) + 1e-4);
+  r.ok = std::fabs(r.shift) < 0.6 * H * h;
+  return r;
+}
+
+// Mean velocity of the IMU between `since` and now according to the legs (or to the fact that the robot stands still), IMU frame.
+bool Lio::witness(double since, V3& v) const {
+  if (!(heard_.sigma > 0)) return false;
+  std::lock_guard<std::mutex> lock(imu_mutex_);
+  V3 sum = V3::Zero();
+  int n = 0;
+  for (const auto& s : velocity_)
+    if (s.t > since && s.t <= x_.t + 0.005) sum += s.v, ++n;
+  v = n > 1 ? V3(sum / n) : heard_.v;
+  return true;
+}
+
+// Marks the points in the two sectors that say most about the motion along the axis, as far as they do.
+void Lio::blame(const V3& axis) {
+  constexpr int S = 8;
+  mask_.assign(match_.size(), 0);
+  std::array<double, S> weight{};
+  const M3f R = x_.R.cast<float>();
+  const V3f p = x_.p.cast<float>(), a = axis.cast<float>();
+  for (size_t i = 0; i < match_.size(); ++i) {
+    SurfelMatch s;
+    if (!map_.match(R * match_[i] + p, float(cfg_.gate_final), s)) continue;
+    const float g = s.normal.dot(a), g1 = s.e1.dot(a), g2 = s.normal.cross(s.e1).dot(a);
+    if (double(g * g) < cfg_.degeneracy_sigma * cfg_.degeneracy_sigma * double(s.tilt1 * g1 * g1 + s.tilt2 * g2 * g2) || g * g < 0.05f) continue;
+    const V3f d = R * match_[i];
+    const int k = std::min(S - 1, int((std::atan2(d.y(), d.x()) + float(M_PI)) * float(S / (2 * M_PI))));
+    mask_[i] = uint8_t(k + 1), weight[size_t(k)] += double(g * g);
+  }
+  std::array<int, S> order;
+  for (int k = 0; k < S; ++k) order[size_t(k)] = k;
+  std::sort(order.begin(), order.end(), [&](int i, int j) { return weight[size_t(i)] > weight[size_t(j)]; });
+  for (uint8_t& m : mask_) m = m == order[0] + 1 || m == order[1] + 1;
+}
+
 LioResult Lio::process(double t0, double t_end, const float* xyz, const float* rel_time, size_t n) {
   LioResult r;
   const auto start = Clock::now();
@@ -415,17 +559,20 @@ LioResult Lio::process(double t0, double t_end, const float* xyz, const float* r
   const M18 P_prior = P_;
   std::array<bool, 6> ignored{}, banned{};
   Weak weak;
-  // Position (or attitude) along weak direction k, taken from an error state.
-  auto weak_axis = [&weak](int k, bool& moves) -> V3 {
-    const V3 turn = weak.v.col(k).head<3>(), shift = weak.v.col(k).tail<3>();
-    moves = shift.norm() > 3.0 * turn.norm();  // 3 m: typical distance of the structure around the robot
-    return moves ? shift.normalized() : turn.normalized();
-  };
+  // Size of the part of a pose error along weak direction k [m]. Rotations count with 3 m of leverage, the typical distance
+  // of the structure around the robot. A direction may mix both: turning about a point away from the robot.
+  V6 metric;
+  metric << V3::Constant(9.0), V3::Ones();
+  auto along = [&](int k) -> V6 { return metric.cwiseProduct(weak.v.col(k)) / std::sqrt(weak.v.col(k).dot(metric.cwiseProduct(weak.v.col(k)))); };
   M18 Lambda;
   bool registered = false;
   M6 A_last = M6::Zero();
-  if (map_.size() > 0 && match_.size() >= 50) {
-    const M18 Pinv = P_.llt().solve(M18::Identity());
+  mask_.clear();
+  auto align = [&](const M18& P_start) {
+    x_ = prior, weak = Weak(), registered = r.rejected = false;
+    ignored.fill(false), banned.fill(false);
+    if (map_.size() == 0 || match_.size() < 50) return;
+    const M18 Pinv = P_start.llt().solve(M18::Identity());
     const double sr2 = cfg_.range_noise * cfg_.range_noise, sb2 = cfg_.bearing_noise * cfg_.bearing_noise;
     const V3f origin = cfg_.T_imu_lidar.p.cast<float>();
     const int count = int(match_.size());
@@ -445,7 +592,7 @@ LioResult Lio::process(double t0, double t_end, const float* xyz, const float* r
           for (int i = 0; i < count; ++i) {
             const V3f& q = match_[size_t(i)];
             SurfelMatch s;
-            if (!map_.match(R * q + p, gate, s)) continue;
+            if ((!mask_.empty() && mask_[size_t(i)]) || !map_.match(R * q + p, gate, s)) continue;
             const V3f nb = R.transpose() * s.normal;  // normal in the body frame
             const V3f ray = q - origin;
             const double range2 = std::max(0.01, double(ray.squaredNorm()));
@@ -491,7 +638,8 @@ LioResult Lio::process(double t0, double t_end, const float* xyz, const float* r
           sum += part;
         }
       };
-      const bool judge = !judged && cfg_.degeneracy_ratio > 0;
+      const double threshold = disputed_ ? std::max(cfg_.degeneracy_ratio, cfg_.dispute_ratio) : cfg_.degeneracy_ratio;
+      const bool judge = !judged && threshold > 0;
       judged = true;
       accumulate(judge);
       if (sum.m < 30) break;
@@ -503,7 +651,7 @@ LioResult Lio::process(double t0, double t_end, const float* xyz, const float* r
         Eigen::GeneralizedSelfAdjointEigenSolver<M6> es(sum.A, sum.N);
         if (es.info() == Eigen::Success) {
           r.information_ratio = es.eigenvalues()[0];
-          for (int k = 0; k < 6 && es.eigenvalues()[k] < cfg_.degeneracy_ratio; ++k) {
+          for (int k = 0; k < 6 && es.eigenvalues()[k] < threshold; ++k) {
             weak.v.col(k) = es.eigenvectors().col(k);
             weak.u.col(k) = sum.N * es.eigenvectors().col(k);
             weak.count = k + 1;
@@ -555,9 +703,7 @@ LioResult Lio::process(double t0, double t_end, const float* xyz, const float* r
         bool again = false;
         for (int k = 0; k < weak.count; ++k) {
           if (ignored[size_t(k)]) continue;
-          bool moves;
-          const V3 axis = weak_axis(k, moves);
-          if (std::fabs(axis.dot(moves ? total.segment<3>(3) : total.head<3>())) > (moves ? cfg_.max_weak_correction : cfg_.max_weak_correction / 3.0))
+          if (std::fabs(along(k).dot(total.head<6>())) > cfg_.max_weak_correction)
             banned[size_t(k)] = again = true;
         }
         if (again) {
@@ -580,10 +726,65 @@ LioResult Lio::process(double t0, double t_end, const float* xyz, const float* r
       r.normalized_rms = std::sqrt(sum.ns / sum.m);
       if (it >= 1 && dx.head<3>().norm() < 2e-4 && dx.segment<3>(3).norm() < 5e-4) break;
     }
+  };
+  V3 legs;
+  const double span = x_.t - path.front().t, share = 1.0 - std::exp(-span / cfg_.dispute_time);
+  const bool heard = cfg_.dispute_speed > 0 && levelled_ && span > 1e-3 && witness(path.front().t, legs);
+  auto compare = [&](V3& average) { average += share * ((x_.p - path.front().p) / span - x_.R * legs - average); };
+  bool seen = false;         // the scan itself tells the position along the disputed axis
+  if (heard && disputed_) {  // what the whole scan would say, with a prior that does not take sides
+    M18 loose = P_;
+    loose.block<3, 3>(3, 3) += 0.25 * axis_ * axis_.transpose();
+    align(loose);
+    if (registered) {
+      V18 c = V18::Zero();
+      c.segment<3>(3) = axis_;
+      seen = std::sqrt(c.dot(Lambda.ldlt().solve(c))) < 0.1;
+      if (seen) compare(dispute_);
+      blame(axis_);
+    }
   }
+  align(P_);
+  double lost = 0;      // displacement that the scans may have kept from us [m]
+  if (heard && registered) {
+    compare(disputed_ ? rest_ : dispute_);
+    pace_ += share * (legs.norm() - pace_);
+    const double size = dispute_.norm(), limit = cfg_.dispute_speed + cfg_.dispute_share * pace_;
+    if (!disputed_ && size > limit) {
+      disputed_ = true, agreed_ = silent_ = 0, lost = cfg_.dispute_time * size;
+      rest_ = 0.9 * dispute_;      // a few scans show whether the rest of the scan says the same or sides with the legs
+    }
+    if (disputed_ && size > limit) axis_ = dispute_ / size;
+    // Trust returns when the scan speaks and agrees with the legs, or when there has been nothing to argue about for long.
+    agreed_ = !seen ? agreed_ : size < 0.4 * limit ? agreed_ + span : 0.0;
+    silent_ = seen ? 0.0 : silent_ + span;
+    if (disputed_ && (agreed_ > 1.0 || silent_ > 10.0)) disputed_ = false, dispute_.setZero(), agreed_ = silent_ = 0;
+    r.conflict = disputed_ && rest_.norm() > limit;
+    if (r.conflict) lost_ += rest_.norm() * span;
+  }
+  deaf_ = heard ? 0.0 : deaf_ + span;
+  if (deaf_ > 1.0) disputed_ = false, dispute_.setZero(), agreed_ = silent_ = pace_ = 0;      // the witness has left
+  if (lost > 0) lost_ = lost;
+  if (!disputed_) lost2_ += lost_ * lost_, lost_ = 0;
+  r.dispute = dispute_, r.disputed = disputed_;
   if (registered) {
     P_ = Lambda.llt().solve(M18::Identity());
     P_ = 0.5 * (P_ + P_.transpose()).eval();
+    // The normals say nothing along these directions, but the scan as a whole may.
+    std::vector<std::pair<V6, Profile>> fits;
+    std::array<bool, 6> kept{};
+    for (int k = 0; k < weak.count; ++k) {
+      if (!ignored[size_t(k)]) continue;
+      const V6 c = along(k), v = weak.v.col(k) / std::sqrt(weak.v.col(k).dot(metric.cwiseProduct(weak.v.col(k))));
+      // Position and heading have no other reference, so what this scan did to them is undone below. Roll and pitch have one:
+      // gravity, by way of the velocity. Undoing them as well cuts the gyro bias loose, and the tilt runs away.
+      kept[size_t(k)] = 9.0 * (x_.R * v.head<3>()).head<2>().squaredNorm() > cfg_.degeneracy_tilt;
+      if (cfg_.profile_step > 0) {
+        fits.emplace_back(c, slide(v));
+        kept[size_t(k)] |= fits.back().second.ok && c.head<3>().norm() / 3.0 > c.tail<3>().norm();
+      }
+    }
+    const NavState fitted = x_;
     if (r.ignored_directions > 0) {
       Eigen::Matrix<double, 14, 18> C = Eigen::Matrix<double, 14, 18>::Zero();
       int rows = 0;
@@ -592,20 +793,39 @@ LioResult Lio::process(double t0, double t_end, const float* xyz, const float* r
         C.block<1, 3>(rows++, 6) = cfg_.blind_axis.normalized().transpose();
       }
       for (int k = 0; k < weak.count; ++k) {
-        if (!ignored[size_t(k)]) continue;
-        bool moves;
-        const V3 axis = weak_axis(k, moves);
-        C.block<1, 3>(rows++, moves ? 3 : 0) = axis.transpose();  // position (attitude) along the axis
-        C.block<1, 3>(rows++, moves ? 6 : 9) = axis.transpose();  // and its rate: speed (gyro bias)
+        if (!ignored[size_t(k)] || kept[size_t(k)]) continue;
+        const V6 c = along(k);
+        C.block<1, 6>(rows++, 0) = c.transpose();     // the pose along the direction
+        C.block<1, 3>(rows, 6) = c.tail<3>().transpose();
+        C.block<1, 3>(rows++, 9) = -c.head<3>().transpose();   // and how fast its error grows: speed and gyro bias
       }
       forget(P_prior, prior, C.topRows(rows));
+    }
+    for (const auto& [c, f] : fits) {
+      const double e = c.dot(boxminus(fitted, x_).head<6>()) + f.shift, var = c.dot(P_.topLeftCorner<6, 6>() * c);
+      const bool use = f.ok && e * e < 16.0 * (var + f.sigma * f.sigma);
+      ++r.profiles;
+      if (!use) continue;
+      ++r.profiles_used;
+      const V18 K = P_.leftCols<6>() * c / (var + f.sigma * f.sigma);
+      const Eigen::Matrix<double, 1, 18> cP = c.transpose() * P_.topRows<6>();
+      P_ -= K * cP;
+      P_ = 0.5 * (P_ + P_.transpose()).eval();
+      boxplus(x_, V18(K * e));
+      --r.ignored_directions;
     }
     Eigen::SelfAdjointEigenSolver<M3> es(A_last.block<3, 3>(3, 3));
     for (int k = 0; k < 3; ++k) r.localizability[k] = 1.0 / std::sqrt(std::max(es.eigenvalues()[k], 1e-9));
   }
+  if (lost > 0) {
+    const M3 along = axis_ * axis_.transpose();
+    P_.block<3, 3>(3, 3) += lost * lost * along;
+    P_.block<3, 3>(6, 6) += dispute_.squaredNorm() * along;
+  }
   {
     Eigen::SelfAdjointEigenSolver<M3> es(P_.block<3, 3>(3, 3));
-    r.position_sigma = std::sqrt(std::max(0.0, es.eigenvalues()[2]));
+    // The scans that were wrong have shrunk the covariance as well, so the way that may be lost is counted apart from it.
+    r.position_sigma = std::sqrt(std::max(0.0, es.eigenvalues()[2]) + lost_ * lost_ + lost2_);
     r.weak_direction = es.eigenvectors().col(2);
   }
   r.ms_match = ms_since(mark);
@@ -739,6 +959,8 @@ void Lio::reset_pose(const SE3& T, double sigma_rot, double sigma_pos) {
   P_.block<3, 3>(0, 0) = M3::Identity() * sigma_rot * sigma_rot;
   P_.block<3, 3>(3, 3) = M3::Identity() * sigma_pos * sigma_pos;
   P_.block<3, 3>(6, 6) = M3::Identity() * 0.25;
+  disputed_ = false, dispute_.setZero();
+  agreed_ = silent_ = lost_ = lost2_ = 0;
   std::lock_guard<std::mutex> lock(history_mutex_);
   history_.clear();
   published_ = x_;

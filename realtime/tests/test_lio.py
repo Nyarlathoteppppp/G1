@@ -1,0 +1,102 @@
+"""Odometry in scenes where LiDAR sees too little, or the wrong thing. Synthetic walks, see simulation/synthetic.py."""
+from functools import lru_cache
+
+import numpy as np
+import pytest
+
+from realtime import _core
+from realtime.benchmarks.degeneracy import corridor
+from realtime.config import g1
+from realtime.geometry import inv
+from realtime.localization.leg_odometry import LegConfig
+from realtime.simulation.synthetic import walk
+from realtime.simulation.world import World
+
+
+@lru_cache(maxsize=4)
+def recording(scene: str, seconds: float = 20.0, speed: float = 0.8):
+    if scene == "room":
+        w = World(name="room").floor(-6, -5, 6, 5).wall(-5, -4, 5, -4).wall(-5, 4, 5, 4).wall(-5, -4, -5, 4).wall(5, -4, 5, 4).box(2, 1, 0, 2.8, 2, 1.2)
+    elif scene == "end":                                   # blank corridor that ends in a wall
+        w = corridor("blank")
+        w.wall(16.0, -1.3, 16.0, 1.3)
+    else:
+        w = corridor(scene)
+    return walk(w, seconds, speed=speed, seed=1)
+
+
+def track(run, legs=True, leg_error=(0.0, 0.0, 0.0), **settings) -> dict:
+    """Runs the odometry over a recording. Position errors are along the axes of the world, from levelling on."""
+    cfg = g1.core_config().lio
+    for k, v in settings.items():
+        assert hasattr(cfg, k)
+        setattr(cfg, k, v)
+    lio, rng = _core.Lio(cfg), np.random.default_rng(3)
+    start, k, rows, results, first = None, 0, [], [], run.scans[0].t_end
+    for scan, T in zip(run.scans, run.truth):
+        j = np.searchsorted(run.imu[:, 0], scan.t_end + 0.006)
+        lio.add_imu_batch(run.imu[k:j])
+        k = j
+        if legs:
+            i = min(len(run.velocity) - 1, np.searchsorted(run.velocity[:, 0], scan.t_end))
+            v = run.velocity[max(0, i - 10):i + 1, 1:].mean(0) * 1.03 + rng.normal(0, 0.05, 3)
+            if scan.t_end - first > 3.0:
+                v = v + np.asarray(g1.T_BODY_IMU)[:3, :3].T @ np.asarray(leg_error)
+            lio.add_velocity(scan.t_end, v, LegConfig().sigma + LegConfig().sigma_scale * float(np.linalg.norm(v)))
+        r = lio.process(scan.t0, scan.t_end, scan.xyz, scan.rel_time)
+        if r.just_levelled:
+            start = T @ inv(np.asarray(r.T_world_imu))
+        if start is not None:
+            rows.append([r.t, *(start @ np.asarray(r.T_world_imu))[:3, 3] - T[:3, 3], r.position_sigma, r.disputed, r.conflict, r.ignored_directions > 0, r.profiles, r.profiles_used])
+            results.append(r)
+    a = np.array(rows, float)
+    return {"t": a[:, 0], "error": a[:, 1:4], "sigma": a[:, 4], "disputed": a[:, 5] > 0, "conflict": a[:, 6] > 0, "ignored": a[:, 7] > 0, "profiles": a[:, 8].sum(), "used": a[:, 9].sum(), "results": results}
+
+
+def test_niches_that_no_normal_shows_still_tell_the_position():
+    r, without = (track(recording("niche", 30.0), legs=False, profile_step=v) for v in (0.075, 0.0))
+    assert r["ignored"].mean() < 0.02 and without["ignored"].mean() > 0.3 and not r["disputed"].any()
+    assert np.abs(r["error"]).max() < 0.30 and r["sigma"].max() < 0.05 < 1.0 < without["sigma"].max()
+
+
+@pytest.mark.parametrize("scene", ["blank", "hall"])
+def test_the_profile_test_finds_nothing_where_there_is_nothing(scene):
+    r = track(recording(scene), legs=False)
+    assert r["used"] <= 0.02 * max(50, r["profiles"]) and r["ignored"].mean() > 0.9
+    without = track(recording(scene), legs=False, profile_step=0.0)
+    assert np.abs(r["error"]).max() < 1.3 * np.abs(without["error"]).max() + 0.05
+
+
+def test_one_person_who_walks_along_does_not_hold_the_robot_back():
+    r = track(recording("follow"))
+    assert np.abs(r["error"][:, 0]).max() < 1.0 and r["disputed"].mean() > 0.5 and not r["conflict"].any()
+    fooled = track(recording("follow"), dispute_speed=0.0)
+    assert np.abs(fooled["error"][-1, 0]) > 8.0 and fooled["sigma"][-1] < 0.05  # what happens without the witness: lost, and sure of it
+
+
+def test_a_group_that_walks_along_is_reported_as_a_conflict():
+    r = track(recording("crowd"))
+    first = int(np.argmax(r["conflict"]))
+    assert r["conflict"].any() and np.abs(r["error"][first, 0]) < 0.75
+    assert r["conflict"][first:].mean() > 0.9 and np.all(3 * r["sigma"][first:] > np.abs(r["error"][first:, 0]))   # it stays lost, and says how much
+
+
+def test_legs_that_step_on_the_spot_do_not_move_a_robot_that_sees_a_room():
+    r = track(recording("room", 12.0, 0.0), leg_error=(0.5, 0.0, 0.0))
+    assert np.abs(r["error"]).max() < 0.05 and r["conflict"].any()
+    first = r["t"][int(np.argmax(r["conflict"]))] - r["t"][0]
+    assert first < 7.0
+    assert not track(recording("room", 12.0, 0.0))["disputed"].any()
+
+
+def test_the_wall_at_the_end_of_a_corridor_is_believed():
+    """A true constraint with the narrowest support there is, and legs that are 3 % wrong."""
+    r = track(recording("end"))
+    assert not r["disputed"].any()
+    seen = ~r["ignored"]
+    assert seen.mean() > 0.5 and np.abs(np.diff(r["error"][seen][-40:, 0])).max() < 0.03
+
+
+def test_a_robot_that_stands_still_stays_where_it_is():
+    r = track(recording("blank", 12.0, 0.0), legs=False)
+    assert np.abs(r["error"]).max() < 0.05 and not r["disputed"].any()

@@ -95,7 +95,7 @@ def test_never_moves_before_it_is_armed():
 
 
 @pytest.mark.parametrize("fault, reason", [({"lidar_age": 0.5}, "lidar_timeout"), ({"imu_age": 0.2}, "imu_timeout"), ({"controller_ready": False}, "controller_not_walking"),
-                                           ({"lidar_age": float("nan")}, "lidar_timeout"), ({"robot_state_age": 0.3}, "robot_state_lost")])
+                                           ({"lidar_age": float("nan")}, "lidar_timeout"), ({"robot_state_age": 0.3}, "robot_state_lost"), ({"motion_conflict": True}, "motion_conflict")])
 def test_transient_faults_hold_and_recover(fault, reason):
     s = active()
     out = settle(s, steps=5, command=(0.4, 0, 0), **fault)
