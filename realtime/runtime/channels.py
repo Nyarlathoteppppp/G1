@@ -164,11 +164,15 @@ class SharedLatest:
     _BUF = struct.Struct("<QQQII")     # begin sequence, end sequence, payload bytes, header bytes, reserved
     _META = 4096
 
-    def __init__(self, name: str, capacity: int, create: bool = False):
-        self._size = self._BUF.size + self._META + capacity
-        self.capacity, self.created = capacity, create
-        total = 64 + 3 * self._size
-        self._shm = _Segment(name, total, create)   # new segments are zero-filled
+    def __init__(self, name: str, capacity: int = 0, create: bool = False):
+        """`capacity` in bytes is chosen by the writer, readers take it from the segment."""
+        overhead = self._BUF.size + self._META
+        self._shm = _Segment(name, 64 + 3 * (overhead + capacity), create)   # new segments are zero-filled
+        self._size = (len(self._shm.buf) - 64) // 3
+        self.capacity, self.created = self._size - overhead, create
+        if self.capacity < 0:                        # another process has created it but not sized it yet
+            self._shm.close()
+            raise ValueError(f"{name} is not ready")
         self._seq = 0
         self._read = 0
         self.skipped = 0

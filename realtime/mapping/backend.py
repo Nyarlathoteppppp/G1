@@ -354,16 +354,26 @@ class MapBackend:
 
     # ---- storage ------------------------------------------------------------------------------
     def save(self, path: str | Path) -> None:
-        path = Path(path)
-        path.mkdir(parents=True, exist_ok=True)
-        ks = self.keyframes
-        tmp = path / "keyframes.tmp.npz"
-        np.savez_compressed(tmp, t=[k.t for k in ks], T_odom_imu=[k.T_odom_imu for k in ks], T_map_imu=[k.T_map_imu for k in ks],
-                            travel=[k.travel for k in ks], session=[k.session for k in ks],
-                            count=[len(k.cloud) for k in ks], cloud=np.concatenate([k.cloud for k in ks]) if ks else np.zeros((0, 3), np.int16))
-        tmp.replace(path / "keyframes.npz")
+        self.storage(path)()
+
+    def storage(self, path: str | Path):
+        """Copies what `optimize` may change and returns a function that writes it, for use in another thread."""
+        path, ks = Path(path), list(self.keyframes)
+        poses = [k.T_map_imu.copy() for k in ks]
         edges = [[i, j, np.asarray(T).ravel().tolist(), r, p, b] for i, j, T, r, p, b in self.edges]
-        (path / "graph.json").write_text(json.dumps({"version": 1, "session": self.session, "edges": edges}))
+        graph = json.dumps({"version": 1, "session": self.session, "edges": edges})
+
+        def write() -> None:
+            path.mkdir(parents=True, exist_ok=True)
+            tmp = path / "keyframes.tmp.npz"
+            np.savez_compressed(tmp, t=[k.t for k in ks], T_odom_imu=[k.T_odom_imu for k in ks], T_map_imu=poses,
+                                travel=[k.travel for k in ks], session=[k.session for k in ks],
+                                count=[len(k.cloud) for k in ks], cloud=np.concatenate([k.cloud for k in ks]) if ks else np.zeros((0, 3), np.int16))
+            tmp.replace(path / "keyframes.npz")
+            tmp = path / "graph.tmp.json"
+            tmp.write_text(graph)
+            tmp.replace(path / "graph.json")
+        return write
 
     @classmethod
     def load(cls, path: str | Path, config: BackendConfig | None = None) -> "MapBackend":

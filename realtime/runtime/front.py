@@ -63,7 +63,7 @@ class FrontEnd:
         self.prediction: StampedPath | None = None
         self.guidance: Guidance | None = None         # newest answer of the mapping half, applied by `plan`
         self._ground_offset: float | None = None      # ground height relative to the IMU, world vertical
-        self._last_imu = -np.inf
+        self.last_imu = -np.inf
         self._sent = -np.inf
         self.last_nav: NavOutput | None = None
         self.last_nav_time = -np.inf
@@ -76,7 +76,7 @@ class FrontEnd:
             if self.cfg.imu_delay:
                 rows = np.column_stack([rows[:, 0] - self.cfg.imu_delay, rows[:, 1:]])
             self.lio.add_imu_batch(rows)
-            self._last_imu = float(rows[-1, 0])
+            self.last_imu = float(rows[-1, 0])
             self._gyro = rows[-1, 1:4]
 
     def on_feet(self, t: float, feet_imu: np.ndarray, velocity: np.ndarray | None = None) -> None:
@@ -217,7 +217,7 @@ class FrontEnd:
         with self.lat.span("safety"):
             scan, s, nav = self.last_scan, self.snapshot, self.last_nav
             x = SafetyInput(
-                now=now, lidar_age=np.inf if scan is None else now - scan.t, imu_age=now - self._last_imu,
+                now=now, lidar_age=np.inf if scan is None else now - scan.t, imu_age=now - self.last_imu,
                 command=np.zeros(3) if nav is None else nav.command, command_age=np.inf if nav is None else now - self.last_nav_time,
                 match_ratio=0.0, position_sigma=np.inf, localisation_ok=False, **external)   # not localised until shown otherwise
             p = None if s is None else self.body_pose(now)

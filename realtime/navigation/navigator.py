@@ -104,6 +104,11 @@ class GlobalPlanner:
     def cancel(self) -> None:
         self._set(None)
 
+    def take_over(self, g: Goal | None) -> None:
+        """Continues the task of a planner that has died. The local half already knows the goal under this number."""
+        self._set(g)
+        self._count = g.id if g is not None else 0
+
     def invalidate(self) -> None:
         """The map has moved, for example by a loop closure: plan again at the next opportunity."""
         self._last = -np.inf

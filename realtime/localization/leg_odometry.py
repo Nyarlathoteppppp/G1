@@ -51,10 +51,11 @@ class LegOdometry:
 
     def velocity(self, t: float | None = None) -> tuple[float, np.ndarray, float] | None:
         """(time, velocity of the IMU in the IMU frame, standard deviation), averaged over a window around t."""
-        if not self._rows:
+        rows = list(self._rows)      # `push` may run in another thread
+        if not rows:
             return None
-        t = self._rows[-1][0] - 0.5 * self.cfg.window if t is None else t
-        rows = [r for r in self._rows if r[2] is not None and abs(r[0] - t) <= 0.5 * self.cfg.window]
+        t = rows[-1][0] - 0.5 * self.cfg.window if t is None else t
+        rows = [r for r in rows if r[2] is not None and abs(r[0] - t) <= 0.5 * self.cfg.window]
         if len(rows) < 3:
             return None
         v = np.mean([r[2] for r in rows], 0)

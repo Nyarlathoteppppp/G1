@@ -1,0 +1,247 @@
+"""Starts and supervises the processes of the system, and talks to them.
+
+    python -I -m realtime.runtime.app run --sim office --camera forward --viewer     # simulated robot, real processes
+    python -I -m realtime.runtime.app run --viewer                                   # next to a running `realtime.g1_adapter`
+    python -I -m realtime.runtime.app goto 3.0 1.5        # map coordinates [m]
+    python -I -m realtime.runtime.app arm | disarm | cancel | explore [label] | save DIR | status
+
+Arming only opens the safety gate of this program. Whether a command reaches a real robot is decided by the adapter,
+which runs in shadow mode unless every condition of docs/realtime/g1-adapter.md is met.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import signal
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+from realtime.runtime import contract
+from realtime.runtime.links import ask
+
+ROOT = str(Path(__file__).resolve().parents[2])
+
+
+# ---- children ---------------------------------------------------------------------------------------
+def _stop_event() -> threading.Event:
+    stop = threading.Event()
+    for s in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(s, lambda *_: stop.set())
+    return stop
+
+
+def _write(log: str | None, name: str, data: dict) -> None:
+    if log:
+        Path(log, name + ".json").write_text(json.dumps(data, ensure_ascii=False, indent=1, default=str))
+
+
+def control(a: argparse.Namespace) -> int:
+    from realtime.config import g1
+
+    from .processes import Control, ControlConfig
+
+    stop = _stop_event()
+    c = Control(g1.core_config(), ControlConfig(need_robot=not a.no_robot_state), a.prefix).start()
+    while not stop.wait(0.2) and not c.threads.stop.is_set():
+        pass
+    status = c.status()
+    c.close()
+    _write(a.log, "control", {"status": status, **c.lat.summary()})
+    if c.threads.error is not None:
+        print(f"control process ended: {c.threads.error!r}", file=sys.stderr, flush=True)
+        return 1
+    return 0
+
+
+def mapping(a: argparse.Namespace) -> int:
+    from realtime.config import g1
+
+    from .processes import Mapping
+
+    stop = _stop_event()
+    view = None
+    if a.viewer:
+        from realtime.visualization.live import LiveView
+
+        view = lambda core: LiveView(core, a.host, a.port, source=a.source)
+    cameras = {}
+    if a.camera:
+        cameras[0] = {"forward": g1.forward_camera, "factory": g1.factory_camera}[a.camera](*a.camera_size)
+    m = Mapping(g1.core_config(), cameras, view, a.prefix, a.map, a.autosave, a.autosave_period)
+    if m.view is not None:
+        print("viewer:", m.view.url, flush=True)
+    try:
+        m.run(stop)
+        if a.save:
+            m.map.save(a.save)
+        _write(a.log, "mapping", {"status": m.status(), **m.lat.summary()})
+    finally:
+        m.close()
+    return 0
+
+
+# ---- parent -----------------------------------------------------------------------------------------
+class Child:
+    """One process, restarted with growing delay when it ends by itself."""
+
+    def __init__(self, name: str, args: list[str], restart: bool = True, nice: int = 0, python: str = sys.executable):
+        self.name, self.args, self.restart, self.nice, self.python = name, args, restart, nice, python
+        self.process: subprocess.Popen | None = None
+        self.before_restart = lambda: None
+        self.starts, self._delay, self._due = 0, 0.5, 0.0
+
+    def start(self) -> None:
+        if self.starts:
+            self.before_restart()
+        code = f"import sys; sys.path.insert(0, {ROOT!r}); sys.argv = sys.argv[1:]; import runpy; runpy.run_module(sys.argv[0], run_name='__main__', alter_sys=True)"
+        self.process = subprocess.Popen([self.python, "-I", "-c", code, *self.args], start_new_session=False)
+        self.starts += 1
+        if self.nice:
+            try:
+                os.setpriority(os.PRIO_PROCESS, self.process.pid, self.nice)
+            except OSError:
+                pass
+
+    def check(self, now: float) -> str | None:
+        """Returns a message when something has happened."""
+        if self.process is None:
+            if self.restart and now >= self._due:
+                self.start()
+                return f"{self.name} restarted"
+            return None
+        code = self.process.poll()
+        if code is None:
+            return None
+        self.process, self._due, self._delay = None, now + self._delay, min(self._delay * 2, 10.0)
+        return f"{self.name} ended with code {code}"
+
+    def end(self, timeout: float) -> None:
+        if self.process is not None and self.process.poll() is None:
+            self.process.send_signal(signal.SIGCONT)       # a stopped process would never see the next signal
+            self.process.terminate()
+            try:
+                self.process.wait(timeout)
+            except subprocess.TimeoutExpired:
+                self.process.kill()
+                self.process.wait()
+
+
+def run(a: argparse.Namespace) -> int:
+    if a.log:
+        Path(a.log).mkdir(parents=True, exist_ok=True)
+    common = ["--prefix", a.prefix] + (["--log", a.log] if a.log else [])
+    me = "realtime.runtime.app"
+    mapping_args = [me, "mapping", *common, "--host", a.host, "--port", str(a.port)]
+    for flag, value in (("--map", a.map), ("--save", a.save), ("--autosave", a.autosave), ("--autosave-period", str(a.autosave_period)), ("--camera", a.camera),
+                        ("--source", f"仿真 {a.sim}" if a.sim else "G1")):
+        mapping_args += [flag, value] if value else []
+    mapping_args += ["--camera-size", *map(str, (320, 240) if a.sim else a.camera_size)] + (["--viewer"] if a.viewer else [])
+    children = [Child("control", [me, "control", *common] + (["--no-robot-state"] if a.no_robot_state else []), nice=-10), Child("mapping", mapping_args, nice=5)]
+
+    def reuse_autosave() -> None:
+        if a.autosave and Path(a.autosave, "color.npz").exists() and Path(a.autosave, "color.npz").stat().st_mtime > began:
+            children[1].args = mapping_args + ["--map", a.autosave]     # a later --map overrides an earlier one
+
+    children[1].before_restart = reuse_autosave
+    faults = sorted((float(t), kind, name, float(rest[0]) if rest else 0.0) for kind, name, t, *rest in (f.split(":") for f in a.inject))
+    if a.sim:
+        sim = ["realtime.simulation.live_robot", a.sim, "--seed", str(a.seed), "--duration", str(a.duration), "--prefix", a.prefix]
+        sim += (["--camera", a.camera] if a.camera else []) + (["--no-mission"] if a.no_mission else []) + (["--save", str(Path(a.log, "trace.npz"))] if a.log else [])
+        children.append(Child("robot", sim, restart=False, nice=-5))
+    stop = _stop_event()
+    start, began = time.monotonic(), time.time()
+    for c in children:
+        c.start()
+    try:
+        while not stop.wait(0.05):
+            now = time.monotonic()
+            for c in children:
+                m = c.check(now)
+                if m:
+                    print(f"[{now - start:7.2f}] {m}", flush=True)
+            while faults and now - start >= faults[0][0]:
+                _, kind, name, duration = faults.pop(0)
+                child = next(c for c in children if c.name == name)
+                if child.process is not None:
+                    child.process.send_signal({"stop": signal.SIGSTOP, "cont": signal.SIGCONT, "kill": signal.SIGKILL}[kind])
+                    print(f"[{now - start:7.2f}] injected {kind} into {name}", flush=True)
+                if kind == "stop":
+                    faults = sorted(faults + [(now - start + duration, "cont", name, 0.0)])
+            if a.sim and children[-1].process is None:
+                break                                      # the simulated robot has finished
+            if not a.sim and now - start > a.duration:
+                break
+    finally:
+        for c in children[::-1]:
+            c.end(20.0 if a.save else 8.0)
+    return 0
+
+
+def request(a: argparse.Namespace) -> int:
+    m, to = {"do": a.command}, "mapping"
+    if a.command in ("arm", "disarm"):
+        to = "control"
+    elif a.command == "goto":
+        m.update(x=a.x, y=a.y, yaw=a.yaw)
+    elif a.command == "explore":
+        m["label"] = a.label
+    elif a.command == "save":
+        m["path"] = str(Path(a.path).resolve())
+    try:
+        if a.command == "status":
+            answer = {k: ask(k, m, prefix=a.prefix) for k in ("control", "mapping")}
+        else:
+            answer = ask(to, m, 60.0 if a.command == "save" else 2.0, a.prefix)
+    except (OSError, TimeoutError) as e:
+        print(f"no answer from the {to} process: {e}", file=sys.stderr)
+        return 1
+    print(json.dumps(answer, ensure_ascii=False, indent=1))
+    return 0 if answer.get("ok", True) else 1
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(prog="realtime.runtime.app", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="command", required=True)
+
+    def add(name: str, help: str) -> argparse.ArgumentParser:
+        p = sub.add_parser(name, help=help)
+        p.add_argument("--prefix", default=contract.PREFIX, help="prefix of the shared-memory channels")
+        return p
+
+    r, c, m = add("run", "start everything"), add("control", "control process only"), add("mapping", "mapping process only")
+    for p in (r, c, m):
+        p.add_argument("--log", help="directory for the latency summaries")
+    for p in (r, c):
+        p.add_argument("--no-robot-state", action="store_true", help="do not wait for joint and remote data (log replay)")
+    for p in (r, m):
+        p.add_argument("--camera", choices=["", "forward", "factory"], default="", help="model of the camera behind image_0")
+        p.add_argument("--camera-size", type=int, nargs=2, default=(640, 480), metavar=("W", "H"))
+        p.add_argument("--viewer", action="store_true", help="serve the live map to a browser")
+        p.add_argument("--host", default="127.0.0.1")
+        p.add_argument("--port", type=int, default=8765)
+        p.add_argument("--map", help="continue the map stored in this directory")
+        p.add_argument("--save", help="store the map in this directory at the end")
+        p.add_argument("--autosave", help="store the map in this directory regularly; used again if the mapping process crashes")
+        p.add_argument("--autosave-period", type=float, default=60.0)
+    m.add_argument("--source", default="")
+    r.add_argument("--sim", help="scene of the simulated robot; without it the adapter provides the data")
+    r.add_argument("--seed", type=int, default=0)
+    r.add_argument("--duration", type=float, default=float("inf"))
+    r.add_argument("--inject", action="append", default=[], metavar="KIND:PROCESS:TIME[:DURATION]",
+                   help="fault test: stop (for DURATION seconds) or kill the process control, mapping or robot")
+    r.add_argument("--no-mission", action="store_true", help="goals and arming come from the command line")
+    add("arm", "open the safety gate"), add("disarm", "close it"), add("cancel", "drop the goal"), add("status", "print the state of both processes")
+    g = add("goto", "walk to a point of the map")
+    g.add_argument("x", type=float), g.add_argument("y", type=float), g.add_argument("yaw", type=float, nargs="?")
+    add("explore", "search without a goal").add_argument("label", nargs="?", default="")
+    add("save", "store the map").add_argument("path")
+    a = ap.parse_args(argv)
+    return {"run": run, "control": control, "mapping": mapping}.get(a.command, request)(a)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

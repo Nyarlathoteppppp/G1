@@ -1,6 +1,6 @@
 """Names, layouts and units of the data exchanged between the processes of the runtime.
 
-The robot-facing process (CycloneDDS 0.10.x), the perception core, the model workers and the viewer only
+The robot-facing process (CycloneDDS 0.10.x), the control process, the mapping process and the model workers only
 share this file and `channels.py`. Neither imports the compiled core or DDS, so every process can live in
 its own Python environment.
 
@@ -25,12 +25,18 @@ IMAGE = "image_{}"     # uint8 (h, w, 3) BGR; header: t (middle of the exposure)
 ROBOT = "robot"        # float32 (29,): joint positions; header: RobotState
 COMMAND = "command"    # float64 (3,): vx, vy, wz in the body frame; header: CommandHeader
 ADAPTER = "adapter"    # float64 (0,): header: AdapterStatus
+# Between the control process and the mapping process, encoded by `messages.py`: uint8 (n,), no header.
+ODOM = "odom"          # ring of ScanPacket
+REPORT = "report"      # slot, Report
+GUIDANCE = "guidance"  # slot, Guidance
 
 MAX_POINTS = 60_000
 CAPACITY = {
     IMU: (2048, 7 * 8 * 16),
     SCAN: (12, MAX_POINTS * 16),
+    ODOM: (24, 3 << 20),       # more than two seconds, so that a loop closure in the mapping process loses nothing
 }
+SLOT_BYTES = {REPORT: 1 << 16, GUIDANCE: 1 << 20, IMAGE: 1920 * 1080 * 3}
 
 
 @dataclass
@@ -73,7 +79,8 @@ def ring(kind: str, create: bool = False, prefix: str = PREFIX) -> SharedRing:
 
 
 def slot(kind: str, create: bool = False, capacity: int = 4096, prefix: str = PREFIX) -> SharedLatest:
-    return SharedLatest(prefix + kind, capacity, create)
+    """A reader does not need to know the capacity."""
+    return SharedLatest(prefix + kind, max(capacity, SLOT_BYTES.get(kind, 0)), create)
 
 
 def write_scan(r: SharedRing, xyz: np.ndarray, rel_time: np.ndarray, t0: float, t_end: float, arrival: float) -> None:

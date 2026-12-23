@@ -158,6 +158,26 @@ class GlobalGrid:
         esdf = np.maximum(0, (_core.distance_transform(blocked) - 0.5) * self.cell).astype(np.float32)
         return state, esdf, self.origin
 
+    # ---- storage ------------------------------------------------------------------------------
+    def arrays(self) -> dict[str, np.ndarray]:
+        """All patches as plain arrays, for `np.savez`. The composed grid is rebuilt from them."""
+        ps = [self.patches[k] for k in sorted(self.patches)]
+        blobs = [b for p in ps for b in (p.state, p.height)]
+        return {"keyframe": np.array([p.keyframe for p in ps], np.int64), "origin": np.array([p.origin for p in ps]).reshape(-1, 2),
+                "shape": np.array([p.shape for p in ps], np.int64).reshape(-1, 2), "center": np.array([p.center for p in ps]).reshape(-1, 2),
+                "T_kf_odom": np.array([p.T_kf_odom for p in ps]).reshape(-1, 4, 4), "size": np.array([len(b) for b in blobs], np.int64),
+                "data": np.frombuffer(b"".join(blobs), np.uint8), "cell": np.array(self.cell)}
+
+    @classmethod
+    def from_arrays(cls, a, poses: list[np.ndarray]) -> "GlobalGrid":
+        g = cls(float(a["cell"]))
+        data, at = a["data"].tobytes(), np.concatenate([[0], np.cumsum(a["size"])])
+        for i, k in enumerate(a["keyframe"]):
+            state, height = data[at[2 * i]:at[2 * i + 1]], data[at[2 * i + 1]:at[2 * i + 2]]
+            g.patches[int(k)] = Patch(int(k), a["origin"][i], tuple(int(v) for v in a["shape"][i]), a["center"][i], a["T_kf_odom"][i], state, height)
+        g.recompose(poses)
+        return g
+
     @property
     def nbytes(self) -> int:
         return self.state.nbytes + self.ground.nbytes + sum(p.nbytes for p in self.patches.values())
