@@ -1,8 +1,6 @@
 # 横屏手机视频实验 · LingBot-Map 2.0
 
-**[下载离线三维查看器](https://raw.githubusercontent.com/Nyarlathoteppppp/G1/main/map2/results/office.html)**，保存为 HTML 后用 Chrome 打开，或下载仓库后打开 `map2/results/office.html`。绿色线段连接预测的相机位置，橙色框表示当前相机。可以逐帧检查快速转向处的预测。
-
-![手机视频恢复的办公室局部彩色点云与预测轨迹](results/preview.png)
+[CPU 推理源码](port/cpu_infer.py) · [深度反投影与点云导出](show_map.py) · [缓存核验](port/verify_cache.py) · [与雷达对齐的方法](../docs/method.md)
 
 ## 结果和限制
 
@@ -16,7 +14,7 @@
 
 Map 在 Apple M1 Pro 16 GB 上采用本项目适配的 CPU FP32 推理，6 个 PyTorch 线程，512×288 输入。一次运行耗时 458.61 秒，进程峰值常驻内存 8,168,407,040 字节（约 7.61 GiB）。这只说明该短片可以离线处理，未测实时部署。使用官方基础权重，不含 GCR，未与官方 GPU 实现逐点比较。
 
-每帧按横纵步长 2 采样，重复观察同一表面也会保留多个点。查看器从置信度不低于全局中位数的样本中取 145,000 点，并旋转、平移到展示坐标系。原始预测坐标见 [trajectory.csv](results/trajectory.csv)，模型参数和权重摘要见[脱敏运行清单](results/manifest.json)。
+每帧按横纵步长 2 采样，重复观察同一表面也会保留多个点。抽样程序从置信度不低于全局中位数的样本中取 145,000 点，并旋转、平移到展示坐标系。原始预测坐标见 [trajectory.csv](results/trajectory.csv)，模型参数和权重摘要见[脱敏运行清单](results/manifest.json)。
 
 ## 可复核的几何检查
 
@@ -34,10 +32,10 @@ uv run --python 3.12 port/cpu_infer.py \
   --checkpoint Map2/weights/model_weights.pt --config Map2/weights/config.json \
   --images frames --output Map2/cpu_result \
   --width 512 --height 288 --keyframe-interval 5 --max-frames 40
-uv run --python 3.12 --with numpy --with pillow python show_map.py
+uv run --python 3.12 --with numpy --with pillow python show_map.py --geometry-only
 ```
 
-这些参数针对本次短片。输出包含 Map2/cpu_result/scene.ply、trajectory.csv 和 Map2/横屏Map2.html。生成的文件会包含拍摄场地信息。
+这些参数针对本次短片。几何模式输出 `Map2/cpu_result/scene.ply` 和 `trajectory.csv`。省略 `--geometry-only` 可另生成一个本地查看器。若输入来自 `fusion/pipeline.py`，用 `python show_map.py ../fusion/field/job/map2 --source ../fusion/field/job --geometry-only` 指定预测与源帧目录。生成文件包含场地信息。
 
 ### 可选对照
 
@@ -50,4 +48,4 @@ uv run --python 3.12 --with numpy python verify_projection.py
 uv run --python 3.12 --with numpy python check_box.py
 ```
 
-公开材料包含抽样场景、汇总与逐帧数值、适配及后处理代码。原始影像、预测深度文件和权重未上传。这里保留初次重建的相对尺度。后续分别做了[公开静态样例的局部配准](../fusion/demo/METHOD.md)和[移动雷达底图与手机片段的融合实验](../fusion/results/README.md)。两次核验的参照物和覆盖范围不同，都未测机器人重定位精度。
+公开材料包含抽样场景、汇总与逐帧数值、适配及后处理代码。原始影像、预测深度文件和权重未上传。这里保留初次重建的相对尺度。后续分别做了[公开静态样例的局部配准](../examples/METHOD.md)和[移动雷达底图与手机片段的融合实验](../fusion/results/README.md)。两次核验的参照物和覆盖范围不同，都未测机器人重定位精度。

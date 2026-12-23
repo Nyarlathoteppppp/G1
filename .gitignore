@@ -54,8 +54,8 @@ map2/weights/
 /fusion/**/frames.csv
 /fusion/**/trajectory.csv
 
-# Source pages and the demo generated from the two already public point samples.
+# Hand-written web tools and fixed, public numeric inputs only.
 !/fusion/alignment/picker.html
 !/fusion/ui/index.html
-!/fusion/demo/office.html
-!/fusion/demo/preview.png
+!/examples/office.npz
+!/examples/landmarks.json

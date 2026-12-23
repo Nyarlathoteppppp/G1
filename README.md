@@ -1,84 +1,67 @@
-中文 | [English](README.en.md)
+中文 | [English](README.en.md) | [方法推导](docs/method.md) | [命令索引](fusion/README.md) | [现场手册](fusion/docs/现场手册.md)
 
 # 宇树 G1 激光雷达与手机视频场地融合
 
-本项目用普通手机 16:9 横屏视频，为宇树 G1 EDU 激光雷达建立的米制点云补充外观色彩和经人工复核的语义标注，输出可追溯的地标清单、独立站位和离线栅格路线。核心工具默认离线运行，不连接机器人，也不包含机内运动控制程序。
+先用 G1 EDU 的激光雷达和 IMU 录制建立米制地图，再用共同地标把手机视频对齐到地图上。仓库提供离线 Python 和 C++ 实现，可给雷达点着色、复核语义地标、试算栅格路线。程序不下发运动指令。
 
-## 办公室交互演示
+[处理流程源码](fusion/pipeline.py) · [配准算法](fusion/alignment/align.py) · [多片联合求解](fusion/multiclip/solve.py) · [点云着色](fusion/sitefusion/paint.py) · [下载源码 ZIP](https://github.com/Nyarlathoteppppp/G1/archive/refs/heads/main.zip)
 
-![办公室静态雷达点云与手机视频配准叠图预览](fusion/demo/preview.png)
+## 快速试算公开样本
 
-[下载办公室交互叠图演示](https://raw.githubusercontent.com/Nyarlathoteppppp/G1/main/fusion/demo/office.html)并保存为本地 HTML 文件，用支持 WebGL2 的 Chrome 打开即可交互浏览，免下载模型且无需连接设备。GitHub 文件预览页无法直接运行页面中的三维脚本。
+复算仓库内的真实办公室单站样本不需要地图模型、机器人、原始照片或浏览器。入口脚本 [fusion/example.py](fusion/example.py) 调用 [fusion/alignment/floor.py](fusion/alignment/floor.py)，直接读取 [examples/office.npz](examples/office.npz) 与 [examples/landmarks.json](examples/landmarks.json) 求解地面约束相似变换，不解析任何 HTML。
 
-该演示直接组合仓库内已发布的[静态单站雷达样例](examples/office.html)与[手机横屏重建样例](map2/results/office.html)，两份原始样例仍保留在仓库中。配准计算与留出核验说明见 [fusion/demo/METHOD.md](fusion/demo/METHOD.md)。
-
-## 流程概览
-
-```mermaid
-flowchart LR
-    A["G1 MID-360 与 IMU 双流"] --> B["离线米制点云 mobile.npy"]
-    C["手机 16:9 横屏视频"] --> D["抽帧与 Map2 CPU 推理"]
-    B --> E["人工选点与单段 Sim(3) 配准"]
-    D --> E
-    E --> F["本机工作台多视角人工复核"]
-    F --> G["地标清单 poi.json"]
-    H["现场实测站位 stands.json"] --> I["5 cm 栅格 A* 试算"]
-    G --> I
-    I --> J["候选路线与可选局部回放"]
-```
-
-新场地完整采集与核验流程见 [fusion/docs/现场手册.md](fusion/docs/现场手册.md)，模块说明与命令示例见 [fusion/README.md](fusion/README.md)。
-
-## 快速复算与新场地入口
-
-复算需要 Bash 和 [uv](https://docs.astral.sh/uv/)。在仓库根目录执行以下命令。
+执行以下命令。已下载源码时，从解压后的仓库根目录运行 `cd fusion`，再执行下方三行 `bash` 命令。首次需要 Bash 与 [uv](https://docs.astral.sh/uv/) 联网预取 Python 3.12 依赖，运行包含抽帧的完整端到端测试另需 FFmpeg 与 ffprobe。
 
 ```bash
-cd fusion
+git clone https://github.com/Nyarlathoteppppp/G1.git
+cd G1/fusion
 bash run.sh setup
-bash run.sh demo
+bash run.sh example
 bash run.sh test
 ```
 
-- `bash run.sh setup` 通过 uv 首次联网预取 Python 3.12 依赖缓存，之后默认离线运行。
-- `bash run.sh demo` 读取仓库内两份公开办公室样例，重新生成 `field/office.html`。
-- `bash run.sh test` 运行核心单元测试，完整端到端流程测试需要本机安装 FFmpeg 和 ffprobe。
-- 首次从 G1 双路 CDR 原始录制生成米制雷达底图时，在 `fusion` 目录另行执行 `bash lidar/run.sh setup`，同一双路 CDR 格式与建图参数见 [fusion/lidar/README.md](fusion/lidar/README.md)。
+- 公开样本包含 339,454 个单站静态雷达点、145,000 个视觉重建点、68 个相机帧，以及 3 组拟合地标与 3 组留出核验地标。
+- `bash run.sh example` 默认将结果写入 `fusion/field/example/`（可用 `--out` 指定其他目录），输出 `transform.json`（含变换矩阵与统计）、`residuals.csv`、`clouds.npz` 和 `visual_in_lidar.ply`。
+- 实测拟合三维 RMSE 为 1.65 cm，留出核验三维 RMSE 为 8.54 cm、最大误差 14.49 cm。推导与误差说明见 [examples/METHOD.md](examples/METHOD.md)。
 
-处理新场地时，视觉推理代码和权重默认读取仓库根目录的 `map2/port` 与 `map2/Map2/weights`，上游源码与 `PYTHONPATH` 准备见 [map2/port/README.md](map2/port/README.md)。单段通用入口依次覆盖抽帧、推理、配准、复核、着色与私有叠图生成，具体参数模板列于 [fusion/README.md](fusion/README.md) 与 [fusion/docs/现场手册.md](fusion/docs/现场手册.md)。
+## 源码总览
 
-- 通用单段配准通过 `bash run.sh pipeline.py` 的 `prepare`、`infer` 和 `align` 三个子命令完成，选点阶段使用本地浏览器打开 `alignment/picker.html`。
-- 语义复核与着色通过 `bash run.sh workbench.py field/fit/site.json serve --open` 和 `bash run.sh workbench.py field/fit/site.json paint` 执行。
-- 生成私有场地三维叠图运行 `bash run.sh demo --site field/fit/site.json`，输出 `field/fit/review/fusion.html`。
-
-## 实测统计与测试条件
-
-不同采集批次与实验条件的数据彼此独立，不可混算。完整说明与汇总 CSV 见 [fusion/results/README.md](fusion/results/README.md)。
-
-| 实验对象 | 测试条件与范围 | 关键观测结果 |
+| 阶段 | 核心源码 | 主要职责与文档 |
 | --- | --- | --- |
-| 公开办公室样例（[方法](fusion/demo/METHOD.md)） | 单站静态 MID-360（339,454 点）配准横屏短片（145,000 点，68 帧），地面对齐加 3 个近地隔断点配准、3 个近乎共线的留出核验点，无外部真值 | 拟合 RMSE 1.65 cm，核验三维 RMSE **8.54 cm**，最大 **14.49 cm**（最远隔断仅 6 个回波） |
-| 移动底图与短片 02（[报告](fusion/results/README.md)） | G1 EDU / MID-360 + IMU 4,996 帧建图（2.5 cm 体素至少 4 帧），横屏 68 帧通用单段 Sim(3)（6 个拟合点保留 5 个内点），4 处近地面核验 | 建图 **2,048,386** 点，**50 / 68** 帧可用，4 处核验三维 RMSE **6.07 cm**，**52,848** 个雷达点着色 |
-| 长片组 03 历史优化（[报告](fusion/results/README.md)） | 5 段 1,169 帧，历史场地专用分段优化（**非通用流程一键复现**），244 预留视角共 137,121 非水平样本对 3.8 cm 雷达体素质心 | 主段（198 帧）中位点距 **3.05 cm**，转入设备区低重叠末段（46 帧）**44.69 cm**，不能当作定位误差 |
-| 历史 A* 与局部规划器（[报告](fusion/results/README.md)） | 5 cm 栅格、30 cm 半径隔离副本，LingBot-Navi `LocalPlanner` 脱离全局大模型在 M1 Pro 16 GB CPU 5 线程开环回放 62 步，未测 Jetson | 保留实测回波**无路**，假设清场 3.55 m、加虚拟障碍 3.95 m，FP32 缓存中位 **671 ms/步**（无缓存 2,534 ms，BF16 5,732 ms），均慢于 200 ms 采样间隔 |
+| 公开单站试算 | [fusion/example.py](fusion/example.py)、[fusion/alignment/floor.py](fusion/alignment/floor.py) | 读取 `examples/office.npz` 与 `examples/landmarks.json` 求地面约束 Sim(3)，说明见 [examples/METHOD.md](examples/METHOD.md) |
+| 移动雷达建图 | [fusion/lidar/capture.py](fusion/lidar/capture.py)、[fusion/lidar/estimate.py](fusion/lidar/estimate.py)、[fusion/lidar/surfel.cpp](fusion/lidar/surfel.cpp)、[fusion/lidar/map.py](fusion/lidar/map.py) | 解析双流 CDR，IMU 去畸变与 C++ 局部平面匹配，导出 `mobile.npy` 与 `support.npy`，说明见 [fusion/lidar/README.md](fusion/lidar/README.md) |
+| 视频 CPU 推理 | [map2/port/cpu_infer.py](map2/port/cpu_infer.py)、[map2/port/verify_cache.py](map2/port/verify_cache.py) | LingBot-Map 2.0 流式 CPU SDPA 推理适配与滑窗缓存核验，说明见 [map2/port/README.md](map2/port/README.md) 与 [map2/README.md](map2/README.md) |
+| 单段配准与核验 | [fusion/pipeline.py](fusion/pipeline.py)、[fusion/alignment/align.py](fusion/alignment/align.py)、[fusion/crosscheck.py](fusion/crosscheck.py) | 抽帧、推理调度、深度反投影或三角化、三点 RANSAC Sim(3)、留出点验收与跨片检查，说明见 [fusion/alignment/README.md](fusion/alignment/README.md) |
+| 可选多片优化 | [fusion/multiclip/prepare.py](fusion/multiclip/prepare.py)、[fusion/multiclip/solve.py](fusion/multiclip/solve.py)、[fusion/multiclip/evaluate.py](fusion/multiclip/evaluate.py) | 基于初配准和人工对应联合优化跨片位姿与尺度，提炼自长片组 03 核心，说明见 [fusion/multiclip/README.md](fusion/multiclip/README.md) |
+| 着色与语义复核 | [fusion/workbench.py](fusion/workbench.py)、[fusion/sitefusion/paint.py](fusion/sitefusion/paint.py)、[fusion/sitefusion/geometry.py](fusion/sitefusion/geometry.py)、[fusion/sitefusion/poi.py](fusion/sitefusion/poi.py) | 多视角可见性着色、本机人工复核工作台、标准库只读地标导出与检索，接口见 [fusion/docs/api.md](fusion/docs/api.md) |
+| 栅格试算与回放 | [fusion/edge_plan.py](fusion/edge_plan.py)、[fusion/planner.py](fusion/planner.py)、[fusion/prepare_local.py](fusion/prepare_local.py)、[fusion/prepare_replay.py](fusion/prepare_replay.py)、[fusion/edge_replay.py](fusion/edge_replay.py) | 5 cm 栅格建图、四邻域 A* 路径试算及可选 LingBot-Navi 局部规划器离线回放，说明见 [fusion/docs/局部权重.md](fusion/docs/局部权重.md) 与 [fusion/edge_kit/README.md](fusion/edge_kit/README.md) |
 
-## 人工复核与系统边界
+完整公式与代码行号索引见 [docs/method.md](docs/method.md)，逐条可执行命令见 [fusion/README.md](fusion/README.md)，新场地采集与交接清单见 [fusion/docs/现场手册.md](fusion/docs/现场手册.md)。
 
-- **多视角人工复核**要求地标候选具备至少两个不同视角的独立人工选点或修正，并处理完所有待定建议后才能转为已复核状态，单靠接受投影或模型候选无法复核。办公室长片组的 4 个地标仍为草稿。
-- **地标与站位分开记录**。地标清单仅记录物体表面参考坐标，可供停留的地面站位须经现场确认并单独记录在 `stands.json`，不把物体表面点视作导航目标。
-- **DeepSeek 预标注**为可选组件，默认只在本机输出裁剪预览且不外发图片，显式启用外发开关才调用接口，现有测试仅覆盖本地预览与模拟响应（见 [fusion/docs/DeepSeek.md](fusion/docs/DeepSeek.md)）。
-- **离线规划与回放**只验证历史数据。A* 保留实测回波时无路，假设清场后才有路线。可选 LingBot-Navi `LocalPlanner` 仅在 Mac CPU 脱离全局大模型执行开环回放，未在 Jetson 实机部署，尚未验证真机避障、到站或全自动语义标注。
+## 方法与新场地流程
 
-## 仓库结构、早期实验与上游条款
+1. **双流雷达建图**。在 `fusion/` 运行 `bash lidar/run.sh setup`（需本机 `clang++`）。[fusion/lidar/capture.py](fusion/lidar/capture.py) 从静止开头估计陀螺零偏与重力方向并按逐点时刻去畸变，[fusion/lidar/estimate.py](fusion/lidar/estimate.py) 调用 [fusion/lidar/surfel.cpp](fusion/lidar/surfel.cpp) 在 18 cm 局部体素平面上迭代配准并合并正反轨迹，[fusion/lidar/map.py](fusion/lidar/map.py) 以默认 2.5 cm 体素导出米制 `mobile.npy` 与 `support.npy`。
+2. **单段抽帧与 CPU 推理**。[fusion/pipeline.py](fusion/pipeline.py) 的 `prepare` 子命令对单段连续 16:9 横屏视频抽帧并记录时间戳，`infer` 子命令调用 [map2/port/cpu_infer.py](map2/port/cpu_infer.py) 在 512×288 分辨率下输出逐帧位姿、内参、深度与置信度，不依赖仅含外观的彩色点云。
+3. **人工对应点与 Sim(3) 验收**。手动建立雷达与图像对应时，既可以直接编辑 `field/job/alignment.json`，也可以在本地打开可选图形选点页 [fusion/alignment/picker.html](fusion/alignment/picker.html)。`pipeline.py align` 调用 [fusion/alignment/align.py](fusion/alignment/align.py)，用深度反投影或射线三角化求视觉地标，仅用 `fit` 点做三点 RANSAC 与加权 SVD，再用独立的 `check` 点验收，并按非水平面支持率筛出 `frames.csv` 中的合格帧。
+4. **可选多片联合优化**。已有各段初配准与人工对应时，可在 `fusion/` 运行 `bash run.sh -m multiclip.prepare field/clips.json --out field/problem.npz` 和 `bash run.sh -m multiclip.solve field/problem.npz --out field/refined.npz`，对应源码为 [fusion/multiclip/prepare.py](fusion/multiclip/prepare.py) 与 [fusion/multiclip/solve.py](fusion/multiclip/solve.py)。该模块提炼自历史长片组 03 的核心求解，不覆盖历史场地实验的全部手工分段与外围流程。
+5. **着色、复核与离线栅格试算**。[fusion/workbench.py](fusion/workbench.py) 调度 [fusion/sitefusion/paint.py](fusion/sitefusion/paint.py) 做带深度和两帧色差检查的雷达着色（不修改雷达 XYZ），经 [fusion/sitefusion/geometry.py](fusion/sitefusion/geometry.py) 在本机工作台完成多视角人工复核，由 [fusion/sitefusion/poi.py](fusion/sitefusion/poi.py) 导出只读表面坐标 `poi.json`。可停留地面站位须现场核对并单独写入 `stands.json`，再由 [fusion/edge_plan.py](fusion/edge_plan.py) 与 [fusion/planner.py](fusion/planner.py) 在 5 cm 栅格上执行 A* 试算。
 
-| 路径 | 用途 |
-| --- | --- |
-| [fusion/](fusion/README.md) | 移动雷达建图、单段配准、语义工作台、栅格规划与回放模块索引 |
-| [fusion/docs/现场手册.md](fusion/docs/现场手册.md) | 新场地从采集、推理、选点复核到离线试算的完整操作手册 |
-| [fusion/results/README.md](fusion/results/README.md) | 移动建图、短片 02、长片组 03 与局部规划器实测报告及 CSV |
-| [map2/README.md](map2/README.md) | 横屏手机视频 LingBot-Map 2.0 CPU 离线重建报告与复现脚本 |
-| [docs/early-experiments.md](docs/early-experiments.md) | 早期静态雷达扫描、机载诊断与手机竖屏 SfM 初测完整归档 |
+## 实测指标与限制
 
-早期阶段保留的静态单站处理脚本（`pack.py`、`build.py` 与 [examples/office.html](examples/office.html)）、横屏短片 Map2 独立查看器（[map2/results/office.html](map2/results/office.html)）、竖屏 PyCOLMAP 初测（`phone_sfm.py`）和机载只读诊断脚本（`states.py`、`depth.py`）仍在仓库内，完整原说明归档于 [docs/early-experiments.md](docs/early-experiments.md)。
+三组数据分别对应独立采集与评测条件，不可混算。完整记录与汇总 CSV 见 [fusion/results/README.md](fusion/results/README.md)。
 
-本仓库仅上传源码、公开样例重组文件和汇总统计，不包含原始双流录制、办公室照片、手机视频、模型权重、设备网络配置或私有机内控制程序。使用 LingBot-Map 2.0 需遵守上游非商业许可 [LICENSE.txt](https://github.com/Robbyant/lingbot-map-v2/blob/main/LICENSE.txt)（CC BY-NC 4.0）及相关第三方条款，使用可选 LingBot-Navi 局部模块时另行核对原项目许可与 NOTICE（见 [fusion/docs/局部权重.md](fusion/docs/局部权重.md)）。
+- **公开单站样本**。静态 MID-360（339,454 点）对齐横屏重建（145,000 点、68 帧），采用地面约束加 3 拟合与 3 留出核验点，拟合三维 RMSE 1.65 cm，核验三维 RMSE 8.54 cm、最大 14.49 cm，无外部测量真值，详见 [examples/METHOD.md](examples/METHOD.md)。
+- **移动底图与短片 02 通用单段流程**。4,996 帧双流建图得 2,048,386 点（2.5 cm 体素至少 4 帧），通用单段配准有 50 / 68 帧合格，4 处近地面留出核验三维 RMSE 6.07 cm，52,848 个雷达点取得多视角一致着色，详见 [fusion/results/README.md](fusion/results/README.md)。
+- **长片组 03 历史场地专用优化**。5 段共 1,169 帧，244 个预留视角中主段（198 帧）到雷达体素质心的中位表面距离为 3.05 cm，进入低重叠末段（46 帧）升至 44.69 cm。该项反映表面吻合度而非机器人定位误差，不能用通用单段流程复现，4 个手工地标均保持草稿状态，详见 [fusion/results/README.md](fusion/results/README.md)。
+- **离线栅格与局部规划器边界**。5 cm 栅格按 30 cm 圆形假设半径计算，保留实测障碍回波时 A* **无路**，仅在隔离副本假设清场后得到 3.55 m 路线（加虚拟障碍 3.95 m）。可选 LingBot-Navi `LocalPlanner` 仅在 Mac M1 Pro CPU 脱离全局大模型执行开环回放，开启缓存的 FP32 中位耗时 671 ms/步，慢于 200 ms 采样间隔，未部署到宇树 G1 或 Jetson，未验证真机避障与到站。
+- **人工复核与可选组件**。地标转入已复核须具备至少两帧独立人工选点或修正并清完待定建议，且 `poi.json` 只记录物体表面而不作为导航目标。可选 DeepSeek 预标注（[fusion/deepseek_labels.py](fusion/deepseek_labels.py)、[fusion/docs/DeepSeek.md](fusion/docs/DeepSeek.md)）默认只在本机输出裁剪预览、不外发图片，线上效果未作实测。
+
+如需可选的本地浏览器三维叠图检查，可在 `fusion/` 运行 `bash run.sh demo`（公开样本）或 `bash run.sh demo --site field/fit/site.json`（私有场地，源码 [fusion/demo/build.py](fusion/demo/build.py)）。早期静态单站脚本（[pack.py](pack.py)、[build.py](build.py)）、竖屏 SfM（[phone_sfm.py](phone_sfm.py)）与机载只读诊断（[states.py](states.py)、[depth.py](depth.py)）完整记录归档于 [docs/early-experiments.md](docs/early-experiments.md)。
+
+## 许可与公开范围
+
+本仓库自研源码按 Apache-2.0 协议开源，条款与归属声明见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)。
+
+上游模型权重、第三方代码以及公开办公室样本数据（[examples/office.npz](examples/office.npz)、[examples/landmarks.json](examples/landmarks.json)）不纳入 Apache-2.0 授权范围。使用 LingBot-Map 2.0 须遵守上游仓库 [Robbyant/lingbot-map-v2](https://github.com/Robbyant/lingbot-map-v2) 的非商业协议 [LICENSE.txt](https://github.com/Robbyant/lingbot-map-v2/blob/main/LICENSE.txt)（CC BY-NC 4.0）及相关第三方条款，使用可选 LingBot-Navi 局部模块须另行遵守 [fusion/docs/局部权重.md](fusion/docs/局部权重.md) 中列出的原项目许可与 NOTICE。包含上游模型的整套工作流不具备整体商用授权。
+
+仓库仅发布源码、公开单站样本数组与汇总统计，不含原始双流录制、办公室照片、手机视频、模型权重、设备网络配置或私有机内控制程序。

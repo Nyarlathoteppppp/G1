@@ -12,10 +12,13 @@ case "${1:-}" in
   test)
     "${runner[@]}" -m unittest discover -s tests
     "${runner[@]}" -m unittest discover -s alignment
-    exec "${runner[@]}" -m unittest discover -s demo ;;
+    exec "${runner[@]}" -m unittest discover -s multiclip -t . ;;
+  example)
+    shift
+    exec "${runner[@]}" example.py "$@" ;;
   demo)
     shift
     exec "${runner[@]}" -m demo.build "$@" ;;
-  "") echo '用法：bash run.sh setup | test | demo | 脚本名.py [参数]' ;;
+  "") echo '用法：bash run.sh setup | example | test | demo | 脚本名.py [参数]' ;;
   *) exec "${runner[@]}" "$@" ;;
 esac

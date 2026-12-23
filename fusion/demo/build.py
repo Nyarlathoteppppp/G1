@@ -11,7 +11,7 @@ from PIL import Image
 
 from sitefusion.data import Dataset, read_json
 
-from . import public_points
+from example import load_example
 
 HERE = Path(__file__).resolve().parent
 
@@ -114,12 +114,10 @@ def main():
         if min(args.lidar_step, args.pixel_step) < 1:
             p.error("抽样步长至少为 1")
         out = args.out or args.site.parent / "review/fusion.html"
-        if out.resolve() == (HERE / "office.html").resolve():
-            p.error("这个路径是受版本控制的公开样例，请把场地数据保存在私有工作目录")
         data = site_points(args.site, args.lidar_step, args.pixel_step)
         print("此文件包含自有场地结构、标记和轨迹。请只在内部使用。")
     else:
-        data = public_points.load()
+        data, _ = load_example()
         out = args.out or Path("field/office.html")
     export(data, out)
 

@@ -1,0 +1,53 @@
+{
+  "visual_floor": [
+    119295,
+    103577,
+    57243,
+    120395
+  ],
+  "lidar_floor": [
+    207819,
+    291200,
+    117864,
+    44102,
+    216930
+  ],
+  "landmarks": [
+    {
+      "name": "隔断 1 · 黑边",
+      "role": "fit",
+      "visual_index": 36370,
+      "lidar_index": 129898
+    },
+    {
+      "name": "隔断 2 · 黑边",
+      "role": "fit",
+      "visual_index": 64057,
+      "lidar_index": 39744
+    },
+    {
+      "name": "隔断 3 · 黑边",
+      "role": "fit",
+      "visual_index": 45987,
+      "lidar_index": 167388
+    },
+    {
+      "name": "隔断 1 · 白框",
+      "role": "check",
+      "visual_index": 65852,
+      "lidar_index": 51393
+    },
+    {
+      "name": "隔断 2 · 白框",
+      "role": "check",
+      "visual_index": 81724,
+      "lidar_index": 313711
+    },
+    {
+      "name": "隔断 4 · 黑边",
+      "role": "check",
+      "visual_index": 109180,
+      "lidar_index": 246219
+    }
+  ]
+}
