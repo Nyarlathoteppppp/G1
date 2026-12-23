@@ -78,7 +78,7 @@ def run(a: argparse.Namespace) -> dict:
                          env={} if a.shadow else {CONFIRM_VARIABLE: CONFIRM_PHRASE})
         processes.append(adapter)
         goal, sent, armed, last = GOALS[a.scene], False, False, None
-        next_arm = 0.0
+        next_arm = next_goal = 0.0
         while time.monotonic() - begin < a.seconds:
             time.sleep(0.1)
             for p, name in ((runtime, "runtime"), (mock, "mock robot"), (adapter, "adapter")):
@@ -91,7 +91,8 @@ def run(a: argparse.Namespace) -> dict:
             if now != last:
                 last = now
                 note(f"{now[0]} / {now[1]} {','.join(now[2])}")
-            if not sent and m.get("localised"):
+            if (not sent or a.rearm and c.get("mode") == "idle") and m.get("localised") and time.monotonic() > next_goal:      # a new odometry drops the goal
+                next_goal = time.monotonic() + 2.0
                 sent = bool(ask("mapping", {"do": "goto", "x": goal[0], "y": goal[1]}, 1.0, prefix).get("ok"))
             if sent and not armed and time.monotonic() > next_arm:
                 next_arm = time.monotonic() + 0.3
@@ -135,7 +136,7 @@ def main() -> int:
     p.add_argument("--domain", type=int, default=1)
     p.add_argument("--seconds", type=float, default=120.0)
     p.add_argument("--shadow", action="store_true", help="the adapter gets no permission to move the robot")
-    p.add_argument("--rearm", action="store_true", help="arm again after a takeover or emergency stop has ended")
+    p.add_argument("--rearm", action="store_true", help="act as an operator who arms again after every latched fault and repeats a goal that was dropped")
     p.add_argument("--fault", action="append", default=[], help="kind:start:duration[:value] of the mock robot")
     p.add_argument("--log", help="directory for the logs of all processes")
     a = p.parse_args()
