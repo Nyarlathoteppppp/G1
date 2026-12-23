@@ -1,0 +1,393 @@
+"""Keyframe back end: loop closure, relocalisation and reuse of stored maps.
+
+The odometry never waits for this module and is never moved by it. A loop closure only changes
+T_map_odom and the keyframe poses; planners keep working in the odometry frame, the coloured map is
+re-anchored by the per-keyframe corrections returned from `optimize`.
+"""
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import numpy as np
+
+from realtime import _core
+from realtime.geometry import inv, rotation_angle, transform, yaw_of
+
+_CLOUD_SCALE = 0.004  # keyframe clouds are stored as int16 with this resolution [m]
+
+
+@dataclass
+class BackendConfig:
+    keyframe_distance: float = 1.0      # [m]
+    keyframe_angle: float = 0.6         # [rad]
+    cloud_leaf: float = 0.12            # [m]
+    cloud_range: float = 25.0           # [m]
+    # Loop closure
+    loop_min_travel: float = 12.0       # path length between the two visits [m]
+    loop_radius: float = 2.5            # search radius, grows with drift_rate * travel [m]
+    drift_rate: float = 0.01
+    loop_neighbours: int = 3            # keyframes on each side that form the target submap
+    loop_inlier: float = 0.62           # share of points that must agree
+    loop_localizability: float = 0.02   # weakest direction of the match
+    loop_every: int = 2                 # try every n-th keyframe
+    # Odometry edges
+    odom_sigma_rot: float = 0.0015      # per keyframe step [rad]
+    odom_sigma_pos: float = 0.01        # per keyframe step [m]
+    loop_sigma_rot: float = 0.002
+    loop_sigma_pos: float = 0.01
+    gravity_sigma: float = 0.006        # roll and pitch are observed by gravity [rad]
+    # Relocalisation
+    bev_cell: float = 0.25              # [m]
+    bev_yaw_steps: int = 90
+    reloc_candidates: int = 8
+    reloc_inlier: float = 0.60
+    reloc_margin: float = 0.06          # the runner-up at a different place must be this much worse
+
+
+@dataclass
+class Keyframe:
+    id: int
+    t: float
+    T_odom_imu: np.ndarray
+    T_map_imu: np.ndarray
+    cloud: np.ndarray                   # int16, keyframe IMU frame
+    travel: float                       # path length so far [m]
+    session: int = 0
+
+    def points(self) -> np.ndarray:
+        return self.cloud.astype(np.float32) * _CLOUD_SCALE
+
+
+@dataclass
+class LoopResult:
+    i: int
+    j: int
+    accepted: bool
+    inlier_ratio: float
+    localizability: float
+    shift: float                        # correction implied by the match [m]
+    rotation: float                     # [rad]
+    T_ij: np.ndarray = field(repr=False, default=None)
+
+
+@dataclass
+class RelocResult:
+    ok: bool
+    T_map_imu: np.ndarray
+    inlier_ratio: float
+    runner_up: float
+    candidates: int
+
+
+class MapBackend:
+    def __init__(self, config: BackendConfig | None = None):
+        self.cfg = config or BackendConfig()
+        self.keyframes: list[Keyframe] = []
+        self.edges: list[tuple] = []
+        self.session = 0
+        self._loops_tried = 0
+        self._parts: list[np.ndarray] = []
+        self._part_poses: list[np.ndarray] = []
+        self._last_T: np.ndarray | None = None
+        self._travel = 0.0
+        self._T_map_odom = np.eye(4)
+        self._session_start = 0           # first keyframe of the running session
+        self._localised = True            # False: running session is not yet tied to the stored map
+        self._reference_bev = None
+
+    # ---- frames -------------------------------------------------------------------------------
+    @property
+    def T_map_odom(self) -> np.ndarray:
+        return self._T_map_odom
+
+    @property
+    def current_id(self) -> int:
+        """Keyframe id that owns points observed now (the keyframe being accumulated)."""
+        return len(self.keyframes)
+
+    @property
+    def localised(self) -> bool:
+        return self._localised
+
+    # ---- input --------------------------------------------------------------------------------
+    def add_scan(self, t: float, T_odom_imu: np.ndarray, points_imu: np.ndarray) -> Keyframe | None:
+        """Collects a scan; returns the new keyframe when the robot has moved far enough."""
+        c = self.cfg
+        if self._last_T is not None:
+            self._travel += float(np.linalg.norm(T_odom_imu[:3, 3] - self._last_T[:3, 3]))
+        self._last_T = T_odom_imu
+        d2 = np.einsum("ij,ij->i", points_imu, points_imu)
+        self._parts.append(_core.voxel_filter(points_imu[d2 < c.cloud_range ** 2], c.cloud_leaf))
+        self._part_poses.append(T_odom_imu)
+        start = self._part_poses[0]
+        rel = inv(start) @ T_odom_imu
+        if np.linalg.norm(rel[:3, 3]) < c.keyframe_distance and rotation_angle(rel[:3, :3]) < c.keyframe_angle:
+            if len(self._parts) > 40:  # standing still: keep the freshest scans only
+                del self._parts[1:21], self._part_poses[1:21]
+            return None
+        return self._close_keyframe(t)
+
+    def _close_keyframe(self, t: float) -> Keyframe:
+        T = self._part_poses[-1]
+        Ti = inv(T)
+        cloud = np.concatenate([transform(Ti @ P, p) for P, p in zip(self._part_poses, self._parts)])
+        cloud = _core.voxel_filter(cloud, self.cfg.cloud_leaf)
+        cloud = cloud[np.abs(cloud).max(1) < 32000 * _CLOUD_SCALE]
+        kf = Keyframe(len(self.keyframes), t, T.copy(), self._T_map_odom @ T, np.round(cloud / _CLOUD_SCALE).astype(np.int16),
+                      self._travel, self.session)
+        if self.keyframes and self.keyframes[-1].session == self.session:
+            prev = self.keyframes[-1]
+            step = max(1.0, (kf.travel - prev.travel) / self.cfg.keyframe_distance)
+            self.edges.append((prev.id, kf.id, inv(prev.T_odom_imu) @ T, self.cfg.odom_sigma_rot * step ** 0.5,
+                               self.cfg.odom_sigma_pos * step ** 0.5, False))
+        self.keyframes.append(kf)
+        self._parts, self._part_poses = [], []
+        return kf
+
+    # ---- loop closure -------------------------------------------------------------------------
+    def _submap(self, ids, exclude_session_after: float | None = None) -> _core.Submap:
+        s = _core.Submap()
+        for i in ids:
+            s.add(self.keyframes[i].points(), self.keyframes[i].T_map_imu)
+        return s
+
+    def _source(self, kf: Keyframe, back: int = 2) -> np.ndarray:
+        parts = [kf.points()]
+        for i in range(max(0, kf.id - back), kf.id):
+            o = self.keyframes[i]
+            if o.session == kf.session:
+                parts.append(transform(inv(kf.T_odom_imu) @ o.T_odom_imu, o.points()))
+        return np.concatenate(parts)
+
+    def detect_loop(self, kf: Keyframe) -> LoopResult | None:
+        """Matches a keyframe against the closest old place. Expensive (tens of ms), call from the back-end thread."""
+        c = self.cfg
+        if not self._localised or kf.id % c.loop_every:
+            return None
+        p = kf.T_map_imu[:3, 3]
+        best, best_d = None, np.inf
+        for o in self.keyframes[:kf.id]:
+            travel = kf.travel - o.travel if o.session == kf.session else np.inf
+            if travel < c.loop_min_travel:
+                continue
+            d = float(np.linalg.norm(o.T_map_imu[:3, 3] - p))
+            radius = c.loop_radius + c.drift_rate * (0.0 if np.isinf(travel) else travel)
+            if d < radius and d < best_d:
+                best, best_d = o, d
+        if best is None:
+            return None
+        ids = [i for i in range(max(0, best.id - c.loop_neighbours), min(kf.id, best.id + c.loop_neighbours + 1))
+               if self.keyframes[i].session != kf.session or kf.travel - self.keyframes[i].travel > c.loop_min_travel * 0.5]
+        a = _core.AlignConfig()
+        a.gate_initial = 0.8
+        r = self._submap(ids).align(self._source(kf), kf.T_map_imu, a)
+        delta = inv(kf.T_map_imu) @ r.T
+        shift, turn = float(np.linalg.norm(delta[:3, 3])), rotation_angle(delta[:3, :3])
+        ok = r.converged and r.inlier_ratio >= c.loop_inlier and r.localizability[0] >= c.loop_localizability and shift < 2.0 and turn < 0.35
+        res = LoopResult(best.id, kf.id, ok, r.inlier_ratio, float(r.localizability[0]), shift, turn, inv(best.T_map_imu) @ r.T)
+        if ok:
+            self.edges.append((best.id, kf.id, res.T_ij, c.loop_sigma_rot, c.loop_sigma_pos, True))
+        return res
+
+    def optimize(self) -> list[np.ndarray]:
+        """Optimises all keyframes. Returns T_new * inv(T_old) per keyframe plus one entry for the open keyframe."""
+        old = [k.T_map_imu for k in self.keyframes]
+        poses, _ = _core.optimize_pose_graph(old, self.edges, self.cfg.gravity_sigma)
+        for k, T in zip(self.keyframes, poses):
+            k.T_map_imu = T
+        out = [n @ inv(o) for n, o in zip(poses, old)]
+        last = self.keyframes[-1]
+        before = self._T_map_odom
+        self._T_map_odom = last.T_map_imu @ inv(last.T_odom_imu)
+        out.append(self._T_map_odom @ inv(before))
+        self._reference_bev = None
+        return out
+
+    # ---- relocalisation -----------------------------------------------------------------------
+    def _structure(self, pts_level: np.ndarray, ground: float) -> np.ndarray:
+        """Points on upright structure, the part of a view that identifies a place."""
+        h = pts_level[:, 2] - ground
+        return pts_level[(h > 0.35) & (h < 2.2), :2]
+
+    @staticmethod
+    def _ground_height(pts_level: np.ndarray) -> float:
+        near = pts_level[np.linalg.norm(pts_level[:, :2], axis=1) < 6.0]
+        if len(near) < 50:
+            near = pts_level
+        hist, edges = np.histogram(near[:, 2], bins=np.arange(-3.0, 1.0, 0.04))
+        k = int(np.argmax(hist))
+        return float(edges[k] + 0.02)
+
+    def _build_reference(self, ids):
+        from scipy.ndimage import maximum_filter
+
+        cell = self.cfg.bev_cell
+        xy, grounds = [], []
+        for i in ids:
+            k = self.keyframes[i]
+            lev = transform(_level(k.T_map_imu), k.points())
+            g = self._ground_height(lev)
+            grounds.append((*k.T_map_imu[:2, 3], g + k.T_map_imu[2, 3]))
+            s = self._structure(lev, g)
+            c, n = np.cos(yaw_of(k.T_map_imu)), np.sin(yaw_of(k.T_map_imu))
+            xy.append(s @ np.array([[c, n], [-n, c]]) + k.T_map_imu[:2, 3])
+        xy = np.concatenate(xy)
+        margin = 30.0
+        lo = xy.min(0) - margin
+        size = np.ceil((xy.max(0) + margin - lo) / cell).astype(int)
+        from scipy.fft import next_fast_len
+
+        shape = tuple(int(next_fast_len(int(n), real=True)) for n in size[::-1])
+        hist = np.zeros(shape, np.float32)
+        ij = ((xy - lo) / cell).astype(int)
+        np.add.at(hist, (ij[:, 1], ij[:, 0]), 1.0)
+        occ = (hist >= 3).astype(np.float32)
+        return maximum_filter(occ, 3) * 0.6 + occ * 0.4, lo, np.array(grounds)
+
+    def relocalize(self, cloud_imu: np.ndarray, T_odom_imu: np.ndarray, ids=None) -> RelocResult:
+        """Finds the pose of a gravity-aligned local cloud in the stored map without an initial guess.
+
+        Roll and pitch come from the odometry. Position and yaw are searched exhaustively by correlating
+        the bird's-eye view of upright structure, then verified by 3D registration.
+        """
+        from scipy import fft
+
+        c = self.cfg
+        ids = list(range(self._session_start)) if ids is None else list(ids)
+        if not ids:
+            return RelocResult(False, np.eye(4), 0.0, 0.0, 0)
+        if self._reference_bev is None or self._reference_bev[0] != tuple(ids):
+            ref, lo, grounds = self._build_reference(ids)
+            self._reference_bev = (tuple(ids), ref, lo, grounds, fft.rfft2(ref))
+        _, ref, lo, grounds, F = self._reference_bev
+        L = _level(T_odom_imu)
+        lev = transform(L, cloud_imu)
+        g = self._ground_height(lev)
+        q = _core.voxel_filter(np.column_stack([self._structure(lev, g), np.zeros(len(self._structure(lev, g)))]).astype(np.float32), c.bev_cell)[:, :2]
+        if len(q) < 30:
+            return RelocResult(False, np.eye(4), 0.0, 0.0, 0)
+        peaks = []
+        for yaw in np.arange(c.bev_yaw_steps) * 2 * np.pi / c.bev_yaw_steps:
+            cs, sn = np.cos(yaw), np.sin(yaw)
+            r = q @ np.array([[cs, sn], [-sn, cs]])
+            k = np.round(r / c.bev_cell).astype(int)
+            t = np.zeros(ref.shape, np.float32)
+            t[k[:, 1] % ref.shape[0], k[:, 0] % ref.shape[1]] = 1.0
+            s = fft.irfft2(F * np.conj(fft.rfft2(t)), s=ref.shape)
+            for _ in range(2):
+                a = int(np.argmax(s))
+                y, x = divmod(a, ref.shape[1])
+                peaks.append((float(s[y, x]) / len(q), yaw, x, y))
+                s[max(0, y - 4):y + 5, max(0, x - 4):x + 5] = -1
+        peaks.sort(reverse=True)
+        cand = []
+        for score, yaw, x, y in peaks:
+            p = lo + (np.array([x, y]) + 0.5) * c.bev_cell
+            if all(np.linalg.norm(p - o[1]) > 1.0 or abs((yaw - o[2] + np.pi) % (2 * np.pi) - np.pi) > 0.2 for o in cand):
+                cand.append((score, p, yaw))
+            if len(cand) >= c.reloc_candidates:
+                break
+        found = []
+        for score, p, yaw in cand:
+            z = grounds[int(np.argmin(np.linalg.norm(grounds[:, :2] - p, axis=1))), 2] - g
+            T0 = np.eye(4)
+            cs, sn = np.cos(yaw), np.sin(yaw)
+            T0[:3, :3] = np.array([[cs, -sn, 0], [sn, cs, 0], [0, 0, 1]]) @ L[:3, :3]
+            T0[:3, 3] = [p[0], p[1], z]
+            near = [i for i in ids if np.linalg.norm(self.keyframes[i].T_map_imu[:2, 3] - p) < 6.0] or ids
+            near = near[:: max(1, len(near) // 14)]
+            r = self._submap(near).align(cloud_imu, T0)
+            found.append((r.inlier_ratio if r.converged else 0.0, r))
+        found.sort(key=lambda f: -f[0])
+        best = found[0]
+        second = 0.0
+        for s, r in found[1:]:
+            d = inv(best[1].T) @ r.T
+            if np.linalg.norm(d[:3, 3]) > 0.5 or rotation_angle(d[:3, :3]) > 0.15:
+                second = s
+                break
+        ok = best[0] >= c.reloc_inlier and best[0] - second >= c.reloc_margin
+        return RelocResult(ok, best[1].T, best[0], second, len(cand))
+
+    # ---- sessions -----------------------------------------------------------------------------
+    def start_session(self) -> None:
+        """Begins a new run on top of the stored keyframes. The pose in the map is unknown until `anchor`."""
+        self.session += 1
+        self._session_start = len(self.keyframes)
+        self._localised = self._session_start == 0
+        self._last_T, self._parts, self._part_poses = None, [], []
+        self._T_map_odom = np.eye(4)
+
+    def recent_cloud(self, seconds: float = 2.0) -> tuple[np.ndarray, np.ndarray] | None:
+        """Cloud accumulated for the open keyframe plus the previous one, in the current IMU frame."""
+        if not self._part_poses:
+            return None
+        T = self._part_poses[-1]
+        parts = [transform(inv(T) @ P, p) for P, p in zip(self._part_poses, self._parts)]
+        if len(self.keyframes) > self._session_start:
+            k = self.keyframes[-1]
+            parts.append(transform(inv(T) @ k.T_odom_imu, k.points()))
+        return _core.voxel_filter(np.concatenate(parts), self.cfg.cloud_leaf), T
+
+    def anchor(self, T_map_imu: np.ndarray, T_odom_imu: np.ndarray) -> list[np.ndarray]:
+        """Ties the running session to the stored map. Returns corrections like `optimize`."""
+        before = self._T_map_odom
+        self._T_map_odom = T_map_imu @ inv(T_odom_imu)
+        C = self._T_map_odom @ inv(before)
+        out = [np.eye(4)] * self._session_start
+        for k in self.keyframes[self._session_start:]:
+            k.T_map_imu = C @ k.T_map_imu
+            out.append(C)
+        out.append(C)
+        self._localised = True
+        if self._session_start and len(self.keyframes) > self._session_start:
+            # Connect the first new keyframe to the nearest stored one so that the graph stays connected.
+            k = self.keyframes[self._session_start]
+            o = min(self.keyframes[: self._session_start], key=lambda o: np.linalg.norm(o.T_map_imu[:3, 3] - k.T_map_imu[:3, 3]))
+            self.edges.append((o.id, k.id, inv(o.T_map_imu) @ k.T_map_imu, 0.01, 0.05, False))
+        return out
+
+    # ---- storage ------------------------------------------------------------------------------
+    def save(self, path: str | Path) -> None:
+        path = Path(path)
+        path.mkdir(parents=True, exist_ok=True)
+        ks = self.keyframes
+        tmp = path / "keyframes.tmp.npz"
+        np.savez_compressed(tmp, t=[k.t for k in ks], T_odom_imu=[k.T_odom_imu for k in ks], T_map_imu=[k.T_map_imu for k in ks],
+                            travel=[k.travel for k in ks], session=[k.session for k in ks],
+                            count=[len(k.cloud) for k in ks], cloud=np.concatenate([k.cloud for k in ks]) if ks else np.zeros((0, 3), np.int16))
+        tmp.replace(path / "keyframes.npz")
+        edges = [[i, j, np.asarray(T).ravel().tolist(), r, p, b] for i, j, T, r, p, b in self.edges]
+        (path / "graph.json").write_text(json.dumps({"version": 1, "session": self.session, "edges": edges}))
+
+    @classmethod
+    def load(cls, path: str | Path, config: BackendConfig | None = None) -> "MapBackend":
+        path = Path(path)
+        b = cls(config)
+        with np.load(path / "keyframes.npz", allow_pickle=False) as d:
+            at = np.concatenate([[0], np.cumsum(d["count"])])
+            cloud = d["cloud"]
+            for i in range(len(d["t"])):
+                b.keyframes.append(Keyframe(i, float(d["t"][i]), d["T_odom_imu"][i], d["T_map_imu"][i], cloud[at[i]:at[i + 1]],
+                                            float(d["travel"][i]), int(d["session"][i])))
+        g = json.loads((path / "graph.json").read_text())
+        b.edges = [(i, j, np.array(T).reshape(4, 4), r, p, bool(w)) for i, j, T, r, p, w in g["edges"]]
+        b.session = int(g["session"])
+        if b.keyframes:
+            b._travel = b.keyframes[-1].travel
+        b.start_session()
+        return b
+
+    def bytes(self) -> int:
+        return sum(k.cloud.nbytes for k in self.keyframes)
+
+
+def _level(T: np.ndarray) -> np.ndarray:
+    """Rotation part of T without its yaw: maps body points to a gravity-aligned frame at the body origin."""
+    yaw = yaw_of(T[:3, :3])
+    c, s = np.cos(-yaw), np.sin(-yaw)
+    out = np.eye(4)
+    out[:3, :3] = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]]) @ T[:3, :3]
+    return out

@@ -37,7 +37,8 @@ Camera make_camera(const std::string& model, int w, int h, const M3& K, const st
 }
 
 Frame make_frame(const CArray<uint8_t>& image, const Camera& cam, const Eigen::Matrix4d& T, const V3& w, const V3& v,
-                 double exposure, double readout) {
+                 double exposure, double readout, double brightness, int camera_id) {
+  if (camera_id < 0 || camera_id > 15) throw std::invalid_argument("camera_id must be 0..15");
   if (image.ndim() != 3 || image.shape(2) != 3) throw std::invalid_argument("image must be (H, W, 3) uint8");
   if (image.shape(0) != cam.height || image.shape(1) != cam.width)
     throw std::invalid_argument("image size does not match the camera model");
@@ -47,6 +48,7 @@ Frame make_frame(const CArray<uint8_t>& image, const Camera& cam, const Eigen::M
   f.camera = cam;
   f.T_map_cam = from_matrix(T);
   f.omega = w, f.velocity = v, f.exposure = exposure, f.readout = readout;
+  f.brightness = brightness, f.camera_id = camera_id;
   return f;
 }
 }  // namespace
@@ -91,8 +93,12 @@ void bind_color_map(py::module_& m) {
       .def_readwrite("photometric_sigma", &ColorMapConfig::photometric_sigma)
       .def_readwrite("motion_weighting", &ColorMapConfig::motion_weighting)
       .def_readwrite("exposure_compensation", &ColorMapConfig::exposure_compensation)
+      .def_readwrite("vignetting", &ColorMapConfig::vignetting)
+      .def_readwrite("vignetting_prior", &ColorMapConfig::vignetting_prior)
       .def_readwrite("gain_leak", &ColorMapConfig::gain_leak)
-      .def_readwrite("max_information", &ColorMapConfig::max_information)
+      .def_readwrite("gain_leak_known", &ColorMapConfig::gain_leak_known)
+      .def_readwrite("process_variance", &ColorMapConfig::process_variance)
+      .def_readwrite("calibration_samples", &ColorMapConfig::calibration_samples)
       .def_readwrite("outlier_sigma", &ColorMapConfig::outlier_sigma);
 
   py::class_<FrameStats>(m, "FrameStats")
@@ -130,17 +136,18 @@ void bind_color_map(py::module_& m) {
            py::arg("cells"), py::arg("cell"), py::arg("keep_from"))
       .def("integrate",
            [](ColorMap& s, CArray<uint8_t> image, const Camera& cam, const Eigen::Matrix4d& T, const V3& w, const V3& v,
-              double exposure, double readout) {
-             const Frame f = make_frame(image, cam, T, w, v, exposure, readout);
+              double exposure, double readout, double brightness, int camera_id) {
+             const Frame f = make_frame(image, cam, T, w, v, exposure, readout, brightness, camera_id);
              py::gil_scoped_release nogil;
              return s.integrate(f);
            },
            py::arg("image"), py::arg("camera"), py::arg("T_map_cam"), py::arg("omega") = V3(V3::Zero()),
-           py::arg("velocity") = V3(V3::Zero()), py::arg("exposure") = 0.0, py::arg("readout") = 0.0)
+           py::arg("velocity") = V3(V3::Zero()), py::arg("exposure") = 0.0, py::arg("readout") = 0.0,
+           py::arg("brightness") = 0.0, py::arg("camera_id") = 0)
       .def("evaluate",
            [](ColorMap& s, CArray<uint8_t> image, const Camera& cam, const Eigen::Matrix4d& T, const V3& w, const V3& v,
-              double exposure, double readout) {
-             const Frame f = make_frame(image, cam, T, w, v, exposure, readout);
+              double exposure, double readout, double brightness, int camera_id) {
+             const Frame f = make_frame(image, cam, T, w, v, exposure, readout, brightness, camera_id);
              std::vector<FrameSample> e;
              FrameStats st;
              {
@@ -160,6 +167,7 @@ void bind_color_map(py::module_& m) {
            },
            py::arg("image"), py::arg("camera"), py::arg("T_map_cam"), py::arg("omega") = V3(V3::Zero()),
            py::arg("velocity") = V3(V3::Zero()), py::arg("exposure") = 0.0, py::arg("readout") = 0.0,
+           py::arg("brightness") = 0.0, py::arg("camera_id") = 0,
            "Compares the map with a frame without changing it. Rows: u v depth predicted_rgb observed_rgb sigma_px views")
       .def("reanchor",
            [](ColorMap& s, const std::vector<Eigen::Matrix4d>& T) {
@@ -204,6 +212,19 @@ void bind_color_map(py::module_& m) {
            },
            py::arg("center"), py::arg("radius"))
       .def("colored", &ColorMap::colored, py::arg("min_views") = 1)
+      .def("photometry",
+           [](const ColorMap& s, int camera_id) {
+             const Photometry& p = s.photometry(camera_id);
+             return py::make_tuple(V3f(p.gain[0], p.gain[1], p.gain[2]), p.a, p.samples);
+           },
+           py::arg("camera_id") = 0, "Exposure gain (rgb), lens shading coefficients and effective sample count")
+      .def("calibration_sums",
+           [](ColorMap& s, bool reset) {
+             const CalibrationSums c = s.calibration();
+             if (reset) s.reset_calibration();
+             return py::make_tuple(c.H, c.b, c.cost, c.count);
+           },
+           py::arg("reset") = true, "Normal equations (H, b, cost, count) for [dtheta drho dt readout] of the camera")
       .def_property_readonly("version", &ColorMap::version)
       .def_property_readonly("blocks", &ColorMap::blocks)
       .def_property_readonly("bytes", &ColorMap::bytes)

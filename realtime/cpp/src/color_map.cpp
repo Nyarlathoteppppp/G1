@@ -233,8 +233,9 @@ FrameStats ColorMap::process(const Frame& f, bool update, std::vector<FrameSampl
         }
       if (x.hits < cfg_.min_hits) continue;  // occludes, but is not trusted enough to be coloured
       const float ux = fmean * iz * (dp.x() - p.x() * iz * dp.z()), uy = fmean * iz * (dp.y() - p.y() * iz * dp.z());
-      const float sp2 = (ux * ux + uy * uy) * st2 + fmean * fmean * (srot2 + str2 * iz * iz);
+      const float sp2 = (ux * ux + uy * uy) * st2 + fmean * fmean * (srot2 + str2 * iz * iz) + 0.25f;
       Visible vv;
+      vv.p = p, vv.dp = dp;
       vv.block = id, vv.slot = int(k), vv.u = u, vv.v = v, vv.z = p.z();
       vv.sigma_px = std::sqrt(sp2);
       vv.scale = voxel * fmean * iz;  // voxel footprint in pixels
@@ -276,6 +277,10 @@ FrameStats ColorMap::process(const Frame& f, bool update, std::vector<FrameSampl
           d[3 * x + k] = uint8_t((r0[6 * x + k] + r0[6 * x + 3 + k] + r1[6 * x + k] + r1[6 * x + 3 + k] + 2) >> 2);
     }
   }
+  Photometry& photo = photo_[size_t(f.camera_id & 15)];
+  const float hx = std::max(cam.cx, float(cam.width) - cam.cx), hy = std::max(cam.cy, float(cam.height) - cam.cy);
+  const float irad2 = 1.f / (hx * hx + hy * hy);
+  const V3f va = cfg_.vignetting ? V3f(photo.a.cast<float>()) : V3f(V3f::Zero());
   std::vector<float> ratio[3], sig, res;
   size_t kept = 0;
   for (size_t i = 0; i < vis_.size(); ++i) {
@@ -298,13 +303,17 @@ FrameStats ColorMap::process(const Frame& f, bool update, std::vector<FrameSampl
     const uint8_t* g = q + 1;  // green channel as luminance proxy
     const float gx = 0.5f * float(int(g[3]) - int(g[-3]) + int(g[stride + 3]) - int(g[stride - 3])) * 0.5f;
     const float gy = 0.5f * float(int(g[stride]) - int(g[-stride]) + int(g[stride + 3]) - int(g[-stride + 3])) * 0.5f;
-    for (int ch = 0; ch < 3; ++ch) a.obs[ch] = kSrgb(smp[ch]);
+    const float du = a.u - cam.cx, dv = a.v - cam.cy;
+    a.rho = (du * du + dv * dv) * irad2;
+    a.shade = std::exp(std::clamp(a.rho * (va[0] + a.rho * (va[1] + a.rho * va[2])), -2.5f, 0.5f));
+    for (int ch = 0; ch < 3; ++ch) a.raw[ch] = kSrgb(smp[ch]), a.obs[ch] = a.raw[ch] / a.shade;
     // Gradient in linear intensity per full-resolution pixel.
-    const float slope = (kSrgb(std::min(255.f, smp[1] + 2.f)) - kSrgb(std::max(0.f, smp[1] - 2.f))) * 0.25f;
-    a.grad = std::sqrt(gx * gx + gy * gy) * slope * k;
+    const float slope = (kSrgb(std::min(255.f, smp[1] + 2.f)) - kSrgb(std::max(0.f, smp[1] - 2.f))) * 0.25f / a.shade;
+    a.gu = gx * slope * k, a.gv = gy * slope * k;
+    a.grad = std::sqrt(a.gu * a.gu + a.gv * a.gv) * fmean / a.z;
     const ColorVoxel& vx = blocks_[size_t(a.block)].v[size_t(a.slot)];
     if (vx.views >= 2) {
-      const float lo = luminance(a.obs), lm = luminance(vx.rgb);
+      const float lo = luminance(a.raw), lm = luminance(vx.rgb);
       if (lo > 0.01f && lo < 0.85f && lm > 0.01f)
         for (int ch = 0; ch < 3; ++ch)
           if (vx.rgb[ch] > 0.004f && a.obs[ch] > 0.004f) ratio[ch].push_back(std::log(a.obs[ch] / vx.rgb[ch]));
@@ -315,20 +324,96 @@ FrameStats ColorMap::process(const Frame& f, bool update, std::vector<FrameSampl
   vis_.resize(kept);
   st.gain_samples = int(ratio[1].size());
   float gain[3] = {1, 1, 1};
+  const float known = f.brightness > 0 ? float(std::log(f.brightness)) : 0.f;
   if (cfg_.exposure_compensation) {
+    const float leak = float(f.brightness > 0 ? cfg_.gain_leak_known : cfg_.gain_leak);
     for (int ch = 0; ch < 3; ++ch) {
       if (ratio[ch].size() >= 200) {
-        const float g = median_of(ratio[ch]) * float(1.0 - cfg_.gain_leak);
-        gain[ch] = std::exp(std::clamp(g, -2.5f, 2.5f));
+        const float g = median_of(ratio[ch]);
+        gain[ch] = std::exp(std::clamp(g + leak * (known - g), -3.f, 3.f));
       } else {
-        gain[ch] = gain_[ch];
+        gain[ch] = f.brightness > 0 ? float(f.brightness) : photo.gain[ch];
       }
     }
-    if (update) std::copy(gain, gain + 3, gain_);
+    if (update) std::copy(gain, gain + 3, photo.gain);
+  } else if (f.brightness > 0) {
+    gain[0] = gain[1] = gain[2] = float(f.brightness);
   }
   std::copy(gain, gain + 3, st.gain);
 
+  // Lens shading: the same surface seen at two image radii gives log(obs / map) = V(rho) - V(rho_map).
+  // The per-frame exposure is eliminated by centring, which leaves a 3x3 recursive least squares.
+  if (update && cfg_.vignetting && cfg_.exposure_compensation && st.gain_samples >= 500) {
+    const float lg = std::log(gain[1]);
+    double sw = 0;
+    V3 sf = V3::Zero();
+    double sy = 0;
+    M3 Hf = M3::Zero();
+    V3 bf = V3::Zero();
+    for (const Visible& a : vis_) {
+      const ColorVoxel& x = blocks_[size_t(a.block)].v[size_t(a.slot)];
+      if (x.views < 2 || a.raw[1] < 0.01f || a.raw[1] > 0.85f || x.rgb[1] < 0.004f) continue;
+      const float e = std::log(a.obs[1] / x.rgb[1]) - lg, ae = std::fabs(e);
+      if (ae > 1.f) continue;
+      const double w = ae < 0.1f ? 1.0 : 0.1 / double(ae);
+      const float r = a.rho, m0 = x.rho;
+      const V3 fi(double(r - m0), double(r * r - m0 * m0), double(r * r * r - m0 * m0 * m0));
+      const double y = double(e) + fi.dot(photo.a);
+      sw += w, sf += w * fi, sy += w * y;
+      Hf.noalias() += w * fi * fi.transpose();
+      bf += w * y * fi;
+    }
+    if (sw > 100) {
+      constexpr double kKeep = 0.998;  // memory of about 500 frames
+      photo.H = kKeep * photo.H + (Hf - sf * sf.transpose() / sw);
+      photo.b = kKeep * photo.b + (bf - sf * sy / sw);
+      photo.samples = kKeep * photo.samples + sw;
+      photo.a = (photo.H + cfg_.vignetting_prior * M3::Identity()).ldlt().solve(photo.b);
+    }
+  }
+
   const float sph2 = float(cfg_.photometric_sigma * cfg_.photometric_sigma);
+  if (cfg_.calibration_samples > 0) {
+    const size_t stride = std::max<size_t>(1, vis_.size() / size_t(cfg_.calibration_samples));
+    for (size_t i = (calib_.count > 0 ? size_t(calib_.count) % stride : 0); i < vis_.size(); i += stride) {
+      const Visible& a = vis_[i];
+      const ColorVoxel& x = blocks_[size_t(a.block)].v[size_t(a.slot)];
+      if (x.views < 3 || x.info <= 0) continue;
+      const float lo = luminance(a.obs);
+      if (luminance(a.raw) > 0.85f || lo < 0.004f) continue;
+      const float g2 = a.gu * a.gu + a.gv * a.gv;
+      if (g2 < 1e-8f) continue;
+      const float r = lo - (0.2126f * gain[0] * x.rgb[0] + 0.7152f * gain[1] * x.rgb[1] + 0.0722f * gain[2] * x.rgb[2]);
+      // d(u, v)/dp of the distorted projection, by central differences.
+      Eigen::Matrix<float, 1, 3> gp;
+      bool ok = true;
+      const float h = 2e-3f * a.p.z();
+      for (int c3 = 0; c3 < 3 && ok; ++c3) {
+        V3f q0 = a.p, q1 = a.p;
+        q0[c3] -= h, q1[c3] += h;
+        float u0, v0, u1, v1;
+        ok = cam.project(q0, u0, v0) && cam.project(q1, u1, v1);
+        if (ok) gp[c3] = (a.gu * (u1 - u0) + a.gv * (v1 - v0)) / (2.f * h);
+      }
+      if (!ok) continue;
+      Eigen::Matrix<float, 8, 1> J;
+      // p' = Exp(d)^-1 p  ->  dp/dtheta = [p]x, dp/drho = -I.
+      J[0] = gp[1] * a.p.z() - gp[2] * a.p.y();
+      J[1] = gp[2] * a.p.x() - gp[0] * a.p.z();
+      J[2] = gp[0] * a.p.y() - gp[1] * a.p.x();
+      J[3] = -gp[0], J[4] = -gp[1], J[5] = -gp[2];
+      J[6] = gp.dot(a.dp);
+      J[7] = J[6] * (a.v / float(cam.height) - 0.5f);
+      const float s2 = sph2 + 0.0025f * lo * lo + g2 * 4.f;
+      const float nr = std::fabs(r) / std::sqrt(s2), rob = nr < 1.f ? 1.f : 1.f / nr;
+      const double wt = double(rob / s2);
+      const Eigen::Matrix<double, 8, 1> Jd = J.cast<double>();
+      calib_.H.noalias() += wt * Jd * Jd.transpose();
+      calib_.b.noalias() += wt * double(r) * Jd;
+      calib_.cost += wt * double(r) * double(r);
+      calib_.count += 1;
+    }
+  }
   if (update) ++version_;
   for (const Visible& a : vis_) {
     Block& b = blocks_[size_t(a.block)];
@@ -336,7 +421,7 @@ FrameStats ColorMap::process(const Frame& f, bool update, std::vector<FrameSampl
     if (out) {
       FrameSample e;
       e.u = a.u, e.v = a.v, e.depth = a.z, e.sigma_px = a.sigma_px, e.views = x.views;
-      for (int ch = 0; ch < 3; ++ch) e.predicted[ch] = x.rgb[ch] * gain[ch], e.observed[ch] = a.obs[ch];
+      for (int ch = 0; ch < 3; ++ch) e.predicted[ch] = x.rgb[ch] * gain[ch] * a.shade, e.observed[ch] = a.raw[ch];
       out->push_back(e);
     }
     float obs[3];
@@ -344,25 +429,27 @@ FrameStats ColorMap::process(const Frame& f, bool update, std::vector<FrameSampl
     const float lo = luminance(obs), diff = lo - luminance(x.rgb);
     if (x.views) res.push_back(std::fabs(diff));
     if (!update) continue;
-    const float lum = luminance(a.obs);
-    float var = sph2 + 0.0025f * lum * lum;
+    const float lum = luminance(a.raw), slope_m = a.grad / gain[1];
+    // Asymmetric averaging tracks the sharpest views of this surface.
+    x.grad += (slope_m > x.grad ? 0.5f : 0.05f) * (slope_m - x.grad);
+    float var = sph2 + 0.0025f * lo * lo;
     if (cfg_.motion_weighting) {
-      const float e = a.grad * a.sigma_px;
+      const float e = x.grad * a.sigma_px * a.z / fmean;
       var += e * e;
-      // Distant voxels cover less than a pixel pair and grazing ones mix surfaces.
-      if (a.scale < 2.f) var *= 4.f / (a.scale * a.scale);
     }
-    if (a.obs[0] > 0.93f || a.obs[1] > 0.93f || a.obs[2] > 0.93f || lum < 0.002f) var *= 16.f;  // clipped or black
+    if (a.raw[0] > 0.93f || a.raw[1] > 0.93f || a.raw[2] > 0.93f || lum < 0.002f) var *= 16.f;  // clipped or black
     float wgt = 1.f / var;
     if (x.views >= 3) {
       const float lim2 = float(cfg_.outlier_sigma * cfg_.outlier_sigma) * (x.var + var);
       if (diff * diff > lim2) wgt *= lim2 / (diff * diff) * 0.25f;
     }
     if (x.views == 0) ++st.first_views;
+    if (x.info > 0) x.info = 1.f / (1.f / x.info + float(cfg_.process_variance));
     const float total = x.info + wgt, k = wgt / total;
     for (int ch = 0; ch < 3; ++ch) x.rgb[ch] += k * (obs[ch] - x.rgb[ch]);
     x.var = (1.f - k) * (x.var + (x.views ? k * diff * diff : 0.f));
-    x.info = std::min(total, float(cfg_.max_information));
+    x.rho += k * (a.rho - x.rho);
+    x.info = total;
     if (x.views < 65535) ++x.views;
     b.version = version_;
     ++st.updated;
@@ -401,8 +488,10 @@ void ColorMap::merge_voxel(const V3f& p, const ColorVoxel& s) {
     const float d = luminance(s.rgb) - luminance(v.rgb);
     for (int k = 0; k < 3; ++k) v.rgb[k] += c * (s.rgb[k] - v.rgb[k]);
     v.var = (1.f - c) * v.var + c * s.var + c * (1.f - c) * d * d;
-    v.info = std::min(total, float(cfg_.max_information));
+    v.rho += c * (s.rho - v.rho);
+    v.info = total;
   }
+  v.grad = std::max(v.grad, s.grad);
   v.hits = uint16_t(std::min(65535.f, h));
   v.views = uint16_t(std::min(65535, int(v.views) + int(s.views)));
   if (s.last_hit > v.last_hit) v.last_hit = s.last_hit;

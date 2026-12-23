@@ -2,10 +2,12 @@
 //
 // Geometry comes only from the LiDAR. A camera frame never creates geometry; it adds colour evidence
 // to voxels that are visible from the camera pose at the exposure time. Every colour sample carries a
-// predicted variance: a projection error of sigma_px pixels turns into a colour error of
-// |grad I| * sigma_px, and sigma_px itself follows from the image velocity of the voxel
-// (time offset, rolling shutter, motion blur), extrinsic uncertainty and range. Fast phases of the
-// gait therefore contribute little, slow phases dominate, without any hard-coded gait model.
+// predicted variance: a registration error of sigma_m metres on the surface turns into a colour error
+// of G * sigma_m, where G is the colour gradient of the surface itself. sigma_m follows from the image
+// velocity of the voxel (time error, motion blur), extrinsic uncertainty and pixel footprint, so fast
+// phases of the gait contribute little and slow phases dominate without a hard-coded gait model.
+// G must be a property of the voxel, not of the current frame: a blurred frame has small image
+// gradients and would otherwise look like the most trustworthy one.
 //
 // Each voxel remembers the keyframe that created it, so a loop closure re-anchors the map with one
 // pass over the voxels instead of re-integrating raw data.
@@ -38,16 +40,36 @@ struct ColorMapConfig {
   double photometric_sigma = 0.02;  // sensor noise and non-Lambertian residual, linear intensity
   bool motion_weighting = true;     // ablation: off = every sample has the same weight
   bool exposure_compensation = true;
-  double gain_leak = 0.01;          // pulls the global brightness gauge back to 1
-  double max_information = 4.0e4;   // caps accumulated weight, so the map follows lighting changes
+  // Lens shading is estimated together with the exposure. Without it a robot that walks forward sees
+  // every surface move from the bright image centre to the dark border, the exposure estimate absorbs
+  // that bias in every frame and the brightness of the map runs away exponentially.
+  bool vignetting = true;
+  double vignetting_prior = 60.0;   // ridge on the radial polynomial, in samples
+  double gain_leak = 0.01;          // pulls the global brightness gauge back to 1 (exposure unknown)
+  double gain_leak_known = 0.3;     // the same when the frame states its exposure
+  double process_variance = 5e-7;   // colour random walk per fused frame, lets the map follow light changes
   double outlier_sigma = 3.5;
+
+  // Extrinsic / time self-calibration: accumulate normal equations on this many voxels per frame.
+  int calibration_samples = 0;
+};
+
+// Photometric normal equations for [dtheta(3) drho(3) dt readout] of the camera, right perturbation of
+// T_body_cam. Residual: observed - gain * map, linear luminance.
+struct CalibrationSums {
+  Eigen::Matrix<double, 8, 8> H = Eigen::Matrix<double, 8, 8>::Zero();
+  Eigen::Matrix<double, 8, 1> b = Eigen::Matrix<double, 8, 1>::Zero();
+  double cost = 0;
+  double count = 0;
 };
 
 struct ColorVoxel {
   float p[3] = {0, 0, 0};    // mean hit position relative to the block origin [m]
   float rgb[3] = {0, 0, 0};  // linear intensity
-  float info = 0;            // accumulated inverse variance
+  float info = 0;            // inverse variance of rgb
   float var = 0;             // weighted scatter of luminance
+  float grad = 0;            // colour gradient of the surface [linear intensity per metre], upper quantile
+  float rho = 0;             // mean squared image radius of the views, normalised to the corner
   uint32_t last_hit = 0;     // scan index
   uint16_t hits = 0;
   uint16_t views = 0;
@@ -64,6 +86,17 @@ struct Frame {
   V3 velocity = V3::Zero();  // camera velocity, camera frame [m/s]
   double exposure = 0;       // [s], 0 = use the configured value
   double readout = 0;        // rolling-shutter readout of the whole frame [s]
+  double brightness = 0;     // exposure time x analogue gain relative to a fixed reference, 0 = unknown
+  int camera_id = 0;         // cameras have separate exposure and shading states, 0..15
+};
+
+// Exposure and lens shading of one camera: observed = radiance * gain * exp(a . [rho rho^2 rho^3]).
+struct Photometry {
+  float gain[3] = {1, 1, 1};
+  V3 a = V3::Zero();
+  M3 H = M3::Zero();
+  V3 b = V3::Zero();
+  double samples = 0;
 };
 
 struct FrameStats {
@@ -119,6 +152,10 @@ class ColorMap {
   // Drops blocks farther than `radius` from `center` and returns them for storage on disk.
   void evict(const V3& center, double radius, Extract& out);
 
+  const CalibrationSums& calibration() const { return calib_; }
+  void reset_calibration() { calib_ = CalibrationSums(); }
+  const Photometry& photometry(int camera_id) const { return photo_[size_t(camera_id & 15)]; }
+
   uint64_t version() const { return version_; }
   size_t size() const { return voxels_; }
   size_t blocks() const { return index_.size(); }
@@ -137,7 +174,9 @@ class ColorMap {
   struct Visible {
     int block, slot;
     float u, v, z, sigma_px, scale;
-    float obs[3], grad;
+    float raw[3], obs[3], shade, rho, grad;  // obs = raw without lens shading
+    float gu, gv;   // luminance gradient per full-resolution pixel
+    V3f p, dp;      // camera-frame position and apparent velocity
   };
 
   int find_or_create(uint64_t key);
@@ -153,10 +192,11 @@ class ColorMap {
   std::vector<int> free_;
   size_t voxels_ = 0;
   uint64_t version_ = 1;
-  float gain_[3] = {1, 1, 1};
+  std::array<Photometry, 16> photo_;
   std::vector<float> zbuf_;
   std::vector<Visible> vis_;
   std::vector<std::vector<uint8_t>> pyr_;
+  CalibrationSums calib_;
 };
 
 }  // namespace g1rt

@@ -1,0 +1,126 @@
+#include "g1rt/bind.hpp"
+#include "g1rt/edt.hpp"
+#include "g1rt/local_map.hpp"
+
+namespace g1rt {
+namespace {
+template <class T>
+py::array_t<T> layer(const std::vector<T>& v, int h, int w) {
+  py::array_t<T> a({py::ssize_t(h), py::ssize_t(w)});
+  std::memcpy(a.mutable_data(), v.data(), v.size() * sizeof(T));
+  return a;
+}
+}  // namespace
+
+void bind_local_map(py::module_& m) {
+  py::enum_<CellState>(m, "CellState")
+      .value("UNKNOWN", kUnknown)
+      .value("FREE", kFree)
+      .value("OBSTACLE", kObstacle)
+      .value("DROP", kDrop);
+
+  py::class_<LocalMapConfig>(m, "LocalMapConfig")
+      .def(py::init<>())
+      .def_readwrite("cell", &LocalMapConfig::cell)
+      .def_readwrite("nx", &LocalMapConfig::nx)
+      .def_readwrite("ny", &LocalMapConfig::ny)
+      .def_readwrite("nz", &LocalMapConfig::nz)
+      .def_readwrite("z_below", &LocalMapConfig::z_below)
+      .def_readwrite("hit", &LocalMapConfig::hit)
+      .def_readwrite("miss", &LocalMapConfig::miss)
+      .def_readwrite("lo", &LocalMapConfig::lo)
+      .def_readwrite("hi", &LocalMapConfig::hi)
+      .def_readwrite("occupied", &LocalMapConfig::occupied)
+      .def_readwrite("confident_free", &LocalMapConfig::confident_free)
+      .def_readwrite("hit_in_free", &LocalMapConfig::hit_in_free)
+      .def_readwrite("max_clear_range", &LocalMapConfig::max_clear_range)
+      .def_readwrite("end_margin", &LocalMapConfig::end_margin)
+      .def_readwrite("ray_stride", &LocalMapConfig::ray_stride)
+      .def_readwrite("robot_height", &LocalMapConfig::robot_height)
+      .def_readwrite("step_height", &LocalMapConfig::step_height)
+      .def_readwrite("drop_height", &LocalMapConfig::drop_height)
+      .def_readwrite("max_slope", &LocalMapConfig::max_slope)
+      .def_readwrite("obstacle_hold", &LocalMapConfig::obstacle_hold)
+      .def_readwrite("min_recent_hits", &LocalMapConfig::min_recent_hits)
+      .def_readwrite("cluster_gap", &LocalMapConfig::cluster_gap)
+      .def_readwrite("min_cluster_points", &LocalMapConfig::min_cluster_points)
+      .def_readwrite("min_object_height", &LocalMapConfig::min_object_height)
+      .def_readwrite("max_object_size", &LocalMapConfig::max_object_size)
+      .def_readwrite("association_gate", &LocalMapConfig::association_gate)
+      .def_readwrite("track_timeout", &LocalMapConfig::track_timeout)
+      .def_readwrite("confirm_hits", &LocalMapConfig::confirm_hits);
+
+  py::class_<Track>(m, "Track")
+      .def_readonly("id", &Track::id)
+      .def_readonly("t", &Track::t)
+      .def_readonly("position", &Track::p)
+      .def_readonly("velocity", &Track::v)
+      .def_readonly("covariance", &Track::P)
+      .def_readonly("radius", &Track::radius)
+      .def_readonly("z_min", &Track::z_min)
+      .def_readonly("z_max", &Track::z_max)
+      .def_readonly("hits", &Track::hits)
+      .def_readonly("first_seen", &Track::first_seen);
+
+  py::class_<LocalMapStats>(m, "LocalMapStats")
+      .def_readonly("points", &LocalMapStats::points)
+      .def_readonly("dynamic_points", &LocalMapStats::dynamic_points)
+      .def_readonly("voxels_touched", &LocalMapStats::voxels_touched)
+      .def_readonly("cleared", &LocalMapStats::cleared)
+      .def_readonly("tracks", &LocalMapStats::tracks)
+      .def_readonly("ms_rays", &LocalMapStats::ms_rays)
+      .def_readonly("ms_update", &LocalMapStats::ms_update)
+      .def_readonly("ms_ground", &LocalMapStats::ms_ground)
+      .def_readonly("ms_esdf", &LocalMapStats::ms_esdf)
+      .def_readonly("ms_tracks", &LocalMapStats::ms_tracks)
+      .def_readonly("ms_total", &LocalMapStats::ms_total);
+
+  py::class_<LocalMap>(m, "LocalMap", "Rolling occupancy, moving objects and traversability around the robot")
+      .def(py::init<const LocalMapConfig&>(), py::arg("config") = LocalMapConfig())
+      .def("update",
+           [](LocalMap& s, double t, CArray<float> xyz, const V3& origin, const V3& foot) {
+             check_xyz(xyz, "xyz");
+             const float* p = xyz.data();
+             const size_t n = size_t(xyz.shape(0));
+             py::gil_scoped_release nogil;
+             return s.update(t, p, n, origin, foot);
+           },
+           py::arg("t"), py::arg("xyz"), py::arg("origin"), py::arg("foot"))
+      .def("assume_free", &LocalMap::assume_free, py::arg("x"), py::arg("y"), py::arg("radius"), py::arg("z"))
+      .def("seed", [](LocalMap& s, CArray<float> xyz) {
+             check_xyz(xyz, "xyz");
+             s.seed(xyz.data(), size_t(xyz.shape(0)));
+           })
+      .def_property_readonly("grid_origin", &LocalMap::grid_origin)
+      .def_property_readonly("config", &LocalMap::config)
+      .def_property_readonly("state", [](const LocalMap& s) { return layer(s.state(), s.height(), s.width()); })
+      .def_property_readonly("ground", [](const LocalMap& s) { return layer(s.ground(), s.height(), s.width()); })
+      .def_property_readonly("esdf", [](const LocalMap& s) { return layer(s.esdf(), s.height(), s.width()); })
+      .def_property_readonly("unknown_distance", [](const LocalMap& s) { return layer(s.unknown_distance(), s.height(), s.width()); })
+      .def_property_readonly("tracks", &LocalMap::tracks)
+      .def_property_readonly("dynamic_index", [](const LocalMap& s) { return vector_array(s.dynamic_index()); })
+      .def("take_cleared",
+           [](LocalMap& s) {
+             const auto v = s.take_cleared();
+             py::array_t<int32_t> a({py::ssize_t(v.size() / 3), py::ssize_t(3)});
+             if (!v.empty()) std::memcpy(a.mutable_data(), v.data(), v.size() * sizeof(int32_t));
+             return a;
+           })
+      .def("occupied_voxels", [](const LocalMap& s) {
+        const auto v = s.occupied_voxels();
+        py::array_t<float> a({py::ssize_t(v.size() / 4), py::ssize_t(4)});
+        if (!v.empty()) std::memcpy(a.mutable_data(), v.data(), v.size() * sizeof(float));
+        return a;
+      });
+
+  m.def("distance_transform",
+        [](CArray<uint8_t> mask) {
+          if (mask.ndim() != 2) throw std::invalid_argument("mask must be 2D");
+          std::vector<float> out;
+          distance_transform(mask.data(), int(mask.shape(1)), int(mask.shape(0)), out);
+          return layer(out, int(mask.shape(0)), int(mask.shape(1)));
+        },
+        "Exact distance in cells to the closest non-zero cell");
+}
+
+}  // namespace g1rt

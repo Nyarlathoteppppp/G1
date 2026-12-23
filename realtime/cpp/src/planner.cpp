@@ -1,0 +1,414 @@
+#include "g1rt/planner.hpp"
+
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <limits>
+#include <queue>
+
+#include "g1rt/local_map.hpp"
+
+namespace g1rt {
+namespace {
+using Clock = std::chrono::steady_clock;
+double ms_since(Clock::time_point t) { return std::chrono::duration<double, std::milli>(Clock::now() - t).count(); }
+constexpr float kInf = std::numeric_limits<float>::infinity();
+constexpr int DX[8] = {1, -1, 0, 0, 1, 1, -1, -1}, DY[8] = {0, 0, 1, -1, 1, -1, 1, -1};
+constexpr float DL[8] = {1, 1, 1, 1, 1.41421356f, 1.41421356f, 1.41421356f, 1.41421356f};
+
+// Traversal cost per metre, or +inf. Always >= 1 so that the octile distance stays admissible.
+class CostField {
+ public:
+  CostField(const GridView& g, const GridPlannerConfig& c, const V2* start) : g_(g), c_(c) {
+    has_start_ = start && g.index(*start, sx_, sy_);
+    esc2_ = float(c.escape_radius * c.escape_radius / (g.cell * g.cell));
+    scale_ = float(1.0 / std::max(1e-6, c.comfortable - c.inscribed));
+  }
+  float operator()(int i) const {
+    const uint8_t s = g_.state[i];
+    if (s == kObstacle || s == kDrop) return kInf;
+    if (s == kUnknown && !c_.allow_unknown) return kInf;
+    const float d = g_.esdf[i];
+    float k = 1.f;
+    if (d < float(c_.inscribed)) {
+      // A robot that already stands close to something must be able to walk away from it.
+      if (!has_start_) return kInf;
+      const float dx = float(i % g_.w - sx_), dy = float(i / g_.w - sy_);
+      if (dx * dx + dy * dy > esc2_) return kInf;
+      k += float(c_.clearance_weight) * 4.f;
+    } else if (d < float(c_.comfortable)) {
+      const float q = (float(c_.comfortable) - d) * scale_;
+      k += float(c_.clearance_weight) * q * q;
+    }
+    return s == kUnknown ? k * float(c_.unknown_cost) : k;
+  }
+
+ private:
+  const GridView& g_;
+  const GridPlannerConfig& c_;
+  int sx_ = 0, sy_ = 0;
+  bool has_start_ = false;
+  float esc2_ = 0, scale_ = 1;
+};
+
+struct Item {
+  float f;
+  int i;
+  bool operator<(const Item& o) const { return f > o.f; }
+};
+}  // namespace
+
+PathResult plan_path(const GridView& g, const V2& start, const V2& goal, const GridPlannerConfig& c, double tolerance) {
+  PathResult r;
+  const auto t0 = Clock::now();
+  int sx, sy, gx, gy;
+  if (!g.index(start, sx, sy)) return r;
+  const CostField field(g, c, &start);
+  const bool inside = g.index(goal, gx, gy);
+  if (!inside) {  // aim for the border cell on the way to the goal
+    gx = std::clamp(ifloor((goal.x() - g.origin.x()) / g.cell), 0, g.w - 1);
+    gy = std::clamp(ifloor((goal.y() - g.origin.y()) / g.cell), 0, g.h - 1);
+  }
+  const int n = g.w * g.h, s = sy * g.w + sx, e = gy * g.w + gx;
+  static thread_local std::vector<float> cost;
+  static thread_local std::vector<int> from;
+  cost.assign(size_t(n), kInf);
+  from.assign(size_t(n), -1);
+  auto h = [&](int i) {
+    const float dx = std::fabs(float(i % g.w - gx)), dy = std::fabs(float(i / g.w - gy));
+    return std::max(dx, dy) + 0.41421356f * std::min(dx, dy);
+  };
+  std::priority_queue<Item> open;
+  cost[size_t(s)] = 0;
+  open.push({h(s), s});
+  int best = -1;
+  float best_h = kInf;
+  while (!open.empty()) {
+    const Item it = open.top();
+    open.pop();
+    const int i = it.i;
+    const float gi = cost[size_t(i)];
+    if (it.f > gi + h(i) + 1e-3f) continue;
+    ++r.expanded;
+    const float hi = h(i);
+    if (hi < best_h) best_h = hi, best = i;
+    if (i == e) break;
+    const float ci = i == s ? std::min(field(i), 1.f + float(c.clearance_weight) * 4.f) : field(i);
+    const int x = i % g.w, y = i / g.w;
+    for (int k = 0; k < 8; ++k) {
+      const int nx = x + DX[k], ny = y + DY[k];
+      if (nx < 0 || ny < 0 || nx >= g.w || ny >= g.h) continue;
+      const int j = ny * g.w + nx;
+      const float cj = field(j);
+      if (cj == kInf) continue;
+      if (k >= 4 && (field(y * g.w + nx) == kInf || field(ny * g.w + x) == kInf)) continue;  // no corner cutting
+      const float q = gi + DL[k] * 0.5f * (ci + cj);
+      if (q < cost[size_t(j)] - 1e-4f) {
+        cost[size_t(j)] = q;
+        from[size_t(j)] = i;
+        open.push({q + h(j), j});
+      }
+    }
+  }
+  const bool exact = cost[size_t(e)] < kInf;
+  const int end = exact ? e : best;
+  r.goal_blocked = !exact;
+  if (end >= 0 && (exact || double(best_h) * g.cell <= tolerance)) {
+    r.ok = true;
+    r.cost = double(cost[size_t(end)]) * g.cell;
+    for (int i = end; i >= 0; i = from[size_t(i)]) r.path.push_back(g.center(i));
+    std::reverse(r.path.begin(), r.path.end());
+    r.path.front() = start;
+    if (exact && inside) r.path.back() = goal;
+    r.goal_used = r.path.back();
+    for (size_t k = 1; k < r.path.size(); ++k) r.length += (r.path[k] - r.path[k - 1]).norm();
+  }
+  r.ms = ms_since(t0);
+  return r;
+}
+
+void cost_to_go(const GridView& g, const std::vector<std::pair<V2, float>>& sources, const GridPlannerConfig& c,
+                std::vector<float>& out) {
+  const int n = g.w * g.h;
+  out.assign(size_t(n), kInf);
+  std::priority_queue<Item> open;
+  static thread_local std::vector<float> field;
+  field.resize(size_t(n));
+  const CostField f(g, c, nullptr);
+  for (int i = 0; i < n; ++i) field[size_t(i)] = f(i);
+  for (const auto& s : sources) {
+    int x, y;
+    if (!g.index(s.first, x, y)) continue;
+    const int i = y * g.w + x;
+    const float v = s.second / float(g.cell);
+    if (v < out[size_t(i)]) {
+      out[size_t(i)] = v;
+      open.push({v, i});
+    }
+  }
+  while (!open.empty()) {
+    const Item it = open.top();
+    open.pop();
+    const int i = it.i;
+    if (it.f > out[size_t(i)]) continue;
+    // Sources may lie in tight cells; leave them at a finite cost.
+    const float ci = std::min(field[size_t(i)], 1.f + 4.f * float(c.clearance_weight));
+    const int x = i % g.w, y = i / g.w;
+    for (int k = 0; k < 8; ++k) {
+      const int nx = x + DX[k], ny = y + DY[k];
+      if (nx < 0 || ny < 0 || nx >= g.w || ny >= g.h) continue;
+      const int j = ny * g.w + nx;
+      if (field[size_t(j)] == kInf) continue;
+      if (k >= 4 && (field[size_t(y * g.w + nx)] == kInf || field[size_t(ny * g.w + x)] == kInf)) continue;
+      const float q = it.f + DL[k] * 0.5f * (ci + field[size_t(j)]);
+      if (q < out[size_t(j)]) {
+        out[size_t(j)] = q;
+        open.push({q, j});
+      }
+    }
+  }
+  // Tight cells next to reachable ones get a value too, so a robot standing there knows the way out.
+  for (int pass = 0; pass < 4; ++pass)
+    for (int i = 0; i < n; ++i) {
+      if (out[size_t(i)] < kInf || g.state[i] == kObstacle || g.state[i] == kDrop) continue;
+      const int x = i % g.w, y = i / g.w;
+      float b = kInf;
+      for (int k = 0; k < 4; ++k) {
+        const int nx = x + DX[k], ny = y + DY[k];
+        if (nx < 0 || ny < 0 || nx >= g.w || ny >= g.h) continue;
+        b = std::min(b, out[size_t(ny * g.w + nx)]);
+      }
+      if (b < kInf) out[size_t(i)] = b + 1.f + 4.f * float(c.clearance_weight);
+    }
+  for (float& v : out) v *= float(g.cell);
+}
+
+std::vector<Frontier> find_frontiers(const GridView& g, const V2& start, const GridPlannerConfig& cfg, int min_cells) {
+  std::vector<Frontier> out;
+  int sx, sy;
+  if (!g.index(start, sx, sy)) return out;
+  GridPlannerConfig c = cfg;
+  c.allow_unknown = false;
+  const int n = g.w * g.h;
+  std::vector<float> cost(size_t(n), kInf);
+  const CostField f(g, c, &start);
+  std::priority_queue<Item> open;
+  cost[size_t(sy * g.w + sx)] = 0;
+  open.push({0.f, sy * g.w + sx});
+  while (!open.empty()) {
+    const Item it = open.top();
+    open.pop();
+    if (it.f > cost[size_t(it.i)]) continue;
+    const int x = it.i % g.w, y = it.i / g.w;
+    const float ci = std::min(f(it.i), 1.f + 4.f * float(c.clearance_weight));
+    for (int k = 0; k < 8; ++k) {
+      const int nx = x + DX[k], ny = y + DY[k];
+      if (nx < 0 || ny < 0 || nx >= g.w || ny >= g.h) continue;
+      const int j = ny * g.w + nx;
+      const float cj = f(j);
+      if (cj == kInf) continue;
+      const float q = it.f + DL[k] * 0.5f * (ci + cj);
+      if (q < cost[size_t(j)]) {
+        cost[size_t(j)] = q;
+        open.push({q, j});
+      }
+    }
+  }
+  // A frontier cell is reachable, free and touches unknown space on at least two sides, which
+  // suppresses single unobserved cells between distant scan lines.
+  std::vector<uint8_t> mark(size_t(n), 0);
+  for (int y = 1; y + 1 < g.h; ++y)
+    for (int x = 1; x + 1 < g.w; ++x) {
+      const int i = y * g.w + x;
+      if (cost[size_t(i)] == kInf || g.state[i] != kFree) continue;
+      int u = 0;
+      for (int k = 0; k < 8; ++k) u += g.state[(y + DY[k]) * g.w + x + DX[k]] == kUnknown;
+      mark[size_t(i)] = u >= 3;
+    }
+  std::vector<int> stack, members;
+  for (int i = 0; i < n; ++i) {
+    if (mark[size_t(i)] != 1) continue;
+    members.clear();
+    stack.assign(1, i);
+    mark[size_t(i)] = 2;
+    V2 sum = V2::Zero();
+    while (!stack.empty()) {
+      const int a = stack.back();
+      stack.pop_back();
+      members.push_back(a);
+      sum += g.center(a);
+      const int x = a % g.w, y = a / g.w;
+      for (int dx = -2; dx <= 2; ++dx)
+        for (int dy = -2; dy <= 2; ++dy) {
+          const int nx = x + dx, ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= g.w || ny >= g.h) continue;
+          const int j = ny * g.w + nx;
+          if (mark[size_t(j)] == 1) {
+            mark[size_t(j)] = 2;
+            stack.push_back(j);
+          }
+        }
+    }
+    if (int(members.size()) < min_cells) continue;
+    Frontier fr;
+    fr.cells = int(members.size());
+    fr.centroid = sum / double(members.size());
+    double bd = 1e18;
+    for (int a : members) {
+      const double d = (g.center(a) - fr.centroid).squaredNorm();
+      if (d < bd) bd = d, fr.point = g.center(a), fr.cost = double(cost[size_t(a)]) * g.cell;
+    }
+    out.push_back(fr);
+  }
+  std::sort(out.begin(), out.end(), [](const Frontier& a, const Frontier& b) { return a.cost < b.cost; });
+  return out;
+}
+
+LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlannerConfig& c) {
+  LocalResult best;
+  const auto t0 = Clock::now();
+  const float cell = float(g.cell), ox = float(g.origin.x()), oy = float(g.origin.y());
+  // Bilinear lookup of a layer; outside the window the value `outside` is used.
+  auto sample = [&](const float* f, float px, float py, float outside) {
+    const float x = (px - ox) / cell - 0.5f, y = (py - oy) / cell - 0.5f;
+    const int xi = ifloor(x), yi = ifloor(y);
+    if (xi < 0 || yi < 0 || xi + 1 >= g.w || yi + 1 >= g.h) return outside;
+    const float fx = x - float(xi), fy = y - float(yi);
+    const float* r = f + size_t(yi) * size_t(g.w) + size_t(xi);
+    const float a = r[0], b = r[1], d = r[g.w], e = r[g.w + 1];
+    if (!(a < kInf && b < kInf && d < kInf && e < kInf)) return std::min(std::min(a, b), std::min(d, e));
+    return (a + fx * (b - a)) * (1 - fy) + (d + fx * (e - d)) * fy;
+  };
+  auto clearance = [&](float x, float y, float cy, float sy, float t, float& dyn) {
+    float m = kInf;
+    dyn = kInf;
+    for (const Disc& d : c.footprint) {
+      const float px = x + cy * float(d.x) - sy * float(d.y), py = y + sy * float(d.x) + cy * float(d.y);
+      m = std::min(m, sample(g.esdf, px, py, 0.f) - float(d.r));
+      for (const MovingDisc& o : q.moving) {
+        const float dx = px - float(o.p.x() + o.v.x() * t), dy = py - float(o.p.y() + o.v.y() * t);
+        dyn = std::min(dyn, std::sqrt(dx * dx + dy * dy) - float(d.r + o.r) - float(o.sigma_v) * std::min(t, 1.2f));
+      }
+    }
+    return std::min(m, dyn);
+  };
+
+  const double vmax = std::max(0.0, std::min(c.max_vx, q.speed_limit));
+  const double vside = std::min(c.max_vy, q.speed_limit), vback = std::max(c.min_vx, -q.speed_limit);
+  std::vector<double> vxs, vys, wzs;
+  for (int i = 0; i < c.samples_vx; ++i) vxs.push_back(vmax * double(i) / double(std::max(1, c.samples_vx - 1)));
+  if (vback < -0.01) vxs.push_back(vback);
+  for (int i = 0; i < c.samples_vy; ++i) vys.push_back(c.samples_vy == 1 ? 0.0 : vside * (2.0 * i / (c.samples_vy - 1) - 1.0));
+  for (int i = 0; i < c.samples_wz; ++i) {
+    const double s = 2.0 * i / std::max(1, c.samples_wz - 1) - 1.0;
+    wzs.push_back(c.max_wz * (0.45 * s + 0.55 * s * std::fabs(s)));  // finer around straight walking
+  }
+  const int steps = std::max(1, int(std::lround(c.horizon / c.dt)));
+  const float start_cost = q.cost_to_go ? sample(q.cost_to_go, float(q.pose.x()), float(q.pose.y()), kInf) : 0.f;
+
+  // Every rollout starts from the same pose, so its first clearance does not depend on the command.
+  float dyn0;
+  const float c0 = clearance(float(q.pose.x()), float(q.pose.y()), float(std::cos(q.pose.z())), float(std::sin(q.pose.z())), 0.f, dyn0);
+  const float need = float(c.margin);
+  const bool tight = c0 < need;  // already inside the margin: any motion that opens the gap is allowed
+
+  double best_score = 1e18;
+  std::vector<V3> traj;
+  traj.reserve(size_t(steps));
+  for (double vx : vxs)
+    for (double vy : vys)
+      for (double wz : wzs) {
+        if (vx < 0 && std::fabs(vy) > 1e-6) continue;
+        ++best.candidates;
+        traj.clear();
+        double x = q.pose.x(), y = q.pose.y(), yaw = q.pose.z();
+        double cvx = q.velocity.x(), cvy = q.velocity.y(), cw = q.velocity.z();
+        float min_clear = kInf, min_dyn = kInf;
+        double ttc = c.horizon, clear_cost = 0, dyn_cost = 0;
+        bool hit = false;
+        for (int s = 0; s < steps; ++s) {
+          // First-order response with an acceleration limit, like a walking controller.
+          auto lag = [&](double cur, double cmd, double tau, double acc) {
+            const double d = (cmd - cur) * (1.0 - std::exp(-c.dt / tau));
+            return cur + std::clamp(d, -acc * c.dt, acc * c.dt);
+          };
+          cvx = lag(cvx, vx, c.lag_v, c.acc_x), cvy = lag(cvy, vy, c.lag_v, c.acc_y), cw = lag(cw, wz, c.lag_w, c.acc_w);
+          const double mid = yaw + 0.5 * cw * c.dt, cs = std::cos(mid), sn = std::sin(mid);
+          x += (cs * cvx - sn * cvy) * c.dt;
+          y += (sn * cvx + cs * cvy) * c.dt;
+          yaw += cw * c.dt;
+          const double t = (s + 1) * c.dt;
+          float dyn;
+          const float cl = clearance(float(x), float(y), float(std::cos(yaw)), float(std::sin(yaw)), float(t), dyn);
+          traj.emplace_back(x, y, yaw);
+          const float limit = tight ? std::min(need, c0 + 0.02f * float(s)) : need;
+          if (cl < limit) {
+            hit = true;
+            ttc = t;
+            min_clear = std::min(min_clear, cl);
+            break;
+          }
+          min_clear = std::min(min_clear, cl), min_dyn = std::min(min_dyn, dyn);
+          const double lack = std::clamp((c.comfortable - double(cl)) / c.comfortable, 0.0, 1.5);
+          clear_cost += lack * lack * c.dt;
+          if (dyn < 1e3f) {
+            const double ld = std::clamp((0.8 - double(dyn)) / 0.8, 0.0, 1.5);
+            dyn_cost += ld * ld * c.dt;
+          }
+        }
+        // Admissible only if the robot could still stop before the predicted contact.
+        const double speed = std::hypot(vx, vy);
+        const double stop_time = c.stop_reaction + speed / c.decel;
+        if (hit && ttc <= std::max(stop_time, 2 * c.dt)) continue;
+        ++best.admissible;
+
+        const V3& e = traj.back();
+        double goal_cost = 0, heading = 0;
+        if (q.cost_to_go) {
+          const float ce = sample(q.cost_to_go, float(e.x()), float(e.y()), start_cost + 2.f);
+          goal_cost = double(std::min(ce, start_cost + 3.f) - (start_cost < kInf ? start_cost : 0.f));
+          if (!(ce < kInf)) goal_cost = 3.0;
+          // Direction of steepest descent of the cost-to-go at the end of the rollout, on a 0.5 m ring.
+          float bc = kInf, ba = 0;
+          for (int k = 0; k < 16; ++k) {
+            const float a = float(k) * 0.39269908f;
+            const float v = sample(q.cost_to_go, float(e.x()) + 0.5f * std::cos(a), float(e.y()) + 0.5f * std::sin(a), kInf);
+            if (v < bc) bc = v, ba = a;
+          }
+          if (bc < ce && q.goal_distance > 0.6) heading = 1.0 - std::cos(double(ba) - e.z());
+        }
+        if (q.goal_distance <= 0.6 && std::isfinite(q.goal_yaw)) heading = 1.0 - std::cos(q.goal_yaw - e.z());
+        double ref = 0;
+        if (q.reference.size() >= 2) {
+          for (size_t k = 1; k < traj.size(); k += 3) {
+            double bd = 1e9;
+            const V2 p(traj[k].x(), traj[k].y());
+            for (size_t s = 1; s < q.reference.size(); ++s) {
+              const V2 a = q.reference[s - 1], d = q.reference[s] - a;
+              const double l2 = d.squaredNorm(), u = l2 > 1e-9 ? std::clamp((p - a).dot(d) / l2, 0.0, 1.0) : 0.0;
+              bd = std::min(bd, (p - a - u * d).norm());
+            }
+            ref += std::min(bd, 1.0);
+          }
+          ref /= double(std::max<size_t>(1, (traj.size() + 1) / 3));
+        }
+        const double miss = hit ? (c.horizon - ttc) / c.horizon : 0.0;  // will need replanning later
+        const double score = c.w_goal * goal_cost + c.w_heading * heading + c.w_clearance * clear_cost / c.horizon * 2.0 +
+                             c.w_dynamic * dyn_cost / c.horizon * 2.0 + c.w_reference * ref + 1.5 * miss +
+                             c.w_smooth * (std::fabs(vx - q.velocity.x()) + 0.6 * std::fabs(wz - q.velocity.z())) +
+                             c.w_lateral * std::fabs(vy) + (vx < 0 ? c.w_backward * (0.3 - vx) : 0.0);
+        if (score < best_score) {
+          best_score = score;
+          best.feasible = true;
+          best.command = V3(vx, vy, wz);
+          best.score = score;
+          best.clearance = double(min_clear);
+          best.time_to_collision = ttc;
+          best.trajectory = traj;
+        }
+      }
+  best.ms = ms_since(t0);
+  return best;
+}
+
+}  // namespace g1rt

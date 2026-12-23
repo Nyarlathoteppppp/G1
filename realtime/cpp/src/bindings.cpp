@@ -147,4 +147,7 @@ PYBIND11_MODULE(_core, m) {
   bind_lio(m);
   bind_scene(m);
   bind_color_map(m);
+  bind_local_map(m);
+  bind_planner(m);
+  bind_pose_graph(m);
 }

@@ -23,3 +23,12 @@ target_compile_options(_core PRIVATE -O3 -Wall -Wextra -fno-math-errno -fno-trap
 if(G1RT_NATIVE)
   target_compile_options(_core PRIVATE -march=native)
 endif()
+
+# The module is installed next to the Python sources by an atomic rename, so a program that starts
+# while a build is running never loads a half-written library.
+if(NOT G1RT_INSTALL_DIR)
+  set(G1RT_INSTALL_DIR ${CMAKE_CURRENT_SOURCE_DIR}/..)
+endif()
+add_custom_command(TARGET _core POST_BUILD
+  COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:_core> ${G1RT_INSTALL_DIR}/_core.tmp
+  COMMAND ${CMAKE_COMMAND} -E rename ${G1RT_INSTALL_DIR}/_core.tmp ${G1RT_INSTALL_DIR}/$<TARGET_FILE_NAME:_core>)
