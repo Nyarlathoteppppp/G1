@@ -22,6 +22,7 @@ from realtime.runtime import contract
 from realtime.runtime.latency import LatencyRecorder
 from realtime.runtime.links import Link, ask
 from realtime.runtime.messages import Guidance, Report, ScanPacket
+from realtime.sensors.camera_file import named_camera
 
 from .robot import G1Robot
 from .sensors import ImuModel, Mid360, PoseHistory, SimCamera
@@ -43,9 +44,9 @@ class LiveRobot:
         self.joint_offset = np.random.default_rng(seed + 4).normal(0, 0.01, 12)
         self.camera = None
         if camera:
-            make = g1.forward_camera if camera == "forward" else g1.factory_camera
-            self.camera, self.camera_period = SimCamera(make(*camera_size), np.random.default_rng(seed + 3)), 1.0 / camera_rate
-            self.image_slot = contract.slot(contract.IMAGE.format(0), True, 3 * camera_size[0] * camera_size[1], prefix)
+            model = named_camera(camera, camera_size)
+            self.camera, self.camera_period = SimCamera(model, np.random.default_rng(seed + 3)), 1.0 / camera_rate
+            self.image_slot = contract.slot(contract.IMAGE.format(0), True, 3 * model.width * model.height, prefix)
         # Rays are cast in two threads with a scene each, so that the physics keeps its pace.
         self._jobs = [queue.Queue(1) for _ in range(2)]
         self._scenes = [self.world.scene() for _ in range(2)]
@@ -246,7 +247,7 @@ def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("scene", choices=sorted(SCENES))
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--camera", default="", choices=["", "forward", "factory"])
+    ap.add_argument("--camera", default="", help="forward, factory or a camera file")
     ap.add_argument("--duration", type=float, default=90.0)
     ap.add_argument("--no-mission", action="store_true", help="wait for goals and arming from the command line")
     ap.add_argument("--prefix", default=contract.PREFIX)

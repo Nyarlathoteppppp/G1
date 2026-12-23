@@ -23,6 +23,7 @@ from realtime.geometry import inv, transform, wrap, yaw_of
 from realtime.navigation.navigator import Mode
 from realtime.runtime.core import CoreConfig, RealtimeCore
 from realtime.safety.supervisor import State
+from realtime.sensors.camera_file import named_camera
 
 from .robot import G1Robot
 from .sensors import ImuModel, Mid360, PoseHistory, SimCamera
@@ -89,8 +90,7 @@ class ClosedLoop:
         self.core = core or RealtimeCore(config or g1.core_config())
         self.camera = None
         if r.camera:
-            make = g1.forward_camera if r.camera == "forward" else g1.factory_camera
-            self.camera = SimCamera(make(*r.camera_size), np.random.default_rng(r.seed + 3))
+            self.camera = SimCamera(named_camera(r.camera, r.camera_size), np.random.default_rng(r.seed + 3))
         self.predictor, self.detector = predictor, detector
         self._queue: list = []
         self._order = itertools.count()

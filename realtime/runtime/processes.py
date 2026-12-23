@@ -338,6 +338,9 @@ class Mapping:
             i = link.read()
             if i is not None:
                 h, image = i
+                if image.shape != (self.cameras[k].height, self.cameras[k].width, 3):      # another resolution than calibrated
+                    self.lat.count("image_of_wrong_size")
+                    continue
                 m.offer_image(k, self.cameras[k], image, h["t"], **{n: h[n] for n in ("exposure", "brightness") if h.get(n)})
         now = time.monotonic()
         for q in self.inbox.poll():

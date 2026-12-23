@@ -205,6 +205,18 @@ RPC 失败仍有残余风险：服务端若排队处理请求，超时的指令�
 - kill -9：最后一条指令 0.39 m/s，之后又执行 0.38 s、走了 0.26 m（1 次，简化运动模型）。
 - 与官方 C++ SDK（0.10.2 预编译库）互通：C++ 端发布雷达、IMU、lowstate、hg SportModeState 并提供 sport 服务，11 s 内收到 IMU 2214、点云 112、lowstate 556 条，无解析错误，97 次 `SetVelocity` 全部返回 0，C++ 端正常退出。
 
+### 整条链路（仿真机器人）
+
+`benchmarks/dds_loop.py` 把模拟机器人、适配进程、控制进程、建图进程全部经 DDS 连起来，与真机只差网卡和机器人本体：
+
+```bash
+bash realtime/run.sh bench dds_loop office --dds-python "$G1_DDS_PYTHON" --log DIR             # 走到目标
+bash realtime/run.sh bench dds_loop office --dds-python "$G1_DDS_PYTHON" --shadow --log DIR    # 只记录
+bash realtime/run.sh bench dds_loop office --dds-python "$G1_DDS_PYTHON" --rearm --fault takeover:12:1.5 --fault estop:30:1 --log DIR
+```
+
+结果见 [BENCHMARKS.md](../../BENCHMARKS.md) 第 7 节。Shadow 下机器人不动是正常的，适配进程用 `executed = false` 告诉安全监督器，它就不做“是否跟随指令”的检查；其余检查照常，所以 Shadow 能完整演练状态变化。网页会写明“指令只记录，不下发”和原因。
+
 ## 9. 常见故障
 
 | 现象 | 原因与处理 |

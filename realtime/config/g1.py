@@ -95,6 +95,21 @@ def self_filter() -> list:
     return out
 
 
+def limit_speed(c: CoreConfig, forward: float | None = None, turn: float | None = None) -> CoreConfig:
+    """Lowers the speed limits of the planner and of the safety gate, for the first steps on a robot. It never raises them."""
+    n, s = c.navigator, c.safety
+    if forward is not None:
+        if not s.min_speed < forward:
+            raise ValueError(f"the robot does not walk slower than {s.min_speed} m/s, got a limit of {forward}")
+        n.max_speed, s.max_vx, s.degraded_speed = min(n.max_speed, forward), min(s.max_vx, forward), min(s.degraded_speed, forward)
+        n.local.max_vy, s.max_vy = min(n.local.max_vy, forward), min(s.max_vy, forward)
+    if turn is not None:
+        if not 0.1 <= turn:
+            raise ValueError(f"turning needs at least 0.1 rad/s, got a limit of {turn}")
+        n.max_yaw_rate, s.max_wz = min(n.max_yaw_rate, turn), min(s.max_wz, turn)
+    return c
+
+
 def core_config(**overrides) -> CoreConfig:
     c = CoreConfig()
     lio = c.lio

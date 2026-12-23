@@ -24,7 +24,7 @@ from .messages import pack, unpack
 _HEAD = struct.Struct("<IIdQ")
 _MAGIC = 0x4731524C
 RINGS = (contract.IMU, contract.SCAN, contract.ODOM)
-SENSORS = (contract.IMU, contract.SCAN, contract.ROBOT, contract.IMAGE.format(0))
+SENSORS = (contract.IMU, contract.SCAN, contract.ROBOT, contract.IMAGE.format(0), contract.IMAGE.format(1))
 DECISIONS = (contract.COMMAND, contract.ADAPTER, contract.REPORT, contract.GUIDANCE)
 
 
@@ -186,7 +186,7 @@ class Player:
             elif name == contract.SCAN:
                 c.write(a, h[0] + shift, h[1] + shift, h[2] + shift)
             else:
-                c.write(a, **{k: v + shift if k in ("t", "remote_t") and v is not None else v for k, v in h.items()})
+                c.write(a, **{k: v + shift if k in ("t", "remote_t", "arrival") and v is not None else v for k, v in h.items()})
             n += 1
         return n
 

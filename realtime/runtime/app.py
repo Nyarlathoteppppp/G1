@@ -3,6 +3,8 @@
     python -I -m realtime.runtime.app run --sim office --camera forward --viewer     # simulated robot, real processes
     python -I -m realtime.runtime.app run --replay LOG --viewer                      # recorded sensors
     python -I -m realtime.runtime.app run --viewer --record LOG                      # next to a running `realtime.g1_adapter`
+    python -I -m realtime.runtime.app run --camera front.toml --viewer --record LOG  # the same with a live camera
+    python -I -m realtime.runtime.app camera front.toml --create                     # describe the connected camera in a file
     python -I -m realtime.runtime.app goto 3.0 1.5        # map coordinates [m]
     python -I -m realtime.runtime.app arm | disarm | cancel | explore [label] | save DIR | status
     python -I -m realtime.runtime.app record LOG | info LOG
@@ -48,7 +50,7 @@ def control(a: argparse.Namespace) -> int:
     from .processes import Control, ControlConfig
 
     stop = _stop_event()
-    c = Control(g1.core_config(), ControlConfig(need_robot=not a.no_robot_state), a.prefix).start()
+    c = Control(g1.limit_speed(g1.core_config(), a.max_speed, a.max_turn), ControlConfig(need_robot=not a.no_robot_state), a.prefix).start()
     while not stop.wait(0.2) and not c.threads.stop.is_set():
         pass
     status = c.status()
@@ -60,8 +62,27 @@ def control(a: argparse.Namespace) -> int:
     return 0
 
 
+def camera(a: argparse.Namespace) -> int:
+    from realtime.sensors.camera_file import load_camera
+
+    from .camera import CameraProcess, describe
+
+    if a.create:
+        print(describe(a.file, a.serial, tuple(a.size), a.fps, a.mount), flush=True)
+        return 0
+    cam, source = load_camera(a.file)
+    stop, p = _stop_event(), CameraProcess(cam, source, a.index, a.prefix)
+    try:
+        p.run(stop)
+        _write(a.log, f"camera_{a.index}", p.status())
+    finally:
+        p.close()
+    return 0
+
+
 def mapping(a: argparse.Namespace) -> int:
     from realtime.config import g1
+    from realtime.sensors.camera_file import named_camera
 
     from .processes import Mapping
 
@@ -71,9 +92,7 @@ def mapping(a: argparse.Namespace) -> int:
         from realtime.visualization.live import LiveView
 
         view = lambda core: LiveView(core, a.host, a.port, source=a.source)
-    cameras = {}
-    if a.camera:
-        cameras[0] = {"forward": g1.forward_camera, "factory": g1.factory_camera}[a.camera](*a.camera_size)
+    cameras = {i: named_camera(name, a.camera_size) for i, name in enumerate(a.camera)}
     m = Mapping(g1.core_config(), cameras, view, a.prefix, a.map, a.autosave, a.autosave_period)
     if m.view is not None:
         print("viewer:", m.view.url, flush=True)
@@ -172,11 +191,12 @@ def run(a: argparse.Namespace) -> int:
     common = ["--prefix", a.prefix] + (["--log", a.log] if a.log else [])
     me = "realtime.runtime.app"
     mapping_args = [me, "mapping", *common, "--host", a.host, "--port", str(a.port)]
-    for flag, value in (("--map", a.map), ("--save", a.save), ("--autosave", a.autosave), ("--autosave-period", str(a.autosave_period)), ("--camera", a.camera),
+    for flag, value in (("--map", a.map), ("--save", a.save), ("--autosave", a.autosave), ("--autosave-period", str(a.autosave_period)), *(("--camera", c) for c in a.camera),
                         ("--source", f"仿真 {a.sim}" if a.sim else f"回放 {Path(a.replay).name}" if a.replay else "G1")):
         mapping_args += [flag, value] if value else []
     mapping_args += ["--camera-size", *map(str, (320, 240) if a.sim else a.camera_size)] + (["--viewer"] if a.viewer else [])
-    children = [Child("control", [me, "control", *common] + (["--no-robot-state"] if a.no_robot_state else []), nice=-10), Child("mapping", mapping_args, nice=5)]
+    children = [Child("control", [me, "control", *common] + (["--no-robot-state"] if a.no_robot_state else [])
+                      + [x for flag, v in (("--max-speed", a.max_speed), ("--max-turn", a.max_turn)) if v is not None for x in (flag, str(v))], nice=-10), Child("mapping", mapping_args, nice=5)]
 
     def reuse_autosave() -> None:
         if a.autosave and Path(a.autosave, "color.npz").exists() and Path(a.autosave, "color.npz").stat().st_mtime > began:
@@ -186,8 +206,12 @@ def run(a: argparse.Namespace) -> int:
     faults = sorted((float(t), kind, name, float(rest[0]) if rest else 0.0) for kind, name, t, *rest in (f.split(":") for f in a.inject))
     if a.sim:
         sim = ["realtime.simulation.live_robot", a.sim, "--seed", str(a.seed), "--duration", str(a.duration), "--prefix", a.prefix]
-        sim += (["--camera", a.camera] if a.camera else []) + (["--no-mission"] if a.no_mission else []) + (["--save", str(Path(a.log, "trace.npz"))] if a.log else [])
+        sim += (["--camera", a.camera[0]] if a.camera else []) + (["--no-mission"] if a.no_mission else []) + (["--save", str(Path(a.log, "trace.npz"))] if a.log else [])
         children.append(Child("robot", sim, restart=False, nice=-5))
+    else:
+        for i, name in enumerate(a.camera if not a.replay else ()):
+            if Path(name).suffix == ".toml":
+                children.append(Child(f"camera_{i}", [me, "camera", name, "--index", str(i), *common]))
     if a.replay:
         children.append(Child("player", [me, "play", a.replay, "--prefix", a.prefix], restart=False))
     if a.record:
@@ -233,7 +257,8 @@ def request(a: argparse.Namespace) -> int:
         m["path"] = str(Path(a.path).resolve())
     try:
         if a.command == "status":
-            answer = {k: ask(k, m, prefix=a.prefix) for k in ("control", "mapping")}
+            cameras = sorted(p.name[len(a.prefix):-5] for p in Path("/dev/shm").glob(f"{a.prefix}camera_*.sock"))
+            answer = {k: ask(k, m, prefix=a.prefix) for k in ("control", "mapping", *cameras)}
         else:
             answer = ask(to, m, 60.0 if a.command == "save" else 2.0, a.prefix)
     except (OSError, TimeoutError) as e:
@@ -257,8 +282,10 @@ def main(argv=None) -> int:
         p.add_argument("--log", help="directory for the latency summaries")
     for p in (r, c):
         p.add_argument("--no-robot-state", action="store_true", help="do not wait for joint and remote data (log replay)")
+        p.add_argument("--max-speed", type=float, help="lower the walking speed to this [m/s]")
+        p.add_argument("--max-turn", type=float, help="lower the turning rate to this [rad/s]")
     for p in (r, m):
-        p.add_argument("--camera", choices=["", "forward", "factory"], default="", help="model of the camera behind image_0")
+        p.add_argument("--camera", action="append", default=[], help="camera file, or the drawing `forward` or `factory`; repeat it for a second camera")
         p.add_argument("--camera-size", type=int, nargs=2, default=(640, 480), metavar=("W", "H"))
         p.add_argument("--viewer", action="store_true", help="serve the live map to a browser")
         p.add_argument("--host", default="127.0.0.1")
@@ -268,6 +295,15 @@ def main(argv=None) -> int:
         p.add_argument("--autosave", help="store the map in this directory regularly; used again if the mapping process crashes")
         p.add_argument("--autosave-period", type=float, default=60.0)
     m.add_argument("--source", default="")
+    v = add("camera", "camera process only, or --create")
+    v.add_argument("file", help="camera file, see realtime/sensors/camera_file.py")
+    v.add_argument("--index", type=int, default=0)
+    v.add_argument("--log", help="directory for the latency summary")
+    v.add_argument("--create", action="store_true", help="write the file for the connected RealSense camera, with the lens data it reports")
+    v.add_argument("--serial", default="")
+    v.add_argument("--size", type=int, nargs=2, default=(1280, 720), metavar=("W", "H"))
+    v.add_argument("--fps", type=int, default=30)
+    v.add_argument("--mount", default="forward", choices=["forward", "factory"], help="drawing to start the calibration from")
     r.add_argument("--sim", help="scene of the simulated robot; without it the adapter provides the data")
     r.add_argument("--replay", help="recording to play instead of live sensors")
     r.add_argument("--record", help="record sensors and decisions into this new directory")
@@ -288,7 +324,7 @@ def main(argv=None) -> int:
     add("play", "write recorded sensors into the shared memory").add_argument("path")
     add("info", "rates, gaps and delays of a recording").add_argument("path")
     a = ap.parse_args(argv)
-    return {"run": run, "control": control, "mapping": mapping, "record": record, "play": play, "info": info}.get(a.command, request)(a)
+    return {"run": run, "control": control, "mapping": mapping, "record": record, "play": play, "info": info, "camera": camera}.get(a.command, request)(a)
 
 
 if __name__ == "__main__":

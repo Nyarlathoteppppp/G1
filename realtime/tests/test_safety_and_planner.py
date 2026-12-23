@@ -209,3 +209,17 @@ def test_drift_is_learned_and_removed():
         d.update(0.1 * k, released, v)
     np.testing.assert_allclose(v, command, atol=0.005)
     assert not d.correct(np.zeros(3)).any()                    # a robot that shall stand gets exactly zero
+
+
+def test_speed_limits_of_the_first_steps_only_go_down():
+    from realtime.config import g1
+    from realtime.navigation.navigator import LocalNavigator
+
+    c, d = g1.limit_speed(g1.core_config(), 0.2, 0.4), g1.limit_speed(g1.core_config(), 5.0, 5.0)
+    ref = g1.core_config()
+    assert (c.navigator.max_speed, c.navigator.max_yaw_rate, c.navigator.local.max_vy) == pytest.approx((0.2, 0.4, 0.2))
+    assert (c.safety.max_vx, c.safety.max_vy, c.safety.max_wz, c.safety.degraded_speed) == (0.2, 0.2, 0.4, 0.2)
+    assert (d.navigator.max_speed, d.safety.max_vx, d.safety.max_wz) == (ref.navigator.max_speed, ref.safety.max_vx, ref.safety.max_wz)
+    for bad in ((0.1, None), (None, 0.0)):
+        with pytest.raises(ValueError):
+            g1.limit_speed(g1.core_config(), *bad)

@@ -49,8 +49,11 @@ bash realtime/run.sh run --map maps/office --viewer            # 载入旧地图
 export G1_DDS_PYTHON=~/venvs/g1_adapter/bin/python
 bash realtime/run.sh probe --iface eth0 --seconds 30 --out probe.md     # 只读，第一次上电先跑它
 bash realtime/run.sh adapter --iface eth0                               # Shadow Mode
-bash realtime/run.sh run --viewer --camera forward
+bash realtime/run.sh camera front.toml --create                         # 读出 RealSense 的内参，写出相机描述文件
+bash realtime/run.sh run --viewer --camera front.toml                   # 有相机文件时自动启动相机进程
 ```
+
+相机描述文件的格式见 `sensors/camera_file.py`；普通 USB 相机把 `[source]` 的 `driver` 写成 `v4l2`。没有相机也能定位、避障，只是地图没有颜色。
 
 ## 目录
 

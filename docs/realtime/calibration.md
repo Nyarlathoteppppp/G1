@@ -29,10 +29,9 @@ if tracker.wants(t):
     camera_model = status.calibration.apply(camera_model) # 是否采用由上层按 status.health 决定
 ```
 
-`lio` 只要提供 `state_at(t)`；历史要覆盖关键帧窗口（默认 25 s，`Lio` 默认保留 30 s）。**接入现有多进程运行时有两处不能直接用**：
+`lio` 只要提供 `state_at(t)`；历史要覆盖关键帧窗口（默认 25 s，`Lio` 与建图进程的 `PoseHistory` 都保留 30 s）。建图进程融合图像时已使用 `CameraModel` 的外参、`time_offset` 和 `readout_time`。
 
-- 建图进程的 `PoseHistory()` 默认只保留 5 s。更早的关键帧查不到位姿，会静默失去作用，表现为一直“数据不足”。
-- `MapServer.on_image` 不使用 `CameraModel.time_offset`，也不使用 `readout_time`。`apply()` 只会让新的外参生效；时间偏移要由调用方加到图像时间上（`t + cam.time_offset`），读出时间作为参数传入。
+标定结果写在每台相机自己的 TOML 文件里（格式见 `realtime/sensors/camera_file.py`，读写用 `load_camera` / `save_camera`），相机进程与建图进程都读它。
 
 ## 2. 方法
 
