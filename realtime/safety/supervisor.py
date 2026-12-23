@@ -1,0 +1,238 @@
+"""Last gate between the planner and the robot.
+
+The supervisor does not trust the planner, the map or any learned model. It looks at ages, at health flags
+and at the newest raw scan, and it can only reduce a command. Its only automatic action is zero velocity:
+damping makes a standing humanoid fall, so it stays a human decision.
+
+Faults are either transient (the command is zero while they last) or latched (an operator has to re-arm).
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from enum import Enum
+
+import numpy as np
+
+
+class State(str, Enum):
+    INIT = "init"            # waiting for healthy inputs
+    READY = "ready"          # healthy, not armed: commands are computed and logged only
+    ACTIVE = "active"        # commands pass
+    HOLD = "hold"            # transient fault, zero velocity
+    LATCHED = "latched"      # needs an operator
+
+
+@dataclass
+class SafetyConfig:
+    max_vx: float = 0.6
+    max_vy: float = 0.2
+    max_wz: float = 0.7
+    acc_v: float = 0.8                    # slew limit when speeding up [m/s^2]
+    acc_w: float = 2.0
+    lidar_timeout: float = 0.30           # [s]
+    imu_timeout: float = 0.10
+    command_timeout: float = 0.30
+    robot_state_timeout: float = 0.20
+    recover_time: float = 0.5             # inputs must be healthy for this long before HOLD ends
+    lost_time: float = 1.0                # localisation unhealthy for this long latches
+    min_match_ratio: float = 0.35         # share of LiDAR points explained by the map
+    max_position_sigma: float = 0.10      # weakest LiDAR direction [m]
+    max_tilt: float = 0.45                # [rad]
+    max_body_rate: float = 2.5            # [rad/s]
+    # Protective field on the raw scan.
+    half_width: float = 0.32              # [m]
+    front: float = 0.22                   # body extent ahead of the sensor axis [m]
+    margin: float = 0.12
+    reaction: float = 0.35
+    decel: float = 0.8
+    min_height: float = 0.10              # above the ground [m]
+    max_height: float = 1.45
+    min_points: int = 4
+    # Command tracking: a stuck robot or a dead interface.
+    tracking_time: float = 1.5
+    tracking_command: float = 0.25
+    tracking_ratio: float = 0.2
+
+
+@dataclass
+class SafetyInput:
+    now: float
+    lidar_age: float
+    imu_age: float
+    command: np.ndarray
+    command_age: float
+    match_ratio: float = 1.0
+    position_sigma: float = 0.0
+    localisation_ok: bool = True
+    tilt: float = 0.0
+    body_rate: float = 0.0
+    velocity: np.ndarray = field(default_factory=lambda: np.zeros(3))      # measured, body frame
+    points_body: np.ndarray | None = None  # newest scan, levelled body frame, z above ground
+    points_age: float = 0.0
+    robot_state_age: float = 0.0
+    remote_active: bool = False            # the operator touches the remote
+    estop: bool = False
+    controller_ready: bool = True          # walking mode of the robot
+
+
+@dataclass
+class SafetyOutput:
+    command: np.ndarray
+    state: State
+    reasons: tuple[str, ...] = ()
+    stop_distance: float = 0.0
+    free_distance: float = float("inf")
+
+
+class SafetySupervisor:
+    def __init__(self, config: SafetyConfig | None = None):
+        self.cfg = config or SafetyConfig()
+        self.state = State.INIT
+        self.latched: set[str] = set()
+        self._armed = False
+        self._healthy_since: float | None = None
+        self._lost_since: float | None = None
+        self._mismatch_since: float | None = None
+        self._last = np.zeros(3)
+        self._t: float | None = None
+        self.events: list[tuple[float, str]] = []
+
+    # ---- operator -----------------------------------------------------------------------------
+    def arm(self, now: float) -> bool:
+        """Explicit operator action. Only possible while everything is healthy; clears latched faults."""
+        if self._healthy_since is None or now - self._healthy_since < self.cfg.recover_time:
+            return False
+        self.latched.clear()
+        self._armed = True
+        self._log(now, "armed")
+        return True
+
+    def disarm(self, now: float) -> None:
+        self._armed = False
+        self._log(now, "disarmed")
+
+    def _log(self, now: float, text: str) -> None:
+        self.events.append((round(now, 3), text))
+        del self.events[:-500]
+
+    # ---- cycle --------------------------------------------------------------------------------
+    def step(self, x: SafetyInput) -> SafetyOutput:
+        c = self.cfg
+        dt = 0.02 if self._t is None else float(np.clip(x.now - self._t, 0.0, 0.2))
+        self._t = x.now
+        fault: list[str] = []
+        latch: list[str] = []
+        if x.estop:
+            latch.append("estop")
+        if x.remote_active:
+            latch.append("manual_takeover")
+        if x.robot_state_age > c.robot_state_timeout:
+            (latch if x.robot_state_age > 5 * c.robot_state_timeout else fault).append("robot_state_lost")
+        if x.tilt > c.max_tilt or x.body_rate > c.max_body_rate:
+            latch.append("tilt")
+        if not np.isfinite(x.lidar_age) or x.lidar_age > c.lidar_timeout:
+            fault.append("lidar_timeout")
+        if not np.isfinite(x.imu_age) or x.imu_age > c.imu_timeout:
+            fault.append("imu_timeout")
+        if not x.controller_ready:
+            fault.append("controller_not_walking")
+        lost = not x.localisation_ok or x.match_ratio < c.min_match_ratio or x.position_sigma > c.max_position_sigma
+        if lost:
+            self._lost_since = x.now if self._lost_since is None else self._lost_since
+            (latch if x.now - self._lost_since > c.lost_time else fault).append("localisation")
+        else:
+            self._lost_since = None
+
+        healthy = not fault and not latch
+        self._healthy_since = (x.now if self._healthy_since is None else self._healthy_since) if healthy else None
+        if self._armed:  # faults only latch while the robot is under our control
+            for r in latch:
+                if r not in self.latched:
+                    self.latched.add(r)
+                    self._log(x.now, "latched " + r)
+            if self.latched:
+                self._armed = False
+
+        before = self.state
+        settled = healthy and x.now - self._healthy_since >= c.recover_time
+        if self.latched:
+            self.state = State.LATCHED
+        elif not self._armed:
+            self.state = State.READY if settled else State.INIT
+        elif not healthy or (before is State.HOLD and not settled):
+            self.state = State.HOLD
+        else:
+            self.state = State.ACTIVE
+        if self.state is not before:
+            self._log(x.now, f"{before.value} -> {self.state.value}" + (f" ({', '.join(fault + latch)})" if fault or latch else ""))
+
+        reasons = list(dict.fromkeys(fault + latch + sorted(self.latched)))
+        cmd = np.asarray(x.command, float).copy()
+        if self.state in (State.HOLD, State.LATCHED, State.INIT):
+            self._last = np.zeros(3)
+            return SafetyOutput(np.zeros(3), self.state, tuple(reasons))
+        if x.command_age > c.command_timeout or not np.isfinite(cmd).all():
+            reasons.append("command_stale" if np.isfinite(cmd).all() else "command_invalid")
+            cmd = np.zeros(3)
+        cmd = np.clip(cmd, [-0.5 * c.max_vx, -c.max_vy, -c.max_wz], [c.max_vx, c.max_vy, c.max_wz])
+
+        # Protective field: distance to the first raw return in the corridor swept by the command.
+        speed = float(np.hypot(cmd[0], cmd[1]))
+        measured = float(np.hypot(*np.asarray(x.velocity[:2], float)))
+        v = max(speed, measured)
+        stop = v * (x.points_age + c.reaction) + v * v / (2 * c.decel) + c.margin
+        free = float("inf")
+        if x.points_body is not None and speed > 1e-3:
+            free = self.free_distance(x.points_body, cmd)
+            if free < stop:
+                # Largest speed that still fits into the free distance; walking slower than that is pointless.
+                d, t = max(0.0, free - c.margin), x.points_age + c.reaction
+                vmax = c.decel * (np.sqrt(t * t + 2 * d / c.decel) - t)
+                scale = min(1.0, vmax / max(speed, 1e-6))
+                if vmax < 0.12:
+                    scale = 0.0
+                cmd[:2] *= scale
+                reasons.append("protective_stop" if scale == 0 else "protective_slow")
+
+        # Slew limit for speeding up. Slowing down is never delayed.
+        for k, a in ((0, c.acc_v), (1, c.acc_v), (2, c.acc_w)):
+            prev = self._last[k]
+            if abs(cmd[k]) > abs(prev) or cmd[k] * prev < 0:
+                cmd[k] = prev + float(np.clip(cmd[k] - prev, -a * dt, a * dt)) if cmd[k] * prev >= 0 else float(np.clip(cmd[k], -a * dt, a * dt))
+        self._last = cmd.copy()
+
+        if self.state is State.ACTIVE:
+            self._check_tracking(x, cmd)
+            if self.latched:
+                self.state = State.LATCHED
+                self._last = np.zeros(3)
+                return SafetyOutput(np.zeros(3), self.state, tuple(sorted(self.latched)))
+        return SafetyOutput(cmd, self.state, tuple(dict.fromkeys(reasons)), stop, free)
+
+    def free_distance(self, pts: np.ndarray, cmd: np.ndarray) -> float:
+        c = self.cfg
+        speed = float(np.hypot(cmd[0], cmd[1]))
+        ux, uy = cmd[0] / speed, cmd[1] / speed
+        z = pts[:, 2]
+        m = (z > c.min_height) & (z < c.max_height)
+        x, y = pts[m, 0], pts[m, 1]
+        # Follow the arc of the command so that a corner is not mistaken for an obstacle ahead.
+        k = float(np.clip(cmd[2] / max(speed, 0.15), -1.5, 1.5))
+        a, b = x * ux + y * uy, -x * uy + y * ux
+        lateral = b - 0.5 * k * np.square(np.clip(a, 0, 1.2))
+        hit = (a > c.front * 0.6) & (np.abs(lateral) < c.half_width) & (a < 4.0)
+        if hit.sum() < c.min_points:
+            return float("inf")
+        return float(np.partition(a[hit], c.min_points - 1)[c.min_points - 1]) - c.front
+
+    def _check_tracking(self, x: SafetyInput, cmd: np.ndarray) -> None:
+        c = self.cfg
+        speed = float(np.hypot(cmd[0], cmd[1]))
+        if speed > c.tracking_command and float(np.dot(x.velocity[:2], cmd[:2])) / speed < c.tracking_ratio * speed:
+            self._mismatch_since = x.now if self._mismatch_since is None else self._mismatch_since
+            if x.now - self._mismatch_since > c.tracking_time:
+                self.latched.add("not_following_commands")
+                self._armed = False
+                self._log(x.now, "latched not_following_commands")
+        else:
+            self._mismatch_since = None

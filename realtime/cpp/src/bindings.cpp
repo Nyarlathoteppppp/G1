@@ -27,6 +27,8 @@ void bind_lio(py::module_& m) {
       .def(py::init<>())
       .def_property("T_imu_lidar", [](const LioConfig& c) { return to_matrix(c.T_imu_lidar); },
                     [](LioConfig& c, const Eigen::Matrix4d& t) { c.T_imu_lidar = from_matrix(t); })
+      .def_property("T_body_imu", [](const LioConfig& c) { return to_matrix(c.T_body_imu); },
+                    [](LioConfig& c, const Eigen::Matrix4d& t) { c.T_body_imu = from_matrix(t); })
       .def_readwrite("lidar_time_offset", &LioConfig::lidar_time_offset)
       .def_readwrite("gyro_noise", &LioConfig::gyro_noise)
       .def_readwrite("accel_noise", &LioConfig::accel_noise)
@@ -51,6 +53,7 @@ void bind_lio(py::module_& m) {
       .def_readwrite("level_gravity_sigma", &LioConfig::level_gravity_sigma)
       .def_readwrite("level_min_time", &LioConfig::level_min_time)
       .def_readwrite("level_max_time", &LioConfig::level_max_time)
+      .def_readwrite("level_scans", &LioConfig::level_scans)
       .def_readwrite("history_seconds", &LioConfig::history_seconds)
       .def_readwrite("prune_every", &LioConfig::prune_every)
       .def_readwrite("undistort", &LioConfig::undistort)

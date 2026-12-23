@@ -118,8 +118,9 @@ size_t ColorMap::erase_cells(const int32_t* ijk, size_t n, double cell, uint32_t
   for (size_t i = 0; i < n; ++i, ijk += 3) {
     int lo[3], hi[3];
     for (int k = 0; k < 3; ++k) {
-      lo[k] = int(std::floor(double(ijk[k]) * cell * inv + 1e-6));
-      hi[k] = int(std::ceil(double(ijk[k] + 1) * cell * inv - 1e-6)) - 1;
+      // Only voxels whose centre lies inside the cell, so that a neighbouring surface survives.
+      lo[k] = int(std::ceil(double(ijk[k]) * cell * inv - 0.5 - 1e-6));
+      hi[k] = int(std::floor(double(ijk[k] + 1) * cell * inv - 0.5 + 1e-6));
     }
     for (int x = lo[0]; x <= hi[0]; ++x)
       for (int y = lo[1]; y <= hi[1]; ++y)

@@ -65,6 +65,13 @@ bool Lio::initialize(double t) {
   x_ = NavState();
   x_.t = t;
   x_.R = rotation_between(ma, V3::UnitZ());
+  {
+    const M3 Rb = x_.R * cfg_.T_body_imu.R.transpose();
+    const double yaw = std::atan2(Rb(1, 0), Rb(0, 0));
+    x_.R = Eigen::AngleAxisd(-yaw, V3::UnitZ()).toRotationMatrix() * x_.R;
+    const V3 b = x_.R * (cfg_.T_body_imu.R.transpose() * cfg_.T_body_imu.p);  // from the body origin to the IMU
+    x_.p = V3(b.x(), b.y(), 0);
+  }
   if (still) x_.bg = mw;
   // Attitude and position of the first pose define the world, so they carry almost no
   // uncertainty; the tilt error lives in the gravity vector instead.
@@ -412,7 +419,15 @@ LioResult Lio::process(double t0, double t_end, const float* xyz, const float* r
   }
   insert_map(insert_, T_end);
   if (!levelled_) {
-    level_buffer_.emplace_back(T_end, insert_);
+    // A robot that stands still delivers the same view over and over: thin the buffer evenly in time.
+    if (level_skip_++ % level_stride_ == 0) level_buffer_.emplace_back(T_end, insert_);
+    if (int(level_buffer_.size()) > std::max(4, cfg_.level_scans)) {
+      size_t k = 0;
+      for (size_t i = 0; i < level_buffer_.size(); i += 2) std::swap(level_buffer_[k++], level_buffer_[i]);
+      level_buffer_.resize(k);
+      level_stride_ *= 2;
+      level_skip_ = 1;
+    }
     level(r);
     std::lock_guard<std::mutex> lock(history_mutex_);
     published_ = x_;

@@ -25,6 +25,9 @@ struct Box {  // axis-aligned box in the IMU frame, used for the robot's own bod
 
 struct LioConfig {
   SE3 T_imu_lidar;
+  // Only defines the world frame: at the start the body x axis points along world x and the body
+  // origin lies above the world origin. Without it the heading of an upside-down IMU is arbitrary.
+  SE3 T_body_imu;
   double lidar_time_offset = 0.0;  // added to LiDAR stamps to express them in IMU time [s]
 
   // Continuous-time noise densities. Deliberately above datasheet values: they also have to
@@ -52,6 +55,7 @@ struct LioConfig {
   double init_time = 0.5;          // IMU averaging window for the initial attitude [s]
   double level_gravity_sigma = 0.05;  // tangential gravity std [m/s^2] that ends the levelling phase
   double level_min_time = 1.0, level_max_time = 5.0;
+  int level_scans = 16;               // scans kept for rebuilding the map after levelling; bounds the pause
   double history_seconds = 30.0;
   int prune_every = 50;
   bool undistort = true;           // ablation switch
@@ -155,6 +159,7 @@ class Lio {
   std::vector<V3f> points_, match_, insert_;
   std::vector<int32_t> index_;
   std::vector<std::pair<SE3, std::vector<V3f>>> level_buffer_;
+  int level_skip_ = 0, level_stride_ = 1;
 };
 
 }  // namespace g1rt

@@ -1,0 +1,87 @@
+"""Unitree G1 geometry and default configuration.
+
+Sources: official URDF `g1_29dof_mode_*` / `g1_23dof_rev_1_0` in unitreerobotics/unitree_ros and unitree_rl_gym
+(sensor frames relative to torso_link) and the Livox MID-360 manual (IMU origin in the LiDAR frame).
+These are nominal values. Every robot has to be calibrated; see docs/realtime/calibration.md.
+"""
+from __future__ import annotations
+
+import math
+
+import numpy as np
+
+from realtime import _core
+from realtime.geometry import inv, make, rot
+from realtime.runtime.core import CoreConfig
+from realtime.sensors.types import CameraModel
+
+
+def rpy(r: float, p: float, y: float) -> np.ndarray:
+    """URDF convention: R = Rz(yaw) Ry(pitch) Rx(roll)."""
+    return rot("z", y) @ rot("y", p) @ rot("x", r)
+
+
+# torso_link origin in the pelvis frame. The waist is assumed locked or at zero; with a free waist the
+# transform has to come from the joint states (rt/lowstate), see calibration.md.
+T_PELVIS_TORSO = make(np.eye(3), [-0.0039635, 0.0, 0.044])
+# MID-360, mounted upside down in the head.
+T_TORSO_LIDAR = make(rpy(math.pi, 0.0511207, 0.0), [0.0002835, 0.00003, 0.428434])
+# IMU chip position in the MID-360 point-cloud frame, axes parallel (Livox manual).
+T_LIDAR_IMU = make(np.eye(3), [0.011, 0.02329, -0.04412])
+# Factory D435i: looks down by 47.6 degrees, so it sees the floor from 0.5 to 2.5 m and little else.
+T_TORSO_D435 = make(rpy(0.0, 0.8307767, 0.0), [0.0576235, 0.01753, 0.42987])
+# Camera optical frame (x right, y down, z forward) in a body-style frame (x forward, z up).
+R_BODY_OPTICAL = np.array([[0.0, 0.0, 1.0], [-1.0, 0.0, 0.0], [0.0, -1.0, 0.0]])
+
+T_BODY_LIDAR = T_PELVIS_TORSO @ T_TORSO_LIDAR
+T_BODY_IMU = T_BODY_LIDAR @ T_LIDAR_IMU
+T_IMU_LIDAR = inv(T_LIDAR_IMU)
+STANDING_PELVIS_HEIGHT = 0.76     # walking posture of the reference policy [m], to be measured on the robot
+
+
+def camera(name: str, T_torso_camera: np.ndarray, width: int, height: int, hfov_deg: float, readout: float = 0.0) -> CameraModel:
+    f = 0.5 * width / math.tan(math.radians(hfov_deg) / 2)
+    K = np.array([[f, 0, (width - 1) / 2], [0, f, (height - 1) / 2], [0, 0, 1]])
+    T_body_cam = T_PELVIS_TORSO @ T_torso_camera @ make(R_BODY_OPTICAL)
+    return CameraModel(name, width, height, K, T_imu_cam=inv(T_BODY_IMU) @ T_body_cam, readout_time=readout)
+
+
+def factory_camera(width: int = 640, height: int = 480) -> CameraModel:
+    """RealSense D435i colour stream in the factory pose, 69 degrees horizontal field of view."""
+    return camera("d435i_factory", T_TORSO_D435, width, height, 69.0, readout=0.018)
+
+
+def forward_camera(width: int = 640, height: int = 480, pitch_deg: float = 15.0, hfov_deg: float = 87.0) -> CameraModel:
+    """Recommended additional camera: slightly tilted, wide enough to share its view with the LiDAR."""
+    return camera("forward", make(rpy(0.0, math.radians(pitch_deg), 0.0), [0.075, 0.0, 0.40]), width, height, hfov_deg)
+
+
+def self_filter() -> list:
+    """Boxes around the robot's own body, in the LiDAR IMU frame. The narrow gap in the middle front stays
+    unfiltered, so that something that touches the chest is still seen."""
+    boxes = [  # x, y, z ranges in the body frame, z relative to the LiDAR
+        ([-0.24, -0.26, -1.40], [0.20, 0.26, 0.10]),      # torso, pelvis, legs
+        ([-0.34, 0.10, -0.80], [0.42, 0.44, 0.00]),       # left arm
+        ([-0.34, -0.44, -0.80], [0.42, -0.10, 0.00]),     # right arm
+    ]
+    T = inv(T_BODY_IMU)
+    out = []
+    for lo, hi in boxes:
+        c = np.array([[x, y, z + T_BODY_LIDAR[2, 3]] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])])
+        p = c @ T[:3, :3].T + T[:3, 3]
+        out.append(_core.Box(p.min(0), p.max(0)))
+    return out
+
+
+def core_config(**overrides) -> CoreConfig:
+    c = CoreConfig()
+    lio = c.lio
+    lio.T_imu_lidar = T_IMU_LIDAR
+    lio.T_body_imu = T_BODY_IMU
+    lio.min_range = 0.25
+    lio.self_filter = self_filter()
+    c.T_body_imu = T_BODY_IMU
+    c.sensor_height = STANDING_PELVIS_HEIGHT + T_BODY_IMU[2, 3]
+    for k, v in overrides.items():
+        setattr(c, k, v)
+    return c

@@ -3,6 +3,8 @@
 // obstacles under a planner that is running.
 #pragma once
 #include <cstdint>
+#include <deque>
+#include <utility>
 #include <vector>
 
 #include "g1rt/math.hpp"
@@ -12,8 +14,9 @@ namespace g1rt {
 enum CellState : uint8_t { kUnknown = 0, kFree = 1, kObstacle = 2, kDrop = 3 };
 
 struct LocalMapConfig {
-  double cell = 0.08;                 // voxel edge, also the 2D grid resolution [m]
-  int nx = 160, ny = 160, nz = 40;    // window size in voxels
+  // Doors leave a walking humanoid about 10 cm on each side, so the cell must not cost much of that.
+  double cell = 0.05;                 // voxel edge, also the 2D grid resolution [m]
+  int nx = 256, ny = 256, nz = 64;    // window size in voxels; nx, ny powers of two, nz fixed (bit masks)
   double z_below = 1.2;               // window bottom below the foot height [m]
 
   float hit = 0.85f, miss = -0.40f, lo = -2.4f, hi = 3.6f, occupied = 0.7f;
@@ -21,7 +24,9 @@ struct LocalMapConfig {
   float hit_in_free = 0.35f;          // slower build-up where the space used to be empty
   double max_clear_range = 9.0;       // rays clear at most this far [m]
   double end_margin = 0.14;           // rays stop clearing this far before the return [m]
-  int ray_stride = 1;
+  double dense_clear_range = 3.5;     // up to here every ray clears, beyond it only every far_stride-th [m]
+  int far_stride = 2;
+  int covered_run = 3;                // stop a ray after this many voxels in a row that 3 other rays have crossed
 
   double robot_height = 1.40;         // everything lower than this above the ground is an obstacle [m]
   double step_height = 0.06;          // larger height differences are not walkable [m]
@@ -78,7 +83,7 @@ class LocalMap {
   const std::vector<uint8_t>& state() const { return state_; }
   const std::vector<float>& ground() const { return ground_; }
   const std::vector<float>& esdf() const { return esdf_; }          // to obstacles and drops [m]
-  const std::vector<float>& unknown_distance() const { return unk_; }  // to unknown cells [m]
+  std::vector<float> unknown_distance() const;                      // to unknown cells [m], computed on demand
   const std::vector<Track>& tracks() const { return tracks_; }
   const std::vector<int32_t>& dynamic_index() const { return dyn_index_; }
 
@@ -89,42 +94,45 @@ class LocalMap {
   uint32_t scan() const { return scan_; }
 
  private:
-  size_t index(int x, int y, int z) const {
-    auto m = [](int a, int n) { return a >= 0 ? a % n : (n - 1 - ((-a - 1) % n)); };
-    return (size_t(m(x, cfg_.nx)) * size_t(cfg_.ny) + size_t(m(y, cfg_.ny))) * size_t(cfg_.nz) + size_t(m(z, cfg_.nz));
-  }
+  static constexpr int kLevels = 64;
+  // Torus addressing: columns are contiguous in z, one bit per level in the masks below.
+  size_t column(int x, int y) const { return (size_t(x & (cfg_.nx - 1)) << sy_) | size_t(y & (cfg_.ny - 1)); }
+  static size_t level(int z) { return size_t(z & (kLevels - 1)); }
+  static uint64_t level_bit(int z) { return 1ull << (z & (kLevels - 1)); }
   bool inside(int x, int y, int z) const {
     return x >= bx_ && x < bx_ + cfg_.nx && y >= by_ && y < by_ + cfg_.ny && z >= bz_ && z < bz_ + cfg_.nz;
   }
   void recenter(const V3& foot);
-  void clear_voxel(size_t i);
+  void clear_levels(size_t q, uint64_t bits);
   void analyse_ground(double t, const V3& foot);
   void track(double t, const float* xyz);
   void distances();
 
   LocalMapConfig cfg_;
   float inv_;
+  int sy_ = 0;
   int bx_ = 0, by_ = 0, bz_ = 0;
   bool placed_ = false;
   uint32_t scan_ = 0;
 
-  // Per-voxel state (structure of arrays, torus addressing).
+  // Per voxel, [column * 64 + level].
   std::vector<float> odds_;
   std::vector<float> zmean_;           // mean height of the returns, relative to the voxel bottom
-  std::vector<uint8_t> count_;         // returns used for zmean_
   std::vector<float> last_hit_;        // seconds after t_ref_
+  std::vector<uint8_t> count_;         // returns used for zmean_
   std::vector<uint8_t> recent_;        // returns in the current hold interval
-  std::vector<uint32_t> hit_scan_, miss_scan_;
-  std::vector<uint16_t> miss_count_;
+  // Per column, one bit per level. A few hundred kilobytes that stay in the cache during the ray walk.
+  std::vector<uint64_t> occupied_, fresh_, known_, empty_;   // odds >= occupied, just hit, ever hit, saturated free
+  std::vector<uint64_t> hit_, ray1_, ray2_;                  // this scan: returns, crossings (two-bit counter)
+  std::deque<std::pair<float, std::vector<uint32_t>>> fresh_log_;
   double t_ref_ = -1;
 
   std::vector<uint8_t> assumed_;       // 2D, torus addressing
   std::vector<float> assumed_z_;
 
-  std::vector<size_t> touched_;
   std::vector<int32_t> cleared_, dyn_index_;
   std::vector<uint8_t> state_;
-  std::vector<float> ground_, esdf_, unk_;
+  std::vector<float> ground_, esdf_;
   std::vector<int> queue_;
   std::vector<Track> tracks_;
   int next_id_ = 1;
