@@ -56,7 +56,7 @@ class _Segment:
         if create:
             self.unlink()
             fd = os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_RDWR, 0o600)
-            os.ftruncate(fd, size)
+            os.posix_fallocate(fd, 0, size)      # fails here when memory is short, not with a bus error while the robot walks
         else:
             fd = os.open(self.path, os.O_RDWR)
             size = os.fstat(fd).st_size

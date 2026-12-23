@@ -16,7 +16,7 @@ from realtime.calibration.kinematics import (WAIST_PITCH, WAIST_ROLL, WAIST_YAW,
 from realtime.calibration.online import CameraTracker, Health, OnlineCalibrator, OnlineConfig, TrackerConfig, hold_unobservable, refine, solve_observable
 from realtime.calibration.pairs import PairCalibrator, PairConfig
 from realtime.calibration.state import CameraCalibration
-from realtime.config.g1 import R_BODY_OPTICAL, T_BODY_IMU, T_TORSO_D435, T_TORSO_LIDAR
+from realtime.config.g1 import R_BODY_OPTICAL, T_BODY_IMU, T_TORSO_D435, T_TORSO_LIDAR, body_imu
 from realtime.geometry import inv, make
 from realtime.sensors.camera_utils import camera_motion, core_camera
 from realtime.sensors.types import CameraModel
@@ -339,6 +339,8 @@ def test_body_from_joints():
     assert not np.allclose(locked, free)
     with pytest.raises(ValueError):
         body_from_joints(np.zeros(12))
+    q[WAIST_YAW] = 0.3
+    assert np.allclose(body_from_joints(q), body_imu(0.3)) and np.allclose(body_imu(0.0), T_BODY_IMU)
 
 
 def test_small_urdf_and_missing_joint():

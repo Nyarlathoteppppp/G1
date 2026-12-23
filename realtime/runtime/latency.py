@@ -38,15 +38,18 @@ class LatencyRecorder:
         with self._lock:
             self._events[event] = self._events.get(event, 0) + n
 
+    def events(self, event: str) -> int:
+        return self._events.get(event, 0)
+
     def summary(self) -> dict:
-        with self._lock:
-            out = {}
-            for k, (buf, n, peak) in self._data.items():
-                v = buf[: min(n, self._capacity)]
-                p = np.percentile(v, [50, 95, 99])
-                out[k] = {"n": n, "p50": round(float(p[0]), 3), "p95": round(float(p[1]), 3), "p99": round(float(p[2]), 3),
-                          "max": round(float(peak), 3)}
-            return {"stages_ms": out, "events": dict(self._events)}
+        with self._lock:          # copies only: the control threads wait for this lock when they record
+            data = {k: (buf[: min(n, self._capacity)].copy(), n, peak) for k, (buf, n, peak) in self._data.items()}
+            events = dict(self._events)
+        out = {}
+        for k, (v, n, peak) in data.items():
+            p = np.percentile(v, [50, 95, 99])
+            out[k] = {"n": n, "p50": round(float(p[0]), 3), "p95": round(float(p[1]), 3), "p99": round(float(p[2]), 3), "max": round(float(peak), 3)}
+        return {"stages_ms": out, "events": events}
 
     def table(self) -> str:
         s = self.summary()

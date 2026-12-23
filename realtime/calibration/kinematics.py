@@ -19,6 +19,7 @@ from scipy.spatial.transform import Rotation
 
 from realtime.config.g1 import T_BODY_IMU, T_PELVIS_TORSO, rpy
 from realtime.geometry import inv, make
+from realtime.localization.leg_odometry import torso_in_pelvis
 
 # Motor order of rt/lowstate for the 29-DoF robot (unitree_mujoco g1_joint_index_dds.md, unitree_sdk2 examples).
 WAIST_YAW, WAIST_ROLL, WAIST_PITCH = 12, 13, 14
@@ -166,7 +167,7 @@ def torso_from_waist(yaw: float, roll: float = 0.0, pitch: float = 0.0) -> np.nd
     """T_pelvis_torso of the G1. Joint order in the URDF: yaw at the pelvis, then the offset, roll, pitch."""
     if not np.isfinite([yaw, roll, pitch]).all():
         raise ValueError("waist angles must be finite")
-    return make(rpy(0.0, 0.0, yaw)) @ T_PELVIS_TORSO @ make(rpy(roll, 0.0, 0.0) @ rpy(0.0, pitch, 0.0))
+    return torso_in_pelvis(yaw, roll, pitch)
 
 
 @dataclass(frozen=True)

@@ -86,6 +86,10 @@ class FrontEnd:
             return
         self.legs.push(t, feet_imu, velocity, self._gyro - np.asarray(s.lio.gyro_bias), np.asarray(s.lio.T_world_imu)[2, :3])
 
+    def on_waist(self, T_body_imu: np.ndarray) -> None:
+        """The LiDAR turns with the torso while commands refer to the pelvis: call it with every state of the joints."""
+        self.T_imu_body = inv(T_body_imu)
+
     def scan_problem(self, scan) -> str | None:
         """Why a scan cannot be used. A driver that reports point times in other units fails here, not in the map."""
         span = scan.t_end - scan.t0
@@ -94,7 +98,7 @@ class FrontEnd:
         if len(scan.xyz) < self.cfg.min_scan_points:
             return "too_few_points"
         lo, hi = float(np.min(scan.rel_time)), float(np.max(scan.rel_time))
-        if not (-1e-3 <= lo and hi <= span + 1e-3):
+        if not (-1e-3 <= lo and hi <= span + 1e-3) or len(scan.xyz) > self.cfg.max_point_rate * (hi - lo):
             return "point_times"
         if self.last_scan is not None and scan.t_end <= self.last_scan.t:
             return "not_newer"
@@ -134,6 +138,8 @@ class FrontEnd:
             self._sigma.popleft()
         if r.imu_gap > self.cfg.max_imu_gap:
             self.lat.count("imu_gap")
+        if r.disputed:
+            self.lat.count("odometry_conflict" if r.conflict else "odometry_disputed")
         self.last_scan = out
         self.snapshot = Snapshot(r.t, r, self.drift_sigma, self._ground_offset, level, view)
         track = self.lio.history_after(max(self._sent, r.t - 1.0))

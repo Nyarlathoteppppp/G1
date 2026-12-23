@@ -122,6 +122,7 @@ class Guidance:
     session: float = 0.0                 # odometry session the transform belongs to
     localised: bool = True               # False: the running session is not yet tied to the stored map
     map_t: float = 0.0                   # newest scan in the map
+    goal_sigma: float = 0.0              # how well the goal is known from where the robot is [m]
 
     def buffer(self) -> np.ndarray:
         g = self.goal
@@ -131,14 +132,14 @@ class Guidance:
         goal = None if g is None else {"id": g.id, "position": None if g.position is None else [float(v) for v in g.position],
                                        "yaw": None if g.yaw is None else float(g.yaw), "label": g.label}
         return pack({"t": self.t, "goal": goal, "exhausted": bool(self.exhausted), "session": self.session, "localised": bool(self.localised),
-                     "map_t": self.map_t}, arrays)
+                     "map_t": self.map_t, "goal_sigma": self.goal_sigma}, arrays)
 
     @classmethod
     def read(cls, buf: np.ndarray) -> "Guidance":
         m, a = unpack(buf)
         g = m["goal"]
         goal = None if g is None else Goal(g["id"], None if g["position"] is None else np.array(g["position"]), g["yaw"], g["label"])
-        return cls(m["t"], a["T"], goal, a.get("path"), m["exhausted"], m["session"], m["localised"], m["map_t"])
+        return cls(m["t"], a["T"], goal, a.get("path"), m["exhausted"], m["session"], m["localised"], m["map_t"], m["goal_sigma"])
 
 
 @dataclass

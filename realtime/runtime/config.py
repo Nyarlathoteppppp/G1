@@ -30,4 +30,5 @@ class CoreConfig:
     imu_delay: float = 0.0                # IMU stamps are later than LiDAR stamps by this; removed here, once, for everything [s]
     max_scan_time: float = 0.25           # longer or empty scans mean wrong time units in the driver [s]
     min_scan_points: int = 200
+    max_point_rate: float = 1e6           # more points per second than any LiDAR of this class: the point times are too small [1/s]
     max_imu_gap: float = 0.1              # the odometry is not trusted across longer holes in the IMU stream [s]

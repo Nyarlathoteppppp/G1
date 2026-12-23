@@ -22,8 +22,8 @@ def rpy(r: float, p: float, y: float) -> np.ndarray:
     return rot("z", y) @ rot("y", p) @ rot("x", r)
 
 
-# torso_link origin in the pelvis frame. The waist is assumed locked or at zero; with a free waist the
-# transform has to come from the joint states (rt/lowstate), see calibration.md.
+# torso_link origin in the pelvis frame for a waist at zero (0.054 m high on robots older than rev_1_0 / mode_10). The turn of
+# the waist comes from the joint states, see `FrontEnd.on_waist`.
 T_PELVIS_TORSO = make(np.eye(3), [-0.0039635, 0.0, 0.044])
 # MID-360, mounted upside down in the head.
 T_TORSO_LIDAR = make(rpy(math.pi, 0.0511207, 0.0), [0.0002835, 0.00003, 0.428434])
@@ -47,6 +47,11 @@ def feet_in_imu(leg_angles: np.ndarray, waist: tuple = (0.0, 0.0, 0.0)) -> np.nd
     return feet_in_pelvis(leg_angles) @ T[:3, :3].T + T[:3, 3]
 
 
+def body_imu(waist_yaw: float) -> np.ndarray:
+    """T_body_imu for a turned waist. Its roll and pitch are locked on most robots, and the readings are invalid then."""
+    return torso_in_pelvis(waist_yaw) @ T_TORSO_LIDAR @ T_LIDAR_IMU
+
+
 def camera(name: str, T_torso_camera: np.ndarray, width: int, height: int, hfov_deg: float, readout: float = 0.0) -> CameraModel:
     f = 0.5 * width / math.tan(math.radians(hfov_deg) / 2)
     K = np.array([[f, 0, (width - 1) / 2], [0, f, (height - 1) / 2], [0, 0, 1]])
@@ -55,8 +60,10 @@ def camera(name: str, T_torso_camera: np.ndarray, width: int, height: int, hfov_
 
 
 def factory_camera(width: int = 640, height: int = 480) -> CameraModel:
-    """RealSense D435i colour stream in the factory pose, 69 degrees horizontal field of view."""
-    return camera("d435i_factory", T_TORSO_D435, width, height, 69.0, readout=0.018)
+    """RealSense D435i colour stream in the factory pose: 69 x 42 degrees at 16:9; other formats are cut out of that at full height.
+    The colour lens sits about 1.5 cm beside the origin used here, which the calibration has to find."""
+    hfov = 2 * math.degrees(math.atan(width / height * math.tan(math.radians(42.0 / 2)))) if width / height < 1.7 else 69.0
+    return camera("d435i_factory", T_TORSO_D435, width, height, hfov, readout=0.018)
 
 
 def forward_camera(width: int = 640, height: int = 480, pitch_deg: float = 15.0, hfov_deg: float = 87.0) -> CameraModel:

@@ -71,7 +71,9 @@ AlignResult Submap::align(const float* xyz, size_t n, const SE3& T0, const Align
       b.noalias() += (w * z) * h;
       if (az <= c.inlier) {
         ++in;
-        info.noalias() += h.tail<3>() * h.tail<3>().transpose();
+        // Without the part that errors of the normals add in directions where there is nothing to be seen.
+        const V3 e1 = s.e1.cast<double>(), e2 = h.tail<3>().cross(e1);
+        info.noalias() += h.tail<3>() * h.tail<3>().transpose() - double(s.tilt1) * e1 * e1.transpose() - double(s.tilt2) * e2 * e2.transpose();
       }
       ss += z * z;
       ++m;

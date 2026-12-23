@@ -2,13 +2,16 @@
 import os
 import threading
 import time
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
 from realtime.config import g1
-from realtime.geometry import inv, make, rot, rotation_angle, transform
+from realtime.geometry import inv, make, rot, rotation_angle, transform, yaw_of
+from realtime.mapping.backend import BackendConfig, Keyframe, MapBackend
 from realtime.navigation.navigator import GlobalPlanner, NavigatorConfig
+from realtime.navigation.reanchor import StampedPath, reanchor
 from realtime.runtime import contract
 from realtime.runtime.channels import SharedLatest, SharedRing
 from realtime.runtime.front import FrontEnd
@@ -151,7 +154,39 @@ def test_control_reports_and_filters_guidance_of_another_session(run):
     assert f.nav.goal is None
 
 
+def test_commands_follow_the_pelvis_when_the_waist_turns(run):
+    f, s = FrontEnd(g1.core_config(), session=8.0), run[1][-1]
+    ahead = f.T_imu_body.copy()
+    f.on_waist(g1.body_imu(0.4))                                                 # the torso, and the LiDAR with it, looks to the left
+    d = inv(s.T_odom_imu @ ahead) @ (s.T_odom_imu @ f.T_imu_body)
+    assert yaw_of(d) == pytest.approx(-0.4, abs=1e-6)
+
+
+def test_useless_predictions_are_refused():
+    far = lambda p: np.full(len(p), 9.0)
+    path = np.column_stack([np.linspace(0.2, 2.0, 10), np.zeros(10)])
+    good = StampedPath(10.0, path, np.eye(4))
+    assert reanchor(good, 10.5, np.zeros(3), 0, far).reason == "ok"
+    assert reanchor(good, 9.0, np.zeros(3), 0, far).reason == "invalid"          # taken in the future: wrong clock
+    assert reanchor(good, 10.5, np.full(3, np.nan), 0, far).reason == "invalid"
+    path = path.copy()
+    path[4, 1] = np.nan
+    assert reanchor(StampedPath(10.0, path, np.eye(4)), 10.5, np.zeros(3), 0, far).reason == "invalid"
+
+
 # ---- mapping half -----------------------------------------------------------------------------------
+def test_images_are_fused_with_the_calibrated_clock(run, monkeypatch):
+    m, seen = feed(MapServer(g1.core_config()), run[1][:20]), []
+    monkeypatch.setattr("realtime.runtime.map_server.camera_motion", lambda poses, cam, t: seen.append(t))
+    cam = g1.forward_camera(64, 48)
+    cam.time_offset = 0.05
+    image, t = np.zeros((48, 64, 3), np.uint8), run[1][19].t
+    m.offer_image(0, cam, image, t - 0.04)                                       # exposed after the end of the newest scan
+    assert not seen
+    m.on_packet(run[1][20])
+    assert seen == [pytest.approx(t + 0.01)]
+
+
 def test_map_is_the_same_through_a_buffer(run):
     direct, coded = MapServer(g1.core_config()), MapServer(g1.core_config())
     feed(direct, run[1][:60])
@@ -225,6 +260,27 @@ def test_goal_moves_with_the_map():
     g.follow(lambda p: right if p[0] > 2 else left)
     np.testing.assert_allclose(g.goal.position, transform(right, np.array([[5.0, 1.0, 0.0]]))[0, :2])
     assert g.goal.yaw == pytest.approx(0.4) and not g._visited[0].any() and g.goal.id == 1
+
+
+def test_goals_are_as_certain_as_the_way_to_them():
+    b = MapBackend(BackendConfig(odom_drift=0.01, odom_sigma_pos=0.0, loop_sigma_pos=0.05))
+    for k in range(21):                                                          # 20 m along a line, the last metre in the dark
+        b.keyframes.append(Keyframe(k, float(k), make(None, [k, 0, 0]), make(None, [k, 0, 0]), np.zeros((0, 3), np.int16), float(k)))
+        if k:
+            b.edges.append((k - 1, k, make(None, [1.0, 0, 0]), 0.001, 0.4 if k == 20 else 0.0, False))
+    s = b.relative_sigma()
+    np.testing.assert_allclose(s[[20, 19, 0]], [0.0, np.hypot(0.4, 0.01), np.hypot(0.4, 0.2)], atol=1e-9)
+    b.edges.append((2, 20, make(None, [18.0, 0, 0]), 0.001, 0.05, True))         # it has recognised an old place
+    s = b.relative_sigma()
+    assert s[2] == pytest.approx(0.05) and s[0] == pytest.approx(np.hypot(0.05, 0.02)) and s[19] < 0.2
+
+
+@pytest.mark.parametrize("factor, fixed_end, problem", [(1.0, False, None), (1e-3, False, "point_times"), (1e-3, True, "point_times"), (1e-6, True, "point_times"),
+                                                        (1e3, True, "point_times"), (1e3, False, "duration")])
+def test_scans_with_point_times_in_other_units_are_refused(factor, fixed_end, problem):
+    rel = (np.linspace(0, 0.1, 5000) * factor).astype(np.float32)
+    scan = SimpleNamespace(t0=0.0, t_end=0.1 if fixed_end else float(rel[-1]), xyz=np.ones((5000, 3), np.float32), rel_time=rel)
+    assert FrontEnd(g1.core_config()).scan_problem(scan) == problem
 
 
 # ---- recording --------------------------------------------------------------------------------------

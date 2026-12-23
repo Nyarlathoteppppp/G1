@@ -54,6 +54,8 @@ def reanchor(pred: StampedPath | None, now: float, position: np.ndarray, goal_id
     if pred is None:
         return Reanchored(None, 0.0, "none")
     age = now - pred.t_obs
+    if not (age > -0.1 and np.isfinite(pred.points_odom).all() and np.isfinite(pred.T_odom_body).all() and np.isfinite(position).all()):
+        return Reanchored(None, 0.0, "invalid")      # a model may return anything, and an image from the future has a wrong stamp
     if age > cfg.max_age:
         return Reanchored(None, 0.0, "expired")
     if pred.goal_id != goal_id:

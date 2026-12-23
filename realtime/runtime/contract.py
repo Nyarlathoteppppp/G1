@@ -33,7 +33,7 @@ GUIDANCE = "guidance"  # slot, Guidance
 MAX_POINTS = 60_000
 CAPACITY = {
     IMU: (2048, 7 * 8 * 16),
-    SCAN: (12, MAX_POINTS * 16),
+    SCAN: (24, MAX_POINTS * 16),
     ODOM: (24, 3 << 20),       # more than two seconds, so that a loop closure in the mapping process loses nothing
 }
 SLOT_BYTES = {REPORT: 1 << 16, GUIDANCE: 1 << 20, IMAGE: 1920 * 1080 * 3}
@@ -56,6 +56,8 @@ class RobotState:
 
 @dataclass
 class CommandHeader:
+    """Array of the slot: vx, vy [m/s], wz [rad/s] in the body frame, float64. Written in every cycle of the safety gate, armed or not:
+    an old command means that the control process hangs."""
     t: float                             # when the safety gate released the command
     state: str                           # state of the safety supervisor, only "active" may move the robot
     observation_age: float = 0.0

@@ -112,8 +112,9 @@ class Control:
             if m is not None:
                 h, q = m
                 self.robot_state = s = contract.RobotState(**{k: v for k, v in h.items() if k in contract.RobotState.__dataclass_fields__})
-                if len(q) >= 15:
+                if len(q) >= 15 and np.isfinite(q[:15]).all():
                     core.on_feet(s.t, g1.feet_in_imu(q[:12], tuple(q[12:15])))
+                    core.on_waist(g1.body_imu(q[12]))
 
     def _scans(self) -> None:
         core = self.front
@@ -217,6 +218,7 @@ class Control:
         s = core.snapshot
         return {"index": core.index, "mode": core.nav.mode.value, "safety": core.safety.state.value,
                 "reasons": list(core.last_safety.reasons) if core.last_safety else [], "drift_sigma": None if s is None else round(s.drift_sigma, 3),
+                "goal_sigma": round(core.guidance.goal_sigma, 3) if core.guidance else None,
                 "fsm_id": r.fsm_id if r else None, "events": core.safety.events[-10:],
                 "lost": {k: c.lost for k, l in (("imu", self.imu), ("scan", self.scan)) if (c := l.channel) is not None}}
 

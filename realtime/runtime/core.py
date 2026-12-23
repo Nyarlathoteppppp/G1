@@ -96,5 +96,6 @@ class RealtimeCore:
             "scans": self.scan_count, "keyframes": len(self.backend.keyframes), "color_voxels": len(self.color),
             "colored": self.color.colored(1), "mode": self.nav.mode.value, "safety": self.safety.state.value,
             "blind_directions": r.ignored_directions if r else 0, "drift_sigma": round(min(self.drift_sigma, 99.0), 3),
+            "goal_sigma": round(self.front.guidance.goal_sigma, 3) if self.front.guidance else None,
             "map_mb": round((self.map.nbytes + (r.map_bytes if r else 0)) / 1e6, 2),
         }

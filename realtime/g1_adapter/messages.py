@@ -71,6 +71,7 @@ class CloudConfig:
     time_field: str = "time"
     time_scale: float = 1e-9            # factory driver: nanoseconds after the header stamp
     max_span: float = 0.25              # longest plausible scan [s]
+    max_rate: float = 1e6               # points per second; the MID-360 measures 2e5
     min_range: float = 0.05             # rejects the (0, 0, 0) of missing returns
     max_range: float = 100.0
 
@@ -124,7 +125,7 @@ def decode_cloud(data: bytes, cfg: CloudConfig = CloudConfig()) -> Cloud:
         raise BadMessage("no valid point")
     in_time = (rel >= 0) & (rel <= cfg.max_span)
     # A wrong unit shifts all values, single damaged points only a few.
-    if np.count_nonzero(ok & in_time) < 0.5 * np.count_nonzero(ok) or (n > 1000 and np.ptp(rel[ok & in_time]) < 1e-4):
+    if np.count_nonzero(ok & in_time) < 0.5 * np.count_nonzero(ok) or np.count_nonzero(ok & in_time) > max(100, cfg.max_rate * np.ptp(rel[ok & in_time])):
         raise BadMessage(f"point times {rel[ok].min():.3g}..{rel[ok].max():.3g} s do not fit a scan, check the unit")
     ok &= in_time
     if "tag" in used:                   # Livox driver layout only, the factory topic does not carry the tag

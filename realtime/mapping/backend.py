@@ -6,6 +6,7 @@ re-anchored by the per-keyframe corrections returned from `optimize`.
 """
 from __future__ import annotations
 
+import heapq
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -35,9 +36,12 @@ class BackendConfig:
     # Odometry edges
     odom_sigma_rot: float = 0.0015      # per keyframe step [rad]
     odom_sigma_pos: float = 0.01        # per keyframe step [m]
+    odom_drift: float = 0.003           # share of the way; 1.3 m after 480 m with a real G1
     loop_sigma_rot: float = 0.002
     loop_sigma_pos: float = 0.01
     gravity_sigma: float = 0.006        # roll and pitch are observed by gravity [rad]
+    min_correction: float = 0.03        # the map is left alone until some part of it is off by this; half a voxel [m]
+    correction_lever: float = 8.0       # distance from a keyframe at which a turn is judged [m]
     # Relocalisation
     bev_cell: float = 0.25              # [m]
     bev_yaw_steps: int = 90
@@ -96,6 +100,7 @@ class MapBackend:
         self._session_start = 0           # first keyframe of the running session
         self._localised = True            # False: running session is not yet tied to the stored map
         self._reference_bev = None
+        self._relative = (None, np.zeros(0))
 
     # ---- frames -------------------------------------------------------------------------------
     @property
@@ -201,10 +206,14 @@ class MapBackend:
             self.edges.append((best.id, kf.id, res.T_ij, c.loop_sigma_rot, c.loop_sigma_pos, True))
         return res
 
-    def optimize(self) -> list[np.ndarray]:
-        """Optimises all keyframes. Returns T_new * inv(T_old) per keyframe plus one entry for the open keyframe."""
+    def optimize(self) -> list[np.ndarray] | None:
+        """Optimises all keyframes. Returns T_new * inv(T_old) per keyframe plus one entry for the open keyframe, or None when
+        nothing would move by `min_correction`. Moving the map takes a second and merges neighbouring voxels, and a robot that
+        walks back along a corridor closes a loop every few metres. The edges stay, so nothing is lost for the next time."""
         old = [k.T_map_imu for k in self.keyframes]
         poses, _ = _core.optimize_pose_graph(old, self.edges, self.cfg.gravity_sigma)
+        if max(np.linalg.norm(n[:3, 3] - o[:3, 3]) + self.cfg.correction_lever * rotation_angle(n[:3, :3] @ o[:3, :3].T) for n, o in zip(poses, old)) < self.cfg.min_correction:
+            return None
         for k, T in zip(self.keyframes, poses):
             k.T_map_imu = T
         out = [n @ inv(o) for n, o in zip(poses, old)]
@@ -214,6 +223,27 @@ class MapBackend:
         out.append(self._T_map_odom @ inv(before))
         self._reference_bev = None
         return out
+
+    def relative_sigma(self) -> np.ndarray:
+        """How well the place of every keyframe is known from the newest one: standard deviation of the position along the
+        best chain of odometry steps and loop closures [m]. Something next to a keyframe is known as well as the keyframe."""
+        key = (len(self.keyframes), len(self.edges))
+        if self._relative[0] != key:
+            near: list[list] = [[] for _ in self.keyframes]
+            for i, j, T, _, sigma, loop in self.edges:
+                way = 0.0 if loop else float(np.linalg.norm(T[:3, 3]))
+                near[i].append((j, sigma ** 2, way)), near[j].append((i, sigma ** 2, way))
+            out, queue = np.full(len(near), np.inf), [(0.0, 0.0, len(near) - 1)] if near else []
+            while queue:
+                var, way, i = heapq.heappop(queue)
+                if np.isfinite(out[i]):
+                    continue
+                out[i] = np.sqrt(var + (self.cfg.odom_drift * way) ** 2)
+                for j, v, w in near[i]:
+                    if not np.isfinite(out[j]):
+                        heapq.heappush(queue, (var + v, way + w, j))
+            self._relative = (key, out)
+        return self._relative[1]
 
     # ---- relocalisation -----------------------------------------------------------------------
     def _structure(self, pts_level: np.ndarray, ground: float) -> np.ndarray:

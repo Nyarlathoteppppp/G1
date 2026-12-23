@@ -31,7 +31,7 @@ class MapServer:
         self.backend = backend or MapBackend(self.cfg.backend)
         self.grid = GlobalGrid()
         self.planner = GlobalPlanner(self.cfg.navigator)
-        self.poses = PoseHistory()                    # of the IMU in the odometry frame, for images
+        self.poses = PoseHistory(30.0)                # of the IMU in the odometry frame, for images and late answers of models
         self.T_imu_body = inv(self.cfg.T_body_imu)
         self.packet: ScanPacket | None = None         # newest scan
         self.report = Report(0.0)                     # newest news from the control half
@@ -84,7 +84,7 @@ class MapServer:
         self.cleared_voxels += self.color.erase_cells(cells, c, max(0, self.scan_count - 5))
 
     def offer_image(self, camera_id: int, cam: CameraModel, image: np.ndarray, t: float, **kw) -> None:
-        """Keeps the newest image per camera until a scan that covers its exposure time has arrived."""
+        """Keeps the newest image per camera until a scan that covers its exposure time has arrived. `t`: stamp of the image."""
         if t - self._last_color.get(camera_id, -np.inf) < self.cfg.color_period:
             return
         if camera_id in self._images:
@@ -96,16 +96,15 @@ class MapServer:
         if self.packet is None:
             return
         for k, (cam, image, t, kw) in list(self._images.items()):
-            if t <= self.packet.t:
+            if t + cam.time_offset <= self.packet.t:
                 del self._images[k]
                 self.on_image(k, cam, image, t, **kw)
 
-    def on_image(self, camera_id: int, cam: CameraModel, image: np.ndarray, t: float, exposure: float = 0.0, readout: float = 0.0,
-                 brightness: float = 0.0, force: bool = False):
-        """Fuses an image taken at `t` (middle of the exposure). Call it once the scan covering `t` is in."""
+    def on_image(self, camera_id: int, cam: CameraModel, image: np.ndarray, t: float, exposure: float = 0.0, brightness: float = 0.0, force: bool = False):
+        """Fuses an image with the stamp `t`. Call it once the scan that covers the exposure is in."""
         if not force and t - self._last_color.get(camera_id, -np.inf) < self.cfg.color_period:
             return None
-        m = camera_motion(self.poses, cam, t)
+        m = camera_motion(self.poses, cam, t + cam.time_offset)
         if m is None:
             self.lat.count("image_without_pose")
             return None
@@ -114,7 +113,7 @@ class MapServer:
         self._last_color[camera_id] = t
         T, w, v, _ = m
         with self.lat.span("color_fusion"):
-            return self.color.integrate(image, core_camera(cam), self.backend.T_map_odom @ T, w, v, exposure, readout, brightness, camera_id)
+            return self.color.integrate(image, core_camera(cam), self.backend.T_map_odom @ T, w, v, exposure, cam.readout_time, brightness, camera_id)
 
     # ---- slow work ----------------------------------------------------------------------------
     def background(self, now: float) -> dict:
@@ -131,8 +130,11 @@ class MapServer:
             if loop is not None:
                 info["loop"] = loop
                 if loop.accepted:
-                    with self.lat.span("loop_apply"):
-                        self.on_corrections(self.backend.optimize())
+                    with self.lat.span("loop_optimize"):
+                        corrections = self.backend.optimize()
+                    if corrections is not None:
+                        with self.lat.span("loop_apply"):
+                            self.on_corrections(corrections)
         p = self.packet
         if self.planner.goal is not None and p is not None:
             with self.lat.span("global_plan"):
@@ -220,7 +222,15 @@ class MapServer:
     def guidance(self, now: float) -> Guidance:
         p, g, known = self.packet, self.planner, self.backend.localised
         return Guidance(now, self.backend.T_map_odom.copy(), g.goal if known else None, g.path if known else None, g.exhausted,
-                        0.0 if p is None else p.session, known, 0.0 if p is None else p.t)
+                        0.0 if p is None else p.session, known, 0.0 if p is None else p.t, self.goal_sigma() if known else 0.0)
+
+    def goal_sigma(self) -> float:
+        """Uncertainty of the goal relative to the robot [m]. A goal that was seen long ago is off by the drift since then."""
+        g, frames = self.planner.goal, self.backend.keyframes
+        if g is None or g.position is None or not frames or self.packet is None:
+            return 0.0
+        k = int(np.argmin([np.sum((f.T_map_imu[:2, 3] - np.asarray(g.position)[:2]) ** 2) for f in frames]))
+        return float(np.sqrt(self.backend.relative_sigma()[k] ** 2 + max(0.0, self.packet.sigma ** 2 - self._keyframe_variance)))
 
     @property
     def nbytes(self) -> int:

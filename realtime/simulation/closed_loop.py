@@ -297,7 +297,8 @@ class ClosedLoop:
             a.append(np.arccos(np.clip((np.trace(D[:3, :3]) - 1) / 2, -1, 1)))
         e, a = np.array(e), np.degrees(a)
         return {"rmse_cm": round(float(np.sqrt((e ** 2).mean()) * 100), 2), "sigma_final_cm": round(self.core.last_scan.lio.position_sigma * 100, 1), "max_cm": round(float(e.max() * 100), 2),
-                "final_cm": round(float(e[-1] * 100), 2), "rot_rmse_deg": round(float(np.sqrt((a ** 2).mean())), 3)}
+                "final_cm": round(float(e[-1] * 100), 2), "rot_rmse_deg": round(float(np.sqrt((a ** 2).mean())), 3),
+                "disputed_scans": self.core.lat.events("odometry_disputed"), "conflict_scans": self.core.lat.events("odometry_conflict")}
 
     def report(self) -> dict:
         p = self.robot.pose()

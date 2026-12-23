@@ -58,7 +58,7 @@ class CameraModel:
     D: np.ndarray = field(default_factory=lambda: np.zeros(4))
     model: str = "pinhole"  # pinhole | radtan | equidistant
     T_imu_cam: np.ndarray = field(default_factory=lambda: np.eye(4))
-    time_offset: float = 0.0  # added to image stamps to express them in IMU time
+    time_offset: float = 0.0  # added to image stamps to get the middle of the exposure in the time of the odometry
     readout_time: float = 0.0  # rolling-shutter readout of the full frame, 0 for global shutter
     exposure_reference: float = 0.0  # stamp -> centre of exposure of the middle row
 
