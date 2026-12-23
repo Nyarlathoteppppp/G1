@@ -1,8 +1,9 @@
 """Goal handling, global planning, exploration and the velocity command.
 
-Frames: goals and the global plan live in the map frame, everything that steers the robot lives in the
-odometry frame. The two are joined by T_map_odom, so a loop closure bends the global plan but never makes
-the local planner jump.
+Two halves that may live in different processes. `GlobalPlanner` works in the map frame, takes tens of milliseconds
+and answers with a route. `LocalNavigator` steers in the odometry frame at 10-20 Hz with the newest local map and
+keeps doing so when the other half is slow or gone. They are joined by T_map_odom, which travels together with the
+route: a loop closure bends the route but never makes the local planner jump.
 """
 from __future__ import annotations
 
@@ -14,6 +15,7 @@ import numpy as np
 from realtime import _core
 from realtime.geometry import inv, transform, wrap, yaw_of
 from realtime.mapping.global_grid import FREE, OBSTACLE, GlobalGrid, fill_pinholes
+from realtime.runtime.messages import Goal, Guidance, LocalView, Report
 
 from .reanchor import ReanchorConfig, Reanchored, StampedPath, reanchor
 
@@ -47,17 +49,11 @@ class NavigatorConfig:
     frontier_gain: float = 0.35        # value of one metre of frontier in metres of travel
     frontier_semantic: float = 6.0     # travel a full semantic score is worth [m]
     frontier_switch: float = 2.0       # improvement needed to abandon the current frontier [m]
+    search_patience: float = 6.0       # no frontier for this long, looking around included, ends a search [s]
+    guidance_timeout: float = 5.0      # without news from the global planner the robot stands still after this [s]
     grid: _core.GridPlannerConfig = field(default_factory=_core.GridPlannerConfig)
     local: _core.LocalPlannerConfig = field(default_factory=_core.LocalPlannerConfig)
     reanchor: ReanchorConfig = field(default_factory=ReanchorConfig)
-
-
-@dataclass
-class Goal:
-    id: int
-    position: np.ndarray | None        # map frame, None = still unknown (exploration)
-    yaw: float | None = None
-    label: str = ""
 
 
 @dataclass
@@ -74,62 +70,69 @@ class NavOutput:
     note: str = ""
 
 
-class Navigator:
-    def __init__(self, config: NavigatorConfig | None = None):
-        self.cfg = config or NavigatorConfig()
-        self.cfg.local.max_vx = self.cfg.max_speed
-        self.cfg.local.max_wz = self.cfg.max_yaw_rate
+class GlobalPlanner:
+    """Route to the goal, or to the next frontier while the goal is still unknown."""
+
+    def __init__(self, config: NavigatorConfig):
+        self.cfg = config
         self.goal: Goal | None = None
-        self.mode = Mode.IDLE
-        self._goal_count = 0
-        self._path: np.ndarray | None = None
-        self._last_plan = -1e9
-        self._blocked_since: float | None = None
-        self._recovery: tuple[float, float] | None = None
-        self._recoveries = 0
-        self._frontier: np.ndarray | None = None
-        self._visited: list[np.ndarray] = []
+        self.path: np.ndarray | None = None      # (n, 2) map frame
+        self.exhausted = False
         self.frontiers: list = []
         self.semantic_score = None      # optional callable: map positions (N, 2) -> scores in [0, 1]
         self.stats: dict[str, float] = {}
-        self._progress = (np.inf, 0.0)
+        self._count = 0
+        self._last = -np.inf
+        self._seen = (0, 0)             # requests of the local half that have been answered
+        self._frontier: np.ndarray | None = None
+        self._visited: list[np.ndarray] = []
+        self._empty_since: float | None = None
 
-    # ---- goals --------------------------------------------------------------------------------
     def go_to(self, position, yaw: float | None = None, label: str = "") -> Goal:
-        return self._set(Goal(self._next(), np.asarray(position, float)[:2], yaw, label), Mode.GOTO)
+        return self._set(Goal(self._next(), np.asarray(position, float)[:2], yaw, label))
 
     def explore(self, label: str = "") -> Goal:
-        return self._set(Goal(self._next(), None, None, label), Mode.EXPLORE)
+        return self._set(Goal(self._next(), None, None, label))
 
     def resolve(self, goal_id: int, position, yaw: float | None = None) -> bool:
         """Turns a running search into a metric goal. Late answers for an older goal are ignored."""
         if self.goal is None or self.goal.id != goal_id:
             return False
-        self._set(Goal(goal_id, np.asarray(position, float)[:2], yaw, self.goal.label), Mode.GOTO)
+        self._set(Goal(goal_id, np.asarray(position, float)[:2], yaw, self.goal.label))
         return True
 
     def cancel(self) -> None:
-        self.goal, self.mode, self._path = None, Mode.IDLE, None
+        self._set(None)
+
+    def invalidate(self) -> None:
+        """The map has moved, for example by a loop closure: plan again at the next opportunity."""
+        self._last = -np.inf
 
     def _next(self) -> int:
-        self._goal_count += 1
-        return self._goal_count
+        self._count += 1
+        return self._count
 
-    def _set(self, g: Goal, mode: Mode) -> Goal:
-        self.goal, self.mode, self._path = g, mode, None
-        self._last_plan, self._blocked_since, self._recovery, self._recoveries = -1e9, None, None, 0
-        self._frontier, self._visited = None, []
-        self._progress = (np.inf, 0.0)
+    def _set(self, g: Goal | None) -> Goal | None:
+        self.goal, self.path, self.exhausted, self._last = g, None, False, -np.inf
+        self._frontier, self._visited, self._empty_since, self.frontiers = None, [], None, []
         return g
 
-    # ---- global level -------------------------------------------------------------------------
-    def plan_global(self, now: float, grid: GlobalGrid, local: _core.LocalMap, T_odom_imu: np.ndarray, T_map_odom: np.ndarray,
-                    start: np.ndarray) -> None:
-        """Runs at about 1-2 Hz, may take tens of ms, never blocks the command loop when run in its own thread.
-        `start` is the robot position in the map."""
-        if self.goal is None or self.mode in (Mode.IDLE, Mode.ARRIVED, Mode.FAILED) or now - self._last_plan < self.cfg.replan_period:
-            return
-        self._last_plan = now
+    def update(self, now: float, grid: GlobalGrid, local: LocalView, T_odom_imu: np.ndarray, T_map_odom: np.ndarray, start: np.ndarray,
+               report: Report) -> bool:
+        """Plans when it is time to. `start` is the robot position in the map, `report` comes from the local half."""
+        if self.goal is None:
+            return False
+        if report.goal_id == self.goal.id:
+            if report.mode in (Mode.ARRIVED, Mode.FAILED):
+                return False
+            if (report.replan, report.give_up) != self._seen:
+                if report.give_up != self._seen[1] and self._frontier is not None:
+                    self._visited.append(self._frontier)
+                    self._frontier = None
+                self._seen, self._last = (report.replan, report.give_up), -np.inf
+        if now - self._last < self.cfg.replan_period:
+            return False
+        self._last = now
         c = self.cfg
         live = grid.make_patch(-1, local, T_odom_imu, compress=False)
         state, esdf, origin = grid.snapshot(live, T_map_odom, [] if self.goal.position is None else [self.goal.position])
@@ -138,22 +141,25 @@ class Navigator:
         if self.goal.position is None:
             target = self._choose_frontier(g, start, grid)
             if target is None:
-                self.mode, self._path = Mode.FAILED, None
-                return
+                self._empty_since = now if self._empty_since is None else self._empty_since
+                self.path, self.exhausted = None, now - self._empty_since >= c.search_patience
+                return True
+            self._empty_since = None
         else:
             target = self.goal.position
-        r = _core.plan_path(g, start, target, self.cfg.grid, 1.0)
+        r = _core.plan_path(g, start, target, c.grid, 1.0)
         self.stats.update(plan_ms=r.ms, expanded=r.expanded, cells=state.size)
         new = np.asarray(r.path) if r.ok else None
-        if new is not None and self._path is not None and np.linalg.norm(self._path[-1] - new[-1]) < 0.5:
+        if new is not None and self.path is not None and np.linalg.norm(self.path[-1] - new[-1]) < 0.5:
             # Two routes of nearly equal cost must not alternate: keep the old one unless the new one is clearly better.
-            old = remaining_path(self._path, start)
+            old = remaining_path(self.path, start)
             if old is not None and path_cost(old, state, esdf, origin, grid.cell, c) * (1 - c.path_switch) <= path_cost(new, state, esdf, origin, grid.cell, c):
                 new = old
-        self._path = new
+        self.path = new
         if not r.ok and self.goal.position is None:
             self._visited.append(target)  # this frontier cannot be reached after all
             self._frontier = None
+        return True
 
     def _choose_frontier(self, g, start, grid) -> np.ndarray | None:
         c = self.cfg
@@ -178,18 +184,49 @@ class Navigator:
         self._frontier = pts[k]
         return pts[k]
 
-    # ---- command ------------------------------------------------------------------------------
-    def step(self, now: float, local: _core.LocalMap, T_odom_body: np.ndarray, velocity: np.ndarray, T_map_odom: np.ndarray,
-             observation_age: float, prediction: StampedPath | None = None) -> NavOutput:
+
+class LocalNavigator:
+    """Follows the route around everything the local map shows, and decides when to wait, look around or give up."""
+
+    def __init__(self, config: NavigatorConfig):
+        self.cfg = config
+        self.cfg.local.max_vx = self.cfg.max_speed
+        self.cfg.local.max_wz = self.cfg.max_yaw_rate
+        self.guidance: Guidance | None = None
+        self.goal: Goal | None = None
+        self.mode = Mode.IDLE
+        self.replan = self.give_up = 0       # requests to the global half, see Report
+        self.stats: dict[str, float] = {}
+        self._blocked_since: float | None = None
+        self._recovery: tuple[float, float] | None = None
+        self._recoveries = 0
+
+    def accept(self, g: Guidance) -> None:
+        """Newest answer of the global planner. A changed goal starts a new task."""
+        old, new, self.guidance = self.goal, g.goal, g
+        same = old is new or (old is not None and new is not None and old.id == new.id and old.yaw == new.yaw
+                              and (old.position is None) == (new.position is None) and (old.position is None or np.array_equal(old.position, new.position)))
+        if not same:
+            self.mode = Mode.IDLE if new is None else Mode.EXPLORE if new.position is None else Mode.GOTO
+            self._blocked_since, self._recovery, self._recoveries = None, None, 0
+        self.goal = new
+        if g.exhausted and self.mode is not Mode.ARRIVED:
+            self.mode = Mode.FAILED
+
+    def step(self, now: float, local: LocalView, T_odom_body: np.ndarray, velocity: np.ndarray, observation_age: float,
+             prediction: StampedPath | None = None) -> NavOutput:
         """One control period. `T_odom_body` is the pose predicted for the moment the command takes effect,
         `observation_age` the age of the newest obstacle information at that moment."""
         c = self.cfg
         zero = np.zeros(3)
         if self.goal is None or self.mode in (Mode.IDLE, Mode.ARRIVED, Mode.FAILED):
             return NavOutput(zero, self.mode, observation_age=observation_age)
+        if now - self.guidance.t > c.guidance_timeout:
+            return NavOutput(zero, Mode.WAITING, observation_age=observation_age, note="mapping process is silent")
+        route = self.guidance.path
+        T_odom_map = inv(self.guidance.T_map_odom)
         yaw = yaw_of(T_odom_body)
         pose = np.array([*T_odom_body[:2, 3], yaw])
-        T_odom_map = inv(T_map_odom)
 
         goal_distance, goal_yaw = np.inf, np.nan
         if self.goal.position is not None:
@@ -201,19 +238,18 @@ class Navigator:
                 err = 0.0 if self.goal.yaw is None else float(wrap(goal_yaw - yaw))
                 if abs(err) < c.goal_yaw_tolerance:
                     self.mode = Mode.ARRIVED
-                    return NavOutput(zero, self.mode, observation_age=observation_age, global_path=self._path)
+                    return NavOutput(zero, self.mode, observation_age=observation_age, global_path=route)
                 w = np.clip(1.2 * err, -c.max_yaw_rate, c.max_yaw_rate)
                 w = np.sign(w) * max(abs(w), 0.25)
                 return NavOutput(np.array([0.0, 0.0, w]), self.mode, observation_age=observation_age, note="final turn")
 
-        state = fill_pinholes(local.state)
-        esdf = local.esdf
-        cell, origin = local.config.cell, np.asarray(local.grid_origin)
+        state, esdf = fill_pinholes(local.state), local.esdf
+        cell, origin = local.config.cell, local.grid_origin
         grid = _core.Grid(state, esdf, cell, origin)
 
-        if self._path is None or len(self._path) < 2:
+        if route is None or len(route) < 2:
             return self._no_plan(now, observation_age, "no global path")
-        path = transform(T_odom_map, np.column_stack([self._path, np.zeros(len(self._path))]))[:, :2]
+        path = transform(T_odom_map, np.column_stack([route, np.zeros(len(route))]))[:, :2]
         sources, cost = self._local_sources(path, pose[:2], origin, state.shape, cell)
         if sources is None:
             return self._no_plan(now, observation_age, "path leaves the local map behind")
@@ -242,17 +278,17 @@ class Navigator:
         cmd = np.array(r.command) if r.feasible else zero
         if 0 < np.hypot(cmd[0], cmd[1]) < c.creep_speed * 0.6 and abs(cmd[2]) < 0.12:
             cmd = zero.copy()  # below what the walking controller executes
-        out = NavOutput(cmd, self.mode, limit, free, observation_age, self._path, r.trajectory if r.feasible else None, prior,
+        out = NavOutput(cmd, self.mode, limit, free, observation_age, route, r.trajectory if r.feasible else None, prior,
                         r.clearance if r.feasible else 0.0)
         self.stats.update(local_ms=r.ms, admissible=r.admissible)
         stuck = not r.feasible or (abs(cmd) < 1e-3).all()
-        return self._supervise(now, out, stuck, r, grid, pose)
+        return self._supervise(now, out, stuck)
 
     def _no_plan(self, now: float, age: float, why: str) -> NavOutput:
         out = NavOutput(np.zeros(3), self.mode, observation_age=age, note=why)
-        return self._supervise(now, out, True, None, None, None)
+        return self._supervise(now, out, True)
 
-    def _supervise(self, now: float, out: NavOutput, stuck: bool, r, grid, pose) -> NavOutput:
+    def _supervise(self, now: float, out: NavOutput, stuck: bool) -> NavOutput:
         """Waits for moving obstacles, then turns to look around, then gives up with an explicit failure."""
         c = self.cfg
         base = Mode.EXPLORE if self.goal.position is None else Mode.GOTO
@@ -263,7 +299,8 @@ class Navigator:
                 out.command = np.array([0.0, 0.0, turn])
                 out.note = "turning to update the map"
                 return out
-            self._recovery, self._blocked_since, self._last_plan = None, None, -1e9
+            self._recovery, self._blocked_since = None, None
+            self.replan += 1
         if not stuck:
             self._blocked_since = None
             if self.mode in (Mode.WAITING, Mode.RECOVERY):
@@ -277,9 +314,9 @@ class Navigator:
         if now - self._blocked_since > c.wait_time:
             self._recoveries += 1
             if self._recoveries > c.max_recoveries:
-                if self.goal.position is None and self._frontier is not None:
-                    self._visited.append(self._frontier)
-                    self._frontier, self._recoveries, self._last_plan = None, 0, -1e9
+                if self.goal.position is None:
+                    self.give_up += 1        # another frontier may still be reachable
+                    self._recoveries = 0
                 else:
                     self.mode = out.mode = Mode.FAILED
                     return out
@@ -321,6 +358,36 @@ class Navigator:
             if blocked.any():
                 best = min(best, float(s[int(np.argmax(blocked))]))
         return min(best, 4.0)
+
+
+class Navigator:
+    """Both halves in one process. Goals given here are known to both of them at once."""
+
+    def __init__(self, local: LocalNavigator, planner: GlobalPlanner, publish):
+        self.local, self.planner, self._publish = local, planner, publish
+
+    goal = property(lambda self: self.planner.goal)
+    mode = property(lambda self: self.local.mode)
+    path = _path = property(lambda self: self.planner.path)
+    frontiers = property(lambda self: self.planner.frontiers)
+    stats = property(lambda self: self.planner.stats | self.local.stats)
+    semantic_score = property(lambda self: self.planner.semantic_score, lambda self, f: setattr(self.planner, "semantic_score", f))
+
+    def go_to(self, position, yaw: float | None = None, label: str = "") -> Goal:
+        return self._then(self.planner.go_to(position, yaw, label))
+
+    def explore(self, label: str = "") -> Goal:
+        return self._then(self.planner.explore(label))
+
+    def resolve(self, goal_id: int, position, yaw: float | None = None) -> bool:
+        return self._then(self.planner.resolve(goal_id, position, yaw))
+
+    def cancel(self) -> None:
+        self._then(self.planner.cancel())
+
+    def _then(self, result):
+        self._publish()
+        return result
 
 
 def remaining_path(path: np.ndarray, p: np.ndarray, max_offset: float = 0.8) -> np.ndarray | None:

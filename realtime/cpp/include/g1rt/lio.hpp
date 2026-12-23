@@ -133,6 +133,9 @@ class Lio {
   bool pose_at(double t, SE3& T) const;
   // Same, plus world velocity and body rate. `age` is how far t lies beyond the last registration.
   bool state_at(double t, NavState& s, V3& body_rate, double& age) const;
+  // Estimated states after time t, one per IMU sample: t, quaternion xyzw, position, world velocity, body rate.
+  // Another process can interpolate camera poses with them.
+  std::vector<std::array<double, 14>> history_after(double t) const;
 
   // Undistorted points of the last scan, IMU frame at scan end. Same order as the valid mask.
   const std::vector<V3f>& last_points_imu() const { return points_; }

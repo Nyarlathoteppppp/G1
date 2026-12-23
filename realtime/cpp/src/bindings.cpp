@@ -146,6 +146,14 @@ void bind_lio(py::module_& m) {
              return py::make_tuple(to_matrix(SE3(x.R, x.p)), x.v, w, age);
            },
            "Returns (T_world_imu, world velocity, body rate, age beyond the last registration) or None")
+      .def("history_after",
+           [](const Lio& s, double t) {
+             const auto v = s.history_after(t);
+             py::array_t<double> a({py::ssize_t(v.size()), py::ssize_t(14)});
+             if (!v.empty()) std::memcpy(a.mutable_data(), v.data(), v.size() * sizeof(v[0]));
+             return a;
+           },
+           py::arg("t"), "Rows (t, quaternion xyzw, position, world velocity, body rate) of the estimated states after t")
       .def("last_points_imu", [](const Lio& s) { return points_array(s.last_points_imu()); })
       .def("last_point_index",
            [](const Lio& s) {

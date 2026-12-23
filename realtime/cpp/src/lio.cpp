@@ -717,6 +717,19 @@ bool Lio::pose_at(double t, SE3& T) const {
   return true;
 }
 
+std::vector<std::array<double, 14>> Lio::history_after(double t) const {
+  std::vector<std::array<double, 14>> out;
+  std::lock_guard<std::mutex> lock(history_mutex_);
+  const auto first = std::upper_bound(history_.begin(), history_.end(), t, [](double v, const Stamped& a) { return v < a.t; });
+  out.reserve(size_t(history_.end() - first));
+  for (auto it = first; it != history_.end(); ++it) {
+    const Eigen::Quaterniond q(it->T.R);
+    const V3 &p = it->T.p, &v = it->v, &w = it->w;
+    out.push_back({it->t, q.x(), q.y(), q.z(), q.w(), p.x(), p.y(), p.z(), v.x(), v.y(), v.z(), w.x(), w.y(), w.z()});
+  }
+  return out;
+}
+
 void Lio::reset_pose(const SE3& T, double sigma_rot, double sigma_pos) {
   x_.R = renormalize(T.R);
   x_.p = T.p;
