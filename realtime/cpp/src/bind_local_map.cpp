@@ -50,7 +50,8 @@ void bind_local_map(py::module_& m) {
       .def_readwrite("max_object_size", &LocalMapConfig::max_object_size)
       .def_readwrite("association_gate", &LocalMapConfig::association_gate)
       .def_readwrite("track_timeout", &LocalMapConfig::track_timeout)
-      .def_readwrite("confirm_hits", &LocalMapConfig::confirm_hits);
+      .def_readwrite("confirm_hits", &LocalMapConfig::confirm_hits)
+      .def_readwrite("moving_speed", &LocalMapConfig::moving_speed);
 
   py::class_<Track>(m, "Track")
       .def_readonly("id", &Track::id)

@@ -243,6 +243,18 @@ LocalMapStats LocalMap::update(double t, const float* xyz, size_t n, const V3& o
     }
   }
 
+  // Returns on objects that are already tracked as moving do not become instant obstacles, otherwise the
+  // robot would see a wall wherever a person has been during the last moments. The planner gets the track.
+  static thread_local std::vector<uint8_t> on_track;
+  on_track.assign(n, 0);
+  for (const Track& k : tracks_) {
+    if (k.hits < cfg_.confirm_hits || k.v.norm() < cfg_.moving_speed) continue;
+    const Eigen::Vector2d p = k.p + k.v * (t - k.t);
+    const double r = k.radius + 0.25;
+    for (int32_t i : dyn_index_)
+      if ((Eigen::Vector2d(xyz[3 * i], xyz[3 * i + 1]) - p).squaredNorm() < r * r) on_track[size_t(i)] = 1;
+  }
+
   // Fresh returns block at once; the flag expires when they are not confirmed.
   while (!fresh_log_.empty() && now - fresh_log_.front().first > float(cfg_.obstacle_hold)) {
     for (uint32_t k : fresh_log_.front().second)
@@ -259,7 +271,7 @@ LocalMapStats LocalMap::update(double t, const float* xyz, size_t n, const V3& o
     zmean_[k] += (z - zmean_[k]) / float(c + 1);
     if (count_[k] < 255) ++count_[k];
     if (now - last_hit_[k] > float(cfg_.obstacle_hold)) recent_[k] = 0;
-    if (recent_[k] < 255 && ++recent_[k] == cfg_.min_recent_hits) fresh_[q] |= bit;
+    if (!on_track[i] && recent_[k] < 255 && ++recent_[k] == cfg_.min_recent_hits) fresh_[q] |= bit;
     if (last_hit_[k] != now) {  // evidence counts once per scan
       odds_[k] = std::min(cfg_.hi, odds_[k] + (odds_[k] < cfg_.confident_free * 0.5f ? cfg_.hit_in_free : cfg_.hit));
       last_hit_[k] = now;

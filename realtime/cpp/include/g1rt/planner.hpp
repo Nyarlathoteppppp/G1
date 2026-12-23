@@ -67,7 +67,7 @@ struct Disc {
 struct MovingDisc {
   V2 p, v;
   double r = 0.3;
-  double sigma_v = 0.35;          // growth of the position uncertainty [m/s]
+  double sigma_v = 0.2;           // uncertainty of the velocity [m/s]
 };
 
 struct LocalPlannerConfig {
@@ -81,10 +81,13 @@ struct LocalPlannerConfig {
   double decel = 0.8, stop_reaction = 0.30;
 
   double horizon = 2.4, dt = 0.12;
+  // Being able to stop is not enough when something moves towards the robot: it would stand in the way.
+  // Rollouts are therefore checked against moving objects for longer, including the time after a stop.
+  double dynamic_horizon = 4.2;
   int samples_vx = 8, samples_vy = 3, samples_wz = 17;
 
-  double w_goal = 1.0, w_heading = 0.5, w_clearance = 0.8, w_smooth = 0.15, w_lateral = 0.6, w_backward = 1.0;
-  double w_reference = 0.6, w_dynamic = 1.2;
+  double w_goal = 1.0, w_heading = 0.5, w_clearance = 0.8, w_smooth = 0.15, w_lateral = 1.2, w_backward = 1.0;
+  double w_reference = 0.6, w_dynamic = 1.2, w_dynamic_hit = 5.0;
 };
 
 struct LocalRequest {
@@ -102,6 +105,7 @@ struct LocalResult {
   bool feasible = false;
   V3 command = V3::Zero();
   double score = 0, clearance = 0, time_to_collision = 0;
+  double time_to_contact = 0;     // with a moving object, inf when none is predicted
   int candidates = 0, admissible = 0;
   std::vector<V3> trajectory;     // predicted poses of the selected command
   double ms = 0;

@@ -43,6 +43,7 @@ struct LocalMapConfig {
   double association_gate = 0.8;      // [m]
   double track_timeout = 0.8;         // [s]
   int confirm_hits = 3;
+  double moving_speed = 0.3;          // slower tracks are treated as static obstacles [m/s]
 };
 
 struct Track {

@@ -107,7 +107,7 @@ void bind_planner(py::module_& m) {
       .def_readwrite("r", &Disc::r);
   py::class_<MovingDisc>(m, "MovingDisc")
       .def(py::init([](const Eigen::Vector2d& p, const Eigen::Vector2d& v, double r, double s) { return MovingDisc{p, v, r, s}; }),
-           py::arg("position"), py::arg("velocity"), py::arg("radius"), py::arg("sigma_v") = 0.35);
+           py::arg("position"), py::arg("velocity"), py::arg("radius"), py::arg("sigma_v") = 0.2);
 
   py::class_<LocalPlannerConfig>(m, "LocalPlannerConfig")
       .def(py::init<>())
@@ -126,6 +126,7 @@ void bind_planner(py::module_& m) {
       .def_readwrite("decel", &LocalPlannerConfig::decel)
       .def_readwrite("stop_reaction", &LocalPlannerConfig::stop_reaction)
       .def_readwrite("horizon", &LocalPlannerConfig::horizon)
+      .def_readwrite("dynamic_horizon", &LocalPlannerConfig::dynamic_horizon)
       .def_readwrite("dt", &LocalPlannerConfig::dt)
       .def_readwrite("samples_vx", &LocalPlannerConfig::samples_vx)
       .def_readwrite("samples_vy", &LocalPlannerConfig::samples_vy)
@@ -137,7 +138,8 @@ void bind_planner(py::module_& m) {
       .def_readwrite("w_lateral", &LocalPlannerConfig::w_lateral)
       .def_readwrite("w_backward", &LocalPlannerConfig::w_backward)
       .def_readwrite("w_reference", &LocalPlannerConfig::w_reference)
-      .def_readwrite("w_dynamic", &LocalPlannerConfig::w_dynamic);
+      .def_readwrite("w_dynamic", &LocalPlannerConfig::w_dynamic)
+      .def_readwrite("w_dynamic_hit", &LocalPlannerConfig::w_dynamic_hit);
 
   py::class_<LocalResult>(m, "LocalResult")
       .def_readonly("feasible", &LocalResult::feasible)
@@ -145,6 +147,7 @@ void bind_planner(py::module_& m) {
       .def_readonly("score", &LocalResult::score)
       .def_readonly("clearance", &LocalResult::clearance)
       .def_readonly("time_to_collision", &LocalResult::time_to_collision)
+      .def_readonly("time_to_contact", &LocalResult::time_to_contact)
       .def_readonly("candidates", &LocalResult::candidates)
       .def_readonly("admissible", &LocalResult::admissible)
       .def_readonly("ms", &LocalResult::ms)

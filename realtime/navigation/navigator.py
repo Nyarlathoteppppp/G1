@@ -232,8 +232,9 @@ class Navigator:
         if goal_distance < 1.0 and self.goal.position is not None:
             limit = min(limit, max(c.creep_speed, 0.6 * goal_distance))
         limit = max(limit, 0.0)
-        moving = [_core.MovingDisc(t.position + t.velocity * max(0.0, now - t.t), t.velocity, t.radius)
-                  for t in local.tracks if t.hits >= local.config.confirm_hits and np.linalg.norm(t.velocity) > 0.15]
+        moving = [_core.MovingDisc(t.position + t.velocity * max(0.0, now - t.t), t.velocity, t.radius,
+                                   float(np.clip(0.5 * np.sqrt(np.trace(np.asarray(t.covariance)[2:, 2:])), 0.05, 0.4)))
+                  for t in local.tracks if t.hits >= local.config.confirm_hits and np.linalg.norm(t.velocity) > local.config.moving_speed * 0.7]
         cfg = c.local
         cfg.w_reference = 0.6 * prior.weight
         r = _core.plan_local(grid, pose, np.asarray(velocity, float), field_, moving, prior.path, limit if limit > 0.05 else 0.0,
