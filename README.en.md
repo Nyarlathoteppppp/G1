@@ -1,67 +1,77 @@
 [中文](README.md) | English | [Method (ZH)](docs/method.md) | [Commands (ZH)](fusion/README.md) | [Field Manual (ZH)](fusion/docs/现场手册.md)
 
-# Unitree G1 LiDAR and Phone Video Site Fusion
+# LingBot-Map 2.0 × Unitree G1 LiDAR
 
-Build a metric map from G1 EDU LiDAR and IMU recordings, then align a phone video using shared landmarks. The Python and C++ tools run offline. They support point coloring, human review of semantic landmarks, and grid-based route experiments without sending motion commands.
+**Locate a landmark from phone footage on a G1 LiDAR map.** Robbyant’s [LingBot-Map 2.0](https://github.com/Robbyant/lingbot-map-v2) estimates camera poses and pixel depths from video. Pick fixed features visible in both captures and the software aligns the reconstruction to the LiDAR map in metres.
 
-[Pipeline source](fusion/pipeline.py) · [Registration algorithm](fusion/alignment/align.py) · [Multi-clip solver](fusion/multiclip/solve.py) · [Point coloring](fusion/sitefusion/paint.py) · [Download source ZIP](https://github.com/Nyarlathoteppppp/G1/archive/refs/heads/main.zip)
+[Pipeline](fusion/pipeline.py) · [Alignment](fusion/alignment/align.py) · [Multi-clip](fusion/multiclip/solve.py) · [CPU port](map2/port/cpu_infer.py) · [ZIP](https://github.com/Nyarlathoteppppp/G1/archive/refs/heads/main.zip)
 
-## Quick Numerical Sample
+![Single-station Unitree G1 cyan LiDAR scan, LingBot-Map 2.0 coloured visual points, and same-view registered overlay showing the green phone trajectory, blue fit landmarks, and orange held-out check landmarks](docs/images/office-registration.png)
 
-Running the published single-station office sample requires no map model, no robot, no raw photos, and no browser. The entrypoint [fusion/example.py](fusion/example.py) calls [fusion/alignment/floor.py](fusion/alignment/floor.py) to solve a floor-constrained similarity transform directly from [examples/office.npz](examples/office.npz) and [examples/landmarks.json](examples/landmarks.json) without parsing HTML.
+**One office aisle, two captures.** Cyan points at top left come from a static G1 scan. Coloured points below come from the phone reconstruction. The right panel overlays the two point clouds. Green traces the estimated camera path. The floor and blue points 1–3 constrain the fit. Orange points 4–6 are reserved for evaluation.
 
-If you already have the source archive, start in the extracted repository, run `cd fusion`, then run the three Bash commands below. Initial setup requires Bash, [uv](https://docs.astral.sh/uv/) and an internet connection to cache Python 3.12 dependencies, and the full end-to-end test suite additionally requires FFmpeg and ffprobe.
+## Planning a stop in an exhibition hall
+
+Suppose a tour should stop at the East Wing display case. The team needs two positions on the map.
+
+1. **Where is the exhibit?** In two registered frames from different angles, click the centre of the same plaque. Review the result and export the name and surface coordinates to `poi.json`. [Look it up](fusion/sitefusion/poi.py) by name, alias, or region plus name.
+2. **Where should the robot stand?** Measure a spot on the floor in front of the case and save it in `stands.json` under the landmark ID. Run [A*](fusion/planner.py) to check whether the LiDAR grid contains a path from the start to that spot.
+
+The tools support human annotation and offline route checks. They send no motion commands to the G1.
+
+## Reproduce the office alignment
+
+The [public sample](examples/office.npz) includes 339,454 LiDAR returns, 145,000 visual points and 68 camera poses. Use the [six landmark pairs](examples/landmarks.json) to reproduce the alignment without a robot, GPU or model weights. First-time setup uses Bash and [uv](https://docs.astral.sh/uv/) to fetch Python 3.12 dependencies.
 
 ```bash
 git clone https://github.com/Nyarlathoteppppp/G1.git
 cd G1/fusion
 bash run.sh setup
 bash run.sh example
-bash run.sh test
 ```
 
-- The sample contains 339,454 static LiDAR points, 145,000 visual points, 68 camera frames, and 3 fit plus 3 held-out check landmarks.
-- `bash run.sh example` writes `transform.json` (transform matrix and summary metrics), `residuals.csv`, `clouds.npz`, and `visual_in_lidar.ply` into `fusion/field/example/` by default, with `--out` available to override the output path.
-- Observed 3D fit RMSE is 1.65 cm and held-out 3D check RMSE is 8.54 cm with a 14.49 cm max error. Derivation and caveats are in [examples/METHOD.md](examples/METHOD.md).
+If you downloaded the ZIP, run `cd fusion` from the extracted repository root and then run the last two commands.
 
-## Source Overview
+The [example](fusion/example.py) writes to `fusion/field/example/`. Inspect `transform.json` for the coordinate transform and `residuals.csv` for each landmark’s error. The two clouds and camera trajectory are in `clouds.npz`. The file `visual_in_lidar.ply` contains the coloured visual points in the LiDAR frame.
 
-| Stage | Source Files | Role and Docs |
-| --- | --- | --- |
-| Public sample solver | [fusion/example.py](fusion/example.py), [fusion/alignment/floor.py](fusion/alignment/floor.py) | Floor-constrained Sim(3) from `examples/office.npz` and `examples/landmarks.json`, see [examples/METHOD.md](examples/METHOD.md) |
-| Mobile LiDAR mapping | [fusion/lidar/capture.py](fusion/lidar/capture.py), [fusion/lidar/estimate.py](fusion/lidar/estimate.py), [fusion/lidar/surfel.cpp](fusion/lidar/surfel.cpp), [fusion/lidar/map.py](fusion/lidar/map.py) | Dual-stream CDR decoding, IMU deskewing, C++ surfel plane registration, `mobile.npy` and `support.npy` export, see [fusion/lidar/README.md](fusion/lidar/README.md) |
-| Video CPU inference | [map2/port/cpu_infer.py](map2/port/cpu_infer.py), [map2/port/verify_cache.py](map2/port/verify_cache.py) | Streaming CPU SDPA adapter for LingBot-Map 2.0 and cache verification, see [map2/port/README.md](map2/port/README.md) and [map2/README.md](map2/README.md) |
-| Single-clip alignment | [fusion/pipeline.py](fusion/pipeline.py), [fusion/alignment/align.py](fusion/alignment/align.py), [fusion/crosscheck.py](fusion/crosscheck.py) | Frame sampling, inference dispatch, depth back-projection or triangulation, 3-point RANSAC Sim(3), held-out gating, and cross-clip checks, see [fusion/alignment/README.md](fusion/alignment/README.md) |
-| Optional multi-clip optimization | [fusion/multiclip/prepare.py](fusion/multiclip/prepare.py), [fusion/multiclip/solve.py](fusion/multiclip/solve.py), [fusion/multiclip/evaluate.py](fusion/multiclip/evaluate.py) | Joint pose and scale refinement across clips from initial alignment and manual correspondences, extracted from Set 03 core, see [fusion/multiclip/README.md](fusion/multiclip/README.md) |
-| Coloring and semantic review | [fusion/workbench.py](fusion/workbench.py), [fusion/sitefusion/paint.py](fusion/sitefusion/paint.py), [fusion/sitefusion/geometry.py](fusion/sitefusion/geometry.py), [fusion/sitefusion/poi.py](fusion/sitefusion/poi.py) | Visibility-checked LiDAR coloring, local multi-view review server, and stdlib read-only POI export and lookup, see [fusion/docs/api.md](fusion/docs/api.md) |
-| Grid routing and replay | [fusion/edge_plan.py](fusion/edge_plan.py), [fusion/planner.py](fusion/planner.py), [fusion/prepare_local.py](fusion/prepare_local.py), [fusion/prepare_replay.py](fusion/prepare_replay.py), [fusion/edge_replay.py](fusion/edge_replay.py) | 5 cm occupancy grid, 4-neighbor A* trial, and optional LingBot-Navi local planner open-loop replay, see [fusion/docs/局部权重.md](fusion/docs/局部权重.md) and [fusion/edge_kit/README.md](fusion/edge_kit/README.md) |
+To inspect the result, run `bash run.sh demo` in `fusion/` and open `field/office.html` locally. Toggle LiDAR (雷达), video (视频) and overlay (叠合). Select orange marker 6 to compare the estimated position with the measured edge.
 
-See [docs/method.md](docs/method.md) for the mathematical walkthrough with line links, [fusion/README.md](fusion/README.md) for copyable commands, and [fusion/docs/现场手册.md](fusion/docs/现场手册.md) for field capture and handoff steps.
+![Screenshot of the optional local 3D viewer showing the overlaid office point clouds and held-out landmark error panel](docs/images/office-viewer.png)
 
-## Method and New-Site Workflow
+Points 4 and 5 differ by **2.28 cm** and **1.86 cm** from their LiDAR references. Point 6 lies beyond the span of the fit landmarks, with only six returns on the vertical edge. Its error reaches **14.49 cm**. The **8.54 cm** 3D RMSE across those three checks describes local agreement along this partition. [Reproduce the calculation](examples/METHOD.md)
 
-1. **Mobile LiDAR base map**. Run `bash lidar/run.sh setup` inside `fusion/` with `clang++` available. [fusion/lidar/capture.py](fusion/lidar/capture.py) estimates gyro bias and gravity from the stationary start and compensates scan motion per point, [fusion/lidar/estimate.py](fusion/lidar/estimate.py) calls [fusion/lidar/surfel.cpp](fusion/lidar/surfel.cpp) for 18 cm local surfel registration and forward-backward merge, and [fusion/lidar/map.py](fusion/lidar/map.py) exports metric `mobile.npy` and `support.npy` at a default 2.5 cm voxel size.
-2. **Clip sampling and CPU inference**. `prepare` in [fusion/pipeline.py](fusion/pipeline.py) samples one continuous 16:9 landscape video and records timestamps, and `infer` runs [map2/port/cpu_infer.py](map2/port/cpu_infer.py) at 512×288 to produce per-frame poses, intrinsics, depth, and confidence rather than a point cloud alone.
-3. **Manual correspondences and Sim(3) gating**. Correspondences can be entered by editing `field/job/alignment.json` directly or through the optional local page [fusion/alignment/picker.html](fusion/alignment/picker.html). Running `pipeline.py align` invokes [fusion/alignment/align.py](fusion/alignment/align.py) to recover visual landmarks via depth back-projection or ray triangulation, fit Sim(3) via 3-point RANSAC and weighted SVD on `fit` anchors only, validate against independent `check` anchors, and filter eligible frames into `frames.csv` by non-horizontal surface support.
-4. **Optional multi-clip refinement**. When initial per-clip alignments and manual correspondences exist, run `bash run.sh -m multiclip.prepare field/clips.json --out field/problem.npz` and `bash run.sh -m multiclip.solve field/problem.npz --out field/refined.npz` inside `fusion/`, implemented in [fusion/multiclip/prepare.py](fusion/multiclip/prepare.py) and [fusion/multiclip/solve.py](fusion/multiclip/solve.py). This module distills the core solver from historical Set 03 and does not reproduce every manual split or site-specific step of that study.
-5. **Coloring, multi-view review, and offline grid routing**. [fusion/workbench.py](fusion/workbench.py) drives visibility-checked coloring in [fusion/sitefusion/paint.py](fusion/sitefusion/paint.py) (preserving original LiDAR XYZ) and multi-view fitting in [fusion/sitefusion/geometry.py](fusion/sitefusion/geometry.py), while [fusion/sitefusion/poi.py](fusion/sitefusion/poi.py) exports reviewed surface coordinates to `poi.json`. Field-checked standing locations belong in a separate `stands.json`, which [fusion/edge_plan.py](fusion/edge_plan.py) and [fusion/planner.py](fusion/planner.py) use for 5 cm grid A* trials.
+## Map your own site
 
-## Measured Results and Limitations
+The phone and LiDAR can record at different times. Capture fixed features such as door frames and wall corners that are easy to identify in both. When splitting a walk into clips, include some of the same landmarks on each side of a cut.
 
-The three datasets reflect distinct captures and evaluation protocols and must not be merged. Full breakdowns and CSV tables are in [fusion/results/README.md](fusion/results/README.md).
+1. [Build a metric map](fusion/lidar/README.md) from the G1 point cloud and IMU streams. This produces `mobile.npy` and a record of observation support in `support.npy`.
+2. Run [`prepare` and `infer`](fusion/pipeline.py) on a continuous landscape video. LingBot-Map 2.0 estimates camera poses, intrinsics, depth and confidence for each frame.
+3. [Mark corresponding landmarks](fusion/alignment/README.md) and run `align` to estimate scale, rotation and translation. Hold out points to check distant areas. For several clips, optionally [refine them together](fusion/multiclip/README.md) after initial alignment.
+4. [Colour LiDAR points](fusion/sitefusion/paint.py) where multiple camera views agree, preserving the original XYZ coordinates. Use the [local workbench](fusion/workbench.py) to review and export named landmarks.
 
-- **Public single-station sample** ([examples/METHOD.md](examples/METHOD.md)) aligns 339,454 static MID-360 returns with 145,000 visual points (68 landscape frames) using floor leveling plus 3 fit and 3 held-out check landmarks, yielding 1.65 cm fit RMSE, 8.54 cm check 3D RMSE, and 14.49 cm max error with no external ground truth.
-- **Mobile map and Clip 02 generic pipeline** ([fusion/results/README.md](fusion/results/README.md)) builds 2,048,386 points from 4,996 dual-stream scans (2.5 cm voxels, at least 4 scans), passes 50 / 68 frames through generic single-clip alignment, achieves 6.07 cm 3D RMSE on 4 near-floor held-out checks, and colors 52,848 LiDAR points across multiple views.
-- **Historical Set 03 site-specific optimization** ([fusion/results/README.md](fusion/results/README.md)) spans 5 clips and 1,169 frames with 244 held-out views, measuring 3.05 cm median surface distance to LiDAR voxel centroids on the main segment (198 views) and 44.69 cm on the low-overlap tail (46 views). This metric reflects surface agreement rather than robot localization accuracy, cannot be reproduced via the generic single-clip flow, and leaves all 4 manual landmarks in draft state.
-- **Offline grid A* and local planner limits**. On the 5 cm grid with a 30 cm assumed circular radius, measured obstacle returns yield **no path**, and a route appears only on an isolated copy with assumed clearing (3.55 m, or 3.95 m with a virtual obstacle). Optional LingBot-Navi `LocalPlanner` was evaluated only as open-loop replay on Mac M1 Pro CPU without the global model, reaching 671 ms/step cached FP32 median latency (slower than the 200 ms capture interval), and has not been deployed on Unitree G1 or Jetson hardware.
-- **Verification and optional tooling**. Promoting a landmark to `reviewed` requires independent manual picks or corrections on at least two frames with zero pending suggestions, and `poi.json` stores surface references rather than navigation goals. Optional DeepSeek pre-labeling ([fusion/deepseek_labels.py](fusion/deepseek_labels.py), [fusion/docs/DeepSeek.md](fusion/docs/DeepSeek.md)) generates local crop previews without uploading images by default and has no live API accuracy test.
+**Compute requirements.** Our [unofficial Mac CPU port](map2/port/README.md) uses the public Base Streaming weights without GCR. On an Apple M1 Pro with 16 GB of memory, inference on 68 frames (512×288) from a 13.43-second office clip took **7 min 39 s** using six CPU threads and FP32. This was an offline run. [Experiment details](map2/README.md)
 
-For optional local browser overlay inspection, `bash run.sh demo` (public sample) and `bash run.sh demo --site field/fit/site.json` (private site) remain available via [fusion/demo/build.py](fusion/demo/build.py). Earlier static-scan scripts ([pack.py](pack.py), [build.py](build.py)), portrait SfM ([phone_sfm.py](phone_sfm.py)), and read-only onboard diagnostics ([states.py](states.py), [depth.py](depth.py)) are archived in [docs/early-experiments.md](docs/early-experiments.md).
+[Capture checklist](fusion/docs/现场手册.md) · [Commands](fusion/README.md) · [Method](docs/method.md) · [Test runner](fusion/run.sh). Run `bash run.sh test` in `fusion/` with FFmpeg and ffprobe installed. Most detailed guides are in Chinese.
 
-## License and Scope
+<details>
+<summary>Browse source code and guides by module</summary>
 
-Self-developed source code in this repository is licensed under Apache-2.0, see [LICENSE](LICENSE) and [NOTICE](NOTICE).
+- **Public sample and mathematical method**. [fusion/example.py](fusion/example.py), [fusion/alignment/floor.py](fusion/alignment/floor.py), [examples/METHOD.md](examples/METHOD.md), [docs/method.md](docs/method.md)
+- **Mobile LiDAR and CPU video inference**. [fusion/lidar/capture.py](fusion/lidar/capture.py), [fusion/lidar/estimate.py](fusion/lidar/estimate.py), [fusion/lidar/surfel.cpp](fusion/lidar/surfel.cpp), [fusion/lidar/map.py](fusion/lidar/map.py), [map2/port/cpu_infer.py](map2/port/cpu_infer.py), [map2/port/verify_cache.py](map2/port/verify_cache.py)
+- **Alignment, multi-clip refinement, and cross-clip checks**. [fusion/pipeline.py](fusion/pipeline.py), [fusion/alignment/align.py](fusion/alignment/align.py), [fusion/crosscheck.py](fusion/crosscheck.py), [fusion/multiclip/prepare.py](fusion/multiclip/prepare.py), [fusion/multiclip/solve.py](fusion/multiclip/solve.py), [fusion/multiclip/evaluate.py](fusion/multiclip/evaluate.py)
+- **Colouring, workbench, and optional pre-labelling**. [fusion/workbench.py](fusion/workbench.py), [fusion/sitefusion/paint.py](fusion/sitefusion/paint.py), [fusion/sitefusion/geometry.py](fusion/sitefusion/geometry.py), [fusion/sitefusion/poi.py](fusion/sitefusion/poi.py), [fusion/docs/api.md](fusion/docs/api.md), [fusion/deepseek_labels.py](fusion/deepseek_labels.py) (local crop preview by default with no upload, see [fusion/docs/DeepSeek.md](fusion/docs/DeepSeek.md))
+- **Grid planning, local replay, viewer, and archives**. [fusion/edge_plan.py](fusion/edge_plan.py), [fusion/planner.py](fusion/planner.py), [fusion/edge_replay.py](fusion/edge_replay.py), [fusion/demo/build.py](fusion/demo/build.py), [fusion/docs/局部权重.md](fusion/docs/局部权重.md), [fusion/edge_kit/README.md](fusion/edge_kit/README.md), [docs/early-experiments.md](docs/early-experiments.md)
 
-Upstream model weights, third-party code, and the published office sample data ([examples/office.npz](examples/office.npz), [examples/landmarks.json](examples/landmarks.json)) are excluded from the Apache-2.0 license. Using LingBot-Map 2.0 requires complying with [Robbyant/lingbot-map-v2](https://github.com/Robbyant/lingbot-map-v2) and its non-commercial [LICENSE.txt](https://github.com/Robbyant/lingbot-map-v2/blob/main/LICENSE.txt) (CC BY-NC 4.0) along with third-party component terms, and using the optional LingBot-Navi local planner requires complying with the upstream license and NOTICE documented in [fusion/docs/局部权重.md](fusion/docs/局部权重.md). Combined workflows incorporating upstream models are not licensed as a whole for commercial use.
+</details>
 
-This repository publishes source code, sanitized sample arrays, and summary metrics only. Raw dual-stream recordings, office photos, smartphone videos, model weights, device network settings, and private onboard control code are excluded.
+## What we measured
+
+The following experiments used a mobile LiDAR map. They are separate from the static sample above. See the [report and CSVs](fusion/results/README.md) for evaluation conditions.
+
+- **Clip 02.** Of 68 frames, 50 passed filtering. Multiple views agreed on colours for 52,848 LiDAR points. Four near-floor check points had a 3D RMSE of 6.07 cm. Higher and more distant structures need further checks.
+- **Set 03.** Five clips contained 1,169 frames. After site-specific optimisation, the median distance from held-out visual samples to the nearest LiDAR voxel centroid reached 3.05 cm in the main section and 44.69 cm in the low-overlap tail. The tail needs another capture. These values measure surface agreement and cannot establish robot localisation accuracy.
+- **Offline planning.** A* found no path with measured obstacle returns on a 5 cm grid and an assumed 30 cm robot radius. A 3.55 m candidate appeared only after simulated clearing. The optional [LingBot-Navi local planner](fusion/docs/局部权重.md) ran in open-loop replay on a Mac. Obstacle avoidance and arrival remain untested on the G1 or Jetson.
+
+## Licence
+
+Original project code is available under [Apache-2.0](LICENSE). The [NOTICE](NOTICE) excludes office data, upstream models and third-party code. Robbyant licenses its LingBot-Map 2.0 code and base weights under [CC BY-NC 4.0](https://github.com/Robbyant/lingbot-map-v2/blob/main/LICENSE.txt). The optional [LingBot-Navi component](fusion/docs/局部权重.md) has separate terms. The repository omits raw video, full LiDAR recordings and model weights.
