@@ -38,7 +38,7 @@ struct LocalMapConfig {
   double obstacle_hold = 0.4;         // [s]
   int min_recent_hits = 2;
   double confirmed_hold = 2.0;        // [s]
-  int confirmed_hits = 3;
+  int confirmed_hits = 2;
   double evidence_time = 1.0;         // returns fade with this time constant when they are compared [s]
   // Just above the step height the noise of thousands of ground returns imitates small obstacles. Up to this height
   // above the step a voxel only counts with a fair share of the returns that the same column gets.
