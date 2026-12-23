@@ -87,12 +87,13 @@ class Control:
         self.lat = LatencyRecorder()
         self.front = FrontEnd(config, self.lat, session=time.time())
         self.imu, self.scan = Link(contract.IMU, "ring", prefix), Link(contract.SCAN, "ring", prefix)
-        self.robot, self.guidance = Link(contract.ROBOT, prefix=prefix), Link(contract.GUIDANCE, prefix=prefix)
+        self.robot, self.adapter, self.guidance = (Link(k, prefix=prefix) for k in (contract.ROBOT, contract.ADAPTER, contract.GUIDANCE))
         self.odom = contract.ring(contract.ODOM, True, prefix)
         self.report = contract.slot(contract.REPORT, True, prefix=prefix)
         self.command = contract.slot(contract.COMMAND, True, prefix=prefix)
         self.inbox = Inbox("control", prefix)
         self.robot_state: contract.RobotState | None = None
+        self.adapter_status: dict | None = None
         self._new_scan = threading.Event()
         self._new_imu = threading.Event()
         self._stamp: dict[str, float] = {}
@@ -113,8 +114,9 @@ class Control:
                 h, q = m
                 self.robot_state = s = contract.RobotState(**{k: v for k, v in h.items() if k in contract.RobotState.__dataclass_fields__})
                 if len(q) >= 15 and np.isfinite(q[:15]).all():
-                    core.on_feet(s.t, g1.feet_in_imu(q[:12], tuple(q[12:15])))
-                    core.on_waist(g1.body_imu(q[12]))
+                    waist = g1.waist_angles(q, s.mode_machine)
+                    core.on_feet(s.t, g1.feet_in_imu(q[:12], waist))
+                    core.on_waist(g1.body_imu(*waist))
 
     def _scans(self) -> None:
         core = self.front
@@ -171,11 +173,13 @@ class Control:
             self.lat.add("guard_jitter", (now - due) * 1e3)
             for m in self.inbox.poll():
                 self._operator(m, now)
-            r = self.robot_state
-            external = {}
+            r, m = self.robot_state, self.adapter.read()
+            if m is not None:
+                self.adapter_status = {k: m[0].get(k) for k in ("shadow", "reasons", "sent", "last_code", "rpc_ms_p95")}
+            external = {"executed": not (self.adapter_status or {}).get("shadow", False)}
             if self.ctl.need_robot:
-                external = {"robot_state_age": np.inf if r is None else now - r.t, "remote_active": bool(r and r.remote_active), "estop": bool(r and r.estop),
-                            "controller_ready": bool(r and r.fsm_id in WALKING)}
+                external |= {"robot_state_age": np.inf if r is None else now - r.t, "remote_active": bool(r and r.remote_active), "estop": bool(r and r.estop),
+                             "controller_ready": bool(r and r.fsm_id in WALKING)}
             s = core.guard(now, **external)
             snap = core.snapshot
             age = np.inf if snap is None else now - snap.t
@@ -184,7 +188,9 @@ class Control:
                 self.lat.add("observation_age", age * 1e3)
             if now >= next_report or (s.state, s.reasons) != last:
                 next_report, last = now + 0.1, (s.state, s.reasons)
-                self.report.write(core.report(now).buffer())
+                report = core.report(now)
+                report.adapter = self.adapter_status
+                self.report.write(report.buffer())
             due = max(due + period, now)
             self.threads.stop.wait(max(0.0, due - time.monotonic()))
 
@@ -219,12 +225,12 @@ class Control:
         return {"index": core.index, "mode": core.nav.mode.value, "safety": core.safety.state.value,
                 "reasons": list(core.last_safety.reasons) if core.last_safety else [], "drift_sigma": None if s is None else round(s.drift_sigma, 3),
                 "goal_sigma": round(core.guidance.goal_sigma, 3) if core.guidance else None,
-                "fsm_id": r.fsm_id if r else None, "events": core.safety.events[-10:],
+                "fsm_id": r.fsm_id if r else None, "adapter": self.adapter_status, "events": core.safety.events[-10:],
                 "lost": {k: c.lost for k, l in (("imu", self.imu), ("scan", self.scan)) if (c := l.channel) is not None}}
 
     def close(self) -> None:
         self.threads.join()
-        for c in (self.imu, self.scan, self.robot, self.guidance, self.odom, self.report, self.command, self.inbox):
+        for c in (self.imu, self.scan, self.robot, self.adapter, self.guidance, self.odom, self.report, self.command, self.inbox):
             c.close()
 
 
@@ -249,7 +255,7 @@ class MapView:
         s = m.poses.state_at(p.t)
         if s is None:
             return None
-        T, (T_wi, v, w, _) = p.T_odom_imu @ m.T_imu_body, s
+        T, (T_wi, v, w, _) = p.T_odom_imu @ p.T_imu_body, s
         w = T_wi[:3, :3] @ w
         v = v + np.cross(w, T[:3, 3] - T_wi[:3, 3])
         L = make(rot("z", yaw_of(T)), [T[0, 3], T[1, 3], T_wi[2, 3] + p.ground_offset])
@@ -265,6 +271,10 @@ class MapView:
     def last_nav(self):
         r = self._o.map.report
         return SimpleNamespace(global_path=self._o.map.planner.path, local_path=r.local_path, command=r.command, observation_age=r.observation_age, note=r.note)
+
+    @property
+    def adapter(self) -> dict | None:
+        return self._o.map.report.adapter
 
     @property
     def last_safety(self):
@@ -289,7 +299,6 @@ class Mapping:
         self.guidance = contract.slot(contract.GUIDANCE, True, prefix=prefix)
         self.inbox = Inbox("mapping", prefix)
         self._next_background = self._next_view = 0.0
-        self._session: float | None = None
         self.source = MapView(self)
         self.view = view(self.source) if view else None
 
@@ -321,11 +330,8 @@ class Mapping:
         if p is not None:
             busy = True
             packet = ScanPacket.read(p[1])
-            if self._session is None:
+            if m.packet is None:
                 self._first_packet(packet)
-            elif packet.session != self._session:
-                m.new_session()                      # the control process was restarted, its odometry frame is a new one
-            self._session = packet.session
             m.on_packet(packet)
             self.lat.add("scan_to_map", (time.monotonic() - packet.t) * 1e3)
         for k, link in self.images.items():

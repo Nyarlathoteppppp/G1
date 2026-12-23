@@ -162,6 +162,14 @@ def test_commands_follow_the_pelvis_when_the_waist_turns(run):
     assert yaw_of(d) == pytest.approx(-0.4, abs=1e-6)
 
 
+def test_a_locked_waist_only_turns():
+    q = np.zeros(29)
+    q[12:15] = 0.3, 0.2, -0.1
+    assert g1.waist_angles(q, 5) == pytest.approx((0.3, 0.2, -0.1))
+    for other in (6, 4, None):                                                    # roll and pitch are readings of motors that do not exist
+        assert g1.waist_angles(q, other) == pytest.approx((0.3, 0.0, 0.0))
+
+
 def test_useless_predictions_are_refused():
     far = lambda p: np.full(len(p), 9.0)
     path = np.column_stack([np.linspace(0.2, 2.0, 10), np.zeros(10)])
@@ -227,6 +235,32 @@ def test_stored_map_is_continued_by_another_session(run, tmp_path):
     n = len(second.backend.keyframes)
     if n > len(first.backend.keyframes):
         assert ids == set(range(n)) and any(e[0] < len(first.backend.keyframes) <= e[1] for e in second.backend.edges)      # one connected graph
+
+
+def test_a_robot_that_was_blind_for_too_long_starts_a_new_odometry_frame(run):
+    """The scans and IMU data of 2.5 s are missing. What the robot knew about its place is worth nothing afterwards."""
+    data = run[0]
+    front, server, k, a = FrontEnd(g1.core_config(), session=1.0), MapServer(g1.core_config()), 0, data.scans[0].t0 + 5.0
+    sessions, waiting = [], 0
+    for scan in data.scans:
+        if a < scan.t_end < a + 2.5:
+            continue
+        j = np.searchsorted(data.imu[:, 0], scan.t_end + 0.012)
+        rows, k = data.imu[k:j], j
+        front.on_imu(rows[(rows[:, 0] < a) | (rows[:, 0] > a + 2.5)])
+        packet = front.on_scan(scan)[1]
+        front.guard(scan.t_end)
+        if scan.t_end > a and packet is None:
+            waiting += 1
+            assert front.snapshot is None and "localisation" in front.last_safety.reasons
+        if packet is not None:
+            voxels = len(server.color)
+            server.on_packet(packet)
+            if sessions and packet.session != sessions[-1]:
+                assert not server.backend.localised and len(server.color) == voxels > 1000      # the map is kept, but nothing is added
+            sessions.append(packet.session)
+    assert len(set(sessions)) == 2 and sessions[-1] == pytest.approx(8.5, abs=0.5) and waiting > 5
+    assert front.lat.events("odometry_restarted") == 1
 
 
 def test_mixed_files_are_refused(run, tmp_path):

@@ -79,6 +79,7 @@ class SafetyInput:
     remote_active: bool = False            # the operator touches the remote
     estop: bool = False
     controller_ready: bool = True          # walking mode of the robot
+    executed: bool = True                  # False: the adapter only writes the commands down (shadow mode)
 
 
 @dataclass
@@ -216,7 +217,7 @@ class SafetySupervisor:
                 cmd[k] = prev + float(np.clip(cmd[k] - prev, -a * dt, a * dt)) if cmd[k] * prev >= 0 else float(np.clip(cmd[k], -a * dt, a * dt))
         self._last = cmd.copy()
 
-        if self.state is State.ACTIVE:
+        if self.state is State.ACTIVE and x.executed:
             self._check_tracking(x, cmd)
             if self.latched:
                 self.state = State.LATCHED

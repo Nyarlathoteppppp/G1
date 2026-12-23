@@ -29,13 +29,13 @@ class RealtimeCore:
         self.front = FrontEnd(self.cfg, self.lat)
         self.map = MapServer(self.cfg, backend, self.lat)
         self.map.on_corrections = lambda c: self.apply_corrections(c)
-        self.nav = Navigator(self.front.nav, self.map.planner, self._publish)
         self._now = 0.0
 
     lio, local, legs, safety = (_of("front", n) for n in ("lio", "local", "legs", "safety"))
     last_scan, last_nav, last_safety, prediction = (_of("front", n) for n in ("last_scan", "last_nav", "last_safety", "prediction"))
     color, backend, grid, cleared_voxels, scan_count = (_of("map", n) for n in ("color", "backend", "grid", "cleared_voxels", "scan_count"))
     drift_sigma = property(lambda self: self.front.drift_sigma)
+    nav = property(lambda self: Navigator(self.front.nav, self.map.planner, self._publish))
 
     def _publish(self) -> None:
         g = self.map.guidance(self._now)

@@ -32,3 +32,4 @@ class CoreConfig:
     min_scan_points: int = 200
     max_point_rate: float = 1e6           # more points per second than any LiDAR of this class: the point times are too small [1/s]
     max_imu_gap: float = 0.1              # the odometry is not trusted across longer holes in the IMU stream [s]
+    max_blind: float = 2.0                # after more than this without a usable scan the odometry starts anew and the map tells where it is [s]

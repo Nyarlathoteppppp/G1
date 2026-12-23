@@ -87,6 +87,8 @@ struct LioConfig {
   double level_gravity_sigma = 0.05;  // tangential gravity std [m/s^2] that ends the levelling phase
   double level_min_time = 1.0, level_max_time = 5.0;
   int level_scans = 16;               // scans kept for rebuilding the map after levelling; bounds the pause
+  double max_imu_hold = 0.05;         // longer holes in the IMU stream are crossed with the average motion of the last second [s]
+  double search_after = 0.5;          // without a scan for this long, or after such a hole, the start pose is searched for [s]
   double history_seconds = 30.0;
   int prune_every = 50;
   bool undistort = true;           // ablation switch
@@ -121,6 +123,7 @@ struct LioResult {
   V3 localizability = V3::Zero(); // std [m] that LiDAR alone leaves along each principal direction (ascending info)
   double information_ratio = 0;   // measured over noise information in the weakest direction of the pose
   bool rejected = false;          // the scan asked for an implausible correction and was not used
+  bool distorted = false;         // the IMU did not cover the scan: its shape is unknown, so it is in no map
   int weak_directions = 0;        // directions in which only significant normals were used
   int ignored_directions = 0;     // directions without any LiDAR update
   double kept_information = 0;    // significant information in the weakest of them, in units of the noise
@@ -189,7 +192,9 @@ class Lio {
   };
 
   bool initialize(double t);
-  void propagate(double t_end, std::vector<Node>& path, int& clipped, double& gap);
+  void propagate(double t_scan, double t_end, std::vector<Node>& path, int& clipped, double& gap);
+  void bridge(double t_end, double t_scan, std::vector<Node>& path);
+  void search();
   void undistort(const std::vector<Node>& path, double t0, const float* xyz, const float* rel_time, size_t n);
   static void downsample(const std::vector<V3f>& in, double leaf, size_t limit, std::vector<V3f>& out);
   void insert_map(const std::vector<V3f>& pts_imu, const SE3& T);
@@ -214,6 +219,8 @@ class Lio {
   bool initialized_ = false, levelled_ = false;
   double t_start_ = 0;
   uint32_t scan_ = 0;
+  double hole_ = 0, blind_ = 0;                 // time without IMU data since the last scan, and the part of it during this scan [s]
+  bool unsure_ = false;                         // no scan of known shape has been registered since the last hole
 
   mutable std::mutex imu_mutex_, history_mutex_;
   std::deque<ImuSample> imu_;

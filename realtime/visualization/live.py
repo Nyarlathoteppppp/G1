@@ -394,7 +394,7 @@ class LiveView:
         nav, safety = core.last_nav, core.last_safety
         s = {"mode": core.nav.mode.value, "safety": None if safety is None else safety.state.value, "reasons": list(safety.reasons) if safety is not None else [],
              "scans": core.scan_count, "keyframes": len(core.backend.keyframes), "voxels": len(core.color), "blocks": core.color.blocks,
-             "backlog": self.table.backlog, "cleared": core.cleared_voxels, "errors": self.errors}
+             "backlog": self.table.backlog, "cleared": core.cleared_voxels, "errors": self.errors, "adapter": getattr(core, "adapter", None)}
         if self.ended:
             s["ended"] = True
         if core.nav.goal is not None and core.nav.goal.label:

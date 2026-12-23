@@ -66,6 +66,7 @@ class RunConfig:
     background_rate: float = 5.0
     command_duration: float = 0.4          # robot-side watchdog of the velocity command
     auto_arm: float = 2.5                  # simulated operator arms the robot at this time
+    rearm: bool = False                    # ... and again after every latched fault, and repeats the task if it was dropped
     legs: bool = True                      # joint angles are available for leg odometry
     self_hits: bool = False                # cast rays against the robot mesh too (slow)
     faults: tuple = ()
@@ -100,6 +101,7 @@ class ClosedLoop:
         self.min_clearance = np.inf
         self.min_walker = np.inf
         self.T_true_map: np.ndarray | None = None
+        self._session = self.core.front.session
         self.path_length = 0.0
         self.wall = 0.0
         self.sim_errors: list = []
@@ -171,10 +173,10 @@ class ClosedLoop:
         out = self.core.on_scan(scan)
         if out is None:
             return
-        if out.lio.just_levelled or (out.lio.levelled and self.T_true_map is None):
+        if out.lio.levelled and self.T_true_map is None:
             self.T_true_map = self._true_pose(out.t) @ inv(np.asarray(out.lio.T_world_imu))
             self._map_aligned()
-        if out.lio.levelled:
+        if out.lio.levelled and self.core.front.session == self._session:
             self.odom.append((out.t, np.asarray(out.lio.T_world_imu), self._true_pose(out.t), self.core.backend.T_map_odom.copy()))
 
     def _true_pose(self, t: float) -> np.ndarray:
@@ -219,6 +221,9 @@ class ClosedLoop:
         if self.run_cfg.auto_arm and t >= self.run_cfg.auto_arm and self.core.safety.state is State.READY:
             self.core.safety.arm(t)
             self.run_cfg.auto_arm = 0.0
+        elif self.run_cfg.rearm and self.core.safety.state in (State.LATCHED, State.READY) and self.core.backend.localised and not self.run_cfg.auto_arm:
+            if self.core.safety.arm(t) and self.core.nav.goal is None:
+                self._map_aligned()
         s = self.core.guard(t, estop=self.fault("estop") is not None, remote_active=self.fault("takeover") is not None)
         active = s.state is State.ACTIVE
         if active and not self.fault("command_loss"):
@@ -300,6 +305,13 @@ class ClosedLoop:
                 "final_cm": round(float(e[-1] * 100), 2), "rot_rmse_deg": round(float(np.sqrt((a ** 2).mean())), 3),
                 "disputed_scans": self.core.lat.events("odometry_disputed"), "conflict_scans": self.core.lat.events("odometry_conflict")}
 
+    def map_error(self) -> float | None:
+        """Error of the position in the map at the end [cm]."""
+        p, b = self.core.map.packet, self.core.backend
+        if p is None or not b.localised or self.T_true_map is None:
+            return None
+        return round(float(np.linalg.norm((self.T_true_map @ b.T_map_odom @ p.T_odom_imu)[:3, 3] - self._true_pose(p.t)[:3, 3])) * 100, 1)
+
     def report(self) -> dict:
         p = self.robot.pose()
         goal = self.world.goal
@@ -315,7 +327,7 @@ class ClosedLoop:
             "min_clearance_m": round(float(self.min_clearance), 3), "min_pedestrian_gap_m": None if np.isinf(self.min_walker) else round(self.min_walker, 3),
             "mean_speed": round(self.path_length / max(self.robot.t - 3.0, 1e-3), 3),
             "observation_age_ms_p50_p95": [round(float(v) * 1e3) for v in np.percentile(ages, [50, 95])] if len(ages) else None,
-            "odometry": self.odometry_error(), "core": self.core.status(), "timeline": self.timeline[:20],
+            "odometry": self.odometry_error(), "map_error_cm": self.map_error(), "core": self.core.status(), "timeline": self.timeline[:20],
             "safety_events": self.core.safety.events[:20], "wall_s": round(self.wall, 1),
         }
 
@@ -335,13 +347,14 @@ def main() -> None:
     ap.add_argument("--self-hits", action="store_true")
     ap.add_argument("--no-legs", action="store_true", help="no leg odometry")
     ap.add_argument("--fault", action="append", default=[], metavar="KIND:START:DURATION[:VALUE]")
+    ap.add_argument("--rearm", action="store_true", help="the simulated operator arms again after latched faults")
     ap.add_argument("--save", default=None, help="write trace and maps for plotting (.npz)")
     ap.add_argument("--quiet", action="store_true")
     a = ap.parse_args()
     faults = tuple(Fault(p[0], *map(float, p[1:])) for p in (f.split(":") for f in a.fault))
     world = SCENES[a.scene]()
     world.start = tuple(a.start or world.start)
-    sim = ClosedLoop(world, RunConfig(a.seed, a.max_time, camera=a.camera, explore=a.explore, self_hits=a.self_hits, legs=not a.no_legs, faults=faults,
+    sim = ClosedLoop(world, RunConfig(a.seed, a.max_time, camera=a.camera, explore=a.explore, self_hits=a.self_hits, legs=not a.no_legs, faults=faults, rearm=a.rearm,
                                                   progress=not a.quiet))
     rep = sim.run()
     print(json.dumps(rep, ensure_ascii=False, default=str))

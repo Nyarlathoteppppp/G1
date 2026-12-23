@@ -171,7 +171,125 @@ SE3 Lio::node_pose(const Node& a, double t) {
   return {a.R * so3_exp(a.w * dt), a.p + a.v * dt + 0.5 * dt * dt * a.a};
 }
 
-void Lio::propagate(double t_end, std::vector<Node>& path, int& clipped, double& gap) {
+// Crosses a hole in the IMU stream. Holding the last sample would integrate one phase of the gait into metres and tens of
+// degrees. The robot is taken to go on as it did on average during the last second: upright, turning and moving at the same rate.
+void Lio::bridge(double t_end, double t_scan, std::vector<Node>& path) {
+  const double dt = t_end - x_.t;
+  const V3 forward = cfg_.T_body_imu.R.transpose().col(0);       // body axes as seen by the IMU
+  auto heading = [&](const M3& R) {
+    const V3 f = R * forward;
+    return std::atan2(f.y(), f.x());
+  };
+  auto turn = [](double a) -> M3 { return Eigen::AngleAxisd(a, V3::UnitZ()).toRotationMatrix(); };
+  V3 up = V3::Zero(), v = V3::Zero();
+  double rate = 0, n = 0;
+  {
+    std::lock_guard<std::mutex> lock(history_mutex_);
+    for (auto it = history_.rbegin(); it != history_.rend() && it->t > x_.t - 1.0; ++it) {
+      up += it->T.R.transpose().col(2), v += turn(-heading(it->T.R)) * it->v, rate += (it->T.R * it->w).z(), n += 1;
+    }
+  }
+  const M3 R0 = x_.R;
+  const V3 p0 = x_.p, now = R0.transpose().col(2);
+  if (n > 0 && up.norm() > 0.5 * n)
+    up.normalize(), v /= n, rate /= n;
+  else
+    up = now, v = turn(-heading(R0)) * x_.v, rate = 0;
+  const double h = heading(R0);
+  x_.R = renormalize(turn(rate * dt) * R0 * rotation_between(up, now));
+  x_.p += dt * (turn(h + 0.5 * rate * dt) * v);
+  x_.v = turn(h + rate * dt) * v;
+  path.push_back({x_.t, R0, p0, (x_.p - p0) / dt, so3_log(R0.transpose() * x_.R) / dt, V3::Zero()});
+  x_.t = t_end;
+
+  // Standard deviations of what a walking robot does meanwhile: it sways, and it may stop, start or turn.
+  const double sway = 0.08, bend = 0.05 + 0.3 * dt, way = 0.02 + 0.3 * dt, lift = 0.02 + 0.05 * dt, speed = 0.35;
+  const V3 q(sway * sway, sway * sway, bend * bend), s(way * way, way * way, lift * lift);
+  P_.block<3, 3>(0, 0) += x_.R.transpose() * q.asDiagonal() * x_.R;
+  P_.block<3, 3>(3, 3) += M3(s.asDiagonal());
+  P_.middleRows<3>(6).setZero();
+  P_.middleCols<3>(6).setZero();
+  P_.block<3, 3>(6, 6) = M3::Identity() * speed * speed;
+  hole_ += dt;
+  blind_ += std::max(0.0, t_end - std::max(t_scan, t_end - dt));
+}
+
+// The prediction across a hole may be too far off for the registration to converge. Tries headings and positions around it,
+// as far as the covariance allows, and continues from where the scan fits the map best.
+void Lio::search() {
+  if (map_.size() == 0 || match_.size() < 50) return;
+  const double bend = std::min(1.5, 2.5 * std::sqrt((x_.R * P_.block<3, 3>(0, 0) * x_.R.transpose())(2, 2)));
+  const double way = std::min(1.8, 2.5 * std::sqrt(std::max(P_(3, 3), P_(4, 4))));
+  auto fit = [&](const SE3& T, float gate, size_t step) {
+    const M3f R = T.R.cast<float>();
+    const V3f p = T.p.cast<float>();
+    double sum = 0, n = 0;
+    SurfelMatch m;
+    for (size_t i = 0; i < match_.size(); i += step, n += 1)
+      if (map_.match(R * match_[i] + p, gate, m)) sum += 1.0 - double(m.distance * m.distance) / double(gate * gate);
+    return sum / n;
+  };
+  const SE3 T0(x_.R, x_.p);
+  auto refine = [&](SE3& T) {
+    for (int it = 0; it < 9; ++it) {
+      const float gate = it < 3 ? 0.5f : it < 6 ? 0.3f : 0.15f;
+      const M3f R = T.R.cast<float>();
+      const V3f p = T.p.cast<float>();
+      M6 A = M6::Zero();
+      V6 b = V6::Zero();
+      A.diagonal() << V3::Constant(1.0 / (bend * bend)), V3::Constant(1.0 / (way * way));
+      b << A(0, 0) * so3_log(T0.R.transpose() * T.R), A(3, 3) * (T.p - T0.p);
+      SurfelMatch m;
+      for (size_t i = 0; i < match_.size(); i += 3) {
+        const V3f& q = match_[i];
+        if (!map_.match(R * q + p, gate, m)) continue;
+        V6 h;
+        h << q.cross(R.transpose() * m.normal).cast<double>(), m.normal.cast<double>();
+        const double z = double(m.distance), w = 100.0 * std::min(1.0, 0.05 / std::max(1e-9, std::fabs(z)));
+        A.noalias() += (w * h) * h.transpose();
+        b.noalias() += (w * z) * h;
+      }
+      const V6 d = A.ldlt().solve(-b);
+      if (!d.allFinite()) return;
+      T.R = renormalize(T.R * so3_exp(d.head<3>()));
+      T.p += d.tail<3>();
+    }
+  };
+  struct Start {
+    SE3 T;
+    double score, turn;
+  };
+  std::vector<Start> starts;
+  const int nh = int(std::ceil(bend / 0.1)), np = int(std::ceil(way / 0.3));
+  for (int h = -nh; h <= nh; ++h)
+    for (int i = -np; i <= np; ++i)
+      for (int j = -np; j <= np; ++j)
+        if (i * i + j * j <= np * np)
+          starts.push_back({SE3(Eigen::AngleAxisd(0.1 * h, V3::UnitZ()).toRotationMatrix() * T0.R, T0.p + 0.3 * V3(i, j, 0)), 0, 0.1 * h});
+  const size_t step = std::max<size_t>(1, match_.size() / std::clamp<size_t>(450000 / starts.size(), 120, 300));     // bounds the time to about 0.1 s
+  for (Start& s : starts) s.score = fit(s.T, 0.5f, step);
+  std::sort(starts.begin(), starts.end(), [](const Start& a, const Start& b) { return a.score > b.score; });
+  SE3 best = T0;
+  refine(best);
+  double top = fit(best, 0.1f, 1);
+  std::vector<Start> tried;
+  for (const Start& s : starts) {
+    if (tried.size() >= 6) break;
+    bool near = false;
+    for (const Start& u : tried) near |= std::fabs(u.turn - s.turn) < 0.15 && (u.T.p - s.T.p).norm() < 0.35;
+    if (near) continue;
+    tried.push_back(s);
+    SE3 T = s.T;
+    refine(T);
+    const double f = fit(T, 0.1f, 1);
+    if (f > top + 0.02) best = T, top = f;       // the prediction is kept where the map cannot tell the difference
+  }
+  x_.v = best.R * T0.R.transpose() * x_.v;
+  x_.R = best.R;
+  x_.p = best.p;
+}
+
+void Lio::propagate(double t_scan, double t_end, std::vector<Node>& path, int& clipped, double& gap) {
   std::vector<ImuSample> s;
   s.push_back(last_imu_);
   s.back().t = x_.t;
@@ -183,6 +301,7 @@ void Lio::propagate(double t_end, std::vector<Node>& path, int& clipped, double&
       if (m.t >= t_end) break;
     }
   }
+  hole_ = blind_ = 0;
   gap = t_end - s.back().t;
   for (size_t i = 0; i + 1 < s.size(); ++i) gap = std::max(gap, s[i + 1].t - s[i].t);
   if (s.back().t < t_end) {  // IMU data ends early: hold the last sample
@@ -202,6 +321,10 @@ void Lio::propagate(double t_end, std::vector<Node>& path, int& clipped, double&
   for (size_t i = 0; i + 1 < s.size(); ++i) {
     const double dt = s[i + 1].t - s[i].t;
     if (dt <= 0) continue;
+    if (dt > cfg_.max_imu_hold && levelled_) {
+      bridge(s[i + 1].t, t_scan, path);
+      continue;
+    }
     const V3 w = 0.5 * (s[i].w + s[i + 1].w) - x_.bg;
     const V3 a = 0.5 * (s[i].a + s[i + 1].a) - x_.ba;
     const V3 aw = x_.R * a + x_.g;
@@ -540,7 +663,9 @@ LioResult Lio::process(double t0, double t_end, const float* xyz, const float* r
   ++scan_;
 
   std::vector<Node> path;
-  propagate(t1, path, r.clipped_imu, r.imu_gap);
+  const double pause = t1 - x_.t;
+  propagate(t0 + cfg_.lidar_time_offset, t1, path, r.clipped_imu, r.imu_gap);
+  r.distorted = blind_ > 0.3 * (t_end - t0);
   r.ms_propagate = ms_since(start);
 
   auto mark = Clock::now();
@@ -553,6 +678,8 @@ LioResult Lio::process(double t0, double t_end, const float* xyz, const float* r
 
   mark = Clock::now();
   const NavState predicted = x_;
+  unsure_ |= hole_ > 0 || pause > cfg_.search_after;
+  if (levelled_ && unsure_ && !r.distorted) search(), unsure_ = false;
   significant_.clear();
   update_velocity();
   const NavState prior = x_;
@@ -817,6 +944,10 @@ LioResult Lio::process(double t0, double t_end, const float* xyz, const float* r
     Eigen::SelfAdjointEigenSolver<M3> es(A_last.block<3, 3>(3, 3));
     for (int k = 0; k < 3; ++k) r.localizability[k] = 1.0 / std::sqrt(std::max(es.eigenvalues()[k], 1e-9));
   }
+  if (r.distorted) {          // the scan was bent by a motion nobody has measured, the fit is not worth what it claims
+    P_.topLeftCorner<6, 6>().diagonal().array() += 0.05 * 0.05;
+    P_.block<3, 3>(6, 6).diagonal().array() += 0.2 * 0.2;
+  }
   if (lost > 0) {
     const M3 along = axis_ * axis_.transpose();
     P_.block<3, 3>(3, 3) += lost * lost * along;
@@ -848,7 +979,7 @@ LioResult Lio::process(double t0, double t_end, const float* xyz, const float* r
     while (history_.size() > 2 && history_.back().t - history_.front().t > cfg_.history_seconds) history_.pop_front();
     published_ = x_;
   }
-  insert_map(insert_, T_end);
+  if (!r.distorted) insert_map(insert_, T_end);
   if (!levelled_) {
     // A robot that stands still delivers the same view over and over: thin the buffer evenly in time.
     if (level_skip_++ % level_stride_ == 0) level_buffer_.emplace_back(T_end, insert_);
@@ -921,7 +1052,7 @@ bool Lio::state_at(double t, NavState& s, V3& body_rate, double& age) const {
   const double rest = t - s.t;
   if (rest > 0) {
     s.p += s.v * rest;
-    s.R = s.R * so3_exp(body_rate * rest);
+    s.R = s.R * so3_exp(body_rate * std::min(rest, 0.05));     // the gait turns back soon, a long hole must not look like a fall
     s.t = t;
   }
   s.R = renormalize(s.R);

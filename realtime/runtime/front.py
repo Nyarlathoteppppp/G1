@@ -48,26 +48,32 @@ class FrontEnd:
     def __init__(self, config: CoreConfig, recorder: LatencyRecorder | None = None, session: float = 0.0):
         self.cfg = config
         self.lat = recorder or LatencyRecorder()
-        self.session = session                        # identifies the odometry frame
-        self.lio = _core.Lio(self.cfg.lio)
-        self.local = _core.LocalMap(self.cfg.local_map)
-        self.nav = LocalNavigator(self.cfg.navigator)
         self.safety = SafetySupervisor(self.cfg.safety)
         self.legs = LegOdometry(self.cfg.legs)
         self.T_imu_body = inv(self.cfg.T_body_imu)
         self._gyro = np.zeros(3)
-        self._sigma: deque = deque()                  # (time, position variance), to tell drift from an old, constant error
-        self.last_scan: ScanOutput | None = None
-        self.snapshot: Snapshot | None = None         # None until the vertical is known
-        self.index = 0
-        self.prediction: StampedPath | None = None
-        self.guidance: Guidance | None = None         # newest answer of the mapping half, applied by `plan`
-        self._ground_offset: float | None = None      # ground height relative to the IMU, world vertical
         self.last_imu = -np.inf
-        self._sent = -np.inf
-        self.last_nav: NavOutput | None = None
+        self.index = 0
         self.last_nav_time = -np.inf
         self.last_safety: SafetyOutput | None = None
+        self._begin(session)
+
+    def _begin(self, session: float) -> None:
+        """Starts an odometry frame. The mapping half notices the new session and looks for it in its map; until then there is
+        no route, and an operator has to arm the robot again."""
+        self.session = session                        # start time of the odometry, identifies its frame
+        self.snapshot: Snapshot | None = None         # None until the vertical is known
+        self.last_scan: ScanOutput | None = None
+        self.last_nav: NavOutput | None = None
+        self.prediction: StampedPath | None = None
+        self.guidance: Guidance | None = None         # newest answer of the mapping half, applied by `plan`
+        self.lio = _core.Lio(self.cfg.lio)
+        self.local = _core.LocalMap(self.cfg.local_map)
+        self.nav = LocalNavigator(self.cfg.navigator)
+        self._sigma: deque = deque()                  # (time, position variance), to tell drift from an old, constant error
+        self._ground_offset: float | None = None      # ground height relative to the IMU, world vertical
+        self._started = self._usable = None           # times of the first scan and of the last one that gave a pose
+        self._sent = -np.inf
 
     # ---- sensors ------------------------------------------------------------------------------
     def on_imu(self, rows: np.ndarray) -> None:
@@ -117,7 +123,15 @@ class FrontEnd:
         with self.lat.span("lio"):
             r = self.lio.process(scan.t0, scan.t_end, scan.xyz, scan.rel_time)
         out = ScanOutput(r.t, r, None)
-        if not r.ok or not r.levelled:
+        if self._started is None:
+            self._started = self._usable = r.t
+        if r.t - self._usable > self.cfg.max_blind:   # it may be anywhere by now, the prediction is worth nothing
+            self.lat.count("odometry_restarted")
+            self._begin(self.session + r.t - self._started)
+            return out, None
+        if r.ok and not r.distorted and not r.rejected:
+            self._usable = r.t
+        if not r.ok or not r.levelled or r.distorted:  # nothing that belongs into a map
             self.last_scan = out
             return out, None
         self.index += 1
@@ -147,7 +161,7 @@ class FrontEnd:
         # A robot that is lost would only spoil the map with what it writes now.
         trusted = self.drift_sigma <= self.cfg.safety.max_position_sigma and not r.conflict
         return out, ScanPacket(r.t, self.session, self.index, T, track, pts_imu, self.local.dynamic_index, self.local.take_cleared(),
-                               r.position_sigma, trusted, self._ground_offset, view)
+                               r.position_sigma, trusted, self._ground_offset, self.T_imu_body, view)
 
     @property
     def drift_sigma(self) -> float:
@@ -187,9 +201,10 @@ class FrontEnd:
     def body_pose(self, t: float) -> tuple[np.ndarray, np.ndarray, float] | None:
         """Levelled body pose in the odometry frame, planar velocity in the body frame (vx vy wz) and pose age."""
         s = self.lio.state_at(t)
-        if s is None:
-            return None
-        T_wi, v_w, w_i, age = s
+        return None if s is None else self._levelled(s)
+
+    def _levelled(self, state) -> tuple[np.ndarray, np.ndarray, float]:
+        T_wi, v_w, w_i, age = state
         T = T_wi @ self.T_imu_body
         yaw = yaw_of(T[:3, :3])
         w_w = T_wi[:3, :3] @ w_i
@@ -226,14 +241,14 @@ class FrontEnd:
                 now=now, lidar_age=np.inf if scan is None else now - scan.t, imu_age=now - self.last_imu,
                 command=np.zeros(3) if nav is None else nav.command, command_age=np.inf if nav is None else now - self.last_nav_time,
                 match_ratio=0.0, position_sigma=np.inf, localisation_ok=False, **external)   # not localised until shown otherwise
-            p = None if s is None else self.body_pose(now)
-            if p is not None and scan.lio.levelled:
-                r = scan.lio
-                x.localisation_ok = bool(r.ok and r.imu_gap <= self.cfg.max_imu_gap)
+            state = self.lio.state_at(now)
+            if s is not None and state is not None and scan is not None and scan.lio.levelled:
+                r, p = scan.lio, self._levelled(state)
+                x.localisation_ok = bool(r.ok and not r.distorted and r.imu_gap <= self.cfg.max_imu_gap)
                 x.motion_conflict = bool(r.conflict)
                 x.match_ratio, x.position_sigma = r.matched / max(1, r.points_match), s.drift_sigma
-                T_wi, _, w_i, _ = self.lio.state_at(now)
-                up = T_wi[2, :3] @ self.cfg.T_body_imu[:3, :3].T[:, 2]
+                T_wi, _, w_i, _ = state
+                up = T_wi[2, :3] @ self.T_imu_body[:3, 2]
                 x.tilt = float(np.arccos(np.clip(up, -1, 1)))
                 x.body_rate = float(np.linalg.norm((T_wi[:3, :3] @ w_i)[:2]))
                 x.velocity = p[1]

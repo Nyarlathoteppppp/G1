@@ -88,6 +88,9 @@ class KinematicBody:
     def pose(self) -> np.ndarray:
         return self.p.copy()
 
+    def outcome(self) -> dict:
+        return {}
+
 
 class SimBody:
     """Walking robot, scenes, LiDAR and IMU models of realtime/simulation. Needs mujoco and the compiled core."""
@@ -146,6 +149,9 @@ class SimBody:
 
     def pose(self) -> np.ndarray:
         return self.robot.pose()
+
+    def outcome(self) -> dict:
+        return {"collisions": self.robot.contacts[:6], "fallen": bool(self.robot.fallen)}
 
 
 class MockRobot:
@@ -295,7 +301,7 @@ class MockRobot:
         self._stop.set()
         scans.join(2.0)
         return {"start": self.start, "clock_offset": self.clock_offset, "drift": self.drift, "imu_lag": self.imu_lag, "late_ms_max": 1e3 * late,
-                "received": self.received, "published": self.published, "trace": self.trace}
+                "received": self.received, "published": self.published, "trace": self.trace, **self.body.outcome()}
 
 
 def main(argv=None) -> int:

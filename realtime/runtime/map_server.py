@@ -32,7 +32,6 @@ class MapServer:
         self.grid = GlobalGrid()
         self.planner = GlobalPlanner(self.cfg.navigator)
         self.poses = PoseHistory(30.0)                # of the IMU in the odometry frame, for images and late answers of models
-        self.T_imu_body = inv(self.cfg.T_body_imu)
         self.packet: ScanPacket | None = None         # newest scan
         self.report = Report(0.0)                     # newest news from the control half
         self.scan_count = 0                           # scans written into the map
@@ -49,6 +48,8 @@ class MapServer:
     # ---- input --------------------------------------------------------------------------------
     def on_packet(self, p: ScanPacket):
         """Writes one registered scan into the map. Returns the keyframe it has completed, if any."""
+        if self.packet is not None and p.session != self.packet.session:
+            self.new_session()                        # the odometry has started anew, or its process has
         self.packet = p
         self.poses.add(p.trajectory)
         keyframe = None
@@ -217,7 +218,7 @@ class MapServer:
 
     def T_map_body(self) -> np.ndarray:
         """Body pose in the map at the newest scan, not levelled."""
-        return self.backend.T_map_odom @ self.packet.T_odom_imu @ self.T_imu_body
+        return self.backend.T_map_odom @ self.packet.T_odom_imu @ self.packet.T_imu_body
 
     def guidance(self, now: float) -> Guidance:
         p, g, known = self.packet, self.planner, self.backend.localised

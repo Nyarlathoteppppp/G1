@@ -92,6 +92,7 @@ th:first-child, td:first-child { text-align: left; padding-left: 0; }
     <div class="mode" id="mode">等待数据</div>
     <div class="safety" id="safety"></div>
     <div class="why" id="why"></div>
+    <div class="why" id="adapter"></div>
     <div class="source" id="source"></div>
   </section>
   <section>
@@ -122,7 +123,14 @@ const SAFETY = {
 const REASON = {
   estop: '急停', manual_takeover: '人工接管', robot_state_lost: '机器人状态中断', tilt: '倾斜过大', lidar_timeout: '雷达超时', imu_timeout: 'IMU 超时',
   controller_not_walking: '步态控制器未就绪', localisation: '定位不可靠', command_stale: '指令过期', command_invalid: '指令无效',
-  protective_stop: '障碍过近，停止', protective_slow: '障碍较近，减速', not_following_commands: '机器人未跟随指令'};
+  protective_stop: '障碍过近，停止', protective_slow: '障碍较近，减速', not_following_commands: '机器人未跟随指令', turn_blocked: '转身空间不足',
+  motion_conflict: '雷达与腿部里程计矛盾', localisation_degraded: '定位变差，限速'};
+const ADAPTER = {
+  no_live_flag: '启动时未允许运动', no_confirmation: '未设置确认口令', robot_not_registered: '机器人未登记', wrong_robot_variant: '机型与登记不符',
+  supervisor_not_active: '安全层未允许', no_command: '没有收到指令', command_stale: '指令过期', command_invalid: '指令无效', robot_state_stale: '机器人状态过旧',
+  not_walking: '机器人不在行走状态', fsm_unknown: '机器人状态未知', remote_offline: '遥控器离线', remote_active: '遥控器正在使用', estop: '急停',
+  start_latched: '启动后需重新解锁', takeover_latched: '接管后需重新解锁', estop_latched: '急停后需重新解锁', lidar_imu_clock_mismatch: '雷达与 IMU 时钟不一致',
+  imu_unit: 'IMU 单位异常', rpc_failing: '运动接口无应答', rpc_stuck: '运动接口卡住'};
 const STAGE = {
   lio: '雷达惯性定位', local_map: '局部地图', map_insert: '地图写入', color_fusion: '图像着色', local_plan: '局部规划', safety: '安全检查', global_plan: '全局规划',
   loop_detect: '回环检测', loop_apply: '回环修正', live_view: '可视化提取'};
@@ -493,6 +501,8 @@ function showStatus() {
   const why = s.reasons.map(r => REASON[r] || r);
   if (s.goal) why.unshift('目标：' + s.goal);
   $('why').textContent = why.join('，');
+  const a = s.adapter;      // absent in simulations and replays
+  $('adapter').textContent = !a ? '' : (a.shadow ? '指令只记录，不下发：' : '指令正在下发') + (a.reasons || []).map(r => ADAPTER[r] || r).join('，');
   const rows = [['点数', count(s.points)], ['已着色', s.points ? Math.round(100 * s.colored / s.points) + '%' : '0%'], ['关键帧', s.keyframes],
     ['待发送的地图块', s.backlog], ['接收', bytes(rate) + '/s'], ['累计接收', bytes(received)], ['查看者', s.clients], ['画面', fps ? Math.round(fps) + ' 帧/秒' : '空闲']];
   if (s.observation_age) rows.push(['指令生效时的数据年龄', Math.round(s.observation_age * 1000) + ' ms']);

@@ -128,6 +128,8 @@ def test_stale_or_invalid_command_is_zero():
 def test_a_robot_that_does_not_follow_is_disarmed():
     s = active()
     assert settle(s, steps=150, command=(0.5, 0, 0), velocity=np.zeros(3)).state is State.LATCHED
+    # In shadow mode the commands never reach the robot, so it cannot be blamed for standing still.
+    assert settle(active(), steps=150, command=(0.5, 0, 0), velocity=np.zeros(3), executed=False).state is State.ACTIVE
 
 
 # ---- local planner --------------------------------------------------------------------------------------

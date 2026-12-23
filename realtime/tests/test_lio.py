@@ -1,4 +1,5 @@
 """Odometry in scenes where LiDAR sees too little, or the wrong thing. Synthetic walks, see simulation/synthetic.py."""
+from dataclasses import replace
 from functools import lru_cache
 
 import numpy as np
@@ -100,3 +101,31 @@ def test_the_wall_at_the_end_of_a_corridor_is_believed():
 def test_a_robot_that_stands_still_stays_where_it_is():
     r = track(recording("blank", 12.0, 0.0), legs=False)
     assert np.abs(r["error"]).max() < 0.05 and not r["disputed"].any()
+
+
+def with_hole(run, start: float, length: float, what: str = "both"):
+    """The recording with nothing between `start` and `start + length` seconds after its first scan."""
+    a = run.scans[0].t0 + start
+    keep = [not (what != "imu" and s.t_end > a and s.t0 < a + length) for s in run.scans]
+    imu = run.imu if what == "scan" else run.imu[(run.imu[:, 0] < a) | (run.imu[:, 0] > a + length)]
+    return replace(run, scans=[s for s, k in zip(run.scans, keep) if k], truth=[T for T, k in zip(run.truth, keep) if k], imu=imu)
+
+
+@pytest.mark.parametrize("what", ["both", "imu", "scan"])
+@pytest.mark.parametrize("length", [0.3, 1.0])
+def test_sensors_that_drop_out_for_a_moment_do_not_lose_the_robot(what, length):
+    for start in (6.0, 6.25, 6.5, 6.75):              # other phases of the gait
+        r = track(with_hole(recording("room", 12.0, 0.5), start, length, what), legs=False)
+        assert np.abs(r["error"][-10:]).max() < 0.05, (start, np.abs(r["error"][-10:]).max())
+
+
+def test_without_the_bridge_a_hole_does_lose_it():
+    """Keeps the tests above honest: the same holes with the last IMU sample held and no search."""
+    worst = [np.abs(track(with_hole(recording("room", 12.0, 0.5), s, 1.0), legs=False, max_imu_hold=99.0, search_after=99.0)["error"][-10:]).max() for s in (6.0, 6.25, 6.5, 6.75)]
+    assert max(worst) > 0.2
+
+
+def test_scans_without_imu_data_are_not_put_into_the_map():
+    r = track(with_hole(recording("room", 12.0, 0.5), 6.0, 1.0, "imu"), legs=False)["results"]
+    assert 8 <= sum(x.distorted for x in r) <= 11
+    assert not any(x.distorted for x in track(recording("room", 12.0, 0.5), legs=False)["results"])

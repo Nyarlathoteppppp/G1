@@ -84,6 +84,7 @@ class ScanPacket:
     sigma: float                         # position uncertainty of the odometry [m]
     trusted: bool                        # False: the position drifts, nothing may be written into the map
     ground_offset: float                 # ground height relative to the IMU, world vertical [m]
+    T_imu_body: np.ndarray               # follows the waist
     local: LocalView
 
     def buffer(self) -> np.ndarray:
@@ -92,7 +93,7 @@ class ScanPacket:
         return pack(
             {"t": self.t, "session": self.session, "index": self.index, "sigma": self.sigma, "trusted": bool(self.trusted), "ground_offset": self.ground_offset,
              "cell": v.config.cell},
-            {"T": self.T_odom_imu, "trajectory": self.trajectory, "points": self.points.astype(np.float32, copy=False), "moving": self.moving.astype(np.int32, copy=False),
+            {"T": self.T_odom_imu, "T_imu_body": self.T_imu_body, "trajectory": self.trajectory, "points": self.points.astype(np.float32, copy=False), "moving": self.moving.astype(np.int32, copy=False),
              "cleared": self.cleared.astype(np.int32, copy=False), "state": v.state, "ground": v.ground, "origin": v.grid_origin, "tracks": tracks})
 
     @classmethod
@@ -101,7 +102,7 @@ class ScanPacket:
         tracks = [SimpleNamespace(id=int(r[0]), position=r[1:3], velocity=r[3:5], radius=r[5], z_min=r[6], z_max=r[7]) for r in a["tracks"]]
         local = LocalView(m["t"], a["state"], a["ground"], None, a["origin"], SimpleNamespace(cell=m["cell"]), tracks)
         return cls(m["t"], m["session"], m["index"], a["T"], a["trajectory"], a["points"], a["moving"], a["cleared"], m["sigma"], m["trusted"],
-                   m["ground_offset"], local)
+                   m["ground_offset"], a["T_imu_body"], local)
 
 
 @dataclass
@@ -156,9 +157,10 @@ class Report:
     safety: str = "init"
     reasons: list = field(default_factory=list)
     local_path: np.ndarray | None = None  # odometry frame
+    adapter: dict | None = None          # what the robot adapter does with the commands, None = there is no adapter
 
     def buffer(self) -> np.ndarray:
-        meta = {k: getattr(self, k) for k in ("t", "goal_id", "mode", "replan", "give_up", "observation_age", "note", "safety")}
+        meta = {k: getattr(self, k) for k in ("t", "goal_id", "mode", "replan", "give_up", "observation_age", "note", "safety", "adapter")}
         meta.update(command=[float(v) for v in self.command], reasons=list(self.reasons))
         return pack(meta, {} if self.local_path is None else {"local_path": np.asarray(self.local_path, np.float32)})
 

@@ -39,6 +39,7 @@ T_BODY_IMU = T_BODY_LIDAR @ T_LIDAR_IMU
 T_IMU_LIDAR = inv(T_LIDAR_IMU)
 IMU_STAMP_DELAY = 0.0087          # MID-360: IMU stamps are later than point stamps; measured on public recordings, see BENCHMARKS.md [s]
 STANDING_PELVIS_HEIGHT = 0.76     # walking posture of the reference policy [m], to be measured on the robot
+WAIST_BENDS = (5,)                # `mode_machine` of robots whose waist can also roll and pitch (29 joints), to be checked on the robot
 
 
 def feet_in_imu(leg_angles: np.ndarray, waist: tuple = (0.0, 0.0, 0.0)) -> np.ndarray:
@@ -47,9 +48,15 @@ def feet_in_imu(leg_angles: np.ndarray, waist: tuple = (0.0, 0.0, 0.0)) -> np.nd
     return feet_in_pelvis(leg_angles) @ T[:3, :3].T + T[:3, 3]
 
 
-def body_imu(waist_yaw: float) -> np.ndarray:
-    """T_body_imu for a turned waist. Its roll and pitch are locked on most robots, and the readings are invalid then."""
-    return torso_in_pelvis(waist_yaw) @ T_TORSO_LIDAR @ T_LIDAR_IMU
+def body_imu(yaw: float, roll: float = 0.0, pitch: float = 0.0) -> np.ndarray:
+    """T_body_imu for the given angles of the waist."""
+    return torso_in_pelvis(yaw, roll, pitch) @ T_TORSO_LIDAR @ T_LIDAR_IMU
+
+
+def waist_angles(joints: np.ndarray, mode_machine: int | None) -> tuple[float, float, float]:
+    """Yaw, roll, pitch from the positions of rt/lowstate. A locked waist can only turn, and its other two readings mean nothing."""
+    yaw, roll, pitch = (float(v) for v in joints[12:15])
+    return (yaw, roll, pitch) if mode_machine in WAIST_BENDS else (yaw, 0.0, 0.0)
 
 
 def camera(name: str, T_torso_camera: np.ndarray, width: int, height: int, hfov_deg: float, readout: float = 0.0) -> CameraModel:
