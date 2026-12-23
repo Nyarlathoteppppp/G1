@@ -228,7 +228,7 @@ class LiveRobot:
         e = np.array([x[1] for x in self.errors]) if self.errors else np.zeros(1)
         return {"scene": self.world.name, "success": bool(self.final and self.final["mode"] == "arrived" and not self.robot.collisions and not self.robot.fallen),
                 **(self.final or {"mode": "timeout", "time_s": round(self.robot.t, 1)}), "goal_distance_m": None if d is None else round(d, 3),
-                "collisions": self.robot.collisions[:6], "fallen": self.robot.fallen, "min_clearance_m": round(float(self.min_clearance), 3),
+                "collisions": self.robot.contacts[:6], "fallen": self.robot.fallen, "min_clearance_m": round(float(self.min_clearance), 3),
                 "min_pedestrian_gap_m": None if np.isinf(self.min_walker) else round(float(self.min_walker), 3),
                 "odometry_rmse_cm": round(float(np.sqrt((e ** 2).mean()) * 100), 2), "odometry_max_cm": round(float(e.max() * 100), 2),
                 "control_sessions": self.sessions, "events": self.events[:40]}

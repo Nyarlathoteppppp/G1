@@ -64,10 +64,11 @@ class LocalView:
     grid_origin: np.ndarray
     config: object
     tracks: list
+    blind: np.ndarray = field(default_factory=lambda: np.zeros((0, 2), np.float32))      # where somebody may step out unseen; not sent either
 
     @classmethod
     def of(cls, t: float, m) -> "LocalView":
-        return cls(t, m.state, m.ground, m.esdf, np.array(m.grid_origin), m.config, m.tracks)
+        return cls(t, m.state, m.ground, m.esdf, np.array(m.grid_origin), m.config, m.tracks, m.blind_edges)
 
 
 @dataclass

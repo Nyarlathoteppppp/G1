@@ -80,20 +80,25 @@ struct LocalPlannerConfig {
   double own_radius = 0.45;       // unknown cells this close to the start are the robot's own shadow [m]
   double comfortable = 0.45;      // desired clearance beyond the footprint [m]
 
-  double max_vx = 0.6, min_vx = -0.15, max_vy = 0.15, max_wz = 0.6;
+  double max_vx = 0.6, min_vx = -0.3, max_vy = 0.3, max_wz = 0.6;
   double min_speed = 0.12;        // slower commands are not offered: a walking controller may ignore them [m/s]
   double acc_x = 0.8, acc_y = 0.5, acc_w = 1.5;
   double lag_v = 0.35, lag_w = 0.15;  // first-order response of the walking controller [s]
+  // What the robot does on top of its command, for example creeping sideways [m/s, m/s, rad/s]. The caller subtracts it from
+  // the command, which works only up to the largest command that is let through; the rollouts know that.
+  Eigen::Vector3d creep = Eigen::Vector3d::Zero();
   double decel = 0.8, stop_reaction = 0.30;   // every command must leave room to stop: v (age + reaction) + v^2 / (2 decel)
 
   double horizon = 2.4, dt = 0.12;
   // Being able to stop is not enough when something moves towards the robot: it would stand in the way.
   // Rollouts are therefore checked against moving objects for longer, including the time after a stop.
   double dynamic_horizon = 4.2;
+  double person_sigma_v = 0.15;   // people do not keep their velocity exactly [m/s]
+  double person_gap = 0.10;       // closer than this counts as contact: arms, sway [m]
   int samples_vx = 8, samples_vy = 5, samples_wz = 15;
 
   double w_goal = 1.0, w_heading = 0.5, w_clearance = 0.8, w_smooth = 0.15, w_lateral = 1.2, w_backward = 1.0;
-  double w_reference = 0.6, w_dynamic = 1.2, w_dynamic_hit = 5.0;
+  double w_reference = 0.6, w_dynamic = 1.2, w_dynamic_hit = 8.0;
   bool explain = false;           // fill LocalResult::table
 };
 

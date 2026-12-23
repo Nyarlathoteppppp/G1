@@ -310,7 +310,7 @@ class ClosedLoop:
         return {
             "scene": self.world.name, "seed": self.run_cfg.seed, "success": bool(ok), "mode": mode.value, "safety": self.core.safety.state.value,
             "time_s": round(self.robot.t, 1), "path_m": round(self.path_length, 2), "goal_distance_m": None if d is None else round(d, 3),
-            "collisions": self.robot.collisions[:6], "fallen": self.robot.fallen,
+            "collisions": self.robot.contacts[:6], "fallen": self.robot.fallen,
             "min_clearance_m": round(float(self.min_clearance), 3), "min_pedestrian_gap_m": None if np.isinf(self.min_walker) else round(self.min_walker, 3),
             "mean_speed": round(self.path_length / max(self.robot.t - 3.0, 1e-3), 3),
             "observation_age_ms_p50_p95": [round(float(v) * 1e3) for v in np.percentile(ages, [50, 95])] if len(ages) else None,

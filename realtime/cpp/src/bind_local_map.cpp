@@ -49,14 +49,23 @@ void bind_local_map(py::module_& m) {
       .def_readwrite("evidence_time", &LocalMapConfig::evidence_time)
       .def_readwrite("noise_band", &LocalMapConfig::noise_band)
       .def_readwrite("min_share", &LocalMapConfig::min_share)
+      .def_readwrite("static_reach", &LocalMapConfig::static_reach)
       .def_readwrite("cluster_gap", &LocalMapConfig::cluster_gap)
       .def_readwrite("min_cluster_points", &LocalMapConfig::min_cluster_points)
       .def_readwrite("min_object_height", &LocalMapConfig::min_object_height)
       .def_readwrite("max_object_size", &LocalMapConfig::max_object_size)
       .def_readwrite("association_gate", &LocalMapConfig::association_gate)
+      .def_readwrite("usual_radius", &LocalMapConfig::usual_radius)
+      .def_readwrite("track_accel", &LocalMapConfig::track_accel)
+      .def_readwrite("track_noise", &LocalMapConfig::track_noise)
+      .def_readwrite("track_surprise", &LocalMapConfig::track_surprise)
       .def_readwrite("track_timeout", &LocalMapConfig::track_timeout)
       .def_readwrite("confirm_hits", &LocalMapConfig::confirm_hits)
-      .def_readwrite("moving_speed", &LocalMapConfig::moving_speed);
+      .def_readwrite("moving_speed", &LocalMapConfig::moving_speed)
+      .def_readwrite("blind_range", &LocalMapConfig::blind_range)
+      .def_readwrite("blind_low", &LocalMapConfig::blind_low)
+      .def_readwrite("blind_high", &LocalMapConfig::blind_high)
+      .def_readwrite("blind_room", &LocalMapConfig::blind_room);
 
   py::class_<Track>(m, "Track")
       .def_readonly("id", &Track::id)
@@ -107,6 +116,13 @@ void bind_local_map(py::module_& m) {
       .def_property_readonly("unknown_distance", [](const LocalMap& s) { return layer(s.unknown_distance(), s.height(), s.width()); })
       .def_property_readonly("tracks", &LocalMap::tracks)
       .def_property_readonly("dynamic_index", [](const LocalMap& s) { return vector_array(s.dynamic_index()); })
+      .def_property_readonly("blind_edges",
+                             [](const LocalMap& s) {
+                               const auto& v = s.blind_edges();
+                               py::array_t<float> a({py::ssize_t(v.size() / 2), py::ssize_t(2)});
+                               std::copy(v.begin(), v.end(), a.mutable_data());
+                               return a;
+                             })
       .def("take_cleared",
            [](LocalMap& s) {
              const auto v = s.take_cleared();

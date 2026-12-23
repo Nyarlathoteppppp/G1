@@ -158,8 +158,8 @@ class MotionGate:
 @dataclass
 class LimitConfig:
     """Independent of planner and supervisor. Below 0.6 m/s because the real stopping distance is unknown."""
-    v_max: tuple = (0.60, 0.20, 0.70)   # |vx|, |vy| [m/s], |wz| [rad/s]
-    v_back: float = 0.20                # backwards, no sensor looks there [m/s]
+    v_max: tuple = (0.60, 0.30, 0.70)   # |vx|, |vy| [m/s], |wz| [rad/s]
+    v_back: float = 0.30                # backwards; the LiDAR sees people there, but no low obstacles close to the feet [m/s]
     acc: tuple = (0.8, 0.8, 2.0)        # when speeding up; slowing down is never delayed
     max_dt: float = 0.15                # a late cycle must not allow a larger step [s]
 

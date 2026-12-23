@@ -46,14 +46,24 @@ struct LocalMapConfig {
   double min_share = 0.12;
 
   // Moving objects.
+  int static_reach = 1;               // returns this many voxels beside something static are not taken for moving
   double cluster_gap = 0.25;          // [m]
   int min_cluster_points = 8;
   double min_object_height = 0.35;    // [m]
   double max_object_size = 1.4;       // [m]
   double association_gate = 0.8;      // [m]
+  double usual_radius = 0.22;         // of a person, for the side that something covers [m]
+  double track_accel = 0.3;           // white acceleration of somebody who keeps on walking [m/s^1.5]
+  double track_noise = 0.07;          // of the measured centre: swinging arms and legs [m]
+  double track_surprise = 3.5;        // squared normalised innovation from which on the old velocity is doubted
   double track_timeout = 0.8;         // [s]
   int confirm_hits = 3;
   double moving_speed = 0.3;          // slower tracks are treated as static obstacles [m/s]
+
+  // Places from which somebody may step out unseen.
+  double blind_range = 3.0;           // looked for up to this distance [m]
+  double blind_low = 0.9, blind_high = 1.6;   // what hides a person reaches into this height above the ground [m]
+  double blind_room = 0.25;           // from things that a hidden person needs [m]
 };
 
 struct Track {
@@ -97,6 +107,8 @@ class LocalMap {
   std::vector<float> unknown_distance() const;                      // to unknown cells [m], computed on demand
   const std::vector<Track>& tracks() const { return tracks_; }
   const std::vector<int32_t>& dynamic_index() const { return dyn_index_; }
+  // Centres (x y) of walkable or unknown cells that the last scan could not see, next to ones that it saw.
+  const std::vector<float>& blind_edges() const { return blind_; }
 
   // Cells (world voxel indices, 3 per entry) that turned from occupied to free since the last call.
   std::vector<int32_t> take_cleared();
@@ -116,8 +128,9 @@ class LocalMap {
   void recenter(const V3& foot);
   void clear_levels(size_t q, uint64_t bits);
   void analyse_ground(double t, const V3& foot);
-  void track(double t, const float* xyz);
+  void track(double t, const float* xyz, size_t n, const V3& origin);
   void distances();
+  void find_blind_edges(const float* xyz, size_t n, const V3& origin, const V3& foot);
 
   LocalMapConfig cfg_;
   float inv_;
@@ -143,6 +156,7 @@ class LocalMap {
   std::vector<float> assumed_z_;
 
   std::vector<int32_t> cleared_, dyn_index_;
+  std::vector<float> blind_;
   std::vector<uint8_t> state_;
   std::vector<float> ground_, esdf_;
   std::vector<int> queue_;

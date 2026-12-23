@@ -26,7 +26,9 @@ def start_poses(scene: str, n: int, seed: int = 0, clearance: float = 0.6, cell:
     lo, hi = np.array([-12.0, -12.0]), np.array([22.0, 12.0])
     shape = np.ceil((hi - lo) / cell).astype(int)
     clear = np.array([[w.clearance(np.array([lo[0] + (i + 0.5) * cell, lo[1] + (j + 0.5) * cell, 0.0])) for i in range(shape[0])] for j in range(shape[1])])
-    label, _ = ndimage.label(clear > 0.36)
+    level = np.array([[abs(w.floor_height(lo[0] + (i + 0.5) * cell, lo[1] + (j + 0.5) * cell)) < 0.02 for i in range(shape[0])] for j in range(shape[1])])
+    edge = ndimage.distance_transform_edt(level) * cell          # to the next drop
+    label, _ = ndimage.label((clear > 0.36) & (edge > 0.36))
 
     def at(p):
         i, j = ((np.asarray(p[:2]) - lo) / cell).astype(int)
@@ -36,13 +38,16 @@ def start_poses(scene: str, n: int, seed: int = 0, clearance: float = 0.6, cell:
     goal = at(w.goal)
     if home == 0 or (label[goal] and label[goal] != home):
         raise ValueError(f"start and goal of {scene} are not connected")
-    inside = (label == home) & (clear > clearance)
+    inside = (label == home) & (clear > clearance) & (edge > clearance)
+    people = [np.asarray(k.position()) for k in w.walkers]
     rng = np.random.default_rng(seed)
     js, is_ = np.nonzero(inside)
     out = []
     while len(out) < n:
         k = rng.integers(len(js))
         p = lo + (np.array([is_[k], js[k]]) + 0.5) * cell
+        if any(np.linalg.norm(p - k) < 1.2 for k in people):
+            continue
         if np.linalg.norm(p - np.asarray(w.goal[:2])) > 3.0 and np.abs(p - np.asarray(w.start[:2])).max() < 20:
             out.append((round(float(p[0]), 2), round(float(p[1]), 2), round(float(rng.uniform(-np.pi, np.pi)), 3)))
     return out

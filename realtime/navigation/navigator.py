@@ -50,6 +50,9 @@ class NavigatorConfig:
     frontier_semantic: float = 6.0     # travel a full semantic score is worth [m]
     frontier_switch: float = 2.0       # improvement needed to abandon the current frontier [m]
     search_patience: float = 6.0       # no frontier for this long, looking around included, ends a search [s]
+    blind_person_speed: float = 1.2    # of somebody who steps out from behind something; 0 switches the rule off [m/s]
+    blind_reaction: float = 0.5        # from the first view of a person to the first slower step [s]
+    blind_min_speed: float = 0.25      # past blind corners the robot is not made slower than this [m/s]
     guidance_timeout: float = 5.0      # without news from the global planner the robot stands still after this [s]
     grid: _core.GridPlannerConfig = field(default_factory=_core.GridPlannerConfig)
     local: _core.LocalPlannerConfig = field(default_factory=_core.LocalPlannerConfig)
@@ -282,13 +285,14 @@ class LocalNavigator:
         grid = _core.Grid(state, esdf, cell, origin)
         x, y = np.floor((pose[:2] - origin) / cell).astype(int)
         near = float(esdf[y, x]) if 0 <= y < state.shape[0] and 0 <= x < state.shape[1] else np.inf      # distance of the body centre to the next obstacle
-        tracks = [t for t in local.tracks if t.hits >= local.config.confirm_hits and np.linalg.norm(t.velocity) > local.config.moving_speed * 0.7]
+        tracks = [t for t in local.tracks if t.hits >= 2 and np.linalg.norm(t.velocity) > local.config.moving_speed * 0.7]
         moving = [_core.MovingDisc(t.position + t.velocity * max(0.0, now - t.t), t.velocity, t.radius,
-                                   float(np.clip(0.5 * np.sqrt(np.trace(np.asarray(t.covariance)[2:, 2:])), 0.05, 0.4)))
+                                   float(np.clip(np.sqrt(0.5 * np.trace(np.asarray(t.covariance)[2:, 2:])), 0.05, 0.8)))
                   for t in tracks]
 
         def plan(config, field_=None, reference=None, limit=c.max_speed, distance=1e9, heading=np.nan) -> bool:
             """Fills `out`. Returns whether the robot moves."""
+            config.creep = self.drift.bias
             r = _core.plan_local(grid, pose, velocity, field_, moving, reference, limit, distance, heading, config, observation_age)
             self.stats.update(local_ms=r.ms, admissible=r.admissible)
             out.speed_limit, out.clearance, out.time_to_collision = limit, r.clearance, r.time_to_collision
@@ -345,6 +349,7 @@ class LocalNavigator:
         out.prior = reanchor(prediction, now, pose[:2], self.goal.id, clearance_at, c.reanchor)
         c.local.w_reference = 0.6 * out.prior.weight
         limit = c.max_speed if goal_distance > 1.0 else min(c.max_speed, max(c.final_speed, 0.6 * goal_distance))
+        limit = min(limit, self._blind_limit(local.blind, pose))
         moves = plan(c.local, field_, out.prior.path, limit, goal_distance, goal_yaw)
 
         # Distance to go at the robot; the smallest value nearby, because the robot itself may stand in an inflated cell.
@@ -356,6 +361,25 @@ class LocalNavigator:
             out.note, moves = "no progress", False
             self._blocked_since = -np.inf
         return self._supervise(now, out, moves, pose[2], near)
+
+    def _blind_limit(self, blind: np.ndarray, pose: np.ndarray) -> float:
+        """Speed from which the robot still comes to rest before somebody who steps out of a hidden place reaches it. People
+        cannot be asked to do the same, but nobody may be walked into by a robot that could not see them."""
+        c = self.cfg
+        if not len(blind) or c.blind_person_speed <= 0:
+            return np.inf
+        d = blind - pose[:2]
+        cs, sn = np.cos(pose[2]), np.sin(pose[2])
+        ahead, side = cs * d[:, 0] + sn * d[:, 1], -sn * d[:, 0] + cs * d[:, 1]
+        front = ahead > 0.0
+        if not front.any():
+            return np.inf
+        room = max(0.0, float(np.hypot(ahead[front] - 0.05, side[front]).min()) - 0.65)      # hull of the robot 0.40 m, person 0.25 m
+        # room = person * (reaction + v / decel) + v * reaction + v^2 / (2 decel), solved for v
+        a, t = c.local.decel, c.blind_reaction
+        b = c.blind_person_speed / a + t
+        v = a * (np.sqrt(max(0.0, b * b + 2.0 * (room - c.blind_person_speed * t) / a)) - b)
+        return max(c.blind_min_speed, float(v))
 
     def _supervise(self, now: float, out: NavOutput, moves: bool, yaw: float, near: float) -> NavOutput:
         """Waits for what may go away, then steps away or looks around, then gives up with an explicit failure."""

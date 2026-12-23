@@ -1,6 +1,7 @@
 #include "g1rt/local_map.hpp"
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <limits>
@@ -10,6 +11,7 @@
 
 namespace g1rt {
 namespace {
+constexpr float kInf = std::numeric_limits<float>::infinity();
 using Clock = std::chrono::steady_clock;
 double ms_since(Clock::time_point t) { return std::chrono::duration<double, std::milli>(Clock::now() - t).count(); }
 constexpr float kNever = -1e9f;
@@ -199,16 +201,22 @@ LocalMapStats LocalMap::update(double t, const float* xyz, size_t n, const V3& o
   // Moving-object seeds are judged against the evidence from earlier scans.
   mark = Clock::now();
   dyn_index_.clear();
-  const int nb[6][3] = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+  const int reach = cfg_.static_reach;
   for (size_t i = 0; i < n; ++i) {
     if (hits[i] < 0 || odds_[size_t(hits[i])] > cfg_.confident_free) continue;
     const float* p = xyz + 3 * i;
     const int x = ifloor(p[0] * inv_), y = ifloor(p[1] * inv_), z = ifloor(p[2] * inv_);
+    // Rays that pass just beside the edge of a static thing keep emptying the voxels which that edge touches.
     bool clean = true;
-    for (const auto& b : nb)
-      if (inside(x + b[0], y + b[1], z + b[2]) && odds_[column(x + b[0], y + b[1]) * kLevels + level(z + b[2])] > 0.f) {
-        clean = false;
-        break;
+    for (int dx = -reach; dx <= reach && clean; ++dx)
+      for (int dy = -reach; dy <= reach && clean; ++dy) {
+        if (!inside(x + dx, y + dy, z)) continue;
+        const float* odds = &odds_[column(x + dx, y + dy) * kLevels];
+        for (int dz = -1; dz <= 1; ++dz)
+          if (z + dz >= bz_ && z + dz < bz_ + kLevels && odds[level(z + dz)] > 0.f) {
+            clean = false;
+            break;
+          }
       }
     if (clean) dyn_index_.push_back(int32_t(i));
   }
@@ -301,9 +309,10 @@ LocalMapStats LocalMap::update(double t, const float* xyz, size_t n, const V3& o
   st.ms_ground = ms_since(mark);
   mark = Clock::now();
   distances();
+  find_blind_edges(xyz, n, origin, foot);
   st.ms_esdf = ms_since(mark);
   mark = Clock::now();
-  track(t, xyz);
+  track(t, xyz, n, origin);
   st.tracks = int(tracks_.size());
   st.ms_tracks = ms_since(mark);
   st.ms_total = ms_since(start);
@@ -468,11 +477,68 @@ std::vector<float> LocalMap::unknown_distance() const {
   return out;
 }
 
-void LocalMap::track(double t, const float* xyz) {
+// Somebody who steps out from behind something is first seen at close range, so the robot has to know such places. What
+// the last scan could not see follows from the closest return per direction, at the heights that hide a person.
+void LocalMap::find_blind_edges(const float* xyz, size_t n, const V3& origin, const V3& foot) {
+  blind_.clear();
+  if (cfg_.blind_range <= 0) return;
+  constexpr int kBins = 720;
+  const float scale = float(kBins / (2 * M_PI)), low = float(foot.z() + cfg_.blind_low), high = float(foot.z() + cfg_.blind_high);
+  auto bin = [&](float dx, float dy) { return std::clamp(int((std::atan2(dy, dx) + float(M_PI)) * scale), 0, kBins - 1); };
+  std::array<float, kBins> first, second, see;
+  first.fill(kInf), second.fill(kInf);
+  for (size_t i = 0; i < n; ++i) {
+    const float* p = xyz + 3 * i;
+    if (p[2] < low || p[2] > high) continue;
+    const float dx = p[0] - float(origin.x()), dy = p[1] - float(origin.y()), r = std::sqrt(dx * dx + dy * dy);
+    const size_t b = size_t(bin(dx, dy));
+    if (r < first[b]) second[b] = first[b], first[b] = r;
+    else second[b] = std::min(second[b], r);
+  }
+  // A single return may be dust. Directions without returns between two with returns are gaps in the scan pattern.
+  for (size_t b = 0; b < kBins; ++b) see[b] = second[b] < kInf ? second[b] : first[b];
+  const std::array<float, kBins> seen = see;
+  for (int b = 0; b < kBins; ++b) {
+    if (seen[size_t(b)] < kInf) continue;
+    float l = kInf, r = kInf;
+    for (int k = 1; k <= 3 && !(l < kInf); ++k) l = seen[size_t((b - k + kBins) % kBins)];
+    for (int k = 1; k <= 3 && !(r < kInf); ++k) r = seen[size_t((b + k) % kBins)];
+    if (l < kInf && r < kInf) see[size_t(b)] = std::min(l, r);
+  }
+
+  const float cell = float(cfg_.cell), range = float(cfg_.blind_range), room = float(cfg_.blind_room);
+  const int reach = int(range / cell) + 1, w = cfg_.nx, h = cfg_.ny;
+  const int cx = ifloor(float(origin.x()) * inv_) - bx_, cy = ifloor(float(origin.y()) * inv_) - by_;
+  const int x0 = std::max(cx - reach, 1), x1 = std::min(cx + reach, w - 2), y0 = std::max(cy - reach, 1), y1 = std::min(cy + reach, h - 2);
+  if (x0 > x1 || y0 > y1) return;
+  static thread_local std::vector<uint8_t> view;  // 1: could not be seen, 2: seen and free
+  view.assign(state_.size(), 0);
+  for (int y = y0; y <= y1; ++y)
+    for (int x = x0; x <= x1; ++x) {
+      const size_t i = size_t(y) * size_t(w) + size_t(x);
+      if (state_[i] != kFree && state_[i] != kUnknown) continue;
+      const float dx = (float(bx_ + x) + 0.5f) * cell - float(origin.x()), dy = (float(by_ + y) + 0.5f) * cell - float(origin.y());
+      const float r = std::sqrt(dx * dx + dy * dy);
+      if (r > range || r < 0.4f) continue;
+      if (r > see[size_t(bin(dx, dy))] + 0.15f) view[i] = 1;
+      else if (state_[i] == kFree) view[i] = 2;
+    }
+  for (int y = y0; y <= y1; ++y)
+    for (int x = x0; x <= x1; ++x) {
+      const size_t i = size_t(y) * size_t(w) + size_t(x);
+      if (view[i] != 1 || esdf_[i] < room) continue;
+      if (view[i - 1] != 2 && view[i + 1] != 2 && view[i - size_t(w)] != 2 && view[i + size_t(w)] != 2) continue;
+      blind_.push_back((float(bx_ + x) + 0.5f) * cell);
+      blind_.push_back((float(by_ + y) + 0.5f) * cell);
+    }
+}
+
+void LocalMap::track(double t, const float* xyz, size_t n, const V3& origin) {
   // Clusters of moving returns on a coarse 2D grid.
   struct Cluster {
-    Eigen::Vector2d sum = Eigen::Vector2d::Zero(), lo = Eigen::Vector2d::Constant(1e9), hi = Eigen::Vector2d::Constant(-1e9);
-    double z0 = 1e9, z1 = -1e9;
+    std::vector<int32_t> cells;
+    Eigen::Vector2d centre = Eigen::Vector2d::Zero();
+    double radius = 0, size = 0, z0 = 1e9, z1 = -1e9;
     int n = 0;
   };
   std::vector<Cluster> clusters;
@@ -491,27 +557,17 @@ void LocalMap::track(double t, const float* xyz) {
       span.emplace_back(i, j);
       i = j;
     }
-    std::vector<int> label(key.size(), -1), stack;
+    std::vector<uint8_t> seen(key.size(), 0);
+    std::vector<float> depth, side;
     for (size_t s = 0; s < key.size(); ++s) {
-      if (label[s] >= 0) continue;
-      const int id = int(clusters.size());
+      if (seen[s]) continue;
+      seen[s] = 1;
       clusters.emplace_back();
-      label[s] = id;
-      stack.push_back(int(s));
-      while (!stack.empty()) {
-        const size_t a = size_t(stack.back());
-        stack.pop_back();
-        Cluster& c = clusters.back();
-        for (size_t i = span[a].first; i < span[a].second; ++i) {
-          const float* q = xyz + 3 * cells[i].second;
-          const Eigen::Vector2d p(q[0], q[1]);
-          c.sum += p;
-          c.lo = c.lo.cwiseMin(p);
-          c.hi = c.hi.cwiseMax(p);
-          c.z0 = std::min(c.z0, double(q[2]));
-          c.z1 = std::max(c.z1, double(q[2]));
-          ++c.n;
-        }
+      Cluster& c = clusters.back();
+      c.cells.push_back(int32_t(s));
+      for (size_t next = 0; next < c.cells.size(); ++next) {
+        const size_t a = size_t(c.cells[next]);
+        c.n += int(span[a].second - span[a].first);
         int x, y, z;
         unpack_key(key[a], x, y, z);
         for (int dx = -1; dx <= 1; ++dx)
@@ -519,12 +575,57 @@ void LocalMap::track(double t, const float* xyz) {
             const auto it = std::lower_bound(key.begin(), key.end(), pack_key(x + dx, y + dy, 0));
             if (it == key.end() || *it != pack_key(x + dx, y + dy, 0)) continue;
             const size_t b = size_t(it - key.begin());
-            if (label[b] < 0) {
-              label[b] = id;
-              stack.push_back(int(b));
-            }
+            if (!seen[b]) seen[b] = 1, c.cells.push_back(int32_t(b));
           }
       }
+      // Only the side that faces the sensor is visible. The middle of the returns is therefore too close by about half
+      // the radius, and in a direction that turns while the two pass each other, which looks like a velocity.
+      Eigen::Vector2d mean = Eigen::Vector2d::Zero();
+      for (int32_t a : c.cells)
+        for (size_t i = span[size_t(a)].first; i < span[size_t(a)].second; ++i) mean += Eigen::Vector2d(xyz[3 * cells[i].second], xyz[3 * cells[i].second + 1]);
+      mean /= double(c.n);
+      const Eigen::Vector2d o = origin.head<2>();
+      const Eigen::Vector2d u = (mean - o).norm() > 1e-3 ? Eigen::Vector2d((mean - o).normalized()) : Eigen::Vector2d::UnitX(), w(-u.y(), u.x());
+      depth.clear(), side.clear();
+      for (int32_t a : c.cells)
+        for (size_t i = span[size_t(a)].first; i < span[size_t(a)].second; ++i) {
+          const float* q = xyz + 3 * cells[i].second;
+          const Eigen::Vector2d d = Eigen::Vector2d(q[0], q[1]) - o;
+          depth.push_back(float(d.dot(u))), side.push_back(float(d.dot(w)));
+          c.z0 = std::min(c.z0, double(q[2])), c.z1 = std::max(c.z1, double(q[2]));
+        }
+      // Quantiles, because the very first return is an extreme of the range noise and a few returns may be from the
+      // thing next to the person.
+      auto quantile = [&](std::vector<float>& v, int k) {
+        std::nth_element(v.begin(), v.begin() + k, v.end());
+        return double(v[size_t(k)]);
+      };
+      const double near = quantile(depth, c.n / 10), far = quantile(depth, c.n - 1 - c.n / 40);
+      const double right = quantile(side, c.n / 40), left = quantile(side, c.n - 1 - c.n / 40);
+      c.radius = std::clamp(0.53 * (left - right), 0.15, 0.7);
+      c.size = std::max(far - near, left - right);
+      // Where something closer covers one side, the last return is not the edge of the person. Without this, somebody
+      // who comes out from behind a pillar seems to walk at half the speed. The visible side and a usual width tell more.
+      const double strip = 0.10 / std::max(near, 0.3), tl = left / near, tr = right / near;
+      int cover_left = 0, cover_right = 0, open_left = 0, open_right = 0;
+      if (near > 0.4 && c.n >= cfg_.min_cluster_points / 2)
+        for (size_t i = 0; i < n; ++i) {
+          const float* q = xyz + 3 * i;
+          if (q[2] < c.z0 || q[2] > c.z1) continue;
+          const Eigen::Vector2d d = Eigen::Vector2d(q[0], q[1]) - o;
+          const double along = d.dot(u);
+          if (along < 0.2) continue;
+          const double tangent = d.dot(w) / along;
+          if (tangent > tl && tangent < tl + strip) ++(along < near - 0.25 ? cover_left : open_left);
+          if (tangent < tr && tangent > tr - strip) ++(along < near - 0.25 ? cover_right : open_right);
+        }
+      const bool hidden_left = cover_left > 2 && cover_left > open_left, hidden_right = cover_right > 2 && cover_right > open_right;
+      double middle = 0.5 * (left + right);
+      if (hidden_left != hidden_right) {
+        c.radius = std::max(c.radius, cfg_.usual_radius);
+        middle = hidden_left ? right + c.radius : left - c.radius;
+      }
+      c.centre = o + u * std::max(near + c.radius, 0.5 * (near + far)) + w * middle;
     }
   }
 
@@ -533,7 +634,7 @@ void LocalMap::track(double t, const float* xyz) {
     x << k.p + k.v * dt, k.v;
     Eigen::Matrix4d F = Eigen::Matrix4d::Identity();
     F(0, 2) = F(1, 3) = dt;
-    const double q = 1.5 * 1.5;  // people change their velocity by about 1.5 m/s within a second
+    const double q = cfg_.track_accel * cfg_.track_accel;
     Eigen::Matrix4d Q = Eigen::Matrix4d::Zero();
     for (int a = 0; a < 2; ++a) {
       Q(a, a) = q * dt * dt * dt / 3;
@@ -542,50 +643,60 @@ void LocalMap::track(double t, const float* xyz) {
     }
     P = F * k.P * F.transpose() + Q;
   };
-  std::vector<uint8_t> used(clusters.size(), 0);
-  for (Track& k : tracks_) {
+  const double r2 = cfg_.track_noise * cfg_.track_noise;
+  struct Pair {
+    double d2;
+    size_t track, cluster;
+  };
+  std::vector<Pair> pairs;
+  for (size_t j = 0; j < tracks_.size(); ++j) {
+    Eigen::Vector4d x;
+    Eigen::Matrix4d P;
+    predict(tracks_[j], t - tracks_[j].t, x, P);
+    const Eigen::Matrix2d S = P.topLeftCorner<2, 2>() + Eigen::Matrix2d::Identity() * r2, I = S.inverse();
+    for (size_t c = 0; c < clusters.size(); ++c) {
+      if (clusters[c].n < cfg_.min_cluster_points / 2) continue;
+      const Eigen::Vector2d e = clusters[c].centre - x.head<2>();
+      // Somebody may turn round on the spot, which the filter does not expect; the plain distance allows for it.
+      if (const double d2 = e.dot(I * e); e.norm() < cfg_.association_gate && (d2 < 16.0 || e.norm() < 0.25)) pairs.push_back({d2, j, c});
+    }
+  }
+  std::sort(pairs.begin(), pairs.end(), [](const Pair& a, const Pair& b) { return a.d2 < b.d2; });
+  std::vector<uint8_t> used(clusters.size(), 0), updated(tracks_.size(), 0);
+  for (const Pair& pr : pairs) {
+    if (used[pr.cluster] || updated[pr.track]) continue;
+    used[pr.cluster] = updated[pr.track] = 1;
+    Track& k = tracks_[pr.track];
+    const Cluster& c = clusters[pr.cluster];
+    // A surprise means that the person changed the way of walking: the old velocity is worth little then.
+    if (pr.d2 > cfg_.track_surprise) k.P.bottomRightCorner<2, 2>() += Eigen::Matrix2d::Identity() * (0.25 * pr.d2 / cfg_.track_surprise);
     Eigen::Vector4d x;
     Eigen::Matrix4d P;
     predict(k, t - k.t, x, P);
-    int best = -1;
-    double bd = cfg_.association_gate;
-    for (size_t c = 0; c < clusters.size(); ++c) {
-      if (used[c] || clusters[c].n < cfg_.min_cluster_points / 2) continue;
-      const double d = (0.5 * (clusters[c].lo + clusters[c].hi) - x.head<2>()).norm();
-      if (d < bd) bd = d, best = int(c);
-    }
-    if (best < 0) continue;
-    used[size_t(best)] = 1;
-    const Cluster& c = clusters[size_t(best)];
-    const Eigen::Vector2d z = 0.5 * (c.lo + c.hi);
-    const double r2 = 0.10 * 0.10;  // the visible side of a person moves the centre by about 10 cm
     const Eigen::Matrix2d S = P.topLeftCorner<2, 2>() + Eigen::Matrix2d::Identity() * r2;
     const Eigen::Matrix<double, 4, 2> K = P.leftCols<2>() * S.inverse();
-    x += K * (z - x.head<2>());
+    x += K * (c.centre - x.head<2>());
     P -= K * P.topRows<2>();
     k.p = x.head<2>();
     k.v = x.tail<2>();
     k.P = 0.5 * (P + P.transpose());
     k.t = t;
     ++k.hits;
-    const double rad = std::clamp(0.5 * (c.hi - c.lo).norm() * 0.75, 0.2, 0.9);
-    k.radius += 0.2 * (rad - k.radius);
+    k.radius += 0.2 * (std::max(c.radius, 0.2) - k.radius);
     k.z_min = c.z0, k.z_max = c.z1;
   }
   for (size_t i = 0; i < clusters.size(); ++i) {
     const Cluster& c = clusters[i];
-    if (used[i] || c.n < cfg_.min_cluster_points || c.z1 - c.z0 < cfg_.min_object_height ||
-        (c.hi - c.lo).maxCoeff() > cfg_.max_object_size)
-      continue;
+    if (used[i] || c.n < cfg_.min_cluster_points || c.z1 - c.z0 < cfg_.min_object_height || c.size > cfg_.max_object_size) continue;
     Track k;
     k.id = next_id_++;
     k.t = k.first_seen = t;
-    k.p = 0.5 * (c.lo + c.hi);
+    k.p = c.centre;
     k.v.setZero();
     k.P.setZero();
-    k.P.topLeftCorner<2, 2>() = Eigen::Matrix2d::Identity() * 0.02;
+    k.P.topLeftCorner<2, 2>() = Eigen::Matrix2d::Identity() * r2;
     k.P.bottomRightCorner<2, 2>() = Eigen::Matrix2d::Identity() * 1.0;
-    k.radius = std::clamp(0.5 * (c.hi - c.lo).norm() * 0.75, 0.2, 0.9);
+    k.radius = std::max(c.radius, 0.2);
     k.z_min = c.z0, k.z_max = c.z1;
     k.hits = 1;
     tracks_.push_back(k);

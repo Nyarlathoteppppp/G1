@@ -123,6 +123,11 @@ class World:
             b = spec.worldbody.add_body(name=f"walker_{k}", mocap=True, pos=[*w.position(), w.height / 2])
             b.add_geom(name=f"walker_geom_{k}", type=mujoco.mjtGeom.mjGEOM_CYLINDER, size=[w.radius, w.height / 2, 0], contype=1, conaffinity=1)
 
+    def floor_height(self, x: float, y: float) -> float:
+        """Height of the ground the robot would stand on; 0 except in pits and beside the floor."""
+        tops = [o.center[2] + o.size[2] / 2 for o in self.items if o.shape == "box" and abs(x - o.center[0]) <= o.size[0] / 2 and abs(y - o.center[1]) <= o.size[1] / 2]
+        return max((z for z in tops if z < 0.05), default=-np.inf)
+
     def clearance(self, p: np.ndarray, z_max: float = 1.4) -> float:
         """Distance from a point on the floor to the closest static obstacle that the robot could hit."""
         best = np.inf

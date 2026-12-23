@@ -285,24 +285,52 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
       m = std::min(m, sample(g.esdf, x + cy * float(d.x) - sy * float(d.y), y + sy * float(d.x) + cy * float(d.y), 0.f) - float(d.r));
     return m;
   };
-  // Nominal clearance to moving objects at time t, and the probability of contact given how badly their
-  // position is known by then. Growing the objects by the uncertainty instead would rate somebody who may come
-  // close like somebody who is certainly in the way.
-  auto moving_clearance = [&](float x, float y, float cy, float sy, float t, float& risk) {
-    float m = kInf;
-    risk = 0;
-    for (const MovingDisc& o : q.moving) {
-      const float mx = float(o.p.x() + o.v.x() * t), my = float(o.p.y() + o.v.y() * t);
+  // Nobody knows how a person will go on. The velocity, with the uncertainty of the tracker and of people themselves, is
+  // therefore represented by 13 cases (exact for polynomials up to the fifth degree), and a command is judged by the
+  // share of the cases in which it leads to contact. One position with an uncertainty that grows with time cannot tell
+  // a command that evades most of the cases from one that evades none.
+  struct Case {
+    float x, y, vx, vy, r, w;
+  };
+  std::vector<Case> cases;
+  for (const MovingDisc& o : q.moving) {
+    const double s = std::hypot(o.sigma_v, c.person_sigma_v);
+    cases.push_back({float(o.p.x()), float(o.p.y()), float(o.v.x()), float(o.v.y()), float(o.r), 0.30f});
+    for (int ring = 1; ring <= 2; ++ring)
+      for (int k = 0; k < 6; ++k) {
+        const double a = (k + 0.5 * ring) * M_PI / 3, l = 1.1 * ring * s;
+        cases.push_back({float(o.p.x()), float(o.p.y()), float(o.v.x() + l * std::cos(a)), float(o.v.y() + l * std::sin(a)), float(o.r), ring == 1 ? 0.0638f : 0.0529f});
+      }
+  }
+  float hull_x = 0, hull_r = 0;  // one disc around the footprint, to reject most cases quickly
+  {
+    double lo = 1e9, hi = -1e9;
+    for (const Disc& d : c.footprint) lo = std::min(lo, d.x - d.r), hi = std::max(hi, d.x + d.r);
+    hull_x = float(0.5 * (lo + hi));
+    for (const Disc& d : c.footprint) hull_r = std::max(hull_r, float(std::hypot(d.x - double(hull_x), d.y) + d.r));
+  }
+  const float gap = float(c.person_gap);
+  std::vector<uint8_t> met(cases.size());
+  // Share of the cases that make contact at time t for the first time, and the clearance to the expected positions.
+  auto meet = [&](float x, float y, float cy, float sy, float t, float& nominal) {
+    const float hx = x + cy * hull_x, hy = y + sy * hull_x;
+    float share = 0;
+    nominal = kInf;
+    for (size_t i = 0; i < cases.size(); ++i) {
+      const Case& o = cases[i];
+      const float mx = o.x + o.vx * t, my = o.y + o.vy * t, ex = mx - hx, ey = my - hy;
+      const bool expected = i % 13 == 0;
+      const float far = hull_r + o.r + (expected ? 0.6f : gap);
+      if ((met[i] && !expected) || ex * ex + ey * ey > far * far) continue;
       float near = kInf;
       for (const Disc& d : c.footprint) {
         const float dx = x + cy * float(d.x) - sy * float(d.y) - mx, dy = y + sy * float(d.x) + cy * float(d.y) - my;
-        near = std::min(near, std::sqrt(dx * dx + dy * dy) - float(d.r) - float(o.r));
+        near = std::min(near, std::sqrt(dx * dx + dy * dy) - float(d.r) - o.r);
       }
-      m = std::min(m, near);
-      const float sigma = 0.05f + float(o.sigma_v) * std::min(t, 2.f);
-      if (near < 3.f * sigma) risk = std::max(risk, 0.5f * std::erfc(near / (1.41421356f * sigma)));
+      if (expected) nominal = std::min(nominal, near);
+      if (near < gap && !met[i]) met[i] = 1, share += o.w;
     }
-    return m;
+    return share;
   };
 
   // There is no common speed limit from the distance ahead: each command is judged by the way it leads. Otherwise a
@@ -312,8 +340,10 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
   if (vmax >= c.min_speed)
     for (int i = 0; i + 1 < c.samples_vx; ++i) vxs.push_back(c.min_speed + (vmax - c.min_speed) * double(i) / double(std::max(1, c.samples_vx - 2)));
   if (c.min_vx < -0.01) vxs.push_back(c.min_vx);
+  if (c.min_vx < -2 * c.min_speed) vxs.push_back(0.5 * c.min_vx);
+  // Finer for small shifts, which centre the robot in a narrow place; the largest one is for getting out of the way.
   for (int i = 1; i <= c.samples_vy / 2; ++i)
-    for (double k : {-1.0, 1.0}) vys.push_back(k * c.max_vy * i / (c.samples_vy / 2));
+    for (double k : {-1.0, 1.0}) vys.push_back(k * c.max_vy * std::pow(double(i) / (c.samples_vy / 2), 1.9));
   for (int i = 0; i < c.samples_wz; ++i) {
     const double s = 2.0 * i / std::max(1, c.samples_wz - 1) - 1.0;
     wzs.push_back(c.max_wz * (0.45 * s + 0.55 * s * std::fabs(s)));  // finer around straight walking
@@ -363,7 +393,7 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
   for (double vx : vxs)
     for (double vy : vys)
       for (double wz : wzs) {
-        if (vx < 0 && std::fabs(vy) > 1e-6) continue;
+        if (vx < 0 && std::fabs(vy) > 1e-6 && std::fabs(wz) > 0.1) continue;    // stepping back at an angle, but not in a curve
         if (const double v = std::hypot(vx, vy); v > 1e-6 && v < c.min_speed - 1e-6) continue;
         ++best.candidates;
         traj.clear();
@@ -372,11 +402,18 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
         // smaller; when it already touches something in the map, only motion that gets away from it is allowed.
         const bool tight = c0 < float(c.margin);
         if (tight && std::hypot(vx, vy) > 2 * c.min_speed) continue;
+        double tx = vx, ty = vy, tw = wz;           // what the robot will really do with this command
+        if (vx != 0 || vy != 0 || wz != 0) {
+          tx = std::clamp(vx - c.creep.x(), std::min(c.min_vx, 0.0), std::max(c.max_vx, vx)) + c.creep.x();
+          ty = std::clamp(vy - c.creep.y(), -c.max_vy, c.max_vy) + c.creep.y();
+          tw = std::clamp(wz - c.creep.z(), -c.max_wz, c.max_wz) + c.creep.z();
+        }
         double x = q.pose.x(), y = q.pose.y(), yaw = q.pose.z();
         double cvx = q.velocity.x(), cvy = q.velocity.y(), cw = q.velocity.z();
         float min_clear = kInf;
         double ttc = c.horizon, contact = std::numeric_limits<double>::infinity(), clear_cost = 0, dyn_cost = 0, risk = 0;
         bool hit = false;
+        std::fill(met.begin(), met.end(), 0);
         for (int s = 0; s < all_steps; ++s) {
           const double t = (s + 1) * c.dt;
           if (!hit) {
@@ -385,7 +422,7 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
               const double d = (cmd - cur) * (1.0 - std::exp(-c.dt / tau));
               return cur + std::clamp(d, -acc * c.dt, acc * c.dt);
             };
-            cvx = lag(cvx, vx, c.lag_v, c.acc_x), cvy = lag(cvy, vy, c.lag_v, c.acc_y), cw = lag(cw, wz, c.lag_w, c.acc_w);
+            cvx = lag(cvx, tx, c.lag_v, c.acc_x), cvy = lag(cvy, ty, c.lag_v, c.acc_y), cw = lag(cw, tw, c.lag_w, c.acc_w);
             const double mid = yaw + 0.5 * cw * c.dt, cs = std::cos(mid), sn = std::sin(mid);
             const double nx = x + (cs * cvx - sn * cvy) * c.dt, ny = y + (sn * cvx + cs * cvy) * c.dt, na = yaw + cw * c.dt;
             if (s < steps) {
@@ -408,11 +445,13 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
             }
           }
           if (!q.moving.empty()) {
-            float p;
-            const float m = moving_clearance(float(x), float(y), float(std::cos(yaw)), float(std::sin(yaw)), float(t), p);
-            risk = std::max(risk, double(p) * (2.0 - t / c.dynamic_horizon));  // sooner is worse
+            float m;
+            const double share = double(meet(float(x), float(y), float(std::cos(yaw)), float(std::sin(yaw)), float(t), m));
+            // Sooner is worse, because later there is still time to decide otherwise; and walking into somebody is worse
+            // than being run into while standing.
+            const bool standing = hit || std::hypot(cvx, cvy) < 0.05;
+            risk += share * std::clamp(1.0 - (t - 1.5) / 3.6, 0.25, 1.0) * (standing ? 0.6 : 1.0);
             if (m < 0.f) contact = std::min(contact, t);
-            if (p > 0.95f) break;
             const double ld = std::clamp((0.6 - double(m)) / 0.6, 0.0, 1.0);
             dyn_cost += ld * ld * c.dt;
           } else if (hit) {

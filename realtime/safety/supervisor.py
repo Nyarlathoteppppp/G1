@@ -25,7 +25,7 @@ class State(str, Enum):
 @dataclass
 class SafetyConfig:
     max_vx: float = 0.6
-    max_vy: float = 0.2
+    max_vy: float = 0.3
     max_wz: float = 0.7
     acc_v: float = 0.8                    # slew limit when speeding up [m/s^2]
     acc_w: float = 2.0

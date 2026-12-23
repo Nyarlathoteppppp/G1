@@ -6,6 +6,7 @@ a stand-in and have to be measured on the hardware before any number is transfer
 from __future__ import annotations
 
 import os
+from collections import deque
 from pathlib import Path
 
 import numpy as np
@@ -69,7 +70,8 @@ class G1Robot:
         self._policy.reset()
         self.command = np.zeros(3)
         self._still = (0.0, None)
-        self.collisions: list[tuple[float, str]] = []
+        self.contacts: list[dict] = []
+        self._past = deque(maxlen=int(0.5 / (self.dt * self.decimation)) + 1)    # positions of the last half second
         self._mj.mj_forward(self.model, d)
 
     @property
@@ -86,16 +88,17 @@ class G1Robot:
         self._n += 1
         if d.ncon:
             g = d.contact.geom
-            for a, b in g if len(g) < 40 else g[:40]:
+            for c, (a, b) in enumerate(g if len(g) < 40 else g[:40]):
                 i = self._item[a] if self._item[a] >= 0 else self._item[b]
                 w = self._walker[a] if self._walker[a] >= 0 else self._walker[b]
                 if w >= 0:
-                    self._hit(f"walker_{w}")
+                    self._hit(f"walker_{w}", self.world.walkers[w].position())
                 elif i >= 0:
                     o = self.world.items[i]
                     if o.label != "floor" and o.label != "pit":
-                        self._hit(o.label or f"item_{i}")
+                        self._hit(o.label or f"item_{i}", d.contact.pos[c])
         if self._n % self.decimation == 0:
+            self._past.append(d.qpos[:2].copy())
             w, x, y, z = d.qpos[3:7]
             phase = 2 * np.pi * (self.t % STEP_PERIOD) / STEP_PERIOD
             obs = np.concatenate([d.qvel[3:6] * 0.25, [2 * (w * y - z * x), -2 * (z * y + w * x), 1 - 2 * (w * w + z * z)],
@@ -122,11 +125,21 @@ class G1Robot:
         turn = np.arctan2(np.sin(e[2]), np.cos(e[2]))
         return np.clip([1.5 * (c * e[0] + s * e[1]), 1.5 * (-s * e[0] + c * e[1]), 1.5 * turn], [-0.3, -0.3, -0.4], [0.3, 0.3, 0.4])
 
-    def _hit(self, what: str) -> None:
-        if not self.collisions or self.collisions[-1][1] != what or self.t - self.collisions[-1][0] > 0.5:
-            self.collisions.append((round(self.t, 3), what))
-        else:
-            self.collisions[-1] = (round(self.t, 3), what)
+    def _hit(self, what: str, where: np.ndarray) -> None:
+        """`approach` is how fast the robot itself moved towards the thing during the last half second. It tells whether
+        the robot walked into somebody or somebody into the robot."""
+        if self.contacts and self.contacts[-1]["what"] == what and self.t - self.contacts[-1]["until"] < 0.5:
+            self.contacts[-1]["until"] = round(self.t, 3)
+            return
+        p, old = self.data.qpos[:2], self._past[0] if self._past else self.data.qpos[:2]
+        d = where[:2] - p
+        v = (p - old) / max(len(self._past) * self.dt * self.decimation, 0.02)
+        self.contacts.append({"t": round(self.t, 3), "until": round(self.t, 3), "what": what, "approach": round(float(v @ d / max(np.linalg.norm(d), 1e-6)), 2),
+                              "speed": round(float(np.linalg.norm(v)), 2)})
+
+    @property
+    def collisions(self) -> list[tuple[float, str]]:
+        return [(c["t"], c["what"]) for c in self.contacts]
 
     # ---- ground truth -------------------------------------------------------------------------
     def imu_pose(self) -> tuple[np.ndarray, np.ndarray]:
