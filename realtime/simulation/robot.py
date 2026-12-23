@@ -17,7 +17,7 @@ from realtime.geometry import matrix_to_quat
 from .policy import WalkingPolicy
 from .world import World
 
-RL_GYM = Path(os.environ.get("G1_RL_GYM", "/home/user/ref/unitreerobotics/unitree_rl_gym"))
+RL_GYM = Path(os.environ.get("G1_RL_GYM", Path(__file__).resolve().parents[1] / "third_party/unitree_rl_gym"))   # run.sh sim-assets
 _Q0 = np.array([-0.1, 0, 0, 0.3, -0.2, 0] * 2)
 _KP = np.array([100, 100, 100, 150, 40, 40] * 2, float)
 _KD = np.array([2, 2, 2, 4, 2, 2] * 2, float)
