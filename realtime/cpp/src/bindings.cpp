@@ -1,3 +1,4 @@
+#include <atomic>
 #include "g1rt/bind.hpp"
 #include "g1rt/lio.hpp"
 
@@ -146,6 +147,8 @@ void bind_lio(py::module_& m) {
 }  // namespace
 
 PYBIND11_MODULE(_core, m) {
+  m.def("fence", [] { std::atomic_thread_fence(std::memory_order_seq_cst); },
+        "Full memory barrier, needed by the shared-memory channels on weakly ordered CPUs such as the Jetson.");
   m.doc() = "Real-time LiDAR-inertial-RGB mapping and navigation core for a walking robot";
   bind_lio(m);
   bind_scene(m);

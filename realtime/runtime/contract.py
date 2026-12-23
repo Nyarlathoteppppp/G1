@@ -1,0 +1,87 @@
+"""Names, layouts and units of the data exchanged between the processes of the runtime.
+
+The robot-facing process (CycloneDDS 0.10.x), the perception core, the model workers and the viewer only
+share this file and `channels.py`. Neither imports the compiled core or DDS, so every process can live in
+its own Python environment.
+
+Time is always `time.monotonic()` of the host, which is common to all processes. Sensor stamps are
+converted to it with `synchronization.clock.ClockEstimator` in the process that receives the sensor.
+"""
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass, field
+
+import numpy as np
+
+from .channels import SharedLatest, SharedRing
+
+PREFIX = "g1rt_"
+
+# Rings: complete data, header values in this order.
+IMU = "imu"            # float64 (k, 7): t, gyro xyz [rad/s], specific force xyz [m/s^2], LiDAR IMU frame; header: arrival
+SCAN = "scan"          # float32 (n, 4): x, y, z [m] in the LiDAR frame, seconds after t0; header: t0, t_end, arrival
+# Latest-only slots.
+IMAGE = "image_{}"     # uint8 (h, w, 3) BGR; header: t (middle of the exposure), exposure, brightness, camera
+ROBOT = "robot"        # float32 (29,): joint positions; header: RobotState
+COMMAND = "command"    # float64 (3,): vx, vy, wz in the body frame; header: CommandHeader
+ADAPTER = "adapter"    # float64 (0,): header: AdapterStatus
+
+MAX_POINTS = 60_000
+CAPACITY = {
+    IMU: (2048, 7 * 8 * 16),
+    SCAN: (12, MAX_POINTS * 16),
+}
+
+
+@dataclass
+class RobotState:
+    """What the robot reports about itself. Unknown values stay None."""
+    t: float = 0.0                       # arrival of the newest low-state message
+    fsm_id: int | None = None            # locomotion state machine, walking only in 500, 501, 801
+    fsm_mode: int | None = None
+    mode_machine: int | None = None      # hardware variant
+    remote_t: float | None = None        # last valid remote-control frame
+    remote_active: bool = False          # a stick or button is used: the operator takes over
+    estop: bool = False                  # L2+B on the remote or a software emergency stop input
+    quat_xyzw: list = field(default_factory=lambda: [0.0, 0.0, 0.0, 1.0])   # pelvis IMU
+    gyro: list = field(default_factory=lambda: [0.0, 0.0, 0.0])
+    battery: float | None = None
+
+
+@dataclass
+class CommandHeader:
+    t: float                             # when the safety gate released the command
+    state: str                           # state of the safety supervisor, only "active" may move the robot
+    observation_age: float = 0.0
+
+
+@dataclass
+class AdapterStatus:
+    t: float
+    shadow: bool = True                  # commands are only logged
+    reasons: list = field(default_factory=list)   # why the adapter is in shadow mode or sends zero
+    sent: int = 0
+    rejected: int = 0
+    last_code: int | None = None         # return code of the last SetVelocity call
+    rpc_ms_p50: float | None = None
+    rpc_ms_p95: float | None = None
+
+
+def ring(kind: str, create: bool = False, prefix: str = PREFIX) -> SharedRing:
+    slots, capacity = CAPACITY[kind]
+    return SharedRing(prefix + kind, slots, capacity, create)
+
+
+def slot(kind: str, create: bool = False, capacity: int = 4096, prefix: str = PREFIX) -> SharedLatest:
+    return SharedLatest(prefix + kind, capacity, create)
+
+
+def write_scan(r: SharedRing, xyz: np.ndarray, rel_time: np.ndarray, t0: float, t_end: float, arrival: float) -> None:
+    n = min(len(xyz), MAX_POINTS)
+    a = np.empty((n, 4), np.float32)
+    a[:, :3], a[:, 3] = xyz[:n], rel_time[:n]
+    r.write(a, t0, t_end, arrival)
+
+
+def header(x) -> dict:
+    return asdict(x)
