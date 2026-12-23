@@ -141,8 +141,10 @@ class MapServer:
 
     def apply_corrections(self, corrections: list[np.ndarray]) -> None:
         self.color.reanchor(corrections)
-        self.grid.recompose([k.T_map_imu for k in self.backend.keyframes])
-        self.planner.invalidate()
+        poses = [k.T_map_imu for k in self.backend.keyframes]
+        self.grid.recompose(poses)
+        before = np.array([(inv(c) @ T)[:2, 3] for c, T in zip(corrections, poses)])
+        self.planner.follow(lambda p: corrections[int(np.argmin(np.linalg.norm(before - p[:2], axis=1)))])
 
     # ---- sessions and storage -----------------------------------------------------------------
     def new_session(self) -> None:

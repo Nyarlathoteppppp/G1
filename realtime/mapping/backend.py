@@ -145,9 +145,16 @@ class MapBackend:
             step = max(1.0, (kf.travel - prev.travel) / self.cfg.keyframe_distance)
             self.edges.append((prev.id, kf.id, inv(prev.T_odom_imu) @ T, self.cfg.odom_sigma_rot * step ** 0.5,
                                float(np.hypot(self.cfg.odom_sigma_pos * step ** 0.5, drift)), False))
+        elif self.keyframes and self._localised:
+            self._tie(kf)
         self.keyframes.append(kf)
         self._parts, self._part_poses = [], []
         return kf
+
+    def _tie(self, kf: Keyframe) -> None:
+        """Connects the first keyframe of a session with the nearest stored one, or the graph would fall apart."""
+        o = min((k for k in self.keyframes if k.session != kf.session), key=lambda o: np.linalg.norm(o.T_map_imu[:3, 3] - kf.T_map_imu[:3, 3]))
+        self.edges.append((o.id, kf.id, inv(o.T_map_imu) @ kf.T_map_imu, 0.01, 0.05, False))
 
     # ---- loop closure -------------------------------------------------------------------------
     def _submap(self, ids, exclude_session_after: float | None = None) -> _core.Submap:
@@ -346,10 +353,7 @@ class MapBackend:
         out.append(C)
         self._localised = True
         if self._session_start and len(self.keyframes) > self._session_start:
-            # Connect the first new keyframe to the nearest stored one so that the graph stays connected.
-            k = self.keyframes[self._session_start]
-            o = min(self.keyframes[: self._session_start], key=lambda o: np.linalg.norm(o.T_map_imu[:3, 3] - k.T_map_imu[:3, 3]))
-            self.edges.append((o.id, k.id, inv(o.T_map_imu) @ k.T_map_imu, 0.01, 0.05, False))
+            self._tie(self.keyframes[self._session_start])
         return out
 
     # ---- storage ------------------------------------------------------------------------------

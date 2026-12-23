@@ -113,6 +113,7 @@ void bind_planner(py::module_& m) {
       .def(py::init<>())
       .def_readwrite("footprint", &LocalPlannerConfig::footprint)
       .def_readwrite("margin_speed", &LocalPlannerConfig::margin_speed)
+      .def_readwrite("min_speed", &LocalPlannerConfig::min_speed)
       .def_readwrite("own_radius", &LocalPlannerConfig::own_radius)
       .def_readwrite("margin", &LocalPlannerConfig::margin)
       .def_readwrite("comfortable", &LocalPlannerConfig::comfortable)
@@ -141,7 +142,8 @@ void bind_planner(py::module_& m) {
       .def_readwrite("w_backward", &LocalPlannerConfig::w_backward)
       .def_readwrite("w_reference", &LocalPlannerConfig::w_reference)
       .def_readwrite("w_dynamic", &LocalPlannerConfig::w_dynamic)
-      .def_readwrite("w_dynamic_hit", &LocalPlannerConfig::w_dynamic_hit);
+      .def_readwrite("w_dynamic_hit", &LocalPlannerConfig::w_dynamic_hit)
+      .def_readwrite("explain", &LocalPlannerConfig::explain);
 
   py::class_<LocalResult>(m, "LocalResult")
       .def_readonly("feasible", &LocalResult::feasible)
@@ -153,6 +155,11 @@ void bind_planner(py::module_& m) {
       .def_readonly("candidates", &LocalResult::candidates)
       .def_readonly("admissible", &LocalResult::admissible)
       .def_readonly("ms", &LocalResult::ms)
+      .def_property_readonly("table", [](const LocalResult& r) {
+        CArray<float> t({py::ssize_t(r.table.size()), py::ssize_t(9)});
+        for (size_t i = 0; i < r.table.size(); ++i) std::copy(r.table[i].begin(), r.table[i].end(), t.mutable_data(py::ssize_t(i), 0));
+        return t;
+      })
       .def_property_readonly("trajectory", [](const LocalResult& r) {
         Eigen::Matrix<double, Eigen::Dynamic, 3, Eigen::RowMajor> t(Eigen::Index(r.trajectory.size()), 3);
         for (size_t i = 0; i < r.trajectory.size(); ++i) t.row(Eigen::Index(i)) = r.trajectory[i].transpose();
@@ -161,10 +168,10 @@ void bind_planner(py::module_& m) {
 
   m.def("plan_local",
         [](const Grid& g, const V3& pose, const V3& velocity, std::optional<CArray<float>> ctg, const std::vector<MovingDisc>& moving,
-           std::optional<Rows> reference, double speed_limit, double goal_distance, double goal_yaw, const LocalPlannerConfig& c) {
+           std::optional<Rows> reference, double speed_limit, double goal_distance, double goal_yaw, const LocalPlannerConfig& c, double age) {
           const GridView v = g.view();
           LocalRequest q;
-          q.pose = pose, q.velocity = velocity, q.speed_limit = speed_limit;
+          q.pose = pose, q.velocity = velocity, q.speed_limit = speed_limit, q.age = age;
           if (ctg) {
             if (ctg->ndim() != 2 || ctg->shape(0) != v.h || ctg->shape(1) != v.w)
               throw std::invalid_argument("cost_to_go must have the shape of the grid");
@@ -179,9 +186,7 @@ void bind_planner(py::module_& m) {
         py::arg("grid"), py::arg("pose"), py::arg("velocity"), py::arg("cost_to_go") = py::none(),
         py::arg("moving") = std::vector<MovingDisc>{}, py::arg("reference") = py::none(), py::arg("speed_limit") = 1e9,
         py::arg("goal_distance") = 1e9, py::arg("goal_yaw") = std::numeric_limits<double>::quiet_NaN(),
-        py::arg("config") = LocalPlannerConfig());
-  m.def("safe_speed", &safe_speed, py::arg("free_distance"), py::arg("age"), py::arg("reaction"), py::arg("decel"), py::arg("margin"),
-        "Largest speed that still allows a stop inside free_distance when the newest information is `age` seconds old");
+        py::arg("config") = LocalPlannerConfig(), py::arg("age") = 0.0);
 }
 
 }  // namespace g1rt

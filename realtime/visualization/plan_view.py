@@ -62,5 +62,5 @@ def local_view(core, nav, scale: int = 5) -> np.ndarray:
     if p is not None:
         v.disc(p[0][:2, 3], 0.25, (200, 80, 0), 2).arrow(p[0][:2, 3], yaw_of(p[0]), 0.5, (200, 80, 0))
     if nav is not None:
-        v.text(f"{nav.mode.value} cmd {np.round(nav.command, 2)} limit {nav.speed_limit:.2f} free {nav.free_distance:.2f} {nav.note}")
+        v.text(f"{nav.mode.value} cmd {np.round(nav.command, 2)} limit {nav.speed_limit:.2f} ttc {nav.time_to_collision:.1f} {nav.note}")
     return v.img

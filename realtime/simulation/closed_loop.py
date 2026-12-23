@@ -273,7 +273,7 @@ class ClosedLoop:
                     self.min_walker = min(self.min_walker, float(np.linalg.norm(w.position() - p[:2])) - w.radius)
                 nav, saf = self.core.last_nav, self.core.last_safety
                 self.trace.append((t, *p, *self.robot.velocity(), *self.robot.command, nav.speed_limit if nav else 0.0,
-                                   nav.free_distance if nav else 0.0, nav.observation_age if nav else 0.0))
+                                   nav.time_to_collision if nav else 0.0, nav.observation_age if nav else 0.0))
                 if self.robot.fallen:
                     break
                 if self.core.nav.mode in (Mode.ARRIVED, Mode.FAILED) and end_after is None:
@@ -329,6 +329,7 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--max-time", type=float, default=90.0)
     ap.add_argument("--camera", default="", choices=["", "forward", "factory"])
+    ap.add_argument("--start", type=float, nargs=3, metavar=("X", "Y", "YAW"), help="other start pose than the one of the scene")
     ap.add_argument("--explore", action="store_true")
     ap.add_argument("--self-hits", action="store_true")
     ap.add_argument("--no-legs", action="store_true", help="no leg odometry")
@@ -337,7 +338,9 @@ def main() -> None:
     ap.add_argument("--quiet", action="store_true")
     a = ap.parse_args()
     faults = tuple(Fault(p[0], *map(float, p[1:])) for p in (f.split(":") for f in a.fault))
-    sim = ClosedLoop(SCENES[a.scene](), RunConfig(a.seed, a.max_time, camera=a.camera, explore=a.explore, self_hits=a.self_hits, legs=not a.no_legs, faults=faults,
+    world = SCENES[a.scene]()
+    world.start = tuple(a.start or world.start)
+    sim = ClosedLoop(world, RunConfig(a.seed, a.max_time, camera=a.camera, explore=a.explore, self_hits=a.self_hits, legs=not a.no_legs, faults=faults,
                                                   progress=not a.quiet))
     rep = sim.run()
     print(json.dumps(rep, ensure_ascii=False, default=str))

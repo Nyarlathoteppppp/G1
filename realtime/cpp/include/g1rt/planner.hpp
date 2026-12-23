@@ -1,5 +1,6 @@
 // Grid search and velocity-space local planning for a walking robot.
 #pragma once
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <limits>
@@ -74,30 +75,33 @@ struct LocalPlannerConfig {
   // Horizontal envelope of the walking G1 with the forearms pointing forward, taken from the official model:
   // hands up to 0.37 m ahead, 0.20 m to the side, feet 0.23 m behind the pelvis. Measure it again on the robot.
   std::vector<Disc> footprint = {{0.23, 0.08, 0.165}, {0.23, -0.08, 0.165}, {0.02, 0.06, 0.19}, {0.02, -0.06, 0.19}, {-0.10, 0.0, 0.21}};
-  double margin = 0.03;           // clearance needed when turning on the spot: map error, sway [m]
-  double margin_speed = 0.06;     // and additionally per m/s
+  double margin = 0.03;           // clearance needed at min_speed and when turning on the spot: map error, sway [m]
+  double margin_speed = 0.25;     // and additionally per m/s above it, so that narrow places are passed slowly
   double own_radius = 0.45;       // unknown cells this close to the start are the robot's own shadow [m]
   double comfortable = 0.45;      // desired clearance beyond the footprint [m]
 
   double max_vx = 0.6, min_vx = -0.15, max_vy = 0.15, max_wz = 0.6;
+  double min_speed = 0.12;        // slower commands are not offered: a walking controller may ignore them [m/s]
   double acc_x = 0.8, acc_y = 0.5, acc_w = 1.5;
   double lag_v = 0.35, lag_w = 0.15;  // first-order response of the walking controller [s]
-  double decel = 0.8, stop_reaction = 0.30;
+  double decel = 0.8, stop_reaction = 0.30;   // every command must leave room to stop: v (age + reaction) + v^2 / (2 decel)
 
   double horizon = 2.4, dt = 0.12;
   // Being able to stop is not enough when something moves towards the robot: it would stand in the way.
   // Rollouts are therefore checked against moving objects for longer, including the time after a stop.
   double dynamic_horizon = 4.2;
-  int samples_vx = 8, samples_vy = 3, samples_wz = 17;
+  int samples_vx = 8, samples_vy = 5, samples_wz = 15;
 
   double w_goal = 1.0, w_heading = 0.5, w_clearance = 0.8, w_smooth = 0.15, w_lateral = 1.2, w_backward = 1.0;
   double w_reference = 0.6, w_dynamic = 1.2, w_dynamic_hit = 5.0;
+  bool explain = false;           // fill LocalResult::table
 };
 
 struct LocalRequest {
   V3 pose = V3::Zero();           // x y yaw at the time the command takes effect
   V3 velocity = V3::Zero();       // vx vy wz, body frame
-  double speed_limit = 1e9;       // from the safety layer
+  double speed_limit = 1e9;       // slower than max_vx, e.g. close to the goal
+  double age = 0;                 // of the newest obstacle information when the command takes effect [s]
   const float* cost_to_go = nullptr;    // same grid
   std::vector<MovingDisc> moving;
   std::vector<V2> reference;      // optional path prior, e.g. from a learned planner
@@ -112,17 +116,11 @@ struct LocalResult {
   double time_to_contact = 0;     // with a moving object, inf when none is predicted
   int candidates = 0, admissible = 0;
   std::vector<V3> trajectory;     // predicted poses of the selected command
+  // For every admissible command: vx vy wz, score, and the unweighted goal, heading, clearance, miss, smallest clearance.
+  std::vector<std::array<float, 9>> table;
   double ms = 0;
 };
 
 LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlannerConfig& c);
-
-// Largest speed from which the robot can still stop inside `free_distance` when the newest
-// information is `age` seconds old: v * (age + reaction) + v^2 / (2 a) + margin <= d.
-inline double safe_speed(double free_distance, double age, double reaction, double decel, double margin) {
-  const double d = free_distance - margin, t = age + reaction;
-  if (d <= 0) return 0;
-  return decel * (std::sqrt(t * t + 2 * d / decel) - t);
-}
 
 }  // namespace g1rt

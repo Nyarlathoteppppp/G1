@@ -206,7 +206,7 @@ class FrontEnd:
             return None
         T, v, _ = p
         with self.lat.span("local_plan"):
-            return self.nav.step(now, s.local, T, v, te - s.t, self.prediction)
+            return self.nav.step(now, s.local, T, v, te - s.t, self.prediction, None if self.last_safety is None else self.last_safety.command)
 
     def commit(self, nav: NavOutput, planned_at: float) -> None:
         """Hands a finished plan to the safety gate. Kept apart from `plan` because planning takes time."""

@@ -21,7 +21,7 @@ from realtime.geometry import inv, transform, yaw_of
 from realtime.runtime import contract
 from realtime.runtime.latency import LatencyRecorder
 from realtime.runtime.links import Link, ask
-from realtime.runtime.messages import Report, ScanPacket
+from realtime.runtime.messages import Guidance, Report, ScanPacket
 
 from .robot import G1Robot
 from .sensors import ImuModel, Mid360, PoseHistory, SimCamera
@@ -37,7 +37,8 @@ class LiveRobot:
         self.delay, self.duration = command_delay, command_duration
         self.imu_ring, self.scan_ring = contract.ring(contract.IMU, True, prefix), contract.ring(contract.SCAN, True, prefix)
         self.robot_slot = contract.slot(contract.ROBOT, True, prefix=prefix)
-        self.command, self.odom, self.report = Link(contract.COMMAND, prefix=prefix), Link(contract.ODOM, "ring", prefix), Link(contract.REPORT, prefix=prefix)
+        self.command, self.odom, self.report, self.guidance = (Link(n, k, prefix) for n, k in (
+            (contract.COMMAND, "slot"), (contract.ODOM, "ring"), (contract.REPORT, "slot"), (contract.GUIDANCE, "slot")))
         self.imu, self.lidar = ImuModel(np.random.default_rng(seed + 2)), Mid360(np.random.default_rng(seed + 1))
         self.joint_offset = np.random.default_rng(seed + 4).normal(0, 0.01, 12)
         self.camera = None
@@ -165,22 +166,38 @@ class LiveRobot:
         return T
 
     def _operate(self) -> None:
+        """Gives the goal in map coordinates and arms once, and once more after every restart of the control process, as a
+        person would have to."""
         session, mode, safety, arrived = None, None, None, None
-        next_arm = 0.0
+        next_arm, T_true_odom, T_map_odom = 0.0, None, None
         while not self.stop.wait(0.005):
+            now = time.monotonic()
             m = self.odom.read()
             if m is not None:
                 p = ScanPacket.read(m[1])
                 G = self._true_pose(p.t - self.t0)
                 if G is not None:
                     if p.session != session:
-                        session, self.goal_sent = p.session, False
+                        session, self.armed, T_map_odom = p.session, False, None
+                        T_true_odom = G @ inv(p.T_odom_imu)
                         self.sessions += 1
-                        self.T_true_map = G @ inv(p.T_odom_imu)
-                    self.errors.append((p.t - self.t0, float(np.linalg.norm((self.T_true_map @ p.T_odom_imu)[:3, 3] - G[:3, 3]))))
-            now = time.monotonic()
+                        next_arm = now + (3.0 if self.sessions > 1 else 0.0)
+                    self.errors.append((p.t - self.t0, float(np.linalg.norm((T_true_odom @ p.T_odom_imu)[:3, 3] - G[:3, 3]))))
+            m = self.guidance.read()
+            if m is not None:
+                g = Guidance.read(m[1])
+                if g.session == session and g.localised:
+                    if T_map_odom is None:
+                        T = T_true_odom @ inv(g.T_map_odom)
+                        if self.T_true_map is None:
+                            self.T_true_map = T
+                        else:                        # found itself again in the map of the session before
+                            d = np.linalg.norm((inv(self.T_true_map) @ T)[:3, 3])
+                            self.events.append((round(now - self.t0, 2), f"localised in the old map, off by {100 * d:.1f} cm"))
+                        self.goal_sent = False
+                    T_map_odom = g.T_map_odom
             try:
-                if session is not None and not self.goal_sent and self.world.goal is not None:
+                if T_map_odom is not None and not self.goal_sent and self.world.goal is not None:
                     g = self.world.goal
                     x, y = transform(inv(self.T_true_map), np.array([[g[0], g[1], 0.0]]))[0, :2]
                     yaw = None if g[2] is None else float(g[2] - yaw_of(self.T_true_map))
@@ -190,7 +207,7 @@ class LiveRobot:
                     next_arm = now + 0.3
                     self.armed = bool(ask("control", {"do": "arm"}, 1.0, self.prefix).get("ok"))
                     if self.armed:
-                        self.events.append((round(now - self.t0, 2), "armed"))
+                        self.events.append((round(now - self.t0, 2), "armed by the operator"))
             except OSError:                          # the process is not there (yet)
                 pass
             m = self.report.read()
@@ -218,7 +235,7 @@ class LiveRobot:
 
     def close(self) -> None:
         self.stop.set()
-        for c in (self.imu_ring, self.scan_ring, self.robot_slot, self.command, self.odom, self.report) + ((self.image_slot,) if self.camera else ()):
+        for c in (self.imu_ring, self.scan_ring, self.robot_slot, self.command, self.odom, self.report, self.guidance) + ((self.image_slot,) if self.camera else ()):
             c.close()
 
 

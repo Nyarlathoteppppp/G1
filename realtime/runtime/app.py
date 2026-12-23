@@ -1,12 +1,15 @@
 """Starts and supervises the processes of the system, and talks to them.
 
     python -I -m realtime.runtime.app run --sim office --camera forward --viewer     # simulated robot, real processes
-    python -I -m realtime.runtime.app run --viewer                                   # next to a running `realtime.g1_adapter`
+    python -I -m realtime.runtime.app run --replay LOG --viewer                      # recorded sensors
+    python -I -m realtime.runtime.app run --viewer --record LOG                      # next to a running `realtime.g1_adapter`
     python -I -m realtime.runtime.app goto 3.0 1.5        # map coordinates [m]
     python -I -m realtime.runtime.app arm | disarm | cancel | explore [label] | save DIR | status
+    python -I -m realtime.runtime.app record LOG | info LOG
 
 Arming only opens the safety gate of this program. Whether a command reaches a real robot is decided by the adapter,
-which runs in shadow mode unless every condition of docs/realtime/g1-adapter.md is met.
+which runs in shadow mode unless every condition of docs/realtime/g1-adapter.md is met. Simulation and replay use
+channels of their own (`--prefix sim_`, `--prefix replay_`), so their commands can never reach the adapter.
 """
 from __future__ import annotations
 
@@ -84,6 +87,37 @@ def mapping(a: argparse.Namespace) -> int:
     return 0
 
 
+def record(a: argparse.Namespace) -> int:
+    from . import recorder
+
+    stop = _stop_event()
+    r = recorder.Recorder(a.path, recorder.SENSORS + recorder.DECISIONS + ((contract.ODOM,) if a.with_odometry else ()), a.prefix, keep=a.keep)
+    try:
+        r.run(stop)
+    finally:
+        r.close()
+    print(f"recorded {r.bytes / 1e6:.1f} MB: {dict(r.counts)}", flush=True)
+    return 0
+
+
+def play(a: argparse.Namespace) -> int:
+    from .recorder import Player
+
+    p = Player(a.path, a.prefix)
+    try:
+        p.run(_stop_event())
+    finally:
+        p.close()
+    return 0
+
+
+def info(a: argparse.Namespace) -> int:
+    from .recorder import info
+
+    print(json.dumps(info(a.path), ensure_ascii=False, indent=1))
+    return 0
+
+
 # ---- parent -----------------------------------------------------------------------------------------
 class Child:
     """One process, restarted with growing delay when it ends by itself."""
@@ -131,13 +165,15 @@ class Child:
 
 
 def run(a: argparse.Namespace) -> int:
+    if a.sim or a.replay:                    # never on the channels an adapter may be listening to
+        a.prefix = {contract.PREFIX: "sim_" if a.sim else "replay_"}.get(a.prefix, a.prefix)
     if a.log:
         Path(a.log).mkdir(parents=True, exist_ok=True)
     common = ["--prefix", a.prefix] + (["--log", a.log] if a.log else [])
     me = "realtime.runtime.app"
     mapping_args = [me, "mapping", *common, "--host", a.host, "--port", str(a.port)]
     for flag, value in (("--map", a.map), ("--save", a.save), ("--autosave", a.autosave), ("--autosave-period", str(a.autosave_period)), ("--camera", a.camera),
-                        ("--source", f"仿真 {a.sim}" if a.sim else "G1")):
+                        ("--source", f"仿真 {a.sim}" if a.sim else f"回放 {Path(a.replay).name}" if a.replay else "G1")):
         mapping_args += [flag, value] if value else []
     mapping_args += ["--camera-size", *map(str, (320, 240) if a.sim else a.camera_size)] + (["--viewer"] if a.viewer else [])
     children = [Child("control", [me, "control", *common] + (["--no-robot-state"] if a.no_robot_state else []), nice=-10), Child("mapping", mapping_args, nice=5)]
@@ -152,6 +188,10 @@ def run(a: argparse.Namespace) -> int:
         sim = ["realtime.simulation.live_robot", a.sim, "--seed", str(a.seed), "--duration", str(a.duration), "--prefix", a.prefix]
         sim += (["--camera", a.camera] if a.camera else []) + (["--no-mission"] if a.no_mission else []) + (["--save", str(Path(a.log, "trace.npz"))] if a.log else [])
         children.append(Child("robot", sim, restart=False, nice=-5))
+    if a.replay:
+        children.append(Child("player", [me, "play", a.replay, "--prefix", a.prefix], restart=False))
+    if a.record:
+        children.insert(2, Child("recorder", [me, "record", a.record, "--prefix", a.prefix] + (["--with-odometry"] if a.with_odometry else []), restart=False, nice=5))
     stop = _stop_event()
     start, began = time.monotonic(), time.time()
     for c in children:
@@ -171,8 +211,8 @@ def run(a: argparse.Namespace) -> int:
                     print(f"[{now - start:7.2f}] injected {kind} into {name}", flush=True)
                 if kind == "stop":
                     faults = sorted(faults + [(now - start + duration, "cont", name, 0.0)])
-            if a.sim and children[-1].process is None:
-                break                                      # the simulated robot has finished
+            if (a.sim or a.replay) and children[-1].process is None:
+                break                                      # the simulated robot or the recording has finished
             if not a.sim and now - start > a.duration:
                 break
     finally:
@@ -229,6 +269,9 @@ def main(argv=None) -> int:
         p.add_argument("--autosave-period", type=float, default=60.0)
     m.add_argument("--source", default="")
     r.add_argument("--sim", help="scene of the simulated robot; without it the adapter provides the data")
+    r.add_argument("--replay", help="recording to play instead of live sensors")
+    r.add_argument("--record", help="record sensors and decisions into this new directory")
+    r.add_argument("--with-odometry", action="store_true", help="also record every ScanPacket (large)")
     r.add_argument("--seed", type=int, default=0)
     r.add_argument("--duration", type=float, default=float("inf"))
     r.add_argument("--inject", action="append", default=[], metavar="KIND:PROCESS:TIME[:DURATION]",
@@ -239,8 +282,13 @@ def main(argv=None) -> int:
     g.add_argument("x", type=float), g.add_argument("y", type=float), g.add_argument("yaw", type=float, nargs="?")
     add("explore", "search without a goal").add_argument("label", nargs="?", default="")
     add("save", "store the map").add_argument("path")
+    c = add("record", "record sensors and decisions")
+    c.add_argument("path"), c.add_argument("--with-odometry", action="store_true")
+    c.add_argument("--keep", type=int, default=0, help="keep only this many segments of 512 MB")
+    add("play", "write recorded sensors into the shared memory").add_argument("path")
+    add("info", "rates, gaps and delays of a recording").add_argument("path")
     a = ap.parse_args(argv)
-    return {"run": run, "control": control, "mapping": mapping}.get(a.command, request)(a)
+    return {"run": run, "control": control, "mapping": mapping, "record": record, "play": play, "info": info}.get(a.command, request)(a)
 
 
 if __name__ == "__main__":

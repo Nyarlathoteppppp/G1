@@ -305,14 +305,15 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
     return m;
   };
 
-  const double vmax = std::max(0.0, std::min(c.max_vx, q.speed_limit));
-  // The speed limit comes from what lies ahead. Stepping back or aside slowly stays possible, or the robot could
-  // not leave a wall that it faces; the rollouts check those directions themselves.
-  const double vside = std::min(c.max_vy, std::max(0.1, q.speed_limit)), vback = c.min_vx;
-  std::vector<double> vxs, vys, wzs;
-  for (int i = 0; i < c.samples_vx; ++i) vxs.push_back(vmax * double(i) / double(std::max(1, c.samples_vx - 1)));
-  if (vback < -0.01) vxs.push_back(vback);
-  for (int i = 0; i < c.samples_vy; ++i) vys.push_back(c.samples_vy == 1 ? 0.0 : vside * (2.0 * i / (c.samples_vy - 1) - 1.0));
+  // There is no common speed limit from the distance ahead: each command is judged by the way it leads. Otherwise a
+  // robot that faces a wall could not walk along it or away from it.
+  const double vmax = std::min(c.max_vx, q.speed_limit);
+  std::vector<double> vxs{0.0}, vys{0.0}, wzs;
+  if (vmax >= c.min_speed)
+    for (int i = 0; i + 1 < c.samples_vx; ++i) vxs.push_back(c.min_speed + (vmax - c.min_speed) * double(i) / double(std::max(1, c.samples_vx - 2)));
+  if (c.min_vx < -0.01) vxs.push_back(c.min_vx);
+  for (int i = 1; i <= c.samples_vy / 2; ++i)
+    for (double k : {-1.0, 1.0}) vys.push_back(k * c.max_vy * i / (c.samples_vy / 2));
   for (int i = 0; i < c.samples_wz; ++i) {
     const double s = 2.0 * i / std::max(1, c.samples_wz - 1) - 1.0;
     wzs.push_back(c.max_wz * (0.45 * s + 0.55 * s * std::fabs(s)));  // finer around straight walking
@@ -334,6 +335,28 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
     return false;
   };
 
+  auto way_on = [&](double px, double py, double& direction) {
+    int x = ifloor(float((px - g.origin.x()) / g.cell)), y = ifloor(float((py - g.origin.y()) / g.cell));
+    auto value = [&](int i, int j) { return i < 0 || j < 0 || i >= g.w || j >= g.h ? kInf : q.cost_to_go[size_t(j) * size_t(g.w) + size_t(i)]; };
+    const double reach = 0.5 / g.cell;
+    double gone = 0;
+    float v = value(x, y);
+    while (gone < reach) {
+      int bk = -1;
+      float bv = v;
+      for (int k = 0; k < 8; ++k) {
+        const float n = value(x + DX[k], y + DY[k]);
+        if (n >= bv || (k >= 4 && (value(x + DX[k], y) == kInf || value(x, y + DY[k]) == kInf))) continue;
+        bv = n, bk = k;
+      }
+      if (bk < 0) break;
+      x += DX[bk], y += DY[bk], v = bv, gone += double(DL[bk]);
+    }
+    if (gone < 3) return false;
+    direction = std::atan2(g.origin.y() + (y + 0.5) * g.cell - py, g.origin.x() + (x + 0.5) * g.cell - px);
+    return true;
+  };
+
   double best_score = 1e18;
   std::vector<V3> traj;
   traj.reserve(size_t(steps));
@@ -341,12 +364,14 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
     for (double vy : vys)
       for (double wz : wzs) {
         if (vx < 0 && std::fabs(vy) > 1e-6) continue;
+        if (const double v = std::hypot(vx, vy); v > 1e-6 && v < c.min_speed - 1e-6) continue;
         ++best.candidates;
         traj.clear();
-        const float need = float(c.margin + c.margin_speed * std::hypot(vx, vy));
-        // In a gap that is tighter than the margin the robot may move as long as the gap does not get smaller;
-        // when it already touches something in the map, only motion that gets away from it is allowed.
-        const bool tight = c0 < need;
+        const float need = float(c.margin + c.margin_speed * std::max(0.0, std::hypot(vx, vy) - c.min_speed));
+        // Closer to something than the smallest margin, the robot may still move slowly as long as the gap does not get
+        // smaller; when it already touches something in the map, only motion that gets away from it is allowed.
+        const bool tight = c0 < float(c.margin);
+        if (tight && std::hypot(vx, vy) > 2 * c.min_speed) continue;
         double x = q.pose.x(), y = q.pose.y(), yaw = q.pose.z();
         double cvx = q.velocity.x(), cvy = q.velocity.y(), cw = q.velocity.z();
         float min_clear = kInf;
@@ -365,7 +390,8 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
             const double nx = x + (cs * cvx - sn * cvy) * c.dt, ny = y + (sn * cvx + cs * cvy) * c.dt, na = yaw + cw * c.dt;
             if (s < steps) {
               const float cl = static_clearance(float(nx), float(ny), float(std::cos(na)), float(std::sin(na)));
-              const float limit = !tight ? need : c0 > 0.f ? std::max(0.5f * c0, c0 - 0.01f) : std::min(need, c0 + 0.02f * float(s));
+              // From within an obstacle: away from it, after half a second in which the walk gets going.
+              const float limit = !tight ? need : c0 > 0.f ? std::max(0.5f * c0, c0 - 0.01f) : std::min(need, c0 - 0.005f + 0.008f * float(std::max(0, s - 3)));
               min_clear = std::min(min_clear, cl);
               if (cl < limit || unseen(nx, ny, std::cos(na), std::sin(na))) {  // it will have to stop in front of this; for moving objects it stands here from now on
                 hit = true;
@@ -396,7 +422,7 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
         // Admissible only if the robot could still stop before the predicted contact with the static world.
         // Contacts with moving objects are never a reason to do nothing: the least bad command is needed.
         const double speed = std::hypot(vx, vy);
-        const double stop_time = c.stop_reaction + speed / c.decel;
+        const double stop_time = q.age + c.stop_reaction + speed / (2 * c.decel);
         if (hit && ttc <= std::max(stop_time, 2 * c.dt) && speed > 1e-6) continue;
         ++best.admissible;
 
@@ -406,14 +432,10 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
           const float ce = sample(q.cost_to_go, float(e.x()), float(e.y()), start_cost + 2.f);
           goal_cost = double(std::min(ce, start_cost + 3.f) - (start_cost < kInf ? start_cost : 0.f));
           if (!(ce < kInf)) goal_cost = 3.0;
-          // Direction of steepest descent of the cost-to-go at the end of the rollout, on a 0.5 m ring.
-          float bc = kInf, ba = 0;
-          for (int k = 0; k < 16; ++k) {
-            const float a = float(k) * 0.39269908f;
-            const float v = sample(q.cost_to_go, float(e.x()) + 0.5f * std::cos(a), float(e.y()) + 0.5f * std::sin(a), kInf);
-            if (v < bc) bc = v, ba = a;
-          }
-          if (bc < ce && q.goal_distance > 0.6) heading = 1.0 - std::cos(double(ba) - e.z());
+          // Where the way continues from the end of the rollout. Following the field cell by cell never looks through a
+          // wall, which the lowest value on a ring around the robot does.
+          double way;
+          if (q.goal_distance > 0.6 && way_on(e.x(), e.y(), way)) heading = 1.0 - std::cos(way - e.z());
         }
         if (q.goal_distance <= 0.6 && std::isfinite(q.goal_yaw)) heading = 1.0 - std::cos(q.goal_yaw - e.z());
         double ref = 0;
@@ -436,6 +458,8 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
                              c.w_dynamic_hit * risk + c.w_reference * ref + 1.5 * miss +
                              c.w_smooth * (std::fabs(vx - q.velocity.x()) + 0.6 * std::fabs(wz - q.velocity.z())) +
                              c.w_lateral * std::fabs(vy) + (vx < 0 ? c.w_backward * (0.3 - vx) : 0.0);
+        if (c.explain)
+          best.table.push_back({float(vx), float(vy), float(wz), float(score), float(goal_cost), float(heading), float(clear_cost / c.horizon * 2.0), float(miss), min_clear});
         if (score < best_score) {
           best_score = score;
           best.feasible = true;

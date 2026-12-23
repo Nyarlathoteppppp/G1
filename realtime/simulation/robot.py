@@ -68,6 +68,7 @@ class G1Robot:
         self._n = 0
         self._policy.reset()
         self.command = np.zeros(3)
+        self._still = (0.0, None)
         self.collisions: list[tuple[float, str]] = []
         self._mj.mj_forward(self.model, d)
 
@@ -98,10 +99,28 @@ class G1Robot:
             w, x, y, z = d.qpos[3:7]
             phase = 2 * np.pi * (self.t % STEP_PERIOD) / STEP_PERIOD
             obs = np.concatenate([d.qvel[3:6] * 0.25, [2 * (w * y - z * x), -2 * (z * y + w * x), 1 - 2 * (w * w + z * z)],
-                                  self.command * [2.0, 2.0, 0.25], d.qpos[self._qa] - _Q0, d.qvel[self._va] * 0.05, self._action,
+                                  self._reference() * [2.0, 2.0, 0.25], d.qpos[self._qa] - _Q0, d.qvel[self._va] * 0.05, self._action,
                                   [np.sin(phase), np.cos(phase)]]).astype(np.float32)
             self._action = self._policy(obs)
             self._target = self._action * 0.25 + _Q0
+
+    def _reference(self) -> np.ndarray:
+        """Velocity given to the policy. Told to stand, the public policy keeps stepping and wanders off by metres. The
+        stock controller is expected to stand still, so a slow position loop takes its place here."""
+        if self.command.any():
+            self._still = (self.t, None)
+            return self.command
+        since, hold = self._still
+        if self.t - since < 0.6:                     # let the walk come to rest first
+            return self.command
+        p = self.pose()
+        if hold is None:
+            self._still = since, p
+            return self.command
+        e = hold - p
+        c, s = np.cos(p[2]), np.sin(p[2])
+        turn = np.arctan2(np.sin(e[2]), np.cos(e[2]))
+        return np.clip([1.5 * (c * e[0] + s * e[1]), 1.5 * (-s * e[0] + c * e[1]), 1.5 * turn], [-0.3, -0.3, -0.4], [0.3, 0.3, 0.4])
 
     def _hit(self, what: str) -> None:
         if not self.collisions or self.collisions[-1][1] != what or self.t - self.collisions[-1][0] > 0.5:

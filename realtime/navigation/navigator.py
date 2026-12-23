@@ -36,15 +36,15 @@ class NavigatorConfig:
     max_yaw_rate: float = 0.6
     goal_radius: float = 0.30          # [m]
     goal_yaw_tolerance: float = 0.20   # [rad]
-    reaction: float = 0.35             # controller lag used for the stopping distance [s]
-    decel: float = 0.8                 # [m/s^2]
-    stop_margin: float = 0.45          # distance from the body centre at which it must stand still; the hands reach 0.39 [m]
-    creep_speed: float = 0.22          # a walking robot does not follow much smaller commands [m/s]
+    final_speed: float = 0.22          # for the last steps to the goal [m/s]
     replan_period: float = 0.5         # global plan [s]
     path_switch: float = 0.12          # relative gain needed to leave the current route
-    wait_time: float = 2.0             # patience before recovery [s]
-    recovery_turn: float = 0.5         # [rad/s]
-    max_recoveries: int = 4
+    wait_time: float = 2.0             # standing still for this long starts a recovery [s]
+    progress_time: float = 6.0         # so does moving without getting closer to the goal [s]
+    progress_step: float = 0.15        # what counts as closer [m]
+    recovery_time: float = 2.4         # one recovery: away from what is close, or a turn to look around [s]
+    recovery_turn: float = 1.2         # [rad]
+    max_recoveries: int = 6
     frontier_min_cells: int = 8
     frontier_gain: float = 0.35        # value of one metre of frontier in metres of travel
     frontier_semantic: float = 6.0     # travel a full semantic score is worth [m]
@@ -61,7 +61,7 @@ class NavOutput:
     command: np.ndarray                # vx vy wz
     mode: Mode
     speed_limit: float = 0.0
-    free_distance: float = 0.0
+    time_to_collision: float = 0.0             # of the chosen command with the static world, at most the horizon
     observation_age: float = 0.0
     global_path: np.ndarray | None = None      # map frame
     local_path: np.ndarray | None = None       # odometry frame, x y yaw
@@ -109,9 +109,18 @@ class GlobalPlanner:
         self._set(g)
         self._count = g.id if g is not None else 0
 
-    def invalidate(self) -> None:
-        """The map has moved, for example by a loop closure: plan again at the next opportunity."""
-        self._last = -np.inf
+    def follow(self, shift) -> None:
+        """The map has been corrected. `shift` takes a map position and returns the correction (4 x 4) of the map around it, so
+        that goals and frontiers stay where they are relative to the walls."""
+        def move(p):
+            return transform(shift(p), np.array([[p[0], p[1], 0.0]]))[0, :2]
+
+        g = self.goal
+        if g is not None and g.position is not None:
+            self.goal = Goal(g.id, move(g.position), None if g.yaw is None else float(wrap(g.yaw + yaw_of(shift(g.position)))), g.label)
+        self._frontier = None if self._frontier is None else move(self._frontier)
+        self._visited = [move(v) for v in self._visited]
+        self._last = -np.inf                     # plan again at the next opportunity
 
     def _next(self) -> int:
         self._count += 1
@@ -190,48 +199,118 @@ class GlobalPlanner:
         return pts[k]
 
 
+class DriftObserver:
+    """Slow difference between what the walking controller is told and what it does, for example the sideways creep of a
+    robot that steps on the spot. The planner assumes that commands are followed; taking the drift off makes it true."""
+
+    def __init__(self, tau: float = 3.0, lag: float = 0.35, limit=(0.08, 0.08, 0.10)):
+        self.tau, self.lag, self.limit = tau, lag, np.asarray(limit)
+        self.bias, self._expected, self._t = np.zeros(3), np.zeros(3), None
+
+    def update(self, now: float, released: np.ndarray, measured: np.ndarray) -> None:
+        dt, self._t = 0.0 if self._t is None else float(np.clip(now - self._t, 0.0, 0.3)), now
+        self._expected += (released - self._expected) * (1 - np.exp(-dt / self.lag))
+        if np.any(released):                     # a standing robot does not drift
+            self.bias = np.clip(self.bias + (measured - self._expected - self.bias) * dt / self.tau, -self.limit, self.limit)
+
+    def correct(self, command: np.ndarray) -> np.ndarray:
+        return command - self.bias if np.any(command) else command
+
+
+def _variant(config: _core.LocalPlannerConfig, **changes) -> _core.LocalPlannerConfig:
+    out = _core.LocalPlannerConfig()
+    for k in dir(config):
+        if not k.startswith("_"):
+            setattr(out, k, changes.get(k, getattr(config, k)))
+    return out
+
+
 class LocalNavigator:
     """Follows the route around everything the local map shows, and decides when to wait, look around or give up."""
 
     def __init__(self, config: NavigatorConfig):
-        self.cfg = config
-        self.cfg.local.max_vx = self.cfg.max_speed
-        self.cfg.local.max_wz = self.cfg.max_yaw_rate
+        self.cfg = c = config
+        c.local.max_vx, c.local.max_wz = c.max_speed, c.max_yaw_rate
+        self._away = _variant(c.local, w_clearance=4.0, w_lateral=0.2, w_backward=0.2, comfortable=0.6)
+        self.drift = DriftObserver(lag=c.local.lag_v)
         self.guidance: Guidance | None = None
         self.goal: Goal | None = None
         self.mode = Mode.IDLE
         self.replan = self.give_up = 0       # requests to the global half, see Report
         self.stats: dict[str, float] = {}
+        self._restart()
+
+    def _restart(self) -> None:
         self._blocked_since: float | None = None
-        self._recovery: tuple[float, float] | None = None
+        self._best, self._best_t = np.inf, -np.inf          # shortest remaining way so far, and when it was reached
+        self._recovery: tuple[float, float | None] | None = None      # start, target yaw or None for stepping away
         self._recoveries = 0
 
     def accept(self, g: Guidance) -> None:
         """Newest answer of the global planner. A changed goal starts a new task."""
         old, new, self.guidance = self.goal, g.goal, g
-        same = old is new or (old is not None and new is not None and old.id == new.id and old.yaw == new.yaw
-                              and (old.position is None) == (new.position is None) and (old.position is None or np.array_equal(old.position, new.position)))
+        # The same goal may have moved a little together with the map.
+        same = old is new or (old is not None and new is not None and old.id == new.id and (old.position is None) == (new.position is None))
         if not same:
             self.mode = Mode.IDLE if new is None else Mode.EXPLORE if new.position is None else Mode.GOTO
-            self._blocked_since, self._recovery, self._recoveries = None, None, 0
+            self._restart()
         self.goal = new
         if g.exhausted and self.mode is not Mode.ARRIVED:
             self.mode = Mode.FAILED
 
     def step(self, now: float, local: LocalView, T_odom_body: np.ndarray, velocity: np.ndarray, observation_age: float,
-             prediction: StampedPath | None = None) -> NavOutput:
+             prediction: StampedPath | None = None, released: np.ndarray | None = None) -> NavOutput:
         """One control period. `T_odom_body` is the pose predicted for the moment the command takes effect,
-        `observation_age` the age of the newest obstacle information at that moment."""
+        `observation_age` the age of the newest obstacle information at that moment, `released` the command that the
+        safety gate really passed on."""
         c = self.cfg
-        zero = np.zeros(3)
+        velocity = np.asarray(velocity, float)
+        if released is not None:
+            self.drift.update(now, np.asarray(released, float), velocity)
+        out = NavOutput(np.zeros(3), self.mode, observation_age=observation_age)
         if self.goal is None or self.mode in (Mode.IDLE, Mode.ARRIVED, Mode.FAILED):
-            return NavOutput(zero, self.mode, observation_age=observation_age)
+            return out
         if now - self.guidance.t > c.guidance_timeout:
-            return NavOutput(zero, Mode.WAITING, observation_age=observation_age, note="mapping process is silent")
-        route = self.guidance.path
+            out.mode, out.note = Mode.WAITING, "mapping process is silent"
+            return out
+        out.global_path = route = self.guidance.path
         T_odom_map = inv(self.guidance.T_map_odom)
         yaw = yaw_of(T_odom_body)
         pose = np.array([*T_odom_body[:2, 3], yaw])
+        state, esdf = fill_pinholes(local.state), local.esdf
+        cell, origin = local.config.cell, local.grid_origin
+        grid = _core.Grid(state, esdf, cell, origin)
+        x, y = np.floor((pose[:2] - origin) / cell).astype(int)
+        near = float(esdf[y, x]) if 0 <= y < state.shape[0] and 0 <= x < state.shape[1] else np.inf      # distance of the body centre to the next obstacle
+        tracks = [t for t in local.tracks if t.hits >= local.config.confirm_hits and np.linalg.norm(t.velocity) > local.config.moving_speed * 0.7]
+        moving = [_core.MovingDisc(t.position + t.velocity * max(0.0, now - t.t), t.velocity, t.radius,
+                                   float(np.clip(0.5 * np.sqrt(np.trace(np.asarray(t.covariance)[2:, 2:])), 0.05, 0.4)))
+                  for t in tracks]
+
+        def plan(config, field_=None, reference=None, limit=c.max_speed, distance=1e9, heading=np.nan) -> bool:
+            """Fills `out`. Returns whether the robot moves."""
+            r = _core.plan_local(grid, pose, velocity, field_, moving, reference, limit, distance, heading, config, observation_age)
+            self.stats.update(local_ms=r.ms, admissible=r.admissible)
+            out.speed_limit, out.clearance, out.time_to_collision = limit, r.clearance, r.time_to_collision
+            cmd = np.array(r.command) if r.feasible else np.zeros(3)
+            if not cmd[:2].any() and abs(cmd[2]) < 0.05:
+                cmd[:] = 0.0
+            out.command, out.local_path = self.drift.correct(cmd), r.trajectory if r.feasible else None
+            return bool(cmd.any())
+
+        if self._recovery is not None:
+            since, target = self._recovery
+            if now - since < c.recovery_time:
+                self.mode = out.mode = Mode.RECOVERY
+                if target is None:
+                    out.note = "stepping away from what is close"
+                    plan(self._away)
+                else:
+                    out.note = "turning to update the map"
+                    plan(c.local, limit=0.0, distance=0.0, heading=target)
+                return out
+            self._recovery, self._blocked_since, self._best = None, None, np.inf
+            self.replan += 1
 
         goal_distance, goal_yaw = np.inf, np.nan
         if self.goal.position is not None:
@@ -240,76 +319,51 @@ class LocalNavigator:
             if self.goal.yaw is not None:
                 goal_yaw = float(wrap(self.goal.yaw + yaw_of(T_odom_map)))
             if goal_distance < c.goal_radius:
-                err = 0.0 if self.goal.yaw is None else float(wrap(goal_yaw - yaw))
-                if abs(err) < c.goal_yaw_tolerance:
-                    self.mode = Mode.ARRIVED
-                    return NavOutput(zero, self.mode, observation_age=observation_age, global_path=route)
-                w = np.clip(1.2 * err, -c.max_yaw_rate, c.max_yaw_rate)
-                w = np.sign(w) * max(abs(w), 0.25)
-                return NavOutput(np.array([0.0, 0.0, w]), self.mode, observation_age=observation_age, note="final turn")
-
-        state, esdf = fill_pinholes(local.state), local.esdf
-        cell, origin = local.config.cell, local.grid_origin
-        grid = _core.Grid(state, esdf, cell, origin)
+                if self.goal.yaw is None or abs(wrap(goal_yaw - yaw)) < c.goal_yaw_tolerance:
+                    self.mode = out.mode = Mode.ARRIVED
+                    return out
+                out.note = "final turn"
+                return self._supervise(now, out, plan(c.local, limit=0.0, distance=0.0, heading=goal_yaw), pose[2], near)
 
         if route is None or len(route) < 2:
-            return self._no_plan(now, observation_age, "no global path")
+            out.note = "no global path"
+            return self._supervise(now, out, False, pose[2], near)
         path = transform(T_odom_map, np.column_stack([route, np.zeros(len(route))]))[:, :2]
         sources, cost = self._local_sources(path, pose[:2], origin, state.shape, cell)
         if sources is None:
-            return self._no_plan(now, observation_age, "path leaves the local map behind")
+            out.note = "path leaves the local map behind"
+            return self._supervise(now, out, False, pose[2], near)
         field_ = _core.cost_to_go(grid, sources, cost, c.grid)
 
         def clearance_at(p):
             ij = np.floor((p - origin) / cell).astype(int)
             ok = (ij >= 0).all(1) & (ij[:, 0] < state.shape[1]) & (ij[:, 1] < state.shape[0])
-            out = np.zeros(len(p))
-            out[ok] = esdf[ij[ok, 1], ij[ok, 0]]
-            return out
+            d = np.zeros(len(p))
+            d[ok] = esdf[ij[ok, 1], ij[ok, 0]]
+            return d
 
-        prior = reanchor(prediction, now, pose[:2], self.goal.id, clearance_at, c.reanchor)
-        free = self._free_distance(state, esdf, origin, cell, pose, velocity)
-        limit = min(c.max_speed, _core.safe_speed(free, observation_age, c.reaction, c.decel, c.stop_margin))
-        if goal_distance < 1.0 and self.goal.position is not None:
-            limit = min(limit, max(c.creep_speed, 0.6 * goal_distance))
-        limit = max(limit, 0.0)
-        moving = [_core.MovingDisc(t.position + t.velocity * max(0.0, now - t.t), t.velocity, t.radius,
-                                   float(np.clip(0.5 * np.sqrt(np.trace(np.asarray(t.covariance)[2:, 2:])), 0.05, 0.4)))
-                  for t in local.tracks if t.hits >= local.config.confirm_hits and np.linalg.norm(t.velocity) > local.config.moving_speed * 0.7]
-        cfg = c.local
-        cfg.w_reference = 0.6 * prior.weight
-        r = _core.plan_local(grid, pose, np.asarray(velocity, float), field_, moving, prior.path, limit if limit > 0.05 else 0.0,
-                             goal_distance, goal_yaw, cfg)
-        cmd = np.array(r.command) if r.feasible else zero
-        if 0 < np.hypot(cmd[0], cmd[1]) < c.creep_speed * 0.6 and abs(cmd[2]) < 0.12:
-            cmd = zero.copy()  # below what the walking controller executes
-        out = NavOutput(cmd, self.mode, limit, free, observation_age, route, r.trajectory if r.feasible else None, prior,
-                        r.clearance if r.feasible else 0.0)
-        self.stats.update(local_ms=r.ms, admissible=r.admissible)
-        stuck = not r.feasible or (abs(cmd) < 1e-3).all()
-        return self._supervise(now, out, stuck)
+        out.prior = reanchor(prediction, now, pose[:2], self.goal.id, clearance_at, c.reanchor)
+        c.local.w_reference = 0.6 * out.prior.weight
+        limit = c.max_speed if goal_distance > 1.0 else min(c.max_speed, max(c.final_speed, 0.6 * goal_distance))
+        moves = plan(c.local, field_, out.prior.path, limit, goal_distance, goal_yaw)
 
-    def _no_plan(self, now: float, age: float, why: str) -> NavOutput:
-        out = NavOutput(np.zeros(3), self.mode, observation_age=age, note=why)
-        return self._supervise(now, out, True)
+        # Distance to go at the robot; the smallest value nearby, because the robot itself may stand in an inflated cell.
+        r = int(0.3 / cell)
+        to_go = float(field_[max(0, y - r):y + r + 1, max(0, x - r):x + r + 1].min(initial=np.inf))
+        if to_go < self._best - c.progress_step or to_go > self._best + 0.6 or any(np.linalg.norm(t.position - pose[:2]) < 2.5 for t in tracks):
+            self._best, self._best_t = to_go, now        # closer, a new and longer route, or somebody is in the way
+        if now - self._best_t > c.progress_time:
+            out.note, moves = "no progress", False
+            self._blocked_since = -np.inf
+        return self._supervise(now, out, moves, pose[2], near)
 
-    def _supervise(self, now: float, out: NavOutput, stuck: bool) -> NavOutput:
-        """Waits for moving obstacles, then turns to look around, then gives up with an explicit failure."""
+    def _supervise(self, now: float, out: NavOutput, moves: bool, yaw: float, near: float) -> NavOutput:
+        """Waits for what may go away, then steps away or looks around, then gives up with an explicit failure."""
         c = self.cfg
-        base = Mode.EXPLORE if self.goal.position is None else Mode.GOTO
-        if self._recovery is not None:
-            start, turn = self._recovery
-            if now - start < 1.6:
-                self.mode = out.mode = Mode.RECOVERY
-                out.command = np.array([0.0, 0.0, turn])
-                out.note = "turning to update the map"
-                return out
-            self._recovery, self._blocked_since = None, None
-            self.replan += 1
-        if not stuck:
+        if moves:
             self._blocked_since = None
             if self.mode in (Mode.WAITING, Mode.RECOVERY):
-                self.mode = base
+                self.mode = Mode.EXPLORE if self.goal.position is None else Mode.GOTO
             out.mode = self.mode
             return out
         if self._blocked_since is None:
@@ -319,13 +373,14 @@ class LocalNavigator:
         if now - self._blocked_since > c.wait_time:
             self._recoveries += 1
             if self._recoveries > c.max_recoveries:
-                if self.goal.position is None:
-                    self.give_up += 1        # another frontier may still be reachable
-                    self._recoveries = 0
-                else:
+                if self.goal.position is not None:
                     self.mode = out.mode = Mode.FAILED
+                    out.command = np.zeros(3)
                     return out
-            self._recovery = (now, c.recovery_turn if self._recoveries % 2 else -c.recovery_turn)
+                self.give_up += 1                    # another frontier may still be reachable
+                self._recoveries = 0
+            step_away = near < 0.55 and self._recoveries % 2 == 1
+            self._recovery = now, None if step_away else yaw + c.recovery_turn * (1 if self._recoveries % 4 < 2 else -1)
         return out
 
     @staticmethod
@@ -345,24 +400,6 @@ class LocalNavigator:
         # Only the exit point is a source: intermediate points could sit on the far side of a new obstacle.
         j = k + end - 1
         return path[j:j + 1].astype(float), np.array([remaining[j]], np.float32)
-
-    def _free_distance(self, state, esdf, origin, cell, pose, velocity) -> float:
-        """Distance ahead that is known to be free, along the current direction of travel."""
-        v = np.asarray(velocity[:2], float)
-        a = pose[2] + (np.arctan2(v[1], v[0]) if np.linalg.norm(v) > 0.15 else 0.0)
-        best = np.inf
-        s = np.arange(0.1, 4.0, cell)
-        for off in (-0.2, 0.0, 0.2):
-            p = pose[:2] + np.outer(s, [np.cos(a), np.sin(a)]) + off * np.array([-np.sin(a), np.cos(a)])
-            ij = np.floor((p - origin) / cell).astype(int)
-            ok = (ij >= 0).all(1) & (ij[:, 0] < state.shape[1]) & (ij[:, 1] < state.shape[0])
-            blocked = np.ones(len(p), bool)
-            blocked[ok] = state[ij[ok, 1], ij[ok, 0]] != FREE
-            # Unknown cells under the robot itself are not a hazard.
-            blocked &= ~((s < 0.45) & (np.where(ok, state[np.clip(ij[:, 1], 0, state.shape[0] - 1), np.clip(ij[:, 0], 0, state.shape[1] - 1)], 0) != OBSTACLE))
-            if blocked.any():
-                best = min(best, float(s[int(np.argmax(blocked))]))
-        return min(best, 4.0)
 
 
 class Navigator:

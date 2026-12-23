@@ -1,0 +1,209 @@
+"""Safety gate and local planner on hand-made geometry. No simulation, no recorded data."""
+import numpy as np
+import pytest
+
+from realtime import _core
+from realtime.navigation.navigator import DriftObserver
+from realtime.safety.supervisor import SafetyConfig, SafetyInput, SafetySupervisor, State
+
+
+# ---- helpers ----------------------------------------------------------------------------------------
+def wall(p, q, n=400, z=1.0):
+    u = np.linspace(0, 1, n)[:, None]
+    return np.column_stack([np.array(p) + (np.array(q, float) - np.array(p)) * u, np.full(n, z)])
+
+
+def turned(points, degrees):
+    a = np.radians(degrees)
+    return points @ np.array([[np.cos(a), np.sin(a), 0], [-np.sin(a), np.cos(a), 0], [0, 0, 1]])
+
+
+def healthy(now, command=(0.0, 0.0, 0.0), **changes):
+    return SafetyInput(**{**dict(now=now, lidar_age=0.05, imu_age=0.005, command=np.array(command, float), command_age=0.05), **changes})
+
+
+def active(**config):
+    s = SafetySupervisor(SafetyConfig(**config))
+    for k in range(60):
+        s.step(healthy(0.02 * k))
+    assert s.arm(1.2) and s.step(healthy(1.2)).state is State.ACTIVE
+    return s
+
+
+def settle(s, now=1.2, steps=100, **inputs):
+    for k in range(steps):
+        out = s.step(healthy(now + 0.02 * (k + 1), **inputs))
+    return out
+
+
+# ---- protective field -------------------------------------------------------------------------------
+def test_field_ahead_and_beside():
+    s = SafetySupervisor()
+    front = wall((1, -1), (1, 1))
+    assert s.free_distance(front, np.array([0.3, 0, 0])) == pytest.approx(0.61, abs=0.01)
+    assert np.isinf(s.free_distance(front, np.array([-0.15, 0, 0]))) and np.isinf(s.free_distance(front, np.array([0, 0.15, 0])))
+    right = wall((-2, -0.27), (2, -0.27))
+    assert np.isinf(s.free_distance(right, np.array([0.3, 0, 0])))            # passing a wall that is already close
+    assert np.isinf(s.free_distance(right, np.array([0.3, 0.1, 0])))          # leaving it
+    assert s.free_distance(right, np.array([0.3, -0.1, 0])) < 0.1             # approaching it
+    assert s.free_distance(right, np.array([0, -0.15, 0])) < 0.05
+
+
+def test_field_needs_alignment_in_a_gap():
+    s = SafetySupervisor()
+    gap = np.vstack([wall((-2, -0.36), (2, -0.36)), wall((-2, 0.36), (2, 0.36))])
+    free = [s.free_distance(turned(gap, d), np.array([0.3, 0, 0])) for d in (0, 3, 6, 15)]
+    assert np.isinf(free[0]) and free[1] > free[2] > free[3] and free[3] < 0.12
+
+
+def test_field_ignores_low_high_and_single_points():
+    s, v = SafetySupervisor(), np.array([0.3, 0, 0])
+    assert np.isinf(s.free_distance(wall((1, -1), (1, 1), z=0.05), v)) and np.isinf(s.free_distance(wall((1, -1), (1, 1), z=1.8), v))
+    assert np.isinf(s.free_distance(np.array([[0.8, 0.0, 1.0]] * 3), v))
+
+
+def test_blocked_command_keeps_the_part_that_leads_away():
+    s = active()
+    out = settle(s, command=(0.4, 0.15, 0.0), points_body=wall((0.45, -1), (0.45, 1)))
+    assert out.command[0] == 0 and out.command[1] == pytest.approx(0.15) and "protective_slow" in out.reasons
+    out = settle(s, now=3.3, command=(0.4, 0.0, 0.0), points_body=wall((0.45, -1), (0.45, 1)))
+    assert not out.command[:2].any() and "protective_stop" in out.reasons
+
+
+@pytest.mark.parametrize("distance", [0.6, 0.8, 1.2, 2.0])
+def test_passed_speed_can_stop_in_time(distance):
+    s = active()
+    out = settle(s, command=(0.6, 0, 0), points_body=wall((distance, -1), (distance, 1)), points_age=0.1)
+    v, c = out.command[0], s.cfg
+    assert v * (0.1 + c.reaction) + v * v / (2 * c.decel) <= max(0.0, distance - c.front - c.margin) + 1e-6
+
+
+def test_turning_does_not_swing_the_hands_into_a_wall():
+    s = active()
+    side = wall((0.3, 0.30), (0.5, 0.30))
+    assert "turn_blocked" in settle(s, command=(0, 0, 0.6), points_body=side).reasons
+    assert settle(s, now=3.3, command=(0, 0, -0.6), points_body=side).command[2] == pytest.approx(-0.6)
+
+
+# ---- states ---------------------------------------------------------------------------------------------
+def test_never_moves_before_it_is_armed():
+    s = SafetySupervisor()
+    for k in range(100):
+        out = s.step(healthy(0.02 * k, command=(0.5, 0, 0)))
+        assert out.state in (State.INIT, State.READY)
+    assert out.state is State.READY
+
+
+@pytest.mark.parametrize("fault, reason", [({"lidar_age": 0.5}, "lidar_timeout"), ({"imu_age": 0.2}, "imu_timeout"), ({"controller_ready": False}, "controller_not_walking"),
+                                           ({"lidar_age": float("nan")}, "lidar_timeout"), ({"robot_state_age": 0.3}, "robot_state_lost")])
+def test_transient_faults_hold_and_recover(fault, reason):
+    s = active()
+    out = settle(s, steps=5, command=(0.4, 0, 0), **fault)
+    assert out.state is State.HOLD and not out.command.any() and reason in out.reasons
+    assert settle(s, now=1.4, steps=10, command=(0.4, 0, 0)).state is State.HOLD      # not at once
+    assert settle(s, now=1.7, steps=60, command=(0.4, 0, 0)).state is State.ACTIVE
+
+
+@pytest.mark.parametrize("fault, reason", [({"estop": True}, "estop"), ({"remote_active": True}, "manual_takeover"), ({"tilt": 0.6}, "tilt"), ({"robot_state_age": 2.0}, "robot_state_lost")])
+def test_latched_faults_need_an_operator(fault, reason):
+    s = active()
+    assert settle(s, steps=2, command=(0.4, 0, 0), **fault).state is State.LATCHED
+    out = settle(s, now=1.3, steps=100, command=(0.4, 0, 0))
+    assert out.state is State.LATCHED and reason in out.reasons and not out.command.any()
+    assert s.arm(3.4) and s.step(healthy(3.42)).state is State.ACTIVE
+
+
+def test_lost_localisation_latches_after_a_second():
+    s = active()
+    assert settle(s, steps=20, position_sigma=2.0).state is State.HOLD
+    assert settle(s, now=1.7, steps=60, position_sigma=2.0).state is State.LATCHED
+
+
+def test_stale_or_invalid_command_is_zero():
+    s = active()
+    assert not settle(s, command=(0.4, 0, 0), command_age=0.5).command.any()
+    assert not settle(s, now=3.3, command=(np.nan, 0, 0)).command.any()
+
+
+def test_a_robot_that_does_not_follow_is_disarmed():
+    s = active()
+    assert settle(s, steps=150, command=(0.5, 0, 0), velocity=np.zeros(3)).state is State.LATCHED
+
+
+# ---- local planner --------------------------------------------------------------------------------------
+class Room:
+    """Occupancy drawn by hand, 5 cm cells, with the distance field and the cost-to-go of the real planner."""
+
+    def __init__(self, size=6.0, cell=0.05):
+        n = int(size / cell)
+        self.cell, self.origin, self.state = cell, np.array([-size / 2, -size / 2]), np.ones((n, n), np.uint8)
+
+    def box(self, x0, y0, x1, y1, value=2):
+        i0, j0 = np.floor((np.array([x0, y0]) - self.origin) / self.cell + 1e-6).astype(int)
+        i1, j1 = np.ceil((np.array([x1, y1]) - self.origin) / self.cell - 1e-6).astype(int)
+        self.state[max(j0, 0):j1, max(i0, 0):i1] = value
+        return self
+
+    def plan(self, pose, goal, velocity=(0, 0, 0), **k):
+        from scipy.ndimage import distance_transform_edt
+
+        esdf = (distance_transform_edt(self.state < 2) * self.cell).astype(np.float32)
+        g = _core.Grid(self.state, esdf, self.cell, self.origin)
+        f = _core.cost_to_go(g, np.array([goal], float), np.zeros(1, np.float32), _core.GridPlannerConfig())
+        return _core.plan_local(g, np.array(pose, float), np.array(velocity, float), f, **k)
+
+
+def test_heading_is_not_taken_through_a_wall():
+    """The goal lies right behind the wall, the way leads around its end. The robot must not turn towards the wall."""
+    room = Room().box(-3, 0.35, 1.0, 0.45)
+    r = room.plan((-0.8, 0.0, 0.0), (-0.8, 1.5))
+    assert r.feasible and r.command[0] > 0.2 and r.command[2] < 0.12
+
+
+def test_robot_that_faces_a_wall_can_leave():
+    room = Room().box(0.45, -3, 0.55, 3)
+    r = room.plan((0, 0, 0), (0, 2.5))
+    assert r.feasible and (abs(r.command[2]) > 0.2 or abs(r.command[1]) > 0.05) and r.command[0] < 0.13
+
+
+@pytest.mark.parametrize("speed", [0.0, 0.3, 0.5])
+def test_chosen_command_leaves_room_to_stop(speed):
+    room = Room().box(1.0, -3, 1.2, 3)
+    c = _core.LocalPlannerConfig()
+    for age in (0.1, 0.5):
+        r = room.plan((0, 0, 0), (2.5, 0), (speed, 0, 0), age=age, config=c)
+        v = float(np.hypot(*r.command[:2]))
+        assert not v or r.time_to_collision >= min(c.horizon, age + c.stop_reaction + v / (2 * c.decel)) - 1e-6
+
+
+def test_narrow_gap_is_passed_slowly():
+    open_room, gap = Room(), Room().box(-3, 0.36, 3, 0.5).box(-3, -0.5, 3, -0.36)
+    fast, slow = (r.plan((-1, 0, 0), (2.5, 0), (0.3, 0, 0)).command[0] for r in (open_room, gap))
+    assert fast > 0.5 and 0.1 < slow < 0.45
+
+
+def test_unknown_ground_is_not_entered():
+    room = Room().box(0.8, -3, 3, 3, value=0)
+    r = room.plan((0, 0, 0), (2.5, 0), (0.4, 0, 0))
+    assert not r.command[0] or r.time_to_collision > 0.8
+
+
+def test_waits_for_somebody_who_crosses():
+    room = Room()
+    crossing = [_core.MovingDisc(np.array([1.2, -1.2]), np.array([0.0, 1.0]), 0.25, 0.1)]
+    r = room.plan((0, 0, 0), (2.5, 0), (0.5, 0, 0), moving=crossing)
+    p = np.asarray(r.trajectory)
+    t = 0.12 * np.arange(1, len(p) + 1)
+    gap = np.hypot(p[:, 0] - 1.2, p[:, 1] - (-1.2 + t)) - 0.25
+    assert gap.min() > 0.25
+
+
+def test_drift_is_learned_and_removed():
+    d, drift = DriftObserver(), np.array([0.01, -0.03, 0.02])
+    command, v = np.array([0.0, 0.0, 0.3]), np.zeros(3)
+    for k in range(300):
+        released = d.correct(command)
+        v += (released + drift - v) * 0.25
+        d.update(0.1 * k, released, v)
+    np.testing.assert_allclose(v, command, atol=0.005)
+    assert not d.correct(np.zeros(3)).any()                    # a robot that shall stand gets exactly zero

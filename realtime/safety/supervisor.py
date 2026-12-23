@@ -42,9 +42,12 @@ class SafetyConfig:
     max_tilt: float = 0.45                # [rad]
     max_body_rate: float = 2.5            # [rad/s]
     # Protective field on the raw scan.
-    half_width: float = 0.30              # [m]
-    front: float = 0.39                   # body extent ahead of the sensor axis; forearms and hands reach furthest [m]
-    margin: float = 0.12
+    front: float = 0.39                   # body extent ahead of the pelvis; forearms and hands reach furthest [m]
+    rear: float = 0.24
+    side: float = 0.25
+    side_margin: float = 0.05             # beside the body, on the way
+    margin: float = 0.12                  # ahead of the body, after the stop
+    min_speed: float = 0.12               # rather stand than walk slower than this [m/s]
     reaction: float = 0.35
     decel: float = 0.8
     min_height: float = 0.10              # above the ground [m]
@@ -190,14 +193,18 @@ class SafetySupervisor:
         if x.points_body is not None and speed > 1e-3:
             free = self.free_distance(x.points_body, cmd)
             if free < stop:
-                # Largest speed that still fits into the free distance; walking slower than that is pointless.
-                d, t = max(0.0, free - c.margin), x.points_age + c.reaction
-                vmax = c.decel * (np.sqrt(t * t + 2 * d / c.decel) - t)
-                scale = min(1.0, vmax / max(speed, 1e-6))
-                if vmax < 0.12:
-                    scale = 0.0
-                cmd[:2] *= scale
-                reasons.append("protective_stop" if scale == 0 else "protective_slow")
+                # When the way is blocked, one of the two components may still lead away from what blocks it. Taking that
+                # one as well would leave a robot that steps on the spot next to a wall at the mercy of its drift.
+                options = [self._allowed(cmd[:2], free, x.points_age)]
+                if min(abs(cmd[0]), abs(cmd[1])) > 0.01:
+                    for part in (np.array([cmd[0], 0.0]), np.array([0.0, cmd[1]])):
+                        options.append(self._allowed(part, self.free_distance(x.points_body, np.array([*part, cmd[2]])), x.points_age))
+                best = max(options, key=lambda o: float(o @ cmd[:2]))
+                cmd[:2] = best
+                reasons.append("protective_slow" if best.any() else "protective_stop")
+        if x.points_body is not None and abs(cmd[2]) > 0.05 and speed < 0.1 and self.turn_blocked(x.points_body, float(cmd[2])):
+            cmd[2] = 0.0
+            reasons.append("turn_blocked")
 
         # Slew limit for speeding up. Slowing down is never delayed.
         for k, a in ((0, c.acc_v), (1, c.acc_v), (2, c.acc_w)):
@@ -214,21 +221,57 @@ class SafetySupervisor:
                 return SafetyOutput(np.zeros(3), self.state, tuple(sorted(self.latched)))
         return SafetyOutput(cmd, self.state, tuple(dict.fromkeys(reasons)), stop, free)
 
+    def _allowed(self, v: np.ndarray, free: float, age: float) -> np.ndarray:
+        """The velocity, slowed down so that the robot can still stop within `free`."""
+        c = self.cfg
+        speed, t = float(np.hypot(*v)), age + c.reaction
+        vmax = c.decel * (np.sqrt(t * t + 2 * max(0.0, free - c.margin) / c.decel) - t) if np.isfinite(free) else np.inf
+        return v * 0.0 if vmax < min(c.min_speed, speed) else v * min(1.0, vmax / max(speed, 1e-6))
+
     def free_distance(self, pts: np.ndarray, cmd: np.ndarray) -> float:
+        """How far the body box can move along the command before the first raw return gets into it."""
         c = self.cfg
         speed = float(np.hypot(cmd[0], cmd[1]))
         ux, uy = cmd[0] / speed, cmd[1] / speed
-        z = pts[:, 2]
-        m = (z > c.min_height) & (z < c.max_height)
+        m = (pts[:, 2] > c.min_height) & (pts[:, 2] < c.max_height) & (np.abs(pts[:, 0]) < 4.0) & (np.abs(pts[:, 1]) < 4.0)
         x, y = pts[m, 0], pts[m, 1]
-        # Follow the arc of the command so that a corner is not mistaken for an obstacle ahead.
+        # Straighten the arc of the command, so that a corner is not mistaken for an obstacle ahead.
         k = float(np.clip(cmd[2] / max(speed, 0.15), -1.5, 1.5))
-        a, b = x * ux + y * uy, -x * uy + y * ux
-        lateral = b - 0.5 * k * np.square(np.clip(a, 0, 1.2))
-        hit = (a > c.front * 0.6) & (np.abs(lateral) < c.half_width) & (a < 4.0)
-        if hit.sum() < c.min_points:
-            return float("inf")
-        return float(np.partition(a[hit], c.min_points - 1)[c.min_points - 1]) - c.front
+        bend = 0.5 * k * np.square(np.clip(x * ux + y * uy, 0, 1.2))
+        x, y = x + uy * bend, y - ux * bend
+
+        def beside(d: np.ndarray, within: np.ndarray, extent: float, outward: float) -> float:
+            """Extent of one side with its margin. The margin counts for motion along that side; it shrinks to what there is
+            already, because passing a wall is allowed while approaching it is not."""
+            d = d[within & (d > 0)]
+            near = np.partition(d, c.min_points - 1)[c.min_points - 1] if len(d) >= c.min_points else np.inf
+            return float(np.clip(near - 0.02, extent - 0.03, extent + c.side_margin * (1 - max(0.0, outward))))
+
+        in_x, in_y = (x > -c.rear) & (x < c.front), np.abs(y) < c.side
+        front, rear = beside(x, in_y, c.front, ux), beside(-x, in_y, c.rear, -ux)
+        left, right = beside(y, in_x, c.side, uy), beside(-y, in_x, c.side, -uy)
+        # Interval of travel during which each point is inside the moving box.
+        enter, leave = np.zeros(len(x)), np.full(len(x), np.inf)
+        for q, u, lo, hi in ((x, ux, -rear, front), (y, uy, -right, left)):
+            if abs(u) < 1e-3:
+                leave[(q <= lo) | (q >= hi)] = -1.0
+                continue
+            a, b = (q - hi) / u, (q - lo) / u
+            enter, leave = np.maximum(enter, np.minimum(a, b)), np.minimum(leave, np.maximum(a, b))
+        d = enter[(leave > enter) & ~((x * ux + y * uy) < 0.1)]       # what is level with the body or behind it is not in the way
+        return float(np.partition(d, c.min_points - 1)[c.min_points - 1]) if len(d) >= c.min_points else float("inf")
+
+    def turn_blocked(self, pts: np.ndarray, wz: float) -> bool:
+        """Whether half a second of turning on the spot would swing the hands into something."""
+        c = self.cfg
+        m = (pts[:, 2] > c.min_height) & (pts[:, 2] < c.max_height) & (np.abs(pts[:, 0]) < 0.6) & (np.abs(pts[:, 1]) < 0.6)
+        p = pts[m, :2]
+
+        def inside(q):
+            return (q[:, 0] < c.front) & (q[:, 0] > -c.rear) & (np.abs(q[:, 1]) < c.side)
+
+        s, k = np.sin(0.5 * wz), np.cos(0.5 * wz)
+        return int((inside(p @ np.array([[k, -s], [s, k]])) & ~inside(p)).sum()) >= c.min_points
 
     def _check_tracking(self, x: SafetyInput, cmd: np.ndarray) -> None:
         c = self.cfg
