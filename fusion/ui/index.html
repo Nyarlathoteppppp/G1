@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>场地标注 · G1</title>
+<link rel="stylesheet" href="/style.css">
+<script defer src="/app.js"></script>
+</head>
+<body>
+<svg class="library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+ <symbol id="i-minus" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
+ <symbol id="i-archive" viewBox="0 0 24 24"><path d="M3 4h18v5H3zM5 9v11h14V9M10 13h4"/></symbol>
+ <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12m0-12L6 18"/></symbol>
+ <symbol id="i-prev" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+ <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+ <symbol id="i-yes" viewBox="0 0 24 24"><path d="m4 13 5 5L20 6"/></symbol>
+ <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></symbol>
+ <symbol id="i-center" viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/><circle cx="12" cy="12" r="3"/></symbol>
+ <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6M4 14v6h6m10-6v6h-6"/></symbol>
+ <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+ <symbol id="i-pin" viewBox="0 0 24 24"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 0 1 14 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+ <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15"/></symbol>
+ <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.1M4 12h.1M4 18h.1"/></symbol>
+ <symbol id="i-photo" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="1.8"/><path d="m4 18 4.5-4.5 3 3 5-6L21 15"/></symbol>
+ <symbol id="i-redo" viewBox="0 0 24 24"><path d="M3 5v6h6m-6-1a9 9 0 1 1 2 8"/></symbol>
+ <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5m0-3v-.15"/></symbol>
+ <symbol id="i-scan" viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4M2 12h20"/></symbol>
+</svg>
+<header>
+ <button id="openList" class="ghost justIcon" title="打开地标目录"><svg><use href="#i-list"/></svg></button>
+ <div class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.3"><path d="m3 10 13-7 13 7-13 7zM3 16l13 7 13-7M3 22l13 7 13-7"/></g><circle cx="16" cy="10" r="2.8" fill="currentColor"/></svg></div>
+ <h1>场地标注</h1>
+ <div id="site"><svg><use href="#i-pin"/></svg><span id="siteTitle">正在连接本机</span></div>
+ <div class="grow"></div>
+ <span id="saveState" role="status"></span>
+ <button class="ghost justIcon" id="help" title="查看标注步骤与快捷键"><svg><use href="#i-info"/></svg></button>
+ <a id="export" class="outline" href="/api/catalog.json" download="地标目录.json" title="下载本机已保存的地标目录"><svg><use href="#i-export"/></svg>导出<span>目录</span></a>
+</header>
+<div id="loading" role="status"><p id="loadText">正在加载照片与地标…</p><button id="retry" hidden>重新连接</button></div>
+<main hidden>
+ <div id="shade" hidden></div>
+ <aside id="directory" aria-label="地标目录">
+   <div class="heading"><h2>地标目录 <span id="numObjects"></span></h2>
+    <button id="create" class="primary"><svg><use href="#i-plus"/></svg>新建</button>
+    <button id="closeList" class="ghost justIcon" title="关闭目录"><svg><use href="#i-x"/></svg></button>
+   </div>
+   <div class="query"><svg><use href="#i-search"/></svg><input id="query" aria-label="搜索名称、别名或区域" type="search" placeholder="搜索名称、别名或区域"></div>
+   <nav id="statuses" aria-label="筛选地标状态">
+     <button data-filter="active" aria-pressed="true">全部</button>
+     <button data-filter="draft">草稿</button><button data-filter="reviewed">已复核</button>
+     <button data-filter="archived" title="已归档" aria-label="已归档"><svg><use href="#i-archive"/></svg></button>
+   </nav>
+   <div id="objects"></div>
+   <div class="local"><span></span>仅存本机 <small id="mapId"></small></div>
+ </aside>
+ <section id="workspace" aria-label="图片选点与核对">
+  <div class="frameBar">
+    <label class="jump" title="按采集区域切换画面"><svg><use href="#i-photo"/></svg><select id="regionSelect" aria-label="跳转到采集区域"></select></label>
+    <span class="grow"></span>
+    <button id="blind" class="outline" hidden>隐藏建议</button>
+    <div class="cluster">
+     <button id="smaller" title="缩小"><svg><use href="#i-minus"/></svg></button>
+     <button id="scale" title="还原完整画面">100%</button>
+     <button id="larger" title="放大选点附近"><svg><use href="#i-plus"/></svg></button>
+    </div>
+    <button id="focus" class="outline justIcon" title="放大当前点"><svg><use href="#i-center"/></svg></button>
+   </div>
+   <div id="stage">
+    <div id="photo" tabindex="0" role="group" aria-label="选点画面。点选固定细节，滚轮缩放，放大后拖动画面">
+     <div id="plane">
+      <img id="frame" draggable="false" alt="现场照片">
+      <div id="marker" hidden><i></i></div>
+     </div>
+     <div id="cursorZoom" hidden><canvas width="150" height="150"></canvas></div>
+    </div>
+    <span id="frameBadge" class="badge"></span>
+    <span id="readout" hidden></span>
+    <div id="noPhoto" hidden></div>
+   </div>
+   <div class="scrub">
+    <button id="prev" class="outline justIcon" title="上一帧（←）"><svg><use href="#i-prev"/></svg></button>
+    <button id="next" class="outline justIcon" title="下一帧（→）"><svg><use href="#i-next"/></svg></button>
+    <input id="seek" type="range" min="0" step="1" aria-label="浏览采集帧">
+    <label>第 <input type="number" id="frameId" min="1" aria-label="跳转帧号"> 帧</label>
+   </div>
+   <section id="decision">
+    <div class="viewHint"><strong id="currentState"></strong><span id="hint"></span></div>
+    <div class="decisionButtons">
+     <button id="reject" class="outline danger"><svg><use href="#i-x"/></svg>排除</button>
+     <button id="accept" class="outline"><svg><use href="#i-yes"/></svg>接受</button>
+     <button id="nextPending" class="primary">下一待核<svg><use href="#i-next"/></svg></button>
+    </div>
+   </section>
+   <section id="evidence">
+    <div class="heading">
+     <h2>多视角核对</h2><small id="progress"></small>
+     <button id="undo" class="outline justIcon" title="撤销上一次选点或核对" hidden><svg><use href="#i-redo"/></svg></button>
+     <button id="suggest" class="outline"><svg><use href="#i-scan"/></svg><span>自动找视角</span></button>
+    </div>
+    <div id="filmstrip" aria-label="地标的不同视角"></div>
+    <div id="emptyStrip" hidden>先在照片上点击一个固定细节，系统将自动寻找其他视角。</div>
+   </section>
+ </section>
+ <section id="inspector" aria-label="地标详情">
+   <div id="fields">
+    <section id="info">
+     <div class="heading"><h2>地标资料</h2><span id="status"></span>
+      <button class="ghost justIcon" id="archive" title="归档地标"><svg><use href="#i-archive"/></svg></button>
+     </div>
+     <div class="pair">
+       <label>名称<input required id="name" type="text" autocomplete="off" placeholder="如 饮水机"></label>
+       <label>区域<input id="region" type="text" list="regions" autocomplete="off" placeholder="如 茶水区"></label>
+     </div>
+     <datalist id="regions"></datalist>
+     <label>别名<span>用逗号分隔</span><input id="aliases" type="text" autocomplete="off" placeholder="如 饮水器，热水机"></label>
+     <label>选点细节<input id="feature" type="text" autocomplete="off" placeholder="如 出水按键中心"></label>
+    </section>
+    <section id="location">
+      <div class="heading"><h2><svg><use href="#i-map"/></svg>雷达俯视图</h2><span id="fitState"></span></div>
+      <button class="mapBox" id="showMap" title="放大俯视图"><span id="miniPlan"><img src="/map.png" alt="本地场地俯视图"><span class="mapMarker" hidden></span></span><i><svg><use href="#i-expand"/></svg></i></button>
+      <div id="coords" class="nums"></div>
+      <div id="stats"></div>
+      <div id="risks" role="status"></div>
+    </section>
+   </div>
+   <section id="actions">
+    <div id="reviewHint"></div>
+    <div class="row">
+     <button class="outline" id="draft">保存草稿</button>
+     <button class="primary" id="review"><svg><use href="#i-yes"/></svg>复核并保存</button>
+    </div>
+   </section>
+ </section>
+</main>
+<div id="toast" role="status" hidden></div>
+<dialog id="modal">
+ <div class="heading"><h2 id="modalTitle"></h2><button id="cancel" class="ghost justIcon" title="关闭"><svg><use href="#i-x"/></svg></button></div>
+ <div id="modalText"></div>
+ <div id="modalButtons"></div>
+</dialog>
+<dialog id="bigMap">
+ <div class="heading"><h2 id="planTitle"></h2><button id="closeMap" class="ghost justIcon" title="关闭"><svg><use href="#i-x"/></svg></button></div>
+ <div class="mapBox"><img src="/map.png" alt="放大的本地场地俯视图"><span class="mapMarker" hidden></span></div>
+ <p id="mapCaption"></p>
+</dialog>
+</body>
+</html>

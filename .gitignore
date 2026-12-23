@@ -26,3 +26,36 @@ map2/weights/
 /map2/frames/
 /map2/frames.csv
 /map2/sparse/
+
+# Keep field sessions, recordings, model checkouts and exports local.
+*.cdrbin
+*.jpeg
+*.svo
+*.pcd
+*.bag.active
+*.mpg
+*.m4v
+*.mkv
+*.pth
+*.ckpt
+*.onnx
+*.engine
+*.zip
+*.so
+.ruff_cache/
+.venv*/
+/fusion/field/
+/fusion/成果/
+/fusion/ckpts/
+/fusion/local-weights/
+/fusion/lingbot-repo/
+/fusion/lingbot-source/
+/fusion/edge_kit/results/
+/fusion/**/frames.csv
+/fusion/**/trajectory.csv
+
+# Source pages and the demo generated from the two already public point samples.
+!/fusion/alignment/picker.html
+!/fusion/ui/index.html
+!/fusion/demo/office.html
+!/fusion/demo/preview.png

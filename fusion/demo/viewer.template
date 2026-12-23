@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>G1 · 视频与雷达配准</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<header>
+  <svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.8">
+    <path d="M18 3 33 11.5 18 20 3 11.5Z" fill="currentColor" fill-opacity=".16"/><path d="m3 17.5 15 8.6 15-8.6M3 24l15 8.6L33 24M18 20v12"/>
+    <circle cx="18" cy="11.5" r="2" fill="currentColor"/>
+  </svg>
+  <h1>G1 <span>视频与雷达配准</span></h1>
+  <div id="title"></div>
+  <span id="origin">离线样例</span>
+</header>
+<main>
+  <section class="workspace" aria-label="三维点云">
+    <div id="stage">
+      <canvas id="cloud" aria-label="点云叠图视窗"></canvas>
+      <canvas id="overlay" aria-hidden="true"></canvas>
+      <nav aria-label="视图">
+        <div class="actions" id="view">
+          <button data-view="iso" aria-pressed="true">三维</button>
+          <button data-view="top">俯视</button>
+          <button data-view="side">侧视</button>
+          <button id="fit">全景</button>
+        </div>
+        <div class="actions" id="zoom">
+          <button id="minus" aria-label="缩小">−</button><button id="plus" aria-label="放大">+</button>
+          <button id="reset" title="返回初始视角" aria-label="复位">复位</button>
+        </div>
+      </nav>
+      <div id="state" role="status">读取本地点云…</div>
+      <div id="tools">
+        <label><input id="cap" type="checkbox" checked> 裁去顶部</label>
+        <label><input id="route" type="checkbox" checked> 手机轨迹</label>
+        <label><input id="marks" type="checkbox" checked> 地标</label>
+      </div>
+    </div>
+    <div class="rail">
+      <button id="play" aria-label="播放轨迹" aria-pressed="false">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><path d="M4 2 16 9 4 16Z" /></svg>
+      </button>
+      <label for="timeline" id="frame"></label>
+      <input id="timeline" aria-label="手机帧号" type="range" min="1" max="1" step="1" value="1">
+      <output id="position"></output>
+    </div>
+  </section>
+  <aside>
+    <div class="group">
+      <h2>点云图层</h2>
+      <div class="actions" id="layers" role="group" aria-label="点云图层">
+        <button data-mode="both" aria-pressed="true">叠合</button>
+        <button data-mode="lidar">雷达</button>
+        <button data-mode="visual">视频</button>
+      </div>
+      <div class="legend"><span><i class="dot cyan"></i>雷达回波</span><b id="lc"></b></div>
+      <div class="legend"><span><i class="dot rgb"></i>彩色视觉点</span><b id="vc"></b></div>
+      <div class="slider"><label for="mix">雷达亮度</label><input id="mix" type="range" min="0" max="100" value="60"></div>
+    </div>
+    <div class="group">
+      <h2>留出核验 <small id="sample"></small></h2>
+      <div id="metrics">
+        <div><span>三维 RMSE</span><strong id="rmse"></strong> cm</div>
+        <div><span>最大偏差</span><strong id="worst"></strong> cm</div>
+      </div>
+      <p id="note"></p>
+    </div>
+    <div class="group anchors">
+      <h2>共同地标 <small>点击定位 · 三维距离</small></h2>
+      <div id="list"></div>
+      <p id="selected" aria-live="polite"></p>
+    </div>
+  </aside>
+</main>
+<footer>
+  <span>拖动旋转　右键平移　滚轮缩放　双击复位</span>
+  <span>离线配准检查　·　无机器人控制接口</span>
+</footer>
+<script id="scene" type="application/json">%%PAYLOAD%%</script>
+<script>/*JS*/</script>
+</body>
+</html>

@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>地标配准 · G1</title>
+<style>
+*{box-sizing:border-box}
+:root{font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:#1c2c36;background:#f1f5f6;--ink:#087c6c;--rule:#dbe2e5;--muted:#60717e}
+body{max-width:1920px;margin:auto;padding:0 21px 18px}
+header,.row,.stats,.bar,.profile,header div{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+header{padding:12px 21px;margin:0 -21px 16px;background:white;border-bottom:1px solid var(--rule)}
+h1,h2,p,figure{margin:0}h1{font-weight:640;font-size:19px;letter-spacing:.5px}h2{font-size:15px}
+.logo{width:35px;height:35px;border-radius:10px;background:var(--ink);color:#fff;display:grid;place-items:center}
+.grow{flex:1}
+small,.muted,.stats,.profile{color:var(--muted);font-size:13px}
+button,input,select,.button{font:inherit;font-size:13px;background:white;border:1px solid #cfdadd;border-radius:7px;color:inherit;padding:5px 10px;min-height:33px;min-width:0}
+button,.button,select{cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+button:disabled{opacity:.4;cursor:default}
+button:hover:enabled,.button:hover,select:hover{border-color:#72c8bc;color:#03665a;background:#f4fcf9}
+.primary,.primary:hover:enabled{background:var(--ink);color:white;font-weight:600;border-color:#076e60}
+input[type=number]{width:79px;padding:5px 6px}input[type=file],[hidden]{display:none!important}
+input[type=checkbox]{vertical-align:middle;min-height:0;accent-color:var(--ink)}
+:focus-visible{outline:3px solid #77d1bf99;outline-offset:2px}
+main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+section,article,details{background:white;border:1px solid var(--rule);border-radius:12px;overflow:hidden}
+.bar,.row{padding:10px 13px}.stats{padding:7px 13px;font-variant-numeric:tabular-nums;min-height:36px}
+.bar{min-height:56px;gap:7px}
+figure{position:relative;height:clamp(300px,calc(100vh - 485px),720px);background:#10202b;overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+article,details{margin-top:12px}
+article>div+div{border-top:1px solid #e7ecee}
+#name{width:min(215px,32vw)}
+#summary,#notice{color:#03665a}
+#notice{font-size:13px;line-height:1.4;flex:1;min-width:220px}
+#notice.bad{color:#b93e32}
+#items{padding:9px 12px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#items button{white-space:nowrap;font-size:12px;min-height:28px;padding:3px 7px;max-width:330px;flex-shrink:0;overflow:hidden;color:#425462}
+#items button[aria-pressed=true],#views button.current{border-color:#79c9b7;background:#e4f5f0;color:#03665a}
+#views{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:200px;flex:1}
+#views button,.profile button{font-size:12px;padding:3px 8px;min-height:27px}
+#views span{display:inline-flex;gap:2px}
+#remove{color:#b93e32}
+#profile{min-width:250px;flex:1;gap:5px}
+#profile button{padding:3px 6px}
+#profile b{font-size:12px;color:#536572;font-weight:500}
+#coords input{width:92px}
+#coords{display:flex;align-items:center;gap:7px;font-size:13px;font-variant-numeric:tabular-nums}
+#config label{font-size:13px;display:flex;gap:7px;align-items:center}
+#config .path{flex:1;min-width:235px}
+.path input{flex:1}
+details{padding:9px 13px;font-size:13px}
+details .row{padding:9px 0}
+summary{cursor:pointer}summary small{margin-left:12px}
+.tag{display:inline-flex;align-items:center;gap:5px;color:var(--muted);font-size:12px}
+.tag::before{content:"";height:8px;width:8px;border-radius:50%;background:#0fa792}
+.tag.check::before{background:#9869dd}
+.tag.active::before{background:#ed9b1d}
+#legend{display:flex;gap:12px;align-items:center;margin:0 0 10px 2px;flex-wrap:wrap}
+@media(max-width:1180px){body{padding:0 12px}header{margin:0 -12px 10px}.bar{min-height:94px}}
+@media(max-width:870px){main{grid-template-columns:1fr}figure{height:43vh}.bar{min-height:52px}#coords{flex-wrap:wrap}}
+</style>
+<header>
+  <div class="logo"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="7.5"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></div>
+  <h1>地标配准</h1><small>手机视频 × 米制雷达图</small><span class="grow"></span>
+  <small id="summary"></small>
+  <label class="button">载入配置<input id="load" type="file" accept=".json"></label>
+  <button id="save" class="primary">导出 JSON</button>
+</header>
+<div id="legend">
+  <small>两侧点选同一个固定边角。拖动平移，滚轮缩放。建议跨通道选 5 个拟合点，另留至少 2 个独立核验点。</small>
+  <span class="grow"></span><span class="tag">拟合</span><span class="tag check">核验</span><span class="tag active">当前</span>
+</div>
+<main>
+  <section>
+    <div class="bar">
+      <h2>手机原帧</h2><label class="button">载入 JPG<input type="file" id="photos" multiple accept=".jpg,.jpeg"></label>
+      <span class="grow"></span>
+      <button id="prev" aria-label="上一帧">‹</button><select id="frame" aria-label="当前帧"></select><button id="next" aria-label="下一帧">›</button>
+      <button id="fullPhoto">全图</button>
+    </div>
+    <figure><canvas id="photo"></canvas></figure>
+    <div class="stats"><span id="infoPhoto">选择 0001.jpg 等原始抽帧，可多选</span><span class="grow"></span><span id="pixel"></span></div>
+  </section>
+  <section>
+    <div class="bar">
+      <h2>雷达俯视</h2><label class="button">载入 NPY<input id="data" type="file" accept=".npy"></label>
+      <span class="grow"></span>
+      <label>Z <input id="low" type="number" value="0.08" step="0.05"></label>至
+      <label><input aria-label="最高 Z" id="high" type="number" value="1.80" step="0.05"> m</label>
+      <button id="focusAll" disabled>地标区</button><button id="focusMap" disabled>聚焦</button><button id="fullMap">全图</button>
+    </div>
+    <figure><canvas id="map"></canvas></figure>
+    <div class="stats"><span id="infoMap">米制 XYZ 或 XYZI 数组，+X 向右，+Y 向上</span><span class="grow"></span><span id="meter"></span></div>
+  </section>
+</main>
+<article>
+  <div class="row">
+    <input id="name" placeholder="地标名称，如书柜台面近角" aria-label="标记名称">
+    <select id="role" aria-label="标记用途">
+      <option value="fit">拟合点 · fit</option><option value="check">核验点 · check</option>
+    </select>
+    <select id="method" aria-label="视觉测点方式">
+      <option value="depth">深度反投影</option><option value="triangulate">多帧三角化</option>
+    </select>
+    <span class="grow"></span>
+    <div id="coords">
+      <label>X <input id="x" type="number" step="any" placeholder="米"></label>
+      <label>Y <input id="y" type="number" step="any" placeholder="米"></label>
+      <label>Z <input id="z" type="number" step="any" placeholder="必填"></label>
+      <button id="delxy">清除坐标</button>
+    </div>
+    <span class="grow"></span><button id="remove">删除</button><button id="add" class="primary">＋ 新建地标</button>
+  </div>
+  <div class="row">
+    <div id="views" class="muted"></div>
+    <div class="profile" id="profile">选定 XY 后显示半径 8 cm 内全部高度的雷达样本。</div>
+  </div>
+  <div id="items"></div>
+</article>
+<div class="row">
+  <p id="notice" role="status">换帧可追加观测，同帧再点会更新位置。绿色及紫色地标参与不同阶段，请勿重复使用同一个角点。</p>
+</div>
+<details id="paths">
+  <summary>推理数据路径与源帧范围 <small id="rangeHint">导出前请核对路径，路径均相对保存后的 JSON 所在目录</small></summary>
+  <div class="row" id="config">
+    <label class="path">雷达图<input id="lidar" value="mobile.npy"></label>
+    <label class="path">Map2 目录<input id="map2" value="cpu_result"></label>
+    <label class="path">原帧目录<input id="frames" value="frames"></label>
+    <label>从 <input id="first" type="number" value="1" min="1"></label>
+    <label>至 <input id="last" type="number" min="1" placeholder="末帧"></label>
+    <label><input type="checkbox" id="surface">表面微调</label>
+  </div>
+  <p class="muted">文件选择只用于当前浏览器预览，不会代填本地路径。请将下载的配置移至设定的目录，输入源帧采用从 1 开始的编号，含首尾。允许导出未达数量要求的草稿。</p>
+</details>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const msg = (s, bad=false) => { $('notice').textContent=s; $('notice').classList.toggle('bad',bad) };
+const round=(v,n)=>Number(v.toFixed(n));
+const blank=()=>({name:'',role:'fit',method:'depth',views:[]});
+let records=[blank()], current=records[0], files=new Map(), frame=0, photo=null, cloud=null, bounds, dirty=false;
+let config={}, exportName='anchors.json', stride=3, mapTicket=0;
+const touched=r=>Boolean(r.name.trim() || r.views.length || r.lidar_xyz);
+const label=r=>r.name.trim() || '未命名';
+const kind={fit:'拟合',check:'核验'};
+const coordNames=['x','y','z'];
+const hasXY=r=>r.lidar_xyz?.slice(0,2).every(Number.isFinite);
+const pointColor=r=>r===current?'#ffbc55':r.role==='check'?'#c5a1ff':'#60ead0';
+
+function createButton(text,action){
+  const b=document.createElement('button'); b.textContent=text; b.onclick=action; return b
+}
+function fitted(r){
+  return r.name.trim() && r.views.length>=(r.method==='triangulate'?2:1)
+    && r.lidar_xyz?.length===3 && r.lidar_xyz.every(Number.isFinite);
+}
+function list(){
+  const counts={fit:0,check:0};
+  $('items').replaceChildren();
+  for(const r of records){
+    if(fitted(r)) counts[r.role]++;
+    const b=createButton(kind[r.role]+' · '+label(r)+'  '+r.views.length+' 帧'+(fitted(r)?'':'  …'),()=>select(r));
+    b.setAttribute('aria-pressed',String(r===current));
+    $('items').append(b)
+  }
+  $('summary').textContent='拟合 '+counts.fit+'  /  核验 '+counts.check+(dirty?'  ·  未导出':'');
+  $('summary').title='只统计填完的地标';
+  $('items').querySelector('[aria-pressed=true]')?.setAttribute('title','当前地标');
+}
+function profile(){
+  const box=$('profile');
+  if(!cloud||!hasXY(current)){box.textContent='选定 XY 后显示半径 8 cm 内全部高度的雷达样本。';return}
+  const [x,y]=current.lidar_xyz, bins=new Map();
+  let n=0,lo=Infinity,hi=-Infinity;
+  for(let i=0;i<cloud.length;i+=stride){
+    const dx=cloud[i]-x,dy=cloud[i+1]-y;
+    if(dx*dx+dy*dy>.08**2)continue;
+    const z=cloud[i+2],id=Math.round(z/.04);
+    const bin=bins.get(id)||[0,0];bin[0]+=z;bin[1]++;bins.set(id,bin);
+    n++;lo=Math.min(z,lo);hi=Math.max(z,hi)
+  }
+  if(!n){box.textContent='半径 8 cm 内无雷达点，请核对坐标或遮挡。';return}
+  const title=document.createElement('b');
+  title.textContent='8 cm 内 '+n.toLocaleString()+' 点 · Z '+lo.toFixed(2)+' 至 '+hi.toFixed(2)+' m';
+  box.replaceChildren(title);
+  for(const [s,k] of [...bins.values()].sort((a,b)=>b[1]-a[1]).slice(0,3)){
+    const z=round(s/k,3);
+    const button=createButton(z.toFixed(3)+' m',()=>{$('z').value=z; updateXYZ();msg('已填入该高度段的平均 Z。请确认它对应照片中的特征。')});
+    button.title='点击填入 Z。此 4 cm 高度段有 '+k+' 点，包含未显示的高度；不能自动确定哪一层是目标。';
+    box.append(button);
+  }
+}
+function showXYZ(){
+  coordNames.forEach((key,j)=>{$(key).value=current.lidar_xyz?.[j]??''});
+  $('delxy').hidden=!current.lidar_xyz;
+  $('focusMap').disabled=!(cloud && hasXY(current));
+  $('focusAll').disabled=!(cloud && records.some(hasXY));
+  profile()
+}
+function updateXYZ(){
+  const xyz=coordNames.map(key=>$(key).valueAsNumber);
+  if(xyz.some(Number.isFinite))current.lidar_xyz=xyz;else delete current.lidar_xyz;
+  $('delxy').hidden=!current.lidar_xyz;
+  $('focusMap').disabled=!(cloud && hasXY(current));
+  $('focusAll').disabled=!(cloud && records.some(hasXY));
+  profile();changed()
+}
+coordNames.forEach(key=>{$(key).oninput=updateXYZ});
+function edit(){
+  const r=current;
+  $('views').replaceChildren();
+  if(!r.views.length) $('views').textContent='请选择手机原帧上的同一固定位置。';
+  for(const v of r.views){
+    const tag=document.createElement('span');
+    const b=createButton('第 '+v[0]+' 帧',()=>{
+      if(files.has(v[0])) showFrame(v[0]);
+      else msg('请先载入包含第 '+v[0]+' 帧的 JPG 文件。',true);
+    });
+    b.title='归一化坐标  '+v.slice(1).map(x=>x.toFixed(4)).join(', ');
+    if(v[0]===frame)b.className='current';
+    const x=createButton('×',()=>{r.views.splice(r.views.indexOf(v),1);changed()});
+    x.title='移除第 '+v[0]+' 帧的观测';
+    tag.append(b,x);$('views').append(tag)
+  }
+  list();redraw()
+}
+function changed(){dirty=true;edit()}
+function select(r){
+  current=r;$('name').value=r.name;$('role').value=r.role;$('method').value=r.method||'depth';
+  showXYZ();edit();
+  const seen=r.views.find(v=>files.has(v[0]));
+  if(seen&&!r.views.some(v=>v[0]===frame))showFrame(seen[0]);
+
+}
+$('name').oninput=()=>{current.name=$('name').value; dirty=true;list();redraw()};
+$('role').onchange=()=>{current.role=$('role').value;changed()};
+$('method').onchange=()=>{
+  current.method=$('method').value;changed();
+  msg(current.method==='triangulate'?'在至少两张不同位置拍摄的帧上标注同一角点，避免原地旋转。':'深度方式从每帧取 5 × 5 像素的中位深度，多帧结果再取坐标中位数。')
+};
+$('delxy').onclick=()=>{delete current.lidar_xyz;showXYZ();changed()};
+$('add').onclick=()=>{
+  let r=records.find(x=>!touched(x));
+  if(!r){r=blank();records.push(r)}
+  select(r); $('name').focus()
+};
+$('remove').onclick=()=>{
+  if(touched(current)&&!confirm('删除地标「'+label(current)+'」和它的全部观测？'))return;
+  const i=records.indexOf(current);
+  records.splice(i,1);
+  if(!records.length)records.push(blank());
+  dirty=true;select(records[Math.min(i,records.length-1)])
+};
+class Pane{
+  constructor(id){
+    this.canvas=$(id); this.radar=id==='map'; this.scale=1; this.cx=0;this.cy=0;
+    this.ctx=this.canvas.getContext('2d');
+    const pos=e=>{const r=this.canvas.getBoundingClientRect();return[(e.clientX-r.left)*this.w/r.width,(e.clientY-r.top)*this.h/r.height]};
+    this.canvas.onpointerdown=e=>{
+      if(e.button!==0)return;
+      this.canvas.setPointerCapture(e.pointerId);
+      this.drag={start:pos(e),x:this.cx,y:this.cy,moved:false}
+    };
+    this.canvas.onpointermove=e=>{
+      const [x,y]=pos(e),d=this.drag;
+      if(d){
+        const dx=x-d.start[0],dy=y-d.start[1];
+        if(Math.hypot(dx,dy)>3)d.moved=true;
+        if(d.moved){this.cx=d.x-dx/this.scale;this.cy=d.y-dy/this.scale;this.render()}
+      }
+      const [a,b]=this.world(x,y);
+      if(this.radar && cloud) $('meter').textContent='X '+a.toFixed(3)+'  Y '+(-b).toFixed(3)+' m';
+      if(!this.radar && photo) $('pixel').textContent='u '+a.toFixed(1)+'  v '+b.toFixed(1)+' px';
+    };
+    this.canvas.onpointerup=e=>{
+      const d=this.drag;this.drag=null;
+      if(!d || d.moved)return;
+      const [x,y]=this.world(...pos(e));
+      if(this.radar){
+        if(!cloud)return;
+        current.lidar_xyz=[round(x,4),round(-y,4),current.lidar_xyz?.[2]??NaN];
+        showXYZ();
+      }else{
+        if(!photo || x<0 || y<0 || x>=photo.width || y>=photo.height)return;
+        current.views=current.views.filter(v=>v[0]!==frame);
+        current.views.push([frame,x/photo.width,y/photo.height]);
+        current.views.sort((a,b)=>a[0]-b[0])
+      }
+      changed();msg(this.radar?'已更新 XY。请手填实际 Z，或核对后点击高度样本。换 XY 会保留原 Z。':'已更新手机观测。换帧继续标记同一角点，或新建下一个地标。')
+    };
+    this.canvas.onpointercancel=()=>{this.drag=null};
+    this.canvas.onwheel=e=>{
+      e.preventDefault();
+      if(!(this.radar?cloud:photo))return;
+      const [x,y]=pos(e),[a,b]=this.world(x,y);
+      this.scale=Math.min(this.fit*100,Math.max(this.fit*.5,this.scale*Math.exp(-e.deltaY*.0025)));
+      this.cx=a-(x-this.w/2)/this.scale;this.cy=b-(y-this.h/2)/this.scale;this.render()
+    };
+    new ResizeObserver(()=>{this.resize()}).observe(this.canvas)
+  }
+  resize(){
+    this.w=this.canvas.clientWidth;this.h=this.canvas.clientHeight;
+    const d=window.devicePixelRatio;
+    this.canvas.width=Math.round(this.w*d);this.canvas.height=Math.round(this.h*d);
+    this.ctx.setTransform(d,0,0,d,0,0);this.reset()
+  }
+  world(x,y){return [this.cx+(x-this.w/2)/this.scale,this.cy+(y-this.h/2)/this.scale]}
+  screen(x,y){return [(x-this.cx)*this.scale+this.w/2,(y-this.cy)*this.scale+this.h/2]}
+  reset(){
+    const box=this.radar?bounds:photo&&[0,0,photo.width,photo.height];
+    if(box){
+      const [x,y,u,v]=box;
+      this.cx=(u+x)/2;this.cy=(v+y)/2;
+      this.scale=this.fit=Math.min(this.w/Math.max(u-x,.01),this.h/Math.max(v-y,.01))*(this.radar ? .93 : 1)
+    }
+    this.render()
+  }
+  render(){
+    if(this.pending)return;
+    this.pending=requestAnimationFrame(()=>{this.pending=0;this.draw()});
+  }
+  draw(){
+    const c=this.ctx;
+    c.clearRect(0,0,this.w,this.h);
+    c.font='13px system-ui';
+    if(!(this.radar?cloud:photo)){
+      c.fillStyle='#93a8bf';c.textAlign='center';
+      c.fillText(this.radar?'载入雷达 .npy 查看高度切片':'载入手机帧，按文件名排序',this.w/2,this.h/2);return
+    }
+    c.textAlign='left';
+    if(this.radar) this.density();
+    else c.drawImage(photo,...this.screen(0,0),photo.width*this.scale,photo.height*this.scale);
+    for(const r of [...records.filter(p=>p!==current),current]){
+      const v=r.views.find(p=>p[0]===frame);
+      const p=this.radar?hasXY(r)&&[r.lidar_xyz[0],-r.lidar_xyz[1]]:v&&[v[1]*photo.width,v[2]*photo.height];
+      if(!p)continue;
+      const [x,y]=this.screen(...p),color=pointColor(r);
+      if(this.radar && (x<0||x>this.w||y<0||y>this.h))continue;
+      if(this.radar && r!==current && this.scale<45){
+        c.beginPath();c.arc(x,y,3,0,2*Math.PI);c.fillStyle=color;c.fill();
+        c.strokeStyle='#10202b';c.lineWidth=1;c.stroke();continue
+      }
+      c.beginPath();c.arc(x,y,7,0,2*Math.PI);
+      c.moveTo(x-11,y);c.lineTo(x+11,y);c.moveTo(x,y-11);c.lineTo(x,y+11);
+      c.lineWidth=3.5;c.strokeStyle='#091221';c.stroke();c.lineWidth=1.6;c.strokeStyle=color;c.stroke();
+      if(this.radar && r!==current && records.some(a=>hasXY(a)&&a!==r&&
+          Math.hypot(a.lidar_xyz[0]-r.lidar_xyz[0],a.lidar_xyz[1]-r.lidar_xyz[1])*this.scale<20))continue;
+      const title=label(r);
+      c.textAlign=(x+c.measureText(title).width+12>this.w)?'right':'left';
+      const px=c.textAlign==='right'?x-10:x+10,py=y<22?y+19:y-8;
+      c.lineWidth=3;c.strokeStyle='#081321';c.strokeText(title,px,py);
+      c.fillStyle=color;c.fillText(title,px,py)
+    }
+  }
+  density(){
+    const low=$('low').valueAsNumber,high=$('high').valueAsNumber;
+    if(!(low<=high)){$('infoMap').textContent='请填写从低到高的 Z 范围';return}
+    const c=this.ctx, w=this.w,h=this.h;
+    const key=[low,high,w,h,this.scale,this.cx,this.cy].join('/');
+    if(this.key!==key){
+      const hits=new Uint32Array(w*h),scale=this.scale,ox=w/2-this.cx*this.scale,oy=h/2-this.cy*this.scale;
+      let count=0;
+      for(let i=0;i<cloud.length;i+=stride){
+        const z=cloud[i+2]; if(z<low || z>high) continue;
+        const x=Math.floor(cloud[i]*scale+ox),y=Math.floor(-cloud[i+1]*scale+oy);
+        if(x<0 || x>=w || y<0 || y>=h)continue;
+        hits[y*w+x]++;count++
+      }
+      const img=new ImageData(w,h);
+      for(let i=0;i<hits.length;i++){
+        if(!hits[i])continue;
+        const k=Math.min(1,Math.log2(hits[i]+1)/8);
+        img.data.set([24+k*225,113+k*142,155+k*100,255],4*i)
+      }
+      this.layer=document.createElement('canvas');
+      this.layer.width=w;this.layer.height=h;this.layer.getContext('2d').putImageData(img,0,0);
+      $('infoMap').textContent='视窗内 '+count.toLocaleString()+' 点  ·  +X 右  +Y 上';
+      this.key=key
+    }
+    c.drawImage(this.layer,0,0);
+    const base=10**Math.floor(Math.log10(110/this.scale));
+    const len=[5,2,1].find(v=>v*base*this.scale<=111)*base;
+    c.textAlign='left';c.fillStyle='#091321db';c.fillRect(8,h-44,132,36);
+    c.fillStyle='#eff6ff';c.fillText(round(len,5)+' m',15,h-24);c.fillRect(15,h-17,len*this.scale,2)
+  }
+}
+const left=new Pane('photo'),right=new Pane('map');
+function redraw(){left.render();right.render()}
+$('low').oninput=$('high').oninput=()=>{right.key=null;right.render()};
+$('fullPhoto').onclick=()=>left.reset();
+$('fullMap').onclick=()=>right.reset();
+function focusMarkers(){
+  const marks=records.filter(hasXY);
+  if(!cloud||marks.length<1)return;
+  const x=marks.map(a=>a.lidar_xyz[0]),y=marks.map(a=>-a.lidar_xyz[1]);
+  right.cx=(Math.min(...x)+Math.max(...x))/2;
+  right.cy=(Math.min(...y)+Math.max(...y))/2;
+  right.scale=Math.min(right.w/(Math.max(...x)-Math.min(...x)+3),
+                       right.h/(Math.max(...y)-Math.min(...y)+1.6));
+  right.render()
+}
+$('focusAll').onclick=focusMarkers;
+$('focusMap').onclick=()=>{
+  if(!cloud||!hasXY(current))return;
+  const [x,y]=current.lidar_xyz;
+  right.cx=x;right.cy=-y;right.scale=Math.max(right.fit,Math.min(right.w,right.h)/2.5);right.render()
+};
+function readNpy(buf){
+  const v=new DataView(buf);
+  if(v.byteLength<12||v.getUint8(0)!==147||String.fromCharCode(...new Uint8Array(buf,1,5))!=='NUMPY')
+    throw Error('需要由 np.save 生成的 .npy 文件');
+  const major=v.getUint8(6);
+  if(![1,2,3].includes(major))throw Error('不支持的 NPY 版本');
+  const offset=major===1?10:12;
+  const length=major===1?v.getUint16(8,true):v.getUint32(8,true);
+  const h=new TextDecoder().decode(new Uint8Array(buf,offset,length));
+  const size=h.match(/['"]descr['"]\s*:\s*['"](?:<|=)f(4|8)['"]/);
+  const shape=h.match(/['"]shape['"]\s*:\s*\(\s*(\d+)\s*,\s*([34])\s*,?\s*\)/);
+  const order=h.match(/['"]fortran_order['"]\s*:\s*(False|True)/);
+  if(!size||!shape||!order)throw Error('请使用 N×3 或 N×4 小端 float32 / float64 米制点云');
+  const n=Number(shape[1]),s=Number(shape[2]),bytes=Number(size[1]);
+  if(!n||offset+length+n*s*bytes!==buf.byteLength)throw Error('雷达数组为空或长度与头部不一致');
+  const Type=bytes===4?Float32Array:Float64Array;
+  let data=new Type(buf,offset+length);
+  if(order[1]==='True'){
+    const copy=new Type(data.length);
+    for(let i=0;i<n;i++)for(let j=0;j<s;j++)copy[s*i+j]=data[j*n+i];
+    data=copy
+  }
+  let x=Infinity,y=Infinity,u=-Infinity,w=-Infinity;
+  for(let i=0;i<data.length;i+=s){
+    if(!Number.isFinite(data[i]+data[i+1]+data[i+2]))throw Error('雷达图含非有限 XYZ，请先清理');
+    x=Math.min(x,data[i]);u=Math.max(u,data[i]);
+    y=Math.min(y,-data[i+1]);w=Math.max(w,-data[i+1])
+  }
+  return {data,s,box:[x,y,u,w]}
+}
+$('data').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;e.target.value='';
+  const own=++mapTicket;
+  try{
+    const arr=readNpy(await f.arrayBuffer());if(own!==mapTicket)return;
+    cloud=arr.data;stride=arr.s;bounds=arr.box;right.key=null;right.reset();showXYZ();focusMarkers();
+    msg('已载入 '+f.name+'，共 '+(cloud.length/stride).toLocaleString()+' 点。点击“聚焦”放大当前地标。')
+  }catch(ex){msg('雷达图载入失败，'+ex.message,true)}
+};
+let ticket=0;
+async function showFrame(n){
+  if(!files.has(n))return;
+  const t=++ticket, file=files.get(n),url=URL.createObjectURL(file),img=new Image();
+  $('frame').value=String(n);
+  frame=n;photo=null;left.render();
+  $('prev').disabled=$('frame').selectedIndex<=0;
+  $('next').disabled=$('frame').selectedIndex>=files.size-1;
+  try{
+    img.src=url;await img.decode();if(ticket!==t)return;
+    photo=img;left.reset();
+    $('infoPhoto').textContent='第 '+n+' 帧  ·  '+img.width+' × '+img.height+'  ·  已载入 '+files.size+' 张';edit()
+  }catch{msg('无法读取 '+file.name,true)}
+  finally{URL.revokeObjectURL(url)}
+}
+$('photos').onchange=e=>{
+  const next=new Map();
+  for(const f of e.target.files){
+    const m=f.name.match(/^(\d+)\.jpe?g$/i);
+    if(m && Number(m[1])>0){
+      if(next.has(+m[1])){msg('原图存在重复帧号，请选择同一片段。',true);return}
+      next.set(+m[1],f)
+    }
+  }
+  e.target.value='';
+  if(!next.size){msg('文件名需为 0001.jpg 这类从 1 起的数字序号。',true);return}
+  files=new Map([...next].sort((a,b)=>a[0]-b[0]));
+  $('frame').replaceChildren(...Array.from(files,([n,f])=>new Option(f.name,n)));
+  const preferred=current.views.find(v=>files.has(v[0]));
+  if(!$('last').value)$('last').value=Array.from(files.keys()).pop();
+  showFrame(preferred?preferred[0]:Number($('frame').value))
+};
+$('frame').onchange=e=>showFrame(Number(e.target.value));
+function step(dir){
+  const op=$('frame').options[$('frame').selectedIndex+dir];if(op)showFrame(Number(op.value))
+}
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+const paths=['lidar','map2','frames'];
+$('config').oninput=()=>{dirty=true;list()};
+function fillConfig(input){
+  for(const key of paths)$(key).value=input[key];
+  $('first').value=input.first;
+  $('last').value=input.last;
+  $('surface').checked=Boolean(input.surface);
+  $('rangeHint').textContent=exportName+' · 源帧 '+input.first+' – '+input.last+' · 请保存在配置目录'
+}
+function validRange(f,l){return Number.isInteger(f)&&Number.isInteger(l)&&f>=1&&l>=f}
+$('save').onclick=()=>{
+  const first=$('first').valueAsNumber,last=$('last').valueAsNumber;
+  if(!validRange(first,last)||paths.some(k=>!$(k).value.trim())){
+    $('paths').open=true;
+    msg('请补充雷达、Map2、原帧目录和正确的首末帧。所有路径相对 JSON 所在目录。',true);return
+  }
+  const out={...config,first,last,anchors:[]};
+  if('surface' in config||$('surface').checked)out.surface=$('surface').checked;
+  for(const k of paths)out[k]=$(k).value;
+  for(const r of records.filter(touched)){
+    if(!fitted(r)){
+      select(r);msg('请补齐「'+label(r)+'」的名称、XYZ 和原帧观测。多帧三角化至少需要两帧。',true);return
+    }
+    if(r.views.some(v=>v[0]<first||v[0]>last)){
+      select(r);$('paths').open=true;msg('「'+label(r)+'」的观测超出源帧范围。请核对起止帧。',true);return
+    }
+    if(out.anchors.some(a=>a.name===r.name)){
+      select(r);msg('存在重名地标，请区分地标名，同一个点的多帧观测应合并。',true);return
+    }
+    out.anchors.push(r)
+  }
+  if(!out.anchors.length){msg('尚未标记任何点。',true);return}
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,2)+'\n'],{type:'application/json'}));
+  a.download=exportName;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+  const draft=out.anchors.filter(r=>r.role==='fit').length<3||!out.anchors.some(r=>r.role==='check');
+  dirty=false;list();fillConfig(out);
+  msg((draft?'已导出草稿。还需要至少 3 个不共线拟合点和 1 个独立核验点。':'已请求下载。')+' 请把 '+exportName+' 放在配置目录，并核对三个输入路径。',draft)
+};
+$('load').onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;e.target.value='';
+  try{
+    const input=JSON.parse(await file.text()),rows=input.anchors;
+    if(!Array.isArray(rows)||paths.some(p=>typeof input[p]!=='string')||!validRange(input.first,input.last))
+      throw Error('缺少输入路径、源帧范围或 anchors');
+    for(const r of rows){
+      if(typeof r.name!=='string'||!Object.hasOwn(kind,r.role)||!Array.isArray(r.views)||
+        !['depth','triangulate'].includes(r.method??'depth')||
+        !r.views.every(v=>Array.isArray(v)&&v.length===3&&Number.isInteger(v[0])&&v[0]>0&&v.slice(1).every(x=>Number.isFinite(x)&&x>=0&&x<1))||
+        !Array.isArray(r.lidar_xyz)||r.lidar_xyz.length!==3||!r.lidar_xyz.every(Number.isFinite))
+        throw Error('请检查地标的 fit/check、米制 lidar_xyz 和归一化 views')
+    }
+    if(dirty&&records.some(touched)&&!confirm('载入会替换未导出的标记，是否继续？'))return;
+    config=input;exportName=file.name;fillConfig(input);
+    records=rows.length?rows:[blank()];dirty=false;select(records[0]);focusMarkers();
+    msg('已载入 '+rows.length+' 个地标。另选同一场地的原帧和雷达文件，配置本身不含图像或点云。')
+  }catch(ex){msg('配置载入失败，'+ex.message,true)}
+};
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+select(current);
+</script>
+</html>

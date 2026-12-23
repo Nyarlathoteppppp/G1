@@ -50,4 +50,4 @@ uv run --python 3.12 --with numpy python verify_projection.py
 uv run --python 3.12 --with numpy python check_box.py
 ```
 
-公开材料包含抽样场景、汇总与逐帧数值、适配及后处理代码。原始影像、预测深度文件和权重未上传。下一步用现场实测尺寸和独立参照点对齐 G1 雷达点云，再以留出的新视角检查重定位误差。当前没有生成 LingBot-Navi 空间记忆，也没有下发任何运动指令。
+公开材料包含抽样场景、汇总与逐帧数值、适配及后处理代码。原始影像、预测深度文件和权重未上传。这里保留初次重建的相对尺度。后续分别做了[公开静态样例的局部配准](../fusion/demo/METHOD.md)和[移动雷达底图与手机片段的融合实验](../fusion/results/README.md)。两次核验的参照物和覆盖范围不同，都未测机器人重定位精度。

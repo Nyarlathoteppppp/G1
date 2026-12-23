@@ -1,0 +1,4 @@
+vision_dtype,reuse,steps,step_p50_ms,step_p95_ms,peak_rss_bytes,matched_actions_vs_fp32,max_point_delta_mm,detour_frames_under30cm,detour_points_under30cm,detour_first_under30cm
+float32,0,62,2534.17,3504.50,2412986368,,,5,13,0
+float32,1,62,671.18,730.99,2378121216,62,0.00190,5,13,0
+bfloat16,1,62,5731.88,5981.65,1237303296,62,10.21812,5,14,0
