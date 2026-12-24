@@ -19,3 +19,10 @@ https://github.com/Robbyant/lingbot-map-v2/blob/27cf2bde062058c0dda854016b9b5732
 LingBot-Navi
 https://github.com/Robbyant/lingbot-navi/blob/303673236642d44c9786ad8b924b6d9b9fe56c69/LICENSE
 https://github.com/Robbyant/lingbot-navi/blob/303673236642d44c9786ad8b924b6d9b9fe56c69/NOTICE
+
+The pose head of LingBot-Navi is adapted from Pi3 and keeps its own licence
+(licenses/LICENSE.pi3 in that repository). `realtime/vision` loads these classes
+from a clone made by the user; no LingBot-Navi or Pi3 source is copied here.
+
+OWLv2 (Apache License, Version 2.0) and the public G1 model and walking policy
+used by the simulation are downloaded by the user and are not distributed here.
