@@ -1,6 +1,6 @@
 # RESEARCH_IDEAS · 候选创新点、查重结论与实验方案
 
-更新：2026-12-23。逐篇证据在 [novelty-search.md](docs/realtime/notes/novelty-search.md)，对抗复核在 [refute.md](docs/realtime/notes/refute.md)，实验流水在 [research-log.md](research-log.md)。
+更新：2026-12-24。逐篇证据在 [novelty-search.md](docs/realtime/notes/novelty-search.md)，对抗复核在 [refute.md](docs/realtime/notes/refute.md)，实验流水在 [research-log.md](research-log.md)。
 数据来源标注：**仿真**、**合成**、**公开真实数据**（GrandTour，ANYmal 四足，不是 G1）、**论文声称**、**推算**。**本项目没有任何 G1 真机数据。**
 
 ## 1. 结论
@@ -248,6 +248,8 @@ n_eff = n / (1 + (n − 1)ρ)                                                   
 | 10 | 弱特征走廊漂移 0.23–0.29 m，`position_sigma` 只有 0.022–0.029 m，不报警。旧版（`b58e570`）的结果；现在用 5 s 漂移 `drift_sigma`，门限 0.35 / 0.8 m，此场景没有重测 | **负**，安全相关 | 仿真 | E-P5 |
 | 11 | 三个场景无先验地图到达、无碰撞：office 4/4、crossing 6/6、ledge 1/1 个种子。此前的旧版 office 换种子后 4 个全部失败，修复后重跑 | 正，样本少 | 仿真 | 日志 22 |
 | 12 | “能停住”不等于安全：停下后仍被行人撞倒；已改规划器 | 负 → 已修 | 仿真 | 日志 15 |
+| 13 | 理想模型延迟 0.2 → 1.2 s：轨迹只作确定性规划器的参考时 30/30 到达、零接触，用时不变；重锚定后直接跟踪，到达由 10/10 降到 8/10；不重锚定的两种降到 4/10 和 0/10 | 支持 H1 | 仿真 office，理想预测器 | 日志 42 |
+| 14 | 有行人时，直接跟踪模型轨迹的四种用法在 40%–90% 的运行里走着撞到人，与延迟关系不大；作参考时 28/30 到达，2 次接触都是行人走进站住的机器人 | 正 | 仿真 crossing，理想预测器看不到行人 | 日志 47 |
 
 E-P 编号见 `novelty-search.md`，“日志 n”见 `research-log.md`。
 
@@ -268,6 +270,9 @@ E-P 编号见 `novelty-search.md`，“日志 n”见 `research-log.md`。
 | 位姿改写对空间记忆模型的影响 | LingBot-Navi 表 6 已有类似对照；要 18–24 GB 显存 |
 | 把“被拦下”反馈给模型 | 图层面已有；会绕行的规划器是更强的基线 |
 | 直接堆叠 FAST-LIVO2 + LingBot-Navi + Nav2 | 工程集成，没有研究问题 |
+| 用空闲区矛盾检验重定位（“双向反证”） | 专利 [US11803977B2](https://patents.google.com/patent/US11803977B2/en) 已双向统计“一方的点落在另一方看到的空闲区”并设阈值；[Bogoslavskyi & Stachniss 2017](https://www.ipb.uni-bonn.de/pdfs/bogoslavskyi17iros.pdf) 用空闲区信息给配准打分。我加的“走过几处再累计，以区分环境变化和认错”没有找到相同做法，但只是一个序贯检验，按工程保留 |
+| 认出之前用临时地图、认出后并入旧图 | [ROLL](https://arxiv.org/abs/2203.03923) 与 ORB-SLAM3 的多地图已做 |
+| 雷达已知、相机还没看过的表面作为探索目标 | [Star-Searcher](https://arxiv.org/abs/2402.16348)（360° 雷达 + 相机，无人机）把“未检视体素”和未知前沿放进同一个收益式；[LIVES](https://arxiv.org/abs/2309.14150) 在足式机器人上做过雷达加视觉的目标搜索 |
 
 ## 8. 下一步与停止条件
 
