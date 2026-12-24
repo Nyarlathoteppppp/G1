@@ -188,6 +188,31 @@ def test_host_clock_follows_a_stepped_sensor_clock(step):
     assert clock.resets == 1 and host == pytest.approx(t, abs=2e-3)
 
 
+@pytest.mark.parametrize("growth", [np.inf, 0.01])
+def test_a_lasting_delay_is_never_taken_for_an_offset(growth):
+    """A queue that stays full: from some moment on every message comes 0.25 s later than it could. The data are old, and the
+    safety gate has to see that for as long as it lasts."""
+    rng, clock, error = np.random.default_rng(0), HostClock(), []
+    for t in np.arange(0.0, 900.0, 0.02):
+        late = min(0.25, growth * (t - 40.0)) if t > 40.0 else 0.0
+        host = clock.update(t * (1 + 3e-5) + 7000, t + 0.001 + late + rng.exponential(0.002))
+        if host is not None:
+            error.append(host - t - 0.001)
+    assert clock.resets == 0 and len(error) > 44900 and -0.002 < min(error) and max(error) < 0.02
+
+
+@pytest.mark.parametrize("rate", [5e-4, -5e-4])
+def test_a_host_clock_that_is_being_corrected_is_followed(rate):
+    """A network time daemon lets the clock of the computer run up to 500 ppm faster or slower for some minutes."""
+    rng, clock, error = np.random.default_rng(0), HostClock(), []
+    for t in np.arange(0.0, 400.0, 0.02):
+        now = t + rate * float(np.clip(t - 40.0, 0.0, 200.0))
+        host = clock.update(t * (1 + 3e-5) + 7000, now + 0.001 + rng.exponential(0.002))
+        if host is not None:
+            error.append(host - now - 0.001)
+    assert clock.resets == 0 and np.abs(error).max() < 0.02 and np.abs(error[-2000:]).max() < 0.001
+
+
 @pytest.fixture
 def hub():
     h = SensorHub(prefix=f"t{os.getpid()}_")

@@ -509,7 +509,7 @@ function showStatus() {
   $('safety').innerHTML = `<svg viewBox="0 0 14 14" aria-hidden="true">${ICON[icon]}</svg><span>${text}</span>`;
   const why = s.reasons.map(r => REASON[r] || r);
   const q = s.search;
-  if (q) why.unshift(`寻找“${q.phrase}”：${SEARCH[q.state] || q.state}` + (q.state === 'unconfirmed' && q.candidate ? `，最像的在 (${q.candidate[0]}, ${q.candidate[1]})，得分 ${q.score}` : '') + (q.ruled_out ? `，已排除 ${q.ruled_out} 处` : ''));
+  if (q) why.unshift(`寻找“${q.phrase}”：${SEARCH[q.state] || q.state}` + (q.state !== 'unconfirmed' ? '' : q.candidate ? `，最像的在 (${q.candidate[0]}, ${q.candidate[1]})，得分 ${q.score}` : q.looked_at === undefined ? '' : `，已知的表面看过 ${Math.round(100 * q.looked_at)}%`) + (q.ruled_out ? `，已排除 ${q.ruled_out} 处` : ''));
   else if (s.goal) why.unshift('目标：' + s.goal);
   if (s.localised === false) why.push('还没有在旧地图里认出位置');
   $('why').textContent = why.join('，');

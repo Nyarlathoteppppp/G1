@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 
 from realtime import _core
+from realtime.mapping.global_grid import GlobalGrid
 from realtime.navigation.navigator import DriftObserver, LocalNavigator, NavigatorConfig
 from realtime.runtime.messages import Goal, Guidance, LocalView
 from realtime.safety.supervisor import SafetyConfig, SafetyInput, SafetySupervisor, State
@@ -279,6 +280,34 @@ def test_a_robot_that_may_not_move_is_not_stuck(trouble):
         modes.append(nav.step(t, view, T, np.zeros(3), 0.15, free=not now.startswith("held")).mode.value)
     assert "recovery" not in modes[:760] and modes[720] == "goto"
     assert "recovery" in modes[760:]
+
+
+def test_a_robot_waits_between_its_attempts():
+    """Something is in the way that the route does not know yet. The next route may lead around it, and what stands there may go."""
+    nav, view, T, modes = LocalNavigator(NavigatorConfig()), Room().box(0.5, -3, 0.6, 3).view(), np.eye(4), []
+    T[0, 3] = -2.0
+    for t in np.arange(0.0, 60.0, 0.1):
+        nav.accept(Guidance(t, np.eye(4), Goal(1, np.array([2.0, 0.0])), np.array([[-2.0, 0.0], [2.0, 0.0]])))
+        modes.append(nav.step(t, view, T, np.zeros(3), 0.15).mode.value)
+    begins = [k for k in range(1, len(modes)) if modes[k] == "recovery" != modes[k - 1]]
+    assert len(begins) == 6 and begins[0] >= 20 and min(np.diff(begins)) >= 40
+    assert "failed" not in modes[:260] and modes[-1] == "failed"
+
+
+def test_what_has_changed_is_known_as_soon_as_it_is_in_sight():
+    """Two doors 5.5 m away, one of them open at the last visit, now it is the other one. The planner has to know at once that a way is
+    closed. That a way is open is only believed from close by: from afar a thin thing is easily missed."""
+    def seen(*doors):
+        room = Room(12.8)
+        for y in doors:
+            room.box(5.5, y - 0.4, 5.6, y + 0.4)
+        return SimpleNamespace(state=room.state, ground=np.zeros(room.state.shape, np.float32), grid_origin=room.origin, config=SimpleNamespace(cell=0.05))
+    grid = GlobalGrid()
+    grid.add(grid.make_patch(0, seen(1.0), np.eye(4)), np.eye(4))
+    state, _, origin = grid.snapshot(grid.make_patch(-1, seen(-1.0), np.eye(4), compress=False), np.eye(4))
+    at = lambda s, x, y: s[tuple(np.floor((np.array([y, x]) - origin[::-1]) / 0.05).astype(int))]
+    assert at(state, 5.52, 1.0) == at(state, 5.52, -1.0) == 2 and at(state, 5.0, 0.0) == 1
+    assert at(grid.state, 5.52, -1.0) == 1                         # somebody may just stand there; it is not remembered from so far away
 
 
 def test_drift_is_learned_and_removed():

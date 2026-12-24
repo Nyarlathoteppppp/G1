@@ -21,6 +21,7 @@ from realtime.runtime.map_server import MapServer
 from realtime.runtime.messages import Guidance, ScanPacket, pack
 from realtime.runtime.processes import Mapping
 from realtime.runtime.stored import COLOR, load_maps
+from realtime.sensors.camera_file import named_camera, save_camera
 
 D2, D3 = make(rot("z", 0.7), [2.0, -1.0, 0.1]), make(rot("z", -1.9), [-6.0, 3.0, -0.2])
 
@@ -479,6 +480,27 @@ def test_a_new_process_goes_on_from_the_autosave_unless_that_kills_it(tmp_path):
     assert revive(3.0) == args and not live.exists()                        # it has died at once two times: the map may be the reason
     assert [(d / INDEX).read_text() for d in tmp_path.iterdir()] == ["{}"]  # but keep it for a look at the reason
     assert app.Revival(args, None)(3.0) == args
+
+
+def test_a_new_mapping_process_keeps_the_calibration_that_was_adopted(tmp_path):
+    """The monitor has replaced it in the process that died and has left a file beside the original one, the second time beside that."""
+    front, low = tmp_path / "front.toml", tmp_path / "front_low.toml"
+    older, first, second, other, broken = (tmp_path / f"front{x}.toml" for x in ("_20261224_080000", "_20261224_090000", "_20261224_090000_20261224_091500_1", "_new", "_20261224_100000"))
+    now = time.time()
+
+    def write(path, age):
+        save_camera(path, named_camera("forward"), {"driver": "v4l2"})
+        os.utime(path, (now - age, now - age))
+    for path, age in ((front, 900), (low, 900), (older, 900), (other, -4)):
+        write(path, age)
+    args = ["app", "mapping", "--camera", str(front), "--camera", str(low), "--camera", "forward", "--map", str(front)]
+    revive = app.Revival(args, None)
+    assert revive(50.0) == args
+    broken.touch()                                                           # the process has died in this moment
+    os.utime(broken, (now + 4, now + 4))
+    for path, age in ((first, -1), (second, -2)):
+        write(path, age)
+        assert revive(50.0) == [*args[:3], str(path), *args[4:]]
 
 
 def test_a_child_that_has_worked_for_long_is_restarted_at_once():

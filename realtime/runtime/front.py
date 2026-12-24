@@ -53,7 +53,7 @@ class FrontEnd:
         self.legs = LegOdometry(self.cfg.legs)
         self.near = NearField(self.cfg.near)           # its correction belongs to the camera, not to one odometry frame
         self.T_imu_body = inv(self.cfg.T_body_imu)
-        self._gyro = np.zeros(3)
+        self._turns = np.zeros((1, 4))                # time and angular rate of the last IMU samples
         self.last_imu = -np.inf
         self.index = 0
         self.last_nav_time = -np.inf
@@ -86,14 +86,15 @@ class FrontEnd:
                 rows = np.column_stack([rows[:, 0] - self.cfg.imu_delay, rows[:, 1:]])
             self.lio.add_imu_batch(rows)
             self.last_imu = float(rows[-1, 0])
-            self._gyro = rows[-1, 1:4]
+            q = np.concatenate([self._turns, rows[:, :4]])
+            self._turns = q[q[:, 0] > self.last_imu - self.cfg.safety.rate_window]
 
     def on_feet(self, t: float, feet_imu: np.ndarray, velocity: np.ndarray | None = None) -> None:
         """Positions of both soles in the IMU frame, IMU time. Optional: without them blank corridors end in a stop."""
         s = self.last_scan
         if s is None or not s.lio.ok:
             return
-        self.legs.push(t, feet_imu, velocity, self._gyro - np.asarray(s.lio.gyro_bias), np.asarray(s.lio.T_world_imu)[2, :3])
+        self.legs.push(t, feet_imu, velocity, self._turns[-1, 1:] - np.asarray(s.lio.gyro_bias), np.asarray(s.lio.T_world_imu)[2, :3])
 
     def on_waist(self, T_body_imu: np.ndarray) -> None:
         """The LiDAR turns with the torso while commands refer to the pelvis: call it with every state of the joints."""
@@ -259,10 +260,10 @@ class FrontEnd:
                 x.localisation_ok = bool(r.ok and not r.distorted and r.imu_gap <= self.cfg.max_imu_gap)
                 x.motion_conflict = bool(r.conflict)
                 x.match_ratio, x.position_sigma = r.matched / max(1, r.points_match), s.drift_sigma
-                T_wi, _, w_i, _ = state
+                T_wi = state[0]
                 up = T_wi[2, :3] @ self.T_imu_body[:3, 2]
                 x.tilt = float(np.arccos(np.clip(up, -1, 1)))
-                x.body_rate = float(np.linalg.norm((T_wi[:3, :3] @ w_i)[:2]))
+                x.body_rate = float(np.linalg.norm((T_wi[:3, :3] @ self._turns[:, 1:].mean(0))[:2]))
                 x.velocity = p[1]
                 x.points_body, x.points_age = self._points_now(s, p[0]), now - s.t
             self.last_safety = self.safety.step(x)

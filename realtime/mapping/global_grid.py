@@ -5,7 +5,7 @@ odometry frame together with the keyframe pose. Composition looks up, for every 
 that covers it: without a loop correction this is an exact copy, with a correction it is a nearest-cell
 rotation that cannot tear walls. A loop closure therefore only recomposes the grid; no sensor data is
 touched. Later visits override earlier ones close to the robot, which is how opened doors, moved furniture
-and other changes enter the map.
+and other changes enter the map. What stands in the way right now counts from as far as the local map reaches.
 """
 from __future__ import annotations
 
@@ -117,6 +117,7 @@ class GlobalGrid:
         if not p.shape[0]:
             return
         s, hcm = p.layers()
+        live = state is not None
         size = np.array([p.shape[1], p.shape[0]]) * self.cell
         yaw = yaw_of(T_map_odom)
         c, n = np.cos(yaw), np.sin(yaw)
@@ -140,7 +141,7 @@ class GlobalGrid:
         near = np.square(ox - p.center[0]) + np.square(oy - p.center[1]) < self.override_radius ** 2
         w = np.s_[ay[0] - self._o[1]:ay[-1] + 1 - self._o[1], ax[0] - self._o[0]:ax[-1] + 1 - self._o[0]]
         old = state[w]
-        m = (new != UNKNOWN) & (near | (old == UNKNOWN))
+        m = (new != UNKNOWN) & (near | (old == UNKNOWN) | (new == OBSTACLE if live else False))
         old[m] = new[m]
         hh = np.full(ok.shape, _NO_HEIGHT, np.int16)
         hh[ok] = hcm[iy[ok], ix[ok]]

@@ -417,6 +417,28 @@ def test_the_planner_knows_whether_its_commands_move_the_robot(run):
     assert free[19:] == [("ready", False), ("active", True), ("active", True), ("active", True), ("active", False), ("active", True)]
 
 
+@pytest.mark.parametrize("what,rates,state", [("a foot that hits the ground", [(0.0, 0.02, 3.8), (0.02, 0.04, -3.8)], "active"), ("a fall", [(0.0, 0.14, 3.0)], "latched")])
+def test_a_hard_step_is_not_a_fall(run, what, rates, state):
+    """The head of a real G1 that walks normally turns with up to 3.8 rad/s, but never for more than 20 ms (recordings of HR2-KILO)."""
+    data, front, scans, tilt = run[0], FrontEnd(g1.core_config(), session=1.0), list(run[0].scans[:24]), 0.0
+    imu, begin = data.imu[data.imu[:, 0] < scans[-1].t_end].copy(), scans[20].t_end + 0.1
+    for a, b, w in rates:
+        imu[(imu[:, 0] >= begin + a - 1e-4) & (imu[:, 0] < begin + b - 1e-4), 1] += w
+    step = front.safety.step
+    front.safety.step = lambda x: (seen.append(x.tilt), step(x))[1]
+    seen = []
+    for row in imu:
+        front.on_imu(row[None])
+        if scans and row[0] >= scans[0].t_end + 0.01:
+            front.on_scan(scans.pop(0))
+            if len(scans) == 4:
+                assert front.safety.arm(row[0])
+        out = front.guard(row[0], robot_state_age=0.0)
+        if row[0] > begin + max(b for _, b, _ in rates):
+            break
+    assert out.state.value == state and max(seen) < front.cfg.safety.max_tilt, (what, out)
+
+
 def test_restarted_mapping_process_takes_over(run):
     packets = run[1]
     m = feed(MapServer(g1.core_config()), packets[:50])

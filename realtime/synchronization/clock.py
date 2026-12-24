@@ -3,7 +3,12 @@
 Transport can only delay a message, never deliver it early, so the true offset is the lower envelope of
 arrival - stamp. Averages would absorb the queueing delay; the envelope does not. The envelope is kept
 as a lower convex hull over the last one to two windows, which also yields the drift between the two clocks.
-A clock that is set back by less than `jump` looks like a longer transport until then.
+
+A transport that has become slower for good must not end up in the offset: old data would look fresh. The offset is
+therefore never above that of any earlier message plus the drift since then, which is at most `max_drift` and, once no message
+has been that fast for a whole window, the last one seen. Only stamps that run backwards show that the sensor clock was set
+back. Such a step is followed after at most two windows, and at once when five stamps are older than the newest one or when it
+is longer than `jump`.
 """
 from __future__ import annotations
 
@@ -11,11 +16,15 @@ from collections import deque
 
 
 class ClockEstimator:
-    def __init__(self, window: float = 30.0, min_transport: float = 0.0, max_drift: float = 2e-4, jump: float = 0.5):
+    def __init__(self, window: float = 30.0, min_transport: float = 0.0, max_drift: float = 6e-4, jump: float = 0.5):
+        """`max_drift`: 1e-4 between two oscillators and 5e-4 while a network time daemon corrects the clock of the host."""
         self.window, self.min_transport, self.max_drift, self.jump = window, min_transport, max_drift, jump
         self._hull: deque[tuple[float, float]] = deque()
         self._young: deque[tuple[float, float]] = deque()        # the same over at most one window; takes over from the other one
         self._began = 0.0
+        self._last = (0.0, 0.0)          # the last message
+        self._ceiling = (0.0, 0.0)       # the offset is not above this, and when a message was the last to say so
+        self._drift = 0.0                # at that time
         self._ref = None
         self._line = (0.0, 0.0)
         self._violations = 0
@@ -27,7 +36,12 @@ class ClockEstimator:
         if self._ref is None:
             self._ref = (stamp, arrival)
         x, y = stamp - self._ref[0], (arrival - self._ref[1]) - (stamp - self._ref[0])
-        if self.samples and (abs(y - self._value(x)) > self.jump or x < self._hull[-1][0] - 1e-9):
+        odd = self.samples > 0 and abs(y - self._value(x)) > self.jump
+        if self.samples and not odd:
+            (x0, y0), self._last = self._last, (x, y)
+            if x < x0:
+                self._ceiling = self._ceiling[0] + max(0.0, y - y0), self._ceiling[1]
+        if odd or self.samples and x < self._hull[-1][0] - 1e-9:
             # A device restart or a time synchronisation step; one odd packet must not trigger it.
             self._violations += 1
             if self._violations < 5:
@@ -36,6 +50,10 @@ class ClockEstimator:
             x, y = 0.0, 0.0
         self._violations = 0
         self.samples += 1
+        top, seen = self._ceiling
+        if self._hull:
+            top += (self.max_drift if x - seen < self.window else self._drift) * (x - self._hull[-1][0])
+        self._ceiling = (top, seen) if y > top else (y, x)
         for h in (self._hull, self._young):
             while len(h) >= 2 and (h[-1][1] - h[-2][1]) * (x - h[-1][0]) >= (y - h[-1][1]) * (h[-1][0] - h[-2][0]):
                 h.pop()
@@ -45,12 +63,17 @@ class ClockEstimator:
         while len(self._hull) > 2 and self._hull[1][0] < x - self.window:
             self._hull.popleft()
         self._fit(x)
+        if y <= top:
+            self._drift = self._line[1]
+        elif self._value(x) > top:
+            self._line = (top - self._line[1] * x, self._line[1])
         return self.to_host(stamp)
 
     def _reset(self, stamp: float, arrival: float) -> None:
         self._hull.clear(), self._young.clear()
         self._ref, self._began = (stamp, arrival), 0.0
-        self._line = (0.0, 0.0)
+        self._last = self._ceiling = self._line = (0.0, 0.0)
+        self._drift = 0.0
         self.samples = 0
         self.resets += 1
 

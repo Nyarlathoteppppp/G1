@@ -263,7 +263,7 @@ class LocalNavigator:
     def _restart(self) -> None:
         self._blocked_since: float | None = None
         self._best = self._best_turn = np.inf       # shortest remaining way and last turn so far,
-        self._best_t = -np.inf                      # and when one of them got shorter
+        self._best_t: float | None = None           # and when one of them got shorter, or since when the robot has tried
         self._recovery: tuple[float, float | None] | None = None      # start, target yaw or None for stepping away
         self._recoveries = 0
 
@@ -292,7 +292,7 @@ class LocalNavigator:
         if self.goal is None or self.mode in (Mode.IDLE, Mode.ARRIVED, Mode.FAILED):
             return out
         silent = now - self.guidance.t > c.guidance_timeout
-        if silent or not free:                   # it stands, but not because something is in its way: this time does not count
+        if silent or not free or self._best_t is None:       # it stands, but not because something is in its way: this time does not count
             self._blocked_since, self._recovery, self._best_t = None, None, now
         if silent:
             out.mode, out.note = Mode.WAITING, "mapping process is silent"
@@ -334,7 +334,7 @@ class LocalNavigator:
                     out.note = "turning to update the map"
                     plan(c.local, limit=0.0, distance=0.0, heading=target)
                 return out
-            self._recovery, self._blocked_since, self._best, self._best_turn = None, None, np.inf, np.inf
+            self._recovery, self._blocked_since, self._best, self._best_turn, self._best_t = None, None, np.inf, np.inf, now
             self.replan += 1
 
         somebody = any(np.linalg.norm(t.position - pose[:2]) < 2.5 for t in tracks)      # may be in the way, and will go away

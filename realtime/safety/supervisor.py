@@ -40,7 +40,8 @@ class SafetyConfig:
     degraded_position_sigma: float = 0.35  # walk slowly from here on: obstacles are still seen, the way to the goal is not certain [m]
     degraded_speed: float = 0.3
     max_tilt: float = 0.45                # [rad]
-    max_body_rate: float = 2.5            # [rad/s]
+    max_body_rate: float = 2.5            # [rad/s], mean over the time below: a foot that hits the ground turns the head faster than
+    rate_window: float = 0.1              # this for up to 20 ms, but the mean stayed below 1.5 in all recordings of a real G1 [s]
     # Protective field on the raw scan.
     front: float = 0.39                   # body extent ahead of the pelvis; forearms and hands reach furthest [m]
     rear: float = 0.24

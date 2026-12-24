@@ -23,7 +23,9 @@ class CoverageConfig:
     stop_short: float = 0.35         # a line of sight may end this far in front of a surface [m]
     fov: float = 1.3                 # for planning, a little less than the camera has [rad]
     spacing: float = 0.5             # between the places that are compared [m]
-    clearance: float = 0.55          # room for a turn on the spot [m]
+    clearance: float = 0.42          # room for a turn on the spot, the hands reach 0.41 [m]
+    comfortable: float = 0.55        # with less room the body has to be kept in the middle, and a turn takes longer: ...
+    squeeze: float = 20.0            # ... by this much for 0.1 m less, four times that for 0.2 m [s]
     grain: float = 0.15              # surfaces are judged in pieces of this length [m]
     min_gain: float = 0.5            # unseen surface that is worth a stop [m]
     most: float = 8.0                # what one picture can show at best [m]
@@ -122,6 +124,7 @@ class ViewPlace:
     gain: float                      # unseen surface in the picture [m]
     rate: float                      # the same per second that it takes [m/s]
     points: np.ndarray               # (n, 2) unseen surface that should be visible from there
+    room: float = np.inf             # distance to the next obstacle [m]
 
 
 def next_view(unseen: np.ndarray, state: np.ndarray, esdf: np.ndarray, origin: np.ndarray, cell: float, travel: np.ndarray, start: np.ndarray, yaw: float,
@@ -135,15 +138,17 @@ def next_view(unseen: np.ndarray, state: np.ndarray, esdf: np.ndarray, origin: n
     group = group.ravel()
     pts = np.column_stack([np.bincount(group, unseen[:, k]) / count for k in (0, 1)])
     length = np.minimum(count * cell, c.grain)
-    step = max(1, int(round(c.spacing / cell)))
-    s = np.s_[step // 2::step, step // 2::step]
-    y, x = np.nonzero((state[s] == FREE) & (esdf[s] >= c.clearance) & np.isfinite(travel[s]))
-    y, x = y * step + step // 2, x * step + step // 2
-    places, way = (np.column_stack([x, y]) + 0.5) * cell + origin, travel[y, x]
+    n = max(1, int(round(c.spacing / cell)))         # the roomiest cell of every square of n x n: a hallway may lie between fixed points
+    h, w = state.shape[0] // n, state.shape[1] // n
+    square = np.where((state == FREE) & np.isfinite(travel), esdf, -1.0)[:h * n, :w * n].reshape(h, n, w, n).swapaxes(1, 2).reshape(h, w, n * n)
+    y, x = np.nonzero(square.max(2) >= c.clearance)
+    k = square[y, x].argmax(1)
+    y, x = y * n + k // n, x * n + k % n
+    places, way, room = (np.column_stack([x, y]) + 0.5) * cell + origin, travel[y, x], esdf[y, x]
     here = np.asarray(start, float)[:2]
     i, j = np.floor((here - origin) / cell).astype(int)
     if esdf[j, i] >= c.clearance:                    # where the robot stands a turn needs the same room, it may be in a door
-        places, way = np.vstack([here, places]), np.concatenate([[0.0], way])
+        places, way, room = np.vstack([here, places]), np.concatenate([[0.0], way]), np.concatenate([[esdf[j, i]], room])
     best = None
     for i in np.argsort(way, kind="stable"):
         time = c.stop + float(way[i]) / c.speed
@@ -165,8 +170,9 @@ def next_view(unseen: np.ndarray, state: np.ndarray, esdf: np.ndarray, origin: n
         direction, inside = _best_direction(a, length[near], c.fov)
         gain = float(length[near[inside]].sum())
         time += abs(float(wrap(direction - yaw))) / c.turn_rate if way[i] < 1.0 else 0.0       # a longer way has its own turns
+        time += c.squeeze * (max(0.0, c.comfortable - float(room[i])) / 0.1) ** 2
         if gain >= c.min_gain and (best is None or min(gain, c.most) / time > best.rate):
-            best = ViewPlace(q, direction, gain, min(gain, c.most) / time, pts[near[inside]])
+            best = ViewPlace(q, direction, gain, min(gain, c.most) / time, pts[near[inside]], float(room[i]))
     return best
 
 

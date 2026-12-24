@@ -12,7 +12,7 @@ Both belong to the mapping process. The control process only sees ordinary goals
 from __future__ import annotations
 
 from collections import deque
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import Enum
 
 import numpy as np
@@ -166,7 +166,7 @@ class SearchState(str, Enum):
     APPROACHING = "approaching"
     CHECKING = "checking"
     FOUND = "found"
-    UNCONFIRMED = "unconfirmed"      # nobody knows: the detector is silent, or the best candidate stayed doubtful or out of sight
+    UNCONFIRMED = "unconfirmed"      # nobody knows: the detector is silent, the best candidate stayed doubtful, or too much was out of sight
     NOT_FOUND = "not_found"
     CANCELLED = "cancelled"
 
@@ -184,6 +184,7 @@ class SearchConfig:
     ruled_out_radius: float = 0.6    # a wrong thing may come back with another number at the same place [m]
     attempts: int = 2                # so often the robot tries to get to a thing, the second time when nothing is left to explore
     moved: float = 0.4               # the way is planned again when the position has improved by more [m]
+    enough: float = 0.85             # share of the known surfaces that must have been in a picture before "not found" is said
     ask_time: float = 6.0            # exploration starts after this time even without the vector of the phrase [s]
     period: float = 0.5              # [s]
     eye_height: float = 1.2          # camera above the ground [m]
@@ -207,9 +208,10 @@ class ObjectSearch:
         self._since = now
         self._next = -np.inf
         self._view: ViewPlace | None = None          # of the state SCANNING
+        self._room = semantics.cfg.coverage.clearance               # more than where a turn has failed
         self._arrived: float | None = None
         self._looked_since = -np.inf                 # pictures of earlier tasks count at first
-        self.looked_at = 0.0                         # share of the known surfaces
+        self.looked_at = 0.0                         # share of the known surfaces that have been in a picture
         semantics.phrases, semantics.eager = [phrase], True
         self.map.planner.cancel()
 
@@ -218,7 +220,8 @@ class ObjectSearch:
     def status(self) -> dict:
         t = self.target
         return {"phrase": self.phrase, "state": self.state.value, "candidate": None if t is None else [round(float(v), 2) for v in t.position],
-                "score": None if t is None else round(t.score, 3), "ruled_out": len(self.ruled_out), "things": len(self.map.things)}
+                "score": None if t is None else round(t.score, 3), "ruled_out": len(self.ruled_out), "things": len(self.map.things),
+                "looked_at": round(float(self.looked_at), 2)}
 
     # ---- once per background round ------------------------------------------------------------
     def step(self, now: float) -> None:
@@ -264,7 +267,9 @@ class ObjectSearch:
         self.postponed.clear()                       # what could not be reached before, and what earlier tasks have refused
         if not self._choose(now, self.cfg.doubtful, last_chance=True):
             self.target = max(self.undecided, key=lambda m: m.score, default=None)
-            self._end(now, SearchState.NOT_FOUND if self.target is None else SearchState.UNCONFIRMED)
+            if self.target is None and self.looked_at < self.cfg.enough:
+                self._note(now, f"only {self.looked_at:.0%} of the surfaces could be looked at")
+            self._end(now, SearchState.NOT_FOUND if self.target is None and self.looked_at >= self.cfg.enough else SearchState.UNCONFIRMED)
 
     def move(self, shift) -> None:
         """The map has been corrected, see `GlobalPlanner.follow`."""
@@ -395,7 +400,7 @@ class ObjectSearch:
     def _look_around(self, now: float, no_frontier: bool = False) -> bool:
         """Goes to where the camera sees the most surface that has not been in a picture, unless walking on into the unknown
         promises more."""
-        s, c = self.map, self.sem.cfg.coverage
+        s, c = self.map, replace(self.sem.cfg.coverage, clearance=self._room)
         state, esdf, origin = self._snapshot()
         looked, everything = s.things.looked.mask(state.shape, origin, self._looked_since), surfaces(state, origin, s.grid.cell)
         self.looked_at = 1 - len(surfaces(state, origin, s.grid.cell, looked)) / max(1, len(everything))
@@ -421,6 +426,8 @@ class ObjectSearch:
         done = self._arrived is not None and any(s.t > self._arrived + 0.2 for s in self.sem.seen)
         if done or failed:                           # what is still without a picture cannot be seen from there, or not be reached
             self._tried.add(self._view.points, 0, now)
+            if failed and np.linalg.norm(self.map.T_map_body()[:2, 3] - self._view.position) < 0.5:
+                self._room = max(self._room, min(self._view.room + 0.01, self.sem.cfg.coverage.comfortable))
         elif self._arrived is not None:
             if now - self._arrived > self.cfg.silent_time:
                 self._end(now, SearchState.UNCONFIRMED)

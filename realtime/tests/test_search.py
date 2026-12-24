@@ -13,7 +13,7 @@ from realtime.runtime.map_server import MapServer
 from realtime.runtime.messages import Guidance, Report, ScanPacket
 from realtime.runtime.search import SearchConfig, SearchState, Seen
 from realtime.runtime.stored import StoredMap
-from realtime.semantic_memory.coverage import CoverageConfig, Looked, in_picture, next_view, surfaces
+from realtime.semantic_memory.coverage import CoverageConfig, Looked, ViewPlace, in_picture, next_view, surfaces
 from realtime.semantic_memory.depth import PatchDepth, Place, Sight, View, patch_depth
 from realtime.semantic_memory.objects import Located, ObjectMap, locate
 from realtime.sensors.camera_file import named_camera
@@ -263,6 +263,28 @@ def test_nobody_turns_around_in_a_doorway():
     v = next_view(unseen, state, esdf, origin, cell, travel, np.array([2.5, 2.5]), 0.0, 0.0, 1.2, _core.ColorMap(g1.core_config().color), cfg)
     i, j = np.floor(v.position / cell).astype(int)
     assert v.gain > 2.0 and esdf[j, i] >= cfg.clearance and np.linalg.norm(v.position - 2.5) < 1.5
+
+
+@pytest.mark.parametrize("width,beside", [(1.1, 0.0), (1.1, 0.15), (0.9, 0.0), (0.9, 0.1)])
+def test_the_robot_looks_behind_itself_in_a_hallway(width, beside):
+    """Nowhere is the room of a comfortable turn, but a turn works in the middle."""
+    state, esdf, origin, cell, travel = bare_room((0, 0, 5, 2.5 - width / 2), (0, 2.5 + width / 2, 5, 5))
+    walls, cfg = surfaces(state, origin, cell), CoverageConfig()
+    unseen = walls[(walls[:, 0] < 2.0) & (abs(walls[:, 1] - 2.5) < 0.7)]
+    v = next_view(unseen, state, esdf, origin, cell, travel, np.array([2.5, 2.5 + beside]), 0.0, 0.0, 1.2, _core.ColorMap(g1.core_config().color), cfg)
+    assert v is not None and abs(abs(v.yaw) - np.pi) < 0.6 and v.gain > 2.0 and abs(v.position[1] - 2.5) < 0.11
+
+
+@pytest.mark.parametrize("width,stays", [(1.1, True), (0.9, False)])
+def test_a_turn_with_little_room_is_the_last_choice(width, stays):
+    """The hallway ends in a room behind the robot. A turn in it takes almost a minute when there are only 2 cm for the hands."""
+    state, esdf, origin, cell, _ = bare_room((1.4, 0, 5, 2.5 - width / 2), (1.4, 2.5 + width / 2, 5, 5))
+    here = np.array([4.3, 2.5])
+    travel = _core.cost_to_go(_core.Grid(state, esdf, cell, origin), here[None], np.zeros(1, np.float32))
+    walls = surfaces(state, origin, cell)
+    unseen = walls[(walls[:, 0] < 0.1) & (abs(walls[:, 1] - 2.5) < 0.8)]
+    v = next_view(unseen, state, esdf, origin, cell, travel, here, 0.0, 0.0, 1.2, _core.ColorMap(g1.core_config().color), CoverageConfig())
+    assert np.linalg.norm(v.position - here) < 1.0 if stays else v.position[0] < 1.4
 
 
 # ---- the robot in a stored map ------------------------------------------------------------------------
@@ -532,6 +554,18 @@ def test_surfaces_without_a_picture_are_looked_at(run):
     assert k.s.state is SearchState.EXPLORING and len(looked) == n                   # not tried for ever, but nobody has seen it
 
 
+@pytest.mark.parametrize("seen,outcome", [(1.0, SearchState.NOT_FOUND), (0.6, SearchState.UNCONFIRMED)])
+def test_not_found_is_only_said_when_everything_has_been_looked_at(run, monkeypatch, seen, outcome):
+    """In a hallway without room for a turn, or behind something that cannot be passed, the thing may well be."""
+    k = Task(run)
+    looked = k.m.things.looked
+    n = round(seen * len(looked))
+    looked._set(looked.xy[:n], looked.owner[:n], looked.t[:n] + 0.1)               # in this task
+    monkeypatch.setattr("realtime.runtime.search.next_view", lambda *a: None)
+    k.m.planner.open_frontiers = lambda *a: []
+    assert k.go(15.0) is outcome and k.s.status()["looked_at"] == pytest.approx(seen, abs=0.04) and k.s.status()["candidate"] is None
+
+
 def test_things_above_and_below_are_looked_at_from_further_away(run):
     away = {}
     for height in (0.0, 1.2, 1.9):
@@ -559,6 +593,17 @@ def test_a_large_unknown_area_costs_nothing(run, monkeypatch):
     assert k.go(1.0) is SearchState.SCANNING
     known = (k.m.grid.state > 0).mean()
     assert most and max(most) < 1.2 * known < 0.3
+
+
+def test_a_turn_that_did_not_work_is_not_tried_again_with_as_little_room(run, monkeypatch):
+    k, room, asked = Task(run), 0.44, []
+
+    def view(unseen, state, esdf, origin, cell, travel, start, yaw, ground, eye, color, c):
+        asked.append(c.clearance)
+        return ViewPlace(np.array(start[:2]) + 0.1, 0.0, 2.0, 1.0, np.array(start[:2]) + [[3.0, 0.0]], room)
+    monkeypatch.setattr("realtime.runtime.search.next_view", view)
+    assert k.go(1.0) is SearchState.SCANNING and k.go(1.0, "failed") is SearchState.SCANNING
+    assert asked[0] <= room < asked[-1] < room + 0.05
 
 
 def test_a_picture_knows_what_it_could_have_shown(run):

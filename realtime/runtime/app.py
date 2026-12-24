@@ -269,7 +269,7 @@ class Revival:
 
     def __init__(self, args: list[str], autosave: str | None):
         self.args, self.autosave, self._used, self._failed = args, Path(autosave) if autosave else None, False, 0
-        self._before = self._index()
+        self._before, self._began = self._index(), time.time()
 
     def _index(self) -> str | None:
         try:
@@ -277,14 +277,29 @@ class Revival:
         except OSError:
             return None
 
+    def _newest(self, name: str) -> str:
+        """The calibration that a mapping process of this run has adopted for this camera, see `CameraMonitor`."""
+        from realtime.sensors.camera_file import load_camera
+
+        p, new = Path(name), []
+        for q in p.parent.glob("*" + p.suffix) if p.suffix == ".toml" else ():
+            if q.stem.startswith(p.stem) and re.fullmatch(r"(_\d{8}_\d{6}(_\d+)?)+", q.stem[len(p.stem):]) and (t := q.stat().st_mtime) > self._began:
+                try:
+                    load_camera(q)
+                    new.append((t, str(q)))
+                except Exception:                # the process has died while it wrote it
+                    pass
+        return max(new)[1] if new else name
+
     def __call__(self, lived: float) -> list[str]:
+        args = [self._newest(v) if before == "--camera" else v for before, v in zip(["", *self.args], self.args)]
         self._failed = self._failed + 1 if self._used and lived < self.SOON else 0
         if self._failed == 2:
             self._used, self._failed = False, 0
             print(f"the mapping process does not survive with its autosave, which is kept as {put_away(self.autosave)}", flush=True)
-            return self.args
+            return args
         self._used = self._index() not in (None, self._before)
-        return self.args + (["--resume", str(self.autosave)] if self._used else [])
+        return args + (["--resume", str(self.autosave)] if self._used else [])
 
 
 def one_depth_camera(names: list[str]) -> None:
