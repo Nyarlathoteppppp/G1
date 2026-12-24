@@ -108,7 +108,8 @@ def mapping(a: argparse.Namespace) -> int:
             detector = RemoteDetector({}, python, "realtime.simulation.detector:ColorModel")
         else:
             detector = RemoteDetector({"weights": str(Path(a.detector).resolve()), "threads": a.detector_threads}, python, threads=a.detector_threads)
-    m, failed = Mapping(g1.core_config(), cameras, view, a.prefix, a.map, a.autosave, a.autosave_period, detector, a.resume), True
+    files = {i: name for i, name in enumerate(a.camera) if Path(name).suffix == ".toml"}
+    m, failed = Mapping(g1.core_config(), cameras, view, a.prefix, a.map, a.autosave, a.autosave_period, detector, a.resume, a.camera_monitor, files), True
     if m.view is not None:
         print("viewer:", m.view.url, flush=True)
     try:
@@ -269,6 +270,7 @@ def _run(a: argparse.Namespace) -> int:
     mapping_args = [me, "mapping", *common, "--host", a.host, "--port", str(a.port)]
     for flag, value in (("--map", a.map), ("--save", a.save), ("--autosave", a.autosave), ("--autosave-period", str(a.autosave_period)), *(("--camera", c) for c in a.camera),
                         ("--source", f"仿真 {a.sim}" if a.sim else f"回放 {Path(a.replay).name}" if a.replay else "G1"),
+                        ("--camera-monitor", a.camera_monitor),
                         ("--detector", a.detector), ("--detector-python", a.detector_python), ("--detector-threads", str(a.detector_threads))):
         mapping_args += [flag, value] if value else []
     mapping_args += ["--camera-size", *map(str, (320, 240) if a.sim else a.camera_size)] + (["--viewer"] if a.viewer else [])
@@ -362,6 +364,8 @@ def main(argv=None) -> int:
     for p in (r, m):
         p.add_argument("--camera", action="append", default=[], help="camera file, or the drawing `forward` or `factory`; repeat it for a second camera")
         p.add_argument("--camera-size", type=int, nargs=2, default=(640, 480), metavar=("W", "H"))
+        p.add_argument("--camera-monitor", default="watch", choices=["watch", "adopt", "off"],
+                       help="watch: report when a camera has moved; adopt: also use the new estimate and write it next to the camera file")
         p.add_argument("--viewer", action="store_true", help="serve the live map to a browser")
         p.add_argument("--host", default="127.0.0.1")
         p.add_argument("--port", type=int, default=8765)

@@ -93,7 +93,7 @@ class LiveRobot:
                 self.near_slot.write(points, t=self.t0 + t, lens=lens.tolist(), arrival=time.monotonic(), camera=self.depth.model.name)
             else:
                 image, _ = self.camera.capture(scene, history, t)
-                self.image_slot.write(image, t=self.t0 + t, exposure=0.0, brightness=0.0, camera="forward")
+                self.image_slot.write(image, t=self.t0 + self.camera.stamp(t), exposure=0.0, brightness=0.0, camera="forward")
 
     def _submit(self, k: int, kind: str, t: float) -> None:
         h = PoseHistory()

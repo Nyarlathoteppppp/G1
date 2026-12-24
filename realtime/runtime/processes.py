@@ -7,7 +7,8 @@
 
 Control: 4 threads with one job each. `sensors` feeds the IMU and the joint angles, `scan` runs the odometry and the
 local map, `plan` the local planner, `guard` the safety gate at a fixed rate. No thread waits for another process.
-Mapping: one thread; whatever takes long there delays only the map and the route.
+Mapping: one thread; whatever takes long there delays only the map and the route. A second one of low priority checks the
+mounting of the cameras, see `camera_monitor.py`.
 
 When control stops writing commands, the adapter sends zero and the robot's own command timeout stops it. When mapping
 stops, the robot follows the known route for `guidance_timeout`, avoids obstacles meanwhile and then stands still. A
@@ -304,12 +305,14 @@ class _Job:
 class Mapping:
     """`cameras`: camera index -> model. `view`: optional factory of a live view, called with an object that looks like the core.
     `detector`: see `Semantics`, needed for `find`. `stored`: directory of maps to go on with. `resume`: the autosave of a mapping
-    process of this run that has died, used instead of it."""
+    process of this run that has died, used instead of it. `monitor`: "watch" the mounting of the cameras, also "adopt" what is
+    found, or "off"; `camera_files`: camera index -> file of its calibration."""
 
     FARTHEST = 100.0                                    # distance of a goal outside of the map [m]; the planner needs a grid that reaches it
 
     def __init__(self, config: CoreConfig, cameras: dict[int, CameraModel] | None = None, view=None, prefix: str = contract.PREFIX,
-                 stored: str | None = None, autosave: str | None = None, autosave_period: float = 60.0, detector=None, resume: str | None = None):
+                 stored: str | None = None, autosave: str | None = None, autosave_period: float = 60.0, detector=None, resume: str | None = None,
+                 monitor: str = "watch", camera_files: dict[int, str] | None = None):
         self.cfg = config
         self.inbox = Inbox("mapping", prefix)
         self.lat = LatencyRecorder()
@@ -326,6 +329,8 @@ class Mapping:
         self._jobs: deque[_Job] = deque()               # the first one is being written by `_writer`
         self._writer: threading.Thread | None = None
         self.cameras = cameras or {}
+        if self.cameras and monitor != "off":
+            self.map.watch_cameras(monitor == "adopt", camera_files).start()
         self.odom, self.report = Link(contract.ODOM, "ring", prefix), Link(contract.REPORT, prefix=prefix)
         self.images = {k: Link(contract.IMAGE.format(k), prefix=prefix) for k in self.cameras}
         self.guidance = contract.slot(contract.GUIDANCE, True, prefix=prefix)
@@ -483,6 +488,8 @@ class Mapping:
             seen["detector"] = self.detector.worker.status()
         if m.search is not None:
             seen["search"] = {**m.search.status(), "log": m.search.log[-50:]}
+        if m.monitor is not None:
+            seen["cameras"] = m.monitor.status()
         return {**seen, "scans": m.scan_count, "keyframes": len(m.backend.keyframes), "voxels": len(m.color), "colored": m.color.colored(1),
                 "map_mb": round(m.nbytes / 1e6, 1), "localised": m.joined, "position": pose, "mode": m.report.mode, "safety": m.report.safety,
                 "waiting_maps": len(m.stored), "autosave": {"age": None if self._saved is None else round(time.monotonic() - self._saved, 1), "error": self._save_error}
@@ -500,6 +507,8 @@ class Mapping:
         if self.view is not None:
             self.view.close()
         self._searcher.shutdown(wait=False, cancel_futures=True)
+        if self.map.monitor is not None:
+            self.map.monitor.close()
         if not failed:
             self._write_all()
         self.guidance.close(leave=failed)

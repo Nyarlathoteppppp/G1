@@ -100,6 +100,7 @@ class RunConfig:
     depth_rate: float = 15.0
     depth_off: tuple = (1.0, 0.01)         # its mounting differs from the drawing by angles and a height with these standard deviations [deg], [m]
     camera_error: tuple = ()               # (deg, cm, ms, from this time on [s]): mounting and clock differ from what the software believes
+    camera_monitor: str = ""               # "watch" or "adopt", see runtime/camera_monitor.py
     plan_rate: float = 10.0
     guard_rate: float = 50.0
     background_rate: float = 5.0
@@ -138,6 +139,8 @@ class ClosedLoop:
         if r.depth:
             model, g = g1.depth_camera(), np.random.default_rng(r.seed + 5)
             self.depth = SimDepth(model, g, mounted_off(model.T_imu_cam, g, *r.depth_off))
+        if r.camera_monitor:
+            self.core.map.watch_cameras(r.camera_monitor == "adopt")
         self._tour = list(r.tour)
         self.predictor, self.detector = predictor, detector
         if detector is not None:
@@ -281,16 +284,18 @@ class ClosedLoop:
 
     def _store_map(self) -> None:
         self._stored = tempfile.TemporaryDirectory(prefix="autosave_")
-        self.core.map.save(self._stored.name)
+        self.core.map.storage(self._stored.name, everything=True)()
 
     def _new_map(self) -> None:
         """What a mapping process leaves behind is its last guidance and the last autosave."""
         c = self.core
         self._left = c.front.guidance
-        c.map = MapServer.load(c.cfg, self._stored.name, c.lat) if self._stored else MapServer(c.cfg, recorder=c.lat)
+        c.map = MapServer.load(c.cfg, self._stored.name, c.lat, own=True) if self._stored else MapServer(c.cfg, recorder=c.lat)
         c.map.on_corrections = lambda k: c.apply_corrections(k)
         if self.detector is not None:
             c.map.look_with(self.detector)
+        if self.run_cfg.camera_monitor:
+            c.map.watch_cameras(self.run_cfg.camera_monitor == "adopt")
 
     def _new_control(self) -> None:
         """A control process leaves nothing behind. Its log stays for the report of the run."""
@@ -329,6 +334,8 @@ class ClosedLoop:
     def _background(self) -> None:
         if self._mapping():
             self.core.background(self.robot.t)
+            if self.core.map.monitor is not None:
+                self.core.map.monitor.step()
 
     def _plan(self) -> None:
         self._flush_imu()
@@ -484,6 +491,8 @@ class ClosedLoop:
             ok = s.state.value == "found" and miss is not None and miss < 0.5 and not self.robot.fallen and not self.robot.collisions
             found = {"search": s.status() | {"error_m": None if miss is None else round(miss, 3), "robot_to_thing_m": None if gap is None else round(gap, 2),
                                              "duration_s": None if s.ended is None else round(s.ended - s.started, 1), "log": s.log}}
+        if self.core.map.monitor is not None:
+            found["cameras"] = self.core.map.monitor.status()
         return found | {
             "scene": self.world.name, "seed": self.run_cfg.seed, "success": bool(ok), "mode": mode.value, "safety": self.core.safety.state.value,
             "time_s": round(self.robot.t, 1), "path_m": round(self.path_length, 2), "goal_distance_m": None if d is None else round(d, 3),
@@ -509,6 +518,7 @@ def main() -> None:
     ap.add_argument("--depth", action="store_true", help="depth camera that sees the floor in front of the feet")
     ap.add_argument("--camera-error", type=float, nargs=4, default=(), metavar=("DEG", "CM", "MS", "FROM"),
                     help="from this time on the camera sits and stamps otherwise than the software believes")
+    ap.add_argument("--camera-monitor", default="", choices=["", "watch", "adopt"], help="look for such an error, and correct it")
     ap.add_argument("--start", type=float, nargs=3, metavar=("X", "Y", "YAW"), help="other start pose than the one of the scene")
     ap.add_argument("--tour", type=float, nargs=2, action="append", default=[], metavar=("X", "Y"), help="walk on to this point after the goal, can be repeated")
     ap.add_argument("--explore", action="store_true")
@@ -522,8 +532,9 @@ def main() -> None:
     faults = tuple(Fault(p[0], *map(float, p[1:])) for p in (f.split(":") for f in a.fault))
     world = SCENES[a.scene]()
     world.start = tuple(a.start or world.start)
-    sim = ClosedLoop(world, RunConfig(a.seed, a.max_time, camera=a.camera, camera_error=tuple(a.camera_error), depth=a.depth, explore=a.explore, tour=tuple(map(tuple, a.tour)),
-                                      self_hits=a.self_hits, legs=not a.no_legs, faults=faults, rearm=a.rearm, progress=not a.quiet))
+    sim = ClosedLoop(world, RunConfig(a.seed, a.max_time, camera=a.camera, camera_error=tuple(a.camera_error), camera_monitor=a.camera_monitor, depth=a.depth,
+                                      explore=a.explore, tour=tuple(map(tuple, a.tour)), self_hits=a.self_hits, legs=not a.no_legs, faults=faults, rearm=a.rearm,
+                                      progress=not a.quiet))
     rep = sim.run()
     print(json.dumps(rep, ensure_ascii=False, default=str))
     print(sim.core.lat.table())

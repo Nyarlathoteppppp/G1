@@ -49,7 +49,7 @@ class OnlineConfig:
     change_size: float = 1.5         # the mounting has moved when new data ask for this many target sigmas ...
     change_sigma: float = 3.0        # ... that is this significant
     max_deviation: float = 3.0       # from the nominal value, in prior standard deviations
-    # Direction of d that is not estimated and does not count for the precision, for example up for a robot on flat ground.
+    # Direction of d that is taken as known, for example up for a robot on flat ground, where the height is not observable.
     fixed: tuple = (0.0,) * 8
 
 
@@ -83,7 +83,7 @@ def solve_observable(H: np.ndarray, b: np.ndarray, noise: np.ndarray, offset: np
     `offset` is the current state relative to the prior mean. `dependence` inflates the scatter of b because
     neighbouring groups share images. A direction is used when its standard deviation is below max_ratio of
     the prior and when its curvature exceeds min_t times the curvature that gradient noise can produce.
-    `fixed`: unit vector, in units of the prior sigma, along which no step is taken.
+    `fixed`: unit vector, in units of the prior sigma, along which there is no step and no uncertainty.
     """
     free = prior > 0
     p = prior[free]
@@ -108,7 +108,7 @@ def solve_observable(H: np.ndarray, b: np.ndarray, noise: np.ndarray, offset: np
     y = -gain * g.sum(0)[ok] / val[ok] - (1.0 - gain) * (V.T @ z)
     d, cov = np.zeros(8), np.zeros((8, 8))
     d[free] = p * (V @ y)
-    cov[np.ix_(free, free)] = (V @ np.diag(var[ok] * gain) @ V.T + vec[:, ~ok] @ vec[:, ~ok].T) * p[:, None] * p
+    cov[np.ix_(free, free)] = Q @ (V @ np.diag(var[ok] * gain) @ V.T + vec[:, ~ok] @ vec[:, ~ok].T) @ Q * p[:, None] * p
 
     def full(v: np.ndarray) -> np.ndarray:
         out = np.zeros((v.shape[1], 8))
@@ -202,7 +202,7 @@ class OnlineCalibrator:
         c, reasons, on = self.cfg, [], self.prior > 0
         s = self.sigma()
         off = np.abs(self.x.minus(self.nominal))[on] / self.prior[on]
-        wide = on & (s ** 2 - (self.prior * self.fixed) ** 2 > np.asarray(c.target_sigma) ** 2)
+        wide = on & (s > np.asarray(c.target_sigma))
         if self.groups < c.min_groups:
             health = Health.COLLECTING
         else:

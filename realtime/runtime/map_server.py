@@ -59,6 +59,7 @@ class MapServer:
         self.things = ObjectMap()                     # what the detector has seen, searchable by words
         self.semantics: Semantics | None = None       # only with a detector, see `look_with`
         self.search: ObjectSearch | None = None       # running or last task "go to the X"
+        self.monitor = None                           # only after `watch_cameras`
         self.packet: ScanPacket | None = None         # newest scan
         self.report = Report(0.0)                     # newest news from the control half
         self.scan_count = 0                           # scans written into the map
@@ -82,6 +83,8 @@ class MapServer:
             self.new_session()                        # the odometry has started anew, or its process has
         self.packet = p
         self.poses.add(p.trajectory)
+        if self.monitor is not None:
+            self.monitor.on_scan(p)
         keyframe = None
         if not p.trusted:
             self.lat.count("map_paused")
@@ -122,6 +125,8 @@ class MapServer:
 
     def offer_image(self, camera_id: int, cam: CameraModel, image: np.ndarray, t: float, **kw) -> None:
         """Keeps an image until a scan that covers its exposure has arrived, however late the scans are. `t`: stamp of the image."""
+        if self.monitor is not None:
+            cam = self.monitor.offer_image(camera_id, cam, image, t)
         waiting = self._images.setdefault(camera_id, deque())
         if waiting and t < waiting[-1][2]:            # one of the two stamps is wrong
             waiting.clear()
@@ -215,6 +220,13 @@ class MapServer:
         if self.search is not None and not self.search.done:
             self.search.cancel(now)
 
+    def watch_cameras(self, adopt: bool = False, files: dict[int, str] | None = None):
+        """Starts checking the mounting and the clock of the cameras. The caller either starts a thread for it or calls `step`."""
+        from .camera_monitor import CameraMonitor, MonitorConfig
+
+        self.monitor = CameraMonitor(self.poses, MonitorConfig(adopt=adopt), files, self.lat)
+        return self.monitor
+
     # ---- things -------------------------------------------------------------------------------
     def look_with(self, detector, config=None) -> None:
         """Starts filling the object map. `detector`: see `Semantics`."""
@@ -248,6 +260,8 @@ class MapServer:
                 s.forget()
         if self.semantics is not None:
             self.semantics.clear()
+        if self.monitor is not None:
+            self.monitor.restart()
 
     def _name_frame(self, name: str) -> None:
         """The running map has got another frame."""

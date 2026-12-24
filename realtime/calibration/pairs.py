@@ -81,11 +81,12 @@ def spread(x: np.ndarray) -> float:
     return 1.4826 * float(np.median(np.abs(x - np.median(x))))
 
 
-def pyramid(gray: np.ndarray, highpass_sigma: float) -> list[np.ndarray]:
-    im, out = np.log(gray.astype(np.float32) + 4.0), []
-    for _ in range(MAX_LEVEL + 1):
-        out.append(im - cv2.GaussianBlur(im, (0, 0), highpass_sigma))
+def pyramid(gray: np.ndarray, highpass_sigma: float) -> list[np.ndarray | None]:
+    """Level 0 stays empty: no estimate uses it, and it would take three quarters of the memory of a keyframe."""
+    im, out = np.log(gray.astype(np.float32) + 4.0), [None]
+    for _ in range(MAX_LEVEL):
         im = cv2.resize(im, (im.shape[1] // 2, im.shape[0] // 2), interpolation=cv2.INTER_AREA)
+        out.append(im - cv2.GaussianBlur(im, (0, 0), highpass_sigma))
     return out
 
 
@@ -101,8 +102,8 @@ class PairCalibrator:
     """Holds keyframes and evaluates the normal equations at a given calibration.
 
     `motion_source` needs state_at(t), as _core.Lio has, and must cover the stamps of all keyframes. A keyframe without
-    a pose contributes nothing, so a history that is too short looks like a lack of motion. The default PoseHistory of the
-    mapping process keeps 5 s; the tracker needs TrackerConfig.window."""
+    a pose contributes nothing, so a history that is too short looks like a lack of motion: the tracker needs
+    TrackerConfig.window."""
 
     def __init__(self, cam: CameraModel, motion_source, config: PairConfig | None = None):
         self.cam, self.motion, self.cfg = cam, motion_source, config or PairConfig()
