@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from realtime import _core
+from realtime.calibration.state import injection
 from realtime.config import g1
 from realtime.geometry import inv, transform, wrap, yaw_of
 from realtime.navigation.navigator import Mode
@@ -98,6 +99,7 @@ class RunConfig:
     depth: bool = False                    # depth camera of the head, see `runtime.front.FrontEnd.on_depth`
     depth_rate: float = 15.0
     depth_off: tuple = (1.0, 0.01)         # its mounting differs from the drawing by angles and a height with these standard deviations [deg], [m]
+    camera_error: tuple = ()               # (deg, cm, ms, from this time on [s]): mounting and clock differ from what the software believes
     plan_rate: float = 10.0
     guard_rate: float = 50.0
     background_rate: float = 5.0
@@ -110,6 +112,8 @@ class RunConfig:
     faults: tuple = ()
     explore: bool = False
     find: str = ""                         # name of a thing to go to; needs a camera and a detector
+    tour: tuple = ()                       # points (x, y) of the world to walk to after the goal of the scene ...
+    rest: float = 3.0                      # ... each after standing still for this long [s]
     progress: bool = False
 
 
@@ -134,6 +138,7 @@ class ClosedLoop:
         if r.depth:
             model, g = g1.depth_camera(), np.random.default_rng(r.seed + 5)
             self.depth = SimDepth(model, g, mounted_off(model.T_imu_cam, g, *r.depth_off))
+        self._tour = list(r.tour)
         self.predictor, self.detector = predictor, detector
         if detector is not None:
             self.core.map.look_with(detector.attach(self))
@@ -223,7 +228,7 @@ class ClosedLoop:
     def _expose(self, t: float) -> None:
         image, _ = self.camera.capture(self.scene, self.history, t)
         step = self.fault("camera_clock")
-        self.at(t + self.run_cfg.latency.draw("camera", self.rng), self._on_image, t + (step.value if step else 0.0), image)
+        self.at(t + self.run_cfg.latency.draw("camera", self.rng), self._on_image, self.camera.stamp(t) + (step.value if step else 0.0), image)
 
     def _depth_tick(self) -> None:
         t = self.robot.t
@@ -375,6 +380,8 @@ class ClosedLoop:
             self.every(0.33, 1 / r.camera_rate, self._camera_tick)
         if self.depth is not None:
             self.every(0.34, 1 / r.depth_rate, self._depth_tick)
+        if r.camera_error:
+            self.at(r.camera_error[3], lambda: self.camera.move(injection(*r.camera_error[:3])))
         if self.predictor is not None:
             self.every(1.0, self.predictor.period, lambda: self.predictor.tick(self))
         for f in r.faults:
@@ -420,9 +427,12 @@ class ClosedLoop:
                 if self.robot.fallen:
                     break
                 if end_after is None and (self.search.done if self.search is not None else not r.find and self.core.nav.mode in (Mode.ARRIVED, Mode.FAILED)):
-                    end_after = t + 1.0
+                    end_after = t + (r.rest if self._tour else 1.0)
                 if end_after is not None and t > end_after:
-                    break
+                    if not self._tour:
+                        break
+                    self.world.goal, end_after = (*self._tour.pop(0), None), None
+                    self._map_aligned()
                 if r.progress and self.robot._n % 4000 == 0:
                     print(f"  t={t:5.1f} pos=({p[0]:.2f},{p[1]:.2f}) mode={self.core.nav.mode.value} safety={self.core.safety.state.value}"
                           f" cmd={np.round(self.robot.command, 2)} {saf.reasons if saf else ''}", flush=True)
@@ -497,7 +507,10 @@ def main() -> None:
     ap.add_argument("--max-time", type=float, default=90.0)
     ap.add_argument("--camera", default="", choices=["", "forward", "factory"])
     ap.add_argument("--depth", action="store_true", help="depth camera that sees the floor in front of the feet")
+    ap.add_argument("--camera-error", type=float, nargs=4, default=(), metavar=("DEG", "CM", "MS", "FROM"),
+                    help="from this time on the camera sits and stamps otherwise than the software believes")
     ap.add_argument("--start", type=float, nargs=3, metavar=("X", "Y", "YAW"), help="other start pose than the one of the scene")
+    ap.add_argument("--tour", type=float, nargs=2, action="append", default=[], metavar=("X", "Y"), help="walk on to this point after the goal, can be repeated")
     ap.add_argument("--explore", action="store_true")
     ap.add_argument("--self-hits", action="store_true")
     ap.add_argument("--no-legs", action="store_true", help="no leg odometry")
@@ -509,8 +522,8 @@ def main() -> None:
     faults = tuple(Fault(p[0], *map(float, p[1:])) for p in (f.split(":") for f in a.fault))
     world = SCENES[a.scene]()
     world.start = tuple(a.start or world.start)
-    sim = ClosedLoop(world, RunConfig(a.seed, a.max_time, camera=a.camera, depth=a.depth, explore=a.explore, self_hits=a.self_hits, legs=not a.no_legs, faults=faults, rearm=a.rearm,
-                                                  progress=not a.quiet))
+    sim = ClosedLoop(world, RunConfig(a.seed, a.max_time, camera=a.camera, camera_error=tuple(a.camera_error), depth=a.depth, explore=a.explore, tour=tuple(map(tuple, a.tour)),
+                                      self_hits=a.self_hits, legs=not a.no_legs, faults=faults, rearm=a.rearm, progress=not a.quiet))
     rep = sim.run()
     print(json.dumps(rep, ensure_ascii=False, default=str))
     print(sim.core.lat.table())

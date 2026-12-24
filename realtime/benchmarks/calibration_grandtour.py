@@ -25,17 +25,11 @@ from realtime.benchmarks.lio_grandtour import make_config
 from realtime.calibration.coarse import GyroIntegral, coarse_calibration, visual_rotations
 from realtime.calibration.online import CameraTracker, OnlineCalibrator, OnlineConfig, refine
 from realtime.calibration.pairs import PairCalibrator, thin
-from realtime.calibration.state import DISPLAY_UNITS, CameraCalibration
+from realtime.calibration.state import DISPLAY_UNITS, CameraCalibration, injection
 from realtime.geometry import inv, make
 from realtime.sensors.camera_utils import camera_motion, core_camera, scaled
 from realtime.sensors.grandtour import GrandTourMission
 from realtime.sensors.types import CameraModel
-
-DIAGONAL = np.array([1.0, -1.0, 1.0]) / np.sqrt(3)  # injected errors act on all three axes at once
-
-
-def injection(deg: float = 0.0, cm: float = 0.0, ms: float = 0.0) -> np.ndarray:
-    return np.r_[np.radians(deg) * DIAGONAL, 0.01 * cm * DIAGONAL[[0, 2, 1]], 1e-3 * ms, 0.0]
 
 
 @dataclass

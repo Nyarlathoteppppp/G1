@@ -6,6 +6,7 @@ from collections import deque
 import numpy as np
 
 from realtime import _core
+from realtime.calibration.state import CameraCalibration
 from realtime.config import g1
 from realtime.geometry import make, matrix_to_quat, rot
 from realtime.sensors.types import CameraModel, LidarScan
@@ -93,16 +94,26 @@ class ImuModel:
 
 
 class SimCamera:
+    """`model` is what the software believes, `truth` where the lens is and how its clock runs."""
+
     def __init__(self, model: CameraModel, rng: np.random.Generator, noise: float = 2.0):
-        self.model, self.rng, self.noise = model, rng, noise
+        self.model, self.truth, self.rng, self.noise = model, model, rng, noise
         K = model.K
         v, u = np.mgrid[0:model.height, 0:model.width]
         r = np.stack([(u - K[0, 2]) / K[0, 0], (v - K[1, 2]) / K[1, 1], np.ones_like(u, float)], -1).reshape(-1, 3)
         self._rays = (r / np.linalg.norm(r, axis=1, keepdims=True)).astype(np.float32)
 
+    def move(self, d: np.ndarray) -> None:
+        """The mounting and the clock change by d (see calibration/state.py). Nobody tells the software."""
+        self.truth = CameraCalibration.of(self.truth).plus(d).apply(self.truth)
+
+    def stamp(self, t: float) -> float:
+        """What the camera writes on an image that was exposed at t."""
+        return t - self.truth.time_offset
+
     def capture(self, scene, history: PoseHistory, t: float) -> tuple[np.ndarray, np.ndarray]:
         """Image exposed at t (middle row) and its true depth. Rows are exposed one after the other."""
-        c = self.model
+        c = self.truth
         rows = t + (np.arange(c.height) / (c.height - 1) - 0.5) * c.readout_time
         R, p = history.at(rows)
         X = c.T_imu_cam

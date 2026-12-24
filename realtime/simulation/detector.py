@@ -64,7 +64,7 @@ class SimDetector:
         if sim.fault("detector_loss"):
             return False
         R, p = sim.history.at(np.array([t]))
-        X = sim.camera.model.T_imu_cam
+        X = sim.camera.truth.T_imu_cam
         Rc = R[0] @ X[:3, :3]
         level = level_rotation(Rc, self.view.level)
         seen = image.any(2)[self._v.astype(int), self._u.astype(int)]        # the canvas is black where the real camera sees nothing

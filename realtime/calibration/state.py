@@ -16,6 +16,12 @@ from realtime.sensors.types import CameraModel
 
 LABELS = ("rot_x", "rot_y", "rot_z", "trans_x", "trans_y", "trans_z", "time", "readout")
 DISPLAY_UNITS = np.array([180 / np.pi] * 3 + [100.0] * 3 + [1000.0] * 2)  # deg, cm, ms
+DIAGONAL = np.array([1.0, -1.0, 1.0]) / np.sqrt(3)
+
+
+def injection(deg: float = 0.0, cm: float = 0.0, ms: float = 0.0) -> np.ndarray:
+    """d of an error of this size for experiments. It acts on all three axes at once."""
+    return np.r_[np.radians(deg) * DIAGONAL, 0.01 * cm * DIAGONAL[[0, 2, 1]], 1e-3 * ms, 0.0]
 
 
 @dataclass(frozen=True)
