@@ -79,6 +79,7 @@ CASES = [
     Case("detector_loss", 10.0, needs="detector", result="found"), Case("detector_loss", 200.0, needs="detector", result="unconfirmed"),
     # Way to the robot. It stops by itself 0.40 s after the last command; after 1.5 s of not following an operator is needed.
     Case("command_loss", 1.0, stop=0.40 + GATE), Case("command_loss", 4.0, stop=0.40 + GATE, reason="not_following_commands", operator=True),
+    Case("adapter_restart", 0.8, stop=0.40 + GATE, parts=ADAPTER, reason="imu_timeout"),
     Case("adapter_restart", 1.5, stop=0.40 + GATE, operator=True, parts=ADAPTER), Case("adapter_restart", 5.0, stop=0.40 + GATE, operator=True, parts=ADAPTER),
     Case("takeover", 0.5, stop=GATE, reason="manual_takeover", operator=True), Case("takeover", 5.0, stop=GATE, reason="manual_takeover", operator=True),
     Case("estop", 0.5, stop=GATE, reason="estop", operator=True), Case("estop", 75.0, stop=GATE, reason="estop", operator=True),
