@@ -2,6 +2,7 @@
 // ground and traversability. It lives in the odometry frame, so loop closures never move
 // obstacles under a planner that is running.
 #pragma once
+#include <array>
 #include <cstdint>
 #include <deque>
 #include <utility>
@@ -45,6 +46,12 @@ struct LocalMapConfig {
   double noise_band = 0.06;           // [m]
   double min_share = 0.12;
 
+  // Second sensor: a depth camera that sees the floor before the feet, which is below the view of the LiDAR. The LiDAR has
+  // the say wherever it looks: the camera only adds voxels that no ray of the LiDAR has crossed lately, and may only take
+  // back what it has added itself. One picture is not enough for an obstacle.
+  float near_step = 0.36f, near_hi = 1.5f;   // evidence of one picture, and its limit
+  double near_margin = 0.05;          // rays of the camera stop clearing this far before the point [m]
+
   // Moving objects.
   int static_reach = 1;               // returns this many voxels beside something static are not taken for moving
   double cluster_gap = 0.25;          // [m]
@@ -78,15 +85,26 @@ struct Track {
 
 struct LocalMapStats {
   int points = 0, dynamic_points = 0, voxels_touched = 0, cleared = 0, tracks = 0;
-  double ms_rays = 0, ms_update = 0, ms_ground = 0, ms_esdf = 0, ms_tracks = 0, ms_total = 0;
+  double ms_rays = 0, ms_update = 0, ms_near = 0, ms_ground = 0, ms_esdf = 0, ms_tracks = 0, ms_total = 0;
+};
+
+// How the floor seen by the depth camera lies above that of the LiDAR: height + slope . (x - origin), least squares.
+struct NearOffset {
+  int pairs = 0;
+  double height = 0, slope_x = 0, slope_y = 0, rms = 0;
 };
 
 class LocalMap {
  public:
   explicit LocalMap(const LocalMapConfig& c = {});
 
-  // Points in the odometry frame, `origin` = LiDAR position, `foot` = ground contact point.
-  LocalMapStats update(double t, const float* xyz, size_t n, const V3& origin, const V3& foot);
+  // Points in the odometry frame, `origin` = LiDAR position, `foot` = ground contact point. `near` are the points of a
+  // depth camera at `lens`, if there are any.
+  LocalMapStats update(double t, const float* xyz, size_t n, const V3& origin, const V3& foot, const float* near = nullptr,
+                       size_t n_near = 0, const V3& lens = V3::Zero());
+
+  // Compares points of the depth camera with the ground that the LiDAR has seen. For checking and correcting its mounting.
+  NearOffset near_offset(const float* xyz, size_t n, const V3& origin) const;
 
   // Declares a disc as walkable until it has been observed. The LiDAR cannot see the ground next to
   // the feet, so the area the robot stands on has to be bootstrapped.
@@ -107,6 +125,8 @@ class LocalMap {
   std::vector<float> unknown_distance() const;                      // to unknown cells [m], computed on demand
   const std::vector<Track>& tracks() const { return tracks_; }
   const std::vector<int32_t>& dynamic_index() const { return dyn_index_; }
+  // Points of the depth camera in the last update that count: in a voxel that is occupied now, by whatever sensor.
+  const std::vector<int32_t>& near_index() const { return near_index_; }
   // Centres (x y) of walkable or unknown cells that the last scan could not see, next to ones that it saw.
   const std::vector<float>& blind_edges() const { return blind_; }
 
@@ -122,11 +142,20 @@ class LocalMap {
   size_t column(int x, int y) const { return (size_t(x & (cfg_.nx - 1)) << sy_) | size_t(y & (cfg_.ny - 1)); }
   static size_t level(int z) { return size_t(z & (kLevels - 1)); }
   static uint64_t level_bit(int z) { return 1ull << (z & (kLevels - 1)); }
+  uint64_t window(uint64_t bits) const {  // of a column, so that bit i stands for level bz_ + i
+    const int r = bz_ & (kLevels - 1);
+    return r ? (bits >> r) | (bits << (kLevels - r)) : bits;
+  }
   bool inside(int x, int y, int z) const {
     return x >= bx_ && x < bx_ + cfg_.nx && y >= by_ && y < by_ + cfg_.ny && z >= bz_ && z < bz_ + cfg_.nz;
   }
   void recenter(const V3& foot);
   void clear_levels(size_t q, uint64_t bits);
+  // Calls visit(column, level bit) for the voxels between p and the sensor o, beginning `margin` before p and at most
+  // `limit` from the sensor, until it returns false. o has to be inside the window.
+  template <class F>
+  void walk(const V3f& o, const V3f& p, float margin, float limit, F&& visit) const;
+  void add_near(double t, const float* xyz, size_t n, const V3& lens);
   void analyse_ground(double t, const V3& foot);
   void track(double t, const float* xyz, size_t n, const V3& origin);
   void distances();
@@ -148,14 +177,16 @@ class LocalMap {
   // Per column, one bit per level. A few hundred kilobytes that stay in the cache during the ray walk.
   std::vector<uint64_t> occupied_, fresh_, known_, empty_;   // odds >= occupied, just hit, ever hit, saturated free
   std::vector<uint64_t> hit_, ray1_, ray2_;                  // this scan: returns, crossings (two-bit counter)
+  std::vector<uint64_t> near_, near_hit_, near_ray_;         // entered by the depth camera; its points and crossings now
+  std::array<std::vector<uint64_t>, 3> through_;             // crossed by the LiDAR in the last three scans
   std::deque<std::pair<float, std::vector<uint32_t>>> fresh_log_;
   size_t settled_ = 0;                 // entries of fresh_log_ whose unconfirmed voxels have been dropped
   double t_ref_ = -1;
 
-  std::vector<uint8_t> assumed_;       // 2D, torus addressing
+  std::vector<uint8_t> assumed_;       // 2D, torus addressing: 1 assumed walkable, more: scans whose rays went through that ground
   std::vector<float> assumed_z_;
 
-  std::vector<int32_t> cleared_, dyn_index_;
+  std::vector<int32_t> cleared_, dyn_index_, near_index_;
   std::vector<float> blind_;
   std::vector<uint8_t> state_;
   std::vector<float> ground_, esdf_;

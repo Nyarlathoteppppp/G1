@@ -16,6 +16,7 @@ import numpy as np
 from realtime import _core
 from realtime.geometry import inv, make, rot, transform, yaw_of
 from realtime.localization.leg_odometry import LegOdometry
+from realtime.mapping.near_field import NearField
 from realtime.navigation.navigator import LocalNavigator, NavOutput
 from realtime.navigation.reanchor import StampedPath
 from realtime.safety.supervisor import SafetyInput, SafetyOutput, SafetySupervisor
@@ -40,7 +41,7 @@ class Snapshot:
     lio: _core.LioResult
     drift_sigma: float
     ground_offset: float
-    points_level: np.ndarray             # levelled axes, IMU origin
+    points_level: np.ndarray             # of all sensors, levelled axes, IMU origin
     local: LocalView
 
 
@@ -50,6 +51,7 @@ class FrontEnd:
         self.lat = recorder or LatencyRecorder()
         self.safety = SafetySupervisor(self.cfg.safety)
         self.legs = LegOdometry(self.cfg.legs)
+        self.near = NearField(self.cfg.near)           # its correction belongs to the camera, not to one odometry frame
         self.T_imu_body = inv(self.cfg.T_body_imu)
         self._gyro = np.zeros(3)
         self.last_imu = -np.inf
@@ -95,6 +97,10 @@ class FrontEnd:
     def on_waist(self, T_body_imu: np.ndarray) -> None:
         """The LiDAR turns with the torso while commands refer to the pelvis: call it with every state of the joints."""
         self.T_imu_body = inv(T_body_imu)
+
+    def on_depth(self, t: float, points_imu: np.ndarray, lens_imu: np.ndarray) -> None:
+        """Points of a picture taken at time t by a depth camera that sees the floor in front of the feet. Optional."""
+        self.near.offer(t, points_imu, lens_imu)
 
     def scan_problem(self, scan) -> str | None:
         """Why a scan cannot be used. A driver that reports point times in other units fails here, not in the map."""
@@ -143,9 +149,13 @@ class FrontEnd:
             self._ground_offset = self._first_ground(level)
             foot = self._foot(T)
             self.local.assume_free(foot[0], foot[1], 1.0, foot[2])
+        with self.lat.span("near_field"):
+            near = self.near.points(r.t, self.lio.pose_at, inv(self.T_imu_body), self.local)
         with self.lat.span("local_map"):
-            out.local = self.local.update(r.t, pts, T[:3, 3] + T[:3, :3] @ self._lidar_origin, self._foot(T))
+            out.local = self.local.update(r.t, pts, T[:3, 3] + T[:3, :3] @ self._lidar_origin, self._foot(T), *(near or ()))
             view = LocalView.of(r.t, self.local)
+        if near is not None:
+            level = np.vstack([level, near[0][self.local.near_index] - T[:3, 3].astype(np.float32)])
         self._track_ground(T, view)
         self._sigma.append((r.t, r.position_sigma ** 2))
         while r.t - self._sigma[0][0] > self.cfg.drift_window:

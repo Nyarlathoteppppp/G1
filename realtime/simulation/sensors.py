@@ -5,6 +5,7 @@ from collections import deque
 
 import numpy as np
 
+from realtime import _core
 from realtime.config import g1
 from realtime.geometry import matrix_to_quat
 from realtime.sensors.types import CameraModel, LidarScan
@@ -112,3 +113,42 @@ class SimCamera:
         if self.noise:
             image = np.clip(image.astype(np.float32) + self.rng.normal(0, self.noise, image.shape).astype(np.float32), 0, 255).astype(np.uint8)
         return image, depth
+
+
+class SimDepth:
+    """Stereo depth picture of the floor in front of the feet. A ray for every fourth column and row; what follows is the code for
+    real pictures. The noise is what remained of two D435i on real floors after a plane per picture had been taken out
+    (0.2 cm at 0.8 m, 0.6 cm at 1.75 m); from picture to picture that plane moved by 0.1 degrees and 2 mm."""
+
+    STEP = 4
+
+    def __init__(self, model: CameraModel, rng: np.random.Generator, mounted: np.ndarray | None = None, max_range: float = 2.0):
+        """`mounted` is the true pose of the lens in the IMU frame, if it is not the one that the software believes."""
+        self.model, self.rng, self.max_range = model, rng, max_range
+        self.mounted = model.T_imu_cam if mounted is None else mounted
+        s = self.STEP
+        shift = np.array([[1 / s, 0, 0.5 / s - 0.5], [0, 1 / s, 0.5 / s - 0.5], [0, 0, 1]])
+        self._K = shift @ model.K
+        self._shape = (model.height // s, model.width // s)
+        v, u = np.mgrid[0:self._shape[0], 0:self._shape[1]]
+        r = np.stack([(u - self._K[0, 2]) / self._K[0, 0], (v - self._K[1, 2]) / self._K[1, 1], np.ones(u.shape)], -1).reshape(-1, 3)
+        self._cos = 1 / np.linalg.norm(r, axis=1)
+        self._rays = r * self._cos[:, None]
+
+    def capture(self, scene, history: PoseHistory, t: float, self_cast=None) -> tuple[np.ndarray, np.ndarray]:
+        """Points and the place of the lens in the IMU frame at time t."""
+        R, p = history.at(np.array([t]))
+        X = self.mounted
+        origin = np.tile(R[0] @ X[:3, 3] + p[0], (len(self._rays), 1))
+        dirs = self._rays @ (R[0] @ X[:3, :3]).T
+        r = scene.cast(origin.astype(np.float32), dirs.astype(np.float32), 1.5 * self.max_range)[0]
+        if self_cast is not None:
+            r = np.minimum(r, self_cast(origin, dirs))
+        z = np.where(np.isfinite(r), r * self._cos, 0.0)
+        tilt = self.rng.normal(0, np.radians(0.1), 2)
+        z *= 1 + self._rays[:, :2] / self._cos[:, None] @ tilt
+        z += (z > 0) * (self.rng.normal(0, 0.002) + self.rng.normal(0, 1, len(z)) * (0.001 + 0.0013 * z ** 2))
+        image = np.round(np.clip(z, 0, 60) * 1000).astype(np.uint16).reshape(self._shape)
+        points = _core.depth_points(image, self._K, 0.001, 2, max_range=self.max_range)
+        X = self.model.T_imu_cam
+        return (points @ X[:3, :3].T + X[:3, 3]).astype(np.float32), X[:3, 3].copy()

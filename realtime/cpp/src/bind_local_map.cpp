@@ -1,4 +1,7 @@
+#include <optional>
+
 #include "g1rt/bind.hpp"
+#include "g1rt/depth.hpp"
 #include "g1rt/edt.hpp"
 #include "g1rt/local_map.hpp"
 
@@ -49,6 +52,9 @@ void bind_local_map(py::module_& m) {
       .def_readwrite("evidence_time", &LocalMapConfig::evidence_time)
       .def_readwrite("noise_band", &LocalMapConfig::noise_band)
       .def_readwrite("min_share", &LocalMapConfig::min_share)
+      .def_readwrite("near_step", &LocalMapConfig::near_step)
+      .def_readwrite("near_hi", &LocalMapConfig::near_hi)
+      .def_readwrite("near_margin", &LocalMapConfig::near_margin)
       .def_readwrite("static_reach", &LocalMapConfig::static_reach)
       .def_readwrite("cluster_gap", &LocalMapConfig::cluster_gap)
       .def_readwrite("min_cluster_points", &LocalMapConfig::min_cluster_points)
@@ -87,6 +93,7 @@ void bind_local_map(py::module_& m) {
       .def_readonly("tracks", &LocalMapStats::tracks)
       .def_readonly("ms_rays", &LocalMapStats::ms_rays)
       .def_readonly("ms_update", &LocalMapStats::ms_update)
+      .def_readonly("ms_near", &LocalMapStats::ms_near)
       .def_readonly("ms_ground", &LocalMapStats::ms_ground)
       .def_readonly("ms_esdf", &LocalMapStats::ms_esdf)
       .def_readonly("ms_tracks", &LocalMapStats::ms_tracks)
@@ -95,14 +102,23 @@ void bind_local_map(py::module_& m) {
   py::class_<LocalMap>(m, "LocalMap", "Rolling occupancy, moving objects and traversability around the robot")
       .def(py::init<const LocalMapConfig&>(), py::arg("config") = LocalMapConfig())
       .def("update",
-           [](LocalMap& s, double t, CArray<float> xyz, const V3& origin, const V3& foot) {
+           [](LocalMap& s, double t, CArray<float> xyz, const V3& origin, const V3& foot, std::optional<CArray<float>> near, const V3& lens) {
              check_xyz(xyz, "xyz");
-             const float* p = xyz.data();
-             const size_t n = size_t(xyz.shape(0));
+             if (near) check_xyz(*near, "near");
+             const float *p = xyz.data(), *q = near ? near->data() : nullptr;
+             const size_t n = size_t(xyz.shape(0)), m = near ? size_t(near->shape(0)) : 0;
              py::gil_scoped_release nogil;
-             return s.update(t, p, n, origin, foot);
+             return s.update(t, p, n, origin, foot, q, m, lens);
            },
-           py::arg("t"), py::arg("xyz"), py::arg("origin"), py::arg("foot"))
+           py::arg("t"), py::arg("xyz"), py::arg("origin"), py::arg("foot"), py::arg("near") = py::none(), py::arg("lens") = V3(V3::Zero()),
+           "`near`: points of a depth camera at `lens`, both in the odometry frame like the others")
+      .def("near_offset",
+           [](const LocalMap& s, CArray<float> xyz, const V3& origin) {
+             check_xyz(xyz, "xyz");
+             const NearOffset o = s.near_offset(xyz.data(), size_t(xyz.shape(0)), origin);
+             return py::make_tuple(o.pairs, o.height, o.slope_x, o.slope_y, o.rms);
+           },
+           py::arg("xyz"), py::arg("origin"), "(pairs, height, slope x, slope y, rms) of points above the ground that the LiDAR has seen")
       .def("assume_free", &LocalMap::assume_free, py::arg("x"), py::arg("y"), py::arg("radius"), py::arg("z"))
       .def("seed", [](LocalMap& s, CArray<float> xyz) {
              check_xyz(xyz, "xyz");
@@ -116,6 +132,7 @@ void bind_local_map(py::module_& m) {
       .def_property_readonly("unknown_distance", [](const LocalMap& s) { return layer(s.unknown_distance(), s.height(), s.width()); })
       .def_property_readonly("tracks", &LocalMap::tracks)
       .def_property_readonly("dynamic_index", [](const LocalMap& s) { return vector_array(s.dynamic_index()); })
+      .def_property_readonly("near_index", [](const LocalMap& s) { return vector_array(s.near_index()); })
       .def_property_readonly("blind_edges",
                              [](const LocalMap& s) {
                                const auto& v = s.blind_edges();
@@ -145,6 +162,24 @@ void bind_local_map(py::module_& m) {
           return layer(out, int(mask.shape(0)), int(mask.shape(1)));
         },
         "Exact distance in cells to the closest non-zero cell");
+
+  m.def("depth_points",
+        [](CArray<uint16_t> image, const M3& K, double scale, int block, double min_range, double max_range) {
+          if (image.ndim() != 2) throw std::invalid_argument("image must be 2D");
+          DepthConfig c;
+          c.scale = scale, c.block = block, c.min_range = min_range, c.max_range = max_range;
+          const uint16_t* p = image.data();
+          const int w = int(image.shape(1)), h = int(image.shape(0));
+          std::vector<V3f> out;
+          {
+            py::gil_scoped_release nogil;
+            out = depth_points(p, w, h, K(0, 0), K(1, 1), K(0, 2), K(1, 2), c);
+          }
+          return points_array(out);
+        },
+        py::arg("image"), py::arg("K"), py::arg("scale") = DepthConfig().scale, py::arg("block") = DepthConfig().block,
+        py::arg("min_range") = DepthConfig().min_range, py::arg("max_range") = DepthConfig().max_range,
+        "At most one point per block of an undistorted depth picture, in the frame of the lens");
 }
 
 }  // namespace g1rt

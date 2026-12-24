@@ -73,6 +73,12 @@ def factory_camera(width: int = 640, height: int = 480) -> CameraModel:
     return camera("d435i_factory", T_TORSO_D435, width, height, hfov, readout=0.018)
 
 
+def depth_camera() -> CameraModel:
+    """Depth picture of the same RealSense: seen from its left lens, which is the origin of the URDF frame. The focal length of
+    426 pixels is that of units in public recordings; every camera reports its own."""
+    return camera("d435i_depth", T_TORSO_D435, 848, 480, math.degrees(2 * math.atan(424 / 426)))
+
+
 def forward_camera(width: int = 640, height: int = 480, pitch_deg: float = 15.0, hfov_deg: float = 87.0) -> CameraModel:
     """Recommended additional camera: slightly tilted, wide enough to share its view with the LiDAR."""
     return camera("forward", make(rpy(0.0, math.radians(pitch_deg), 0.0), [0.075, 0.0, 0.40]), width, height, hfov_deg)
@@ -93,6 +99,10 @@ def self_filter() -> list:
         p = c @ T[:3, :3].T + T[:3, 3]
         out.append(_core.Box(p.min(0), p.max(0)))
     return out
+
+
+# What a depth camera in the head sees of the robot: legs, feet that swing forward, forearms and hands. x, y, z in the body frame.
+NEAR_BODY = ((-0.34, -0.46, T_BODY_LIDAR[2, 3] - 1.40), (0.45, 0.46, T_BODY_LIDAR[2, 3] + 0.10))
 
 
 def limit_speed(c: CoreConfig, forward: float | None = None, turn: float | None = None) -> CoreConfig:
@@ -119,6 +129,7 @@ def core_config(**overrides) -> CoreConfig:
     lio.self_filter = self_filter()
     c.T_body_imu = T_BODY_IMU
     c.imu_delay = IMU_STAMP_DELAY
+    c.near.body = NEAR_BODY
     c.sensor_height = STANDING_PELVIS_HEIGHT + T_BODY_IMU[2, 3]
     for k, v in overrides.items():
         setattr(c, k, v)

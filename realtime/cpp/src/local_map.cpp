@@ -34,7 +34,8 @@ LocalMap::LocalMap(const LocalMapConfig& c) : cfg_(c), inv_(float(1.0 / c.cell))
   last_hit_.assign(n, kNever);
   count_.assign(n, 0);
   recent_.assign(n, 0);
-  for (auto* v : {&occupied_, &fresh_, &known_, &empty_, &hit_, &ray1_, &ray2_}) v->assign(m, 0);
+  for (auto* v : {&occupied_, &fresh_, &known_, &empty_, &near_, &hit_, &ray1_, &ray2_, &near_hit_, &near_ray_, &through_[0], &through_[1], &through_[2]})
+    v->assign(m, 0);
   assumed_.assign(m, 0);
   assumed_z_.assign(m, 0.f);
   state_.assign(m, kUnknown);
@@ -51,7 +52,7 @@ void LocalMap::clear_levels(size_t q, uint64_t bits) {
     last_hit_[k] = kNever;
     recent_[k] = 0;
   }
-  for (auto* v : {&occupied_, &fresh_, &known_, &empty_}) (*v)[q] &= ~bits;
+  for (auto* v : {&occupied_, &fresh_, &known_, &empty_, &near_, &through_[0], &through_[1], &through_[2]}) (*v)[q] &= ~bits;
 }
 
 void LocalMap::recenter(const V3& foot) {
@@ -112,7 +113,49 @@ void LocalMap::seed(const float* xyz, size_t n) {
   }
 }
 
-LocalMapStats LocalMap::update(double t, const float* xyz, size_t n, const V3& origin, const V3& foot) {
+template <class F>
+void LocalMap::walk(const V3f& o, const V3f& p, float margin, float limit, F&& visit) const {
+  const float cell = float(cfg_.cell);
+  const int lo[3] = {bx_, by_, bz_}, hi[3] = {bx_ + cfg_.nx - 1, by_ + cfg_.ny - 1, bz_ + kLevels - 1};
+  const V3f d = p - o;
+  const float len = d.norm();
+  float reach = std::min(len - margin, limit);
+  if (!(reach > cell)) return;
+  const V3f u = d / len;
+  // Clip the far end to the window, which is convex and contains the sensor.
+  for (int k = 0; k < 3; ++k) {
+    if (std::fabs(u[k]) < 1e-9f) continue;
+    const float bound = u[k] > 0 ? float(hi[k] + 1) * cell : float(lo[k]) * cell;
+    reach = std::min(reach, (bound - o[k]) / u[k] - 1e-3f);
+  }
+  if (!(reach > cell)) return;
+  const V3f e = o + u * reach;
+  int c[3], step[3];
+  float tm[3], td[3];
+  for (int k = 0; k < 3; ++k) {
+    c[k] = std::clamp(ifloor(e[k] * inv_), lo[k], hi[k]);
+    if (std::fabs(u[k]) < 1e-9f) {
+      step[k] = 0;
+      tm[k] = td[k] = kInf;
+    } else {  // direction -u
+      step[k] = u[k] > 0 ? -1 : 1;
+      const float edge = float(c[k] + (u[k] > 0 ? 0 : 1)) * cell;
+      tm[k] = (e[k] - edge) / u[k];
+      td[k] = cell / std::fabs(u[k]);
+    }
+  }
+  for (float s = 0; s < reach;) {
+    if (!visit(column(c[0], c[1]), level_bit(c[2]))) return;
+    const int a = tm[0] < tm[1] ? (tm[0] < tm[2] ? 0 : 2) : (tm[1] < tm[2] ? 1 : 2);
+    s = tm[a];
+    tm[a] += td[a];
+    c[a] += step[a];
+    if (c[a] < lo[a] || c[a] > hi[a]) return;
+  }
+}
+
+LocalMapStats LocalMap::update(double t, const float* xyz, size_t n, const V3& origin, const V3& foot, const float* near, size_t n_near,
+                               const V3& lens) {
   LocalMapStats st;
   const auto start = Clock::now();
   if (t_ref_ < 0) t_ref_ = t;
@@ -142,64 +185,33 @@ LocalMapStats LocalMap::update(double t, const float* xyz, size_t n, const V3& o
   auto mark = Clock::now();
   const V3f o = origin.cast<float>();
   if (inside(ifloor(o.x() * inv_), ifloor(o.y() * inv_), ifloor(o.z() * inv_))) {
-    const float rmax = float(cfg_.max_clear_range), margin = float(cfg_.end_margin), far = float(cfg_.dense_clear_range);
-    const int lo[3] = {bx_, by_, bz_}, hi[3] = {bx_ + cfg_.nx - 1, by_ + cfg_.ny - 1, bz_ + kLevels - 1};
+    const float rmax = float(cfg_.max_clear_range), margin = float(cfg_.end_margin), far = std::min(float(cfg_.dense_clear_range), rmax);
     for (size_t i = 0; i < n; ++i) {
-      const V3f d = V3f(xyz[3 * i], xyz[3 * i + 1], xyz[3 * i + 2]) - o;
-      const float len = d.norm();
-      float reach = std::min(len - margin, rmax);
-      if (i % size_t(cfg_.far_stride)) reach = std::min(reach, far);
-      if (!(reach > cell)) continue;
-      const V3f u = d / len;
-      // Clip the far end to the window, which is convex and contains the sensor.
-      for (int k = 0; k < 3; ++k) {
-        if (std::fabs(u[k]) < 1e-9f) continue;
-        const float bound = u[k] > 0 ? float(hi[k] + 1) * cell : float(lo[k]) * cell;
-        reach = std::min(reach, (bound - o[k]) / u[k] - 1e-3f);
-      }
-      if (!(reach > cell)) continue;
-      const V3f e = o + u * reach;
-      int c[3], step[3];
-      float tm[3], td[3];
-      for (int k = 0; k < 3; ++k) {
-        c[k] = std::clamp(ifloor(e[k] * inv_), lo[k], hi[k]);
-        if (std::fabs(u[k]) < 1e-9f) {
-          step[k] = 0;
-          tm[k] = td[k] = std::numeric_limits<float>::infinity();
-        } else {  // direction -u
-          step[k] = u[k] > 0 ? -1 : 1;
-          const float edge = float(c[k] + (u[k] > 0 ? 0 : 1)) * cell;
-          tm[k] = (e[k] - edge) / u[k];
-          td[k] = cell / std::fabs(u[k]);
-        }
-      }
       int covered = 0;
-      float s = 0;
-      while (s < reach) {
-        const size_t q = column(c[0], c[1]);
-        const uint64_t bit = level_bit(c[2]);
-        if (!(hit_[q] & bit)) {
-          const uint64_t a = ray1_[q] & bit, b = ray2_[q] & bit;
-          if (a && b) {
-            if (++covered >= cfg_.covered_run) break;
-          } else {
-            ray1_[q] ^= bit;
-            if (a) ray2_[q] |= bit;
-            covered = 0;
-          }
-        }
-        const int a = tm[0] < tm[1] ? (tm[0] < tm[2] ? 0 : 2) : (tm[1] < tm[2] ? 1 : 2);
-        s = tm[a];
-        tm[a] += td[a];
-        c[a] += step[a];
-        if (c[a] < lo[a] || c[a] > hi[a]) break;
-      }
+      walk(o, V3f(xyz[3 * i], xyz[3 * i + 1], xyz[3 * i + 2]), margin, i % size_t(cfg_.far_stride) ? far : rmax, [&](size_t q, uint64_t bit) {
+        if (hit_[q] & bit) return true;
+        const uint64_t a = ray1_[q] & bit, b = ray2_[q] & bit;
+        if (a && b) return ++covered < cfg_.covered_run;
+        ray1_[q] ^= bit;
+        if (a) ray2_[q] |= bit;
+        covered = 0;
+        return true;
+      });
     }
   }
   st.ms_rays = ms_since(mark);
 
-  // Moving-object seeds are judged against the evidence from earlier scans.
+  // What the depth camera has entered is forgotten where the LiDAR looks through or sees something itself.
   mark = Clock::now();
+  const size_t columns = occupied_.size();
+  std::vector<uint64_t>& through = through_[scan_ % 3];
+  for (size_t q = 0; q < columns; ++q) {
+    const uint64_t crossed = ray1_[q] | ray2_[q];
+    if (const uint64_t bits = near_[q] & (crossed | hit_[q])) clear_levels(q, bits);
+    through[q] = crossed;
+  }
+
+  // Moving-object seeds are judged against the evidence from earlier scans.
   dyn_index_.clear();
   const int reach = cfg_.static_reach;
   for (size_t i = 0; i < n; ++i) {
@@ -223,9 +235,8 @@ LocalMapStats LocalMap::update(double t, const float* xyz, size_t n, const V3& o
   st.dynamic_points = int(dyn_index_.size());
 
   const float fresh_need = (float(cfg_.min_recent_hits) - 0.5f) * kReturn, confirmed = (float(cfg_.confirmed_hits) - 0.5f) * kReturn;
-  const size_t columns = occupied_.size();
   for (size_t q = 0; q < columns; ++q) {
-    const uint64_t crossed = ray1_[q] | ray2_[q];
+    const uint64_t crossed = through[q];
     if (!crossed) continue;
     st.voxels_touched += __builtin_popcountll(crossed);
     const uint64_t many = ray1_[q] & ray2_[q];
@@ -305,6 +316,16 @@ LocalMapStats LocalMap::update(double t, const float* xyz, size_t n, const V3& o
   st.ms_update = ms_since(mark);
 
   mark = Clock::now();
+  add_near(t, near, n_near, lens);
+  // Ground that was only assumed does not exist where rays pass well below it. Two scans have to say so.
+  for (size_t q = 0; q < columns; ++q) {
+    if (!assumed_[q]) continue;
+    const int below = std::clamp(ifloor((assumed_z_[q] - float(cfg_.drop_height)) * inv_) - bz_, 0, kLevels - 1);
+    if (window(through[q] | near_ray_[q]) & ((1ull << below) - 1)) assumed_[q] = uint8_t(std::min(assumed_[q] + 1, 3));
+  }
+  st.ms_near = ms_since(mark);
+
+  mark = Clock::now();
   analyse_ground(t, foot);
   st.ms_ground = ms_since(mark);
   mark = Clock::now();
@@ -319,6 +340,107 @@ LocalMapStats LocalMap::update(double t, const float* xyz, size_t n, const V3& o
   return st;
 }
 
+void LocalMap::add_near(double t, const float* xyz, size_t n, const V3& lens) {
+  near_index_.clear();
+  std::fill(near_ray_.begin(), near_ray_.end(), 0);
+  const V3f o = lens.cast<float>();
+  if (!n || !inside(ifloor(o.x() * inv_), ifloor(o.y() * inv_), ifloor(o.z() * inv_))) return;
+  std::fill(near_hit_.begin(), near_hit_.end(), 0);
+  const float now = float(t - t_ref_), cell = float(cfg_.cell);
+  static thread_local std::vector<int32_t> hits;
+  hits.assign(n, -1);
+  for (size_t i = 0; i < n; ++i) {
+    const float* p = xyz + 3 * i;
+    const int x = ifloor(p[0] * inv_), y = ifloor(p[1] * inv_), z = ifloor(p[2] * inv_);
+    if (!inside(x, y, z)) continue;
+    const size_t q = column(x, y);
+    near_hit_[q] |= level_bit(z);
+    // Somebody who walks is in the list of tracks and must not leave a wall behind.
+    bool walks = false;
+    for (const Track& k : tracks_)
+      walks |= k.hits >= cfg_.confirm_hits && k.v.norm() >= cfg_.moving_speed &&
+               (Eigen::Vector2d(p[0], p[1]) - k.p - k.v * (t - k.t)).norm() < k.radius + 0.25;
+    if (!walks) hits[i] = int32_t(q * kLevels + level(z));
+  }
+  for (size_t i = 0; i < n; ++i) {
+    int covered = 0;
+    walk(o, V3f(xyz[3 * i], xyz[3 * i + 1], xyz[3 * i + 2]), float(cfg_.near_margin), kInf, [&](size_t q, uint64_t bit) {
+      if (near_hit_[q] & bit) return true;
+      if (near_ray_[q] & bit) return ++covered < cfg_.covered_run;
+      near_ray_[q] |= bit;
+      covered = 0;
+      return true;
+    });
+  }
+  for (size_t q = 0; q < near_.size(); ++q)
+    for (uint64_t r = near_ray_[q] & near_[q]; r; r &= r - 1) {
+      const uint64_t bit = r & -r;
+      float& odds = odds_[q * kLevels + size_t(__builtin_ctzll(r))];
+      odds -= cfg_.near_step;
+      if (odds < cfg_.occupied) occupied_[q] &= ~bit;
+      if (odds <= 0.f) clear_levels(q, bit);
+    }
+  for (size_t i = 0; i < n; ++i) {
+    if (hits[i] < 0) continue;
+    const size_t k = size_t(hits[i]), q = k / kLevels;
+    const uint64_t bit = 1ull << (k % kLevels);
+    if (known_[q] & bit) continue;                                                     // the LiDAR knows it already
+    if ((through_[0][q] | through_[1][q] | through_[2][q]) & bit) continue;            // the LiDAR has just looked through it
+    if (!(near_[q] & bit)) clear_levels(q, bit), near_[q] |= bit;
+    const float z = xyz[3 * i + 2] - std::floor(xyz[3 * i + 2] * inv_) * cell;
+    zmean_[k] += (z - zmean_[k]) / float(std::min<int>(count_[k], 50) + 1);
+    if (count_[k] < 255) ++count_[k];
+    if (last_hit_[k] != now) {  // evidence counts once per picture
+      recent_[k] = uint16_t(float(recent_[k]) * std::exp((last_hit_[k] - now) / float(cfg_.evidence_time)));
+      odds_[k] = std::min(cfg_.near_hi, odds_[k] + cfg_.near_step);
+      last_hit_[k] = now;
+      if (odds_[k] >= cfg_.occupied) occupied_[q] |= bit;
+    }
+    recent_[k] = uint16_t(std::min(int(recent_[k]) + int(kReturn), 65000));
+  }
+  for (size_t i = 0; i < n; ++i)
+    if (hits[i] >= 0 && ((occupied_[size_t(hits[i]) / kLevels] | fresh_[size_t(hits[i]) / kLevels]) >> (hits[i] % kLevels) & 1))
+      near_index_.push_back(int32_t(i));
+}
+
+NearOffset LocalMap::near_offset(const float* xyz, size_t n, const V3& origin) const {
+  std::vector<V3> pairs;  // place relative to the origin, height above the ground of the LiDAR
+  for (size_t i = 0; i < n; ++i, xyz += 3) {
+    const int x = ifloor(xyz[0] * inv_), y = ifloor(xyz[1] * inv_);
+    if (!placed_ || !inside(x, y, bz_)) continue;
+    const size_t cell = size_t(y - by_) * size_t(cfg_.nx) + size_t(x - bx_);
+    if (state_[cell] != kFree) continue;
+    const int z = ifloor(ground_[cell] * inv_);
+    if (!(known_[column(x, y)] & (level_bit(z - 1) | level_bit(z) | level_bit(z + 1)))) continue;  // known by other means
+    pairs.emplace_back(xyz[0] - origin.x(), xyz[1] - origin.y(), xyz[2] - ground_[cell]);
+  }
+  NearOffset out;
+  // Things on the floor are no floor: only points close to the plane count, closer from one round to the next.
+  for (const double gate : {0.10, 0.10, 0.06, 0.04, 0.03, 0.03}) {
+    auto rest = [&](const V3& p) { return p.z() - out.height - out.slope_x * p.x() - out.slope_y * p.y(); };
+    int used = 0;
+    double w = 0, square = 0;
+    V3 sum = V3::Zero();
+    M3 outer = M3::Zero();
+    for (const V3& p : pairs) {
+      const double r = std::fabs(rest(p));
+      if (r > gate) continue;
+      const double k = std::min(1.0, 0.015 / std::max(r, 1e-9));
+      ++used, w += k, square += r * r, sum += k * p, outer += k * p * p.transpose();
+    }
+    out.pairs = used;
+    if (used < 3) return out;
+    out.rms = std::sqrt(square / used);
+    const V3 mean = sum / w;
+    M3 c = outer / w - mean * mean.transpose();
+    c(0, 0) += 1e-3, c(1, 1) += 1e-3;  // a strip of 3 cm says nothing about the slope across it
+    const Eigen::Vector2d slope = c.topLeftCorner<2, 2>().ldlt().solve(c.topRightCorner<2, 1>());
+    out.slope_x = slope.x(), out.slope_y = slope.y();
+    out.height = mean.z() - slope.dot(mean.head<2>());
+  }
+  return out;
+}
+
 // Region growing from the feet. Ground is whatever continuous surface the robot can step onto, so
 // ramps work, table tops and ceilings are never mistaken for ground, and a hole shows up as a border.
 void LocalMap::analyse_ground(double t, const V3& foot) {
@@ -331,10 +453,7 @@ void LocalMap::analyse_ground(double t, const V3& foot) {
   auto solid = [&](size_t q, int z0, int z1) -> uint64_t {
     z0 = std::max(z0 - bz_, 0), z1 = std::min(z1 - bz_, kLevels - 1);
     if (z0 > z1) return 0;
-    uint64_t s = occupied_[q] | fresh_[q];
-    const int r = bz_ & (kLevels - 1);
-    if (r) s = (s >> r) | (s << (kLevels - r));
-    return s & (~0ull << z0) & (~0ull >> (kLevels - 1 - z1));
+    return window(occupied_[q] | fresh_[q]) & (~0ull << z0) & (~0ull >> (kLevels - 1 - z1));
   };
   // Decides the state of one column given the height of the ground it is entered from.
   auto classify = [&](int gx, int gy, float from, float& height) -> uint8_t {
@@ -345,30 +464,34 @@ void LocalMap::analyse_ground(double t, const V3& foot) {
     const uint64_t low = solid(q, ifloor((from - 0.9f) * inv_), ifloor((from + up + cell) * inv_));
     auto mean_height = [&](int i) { return float(bz_ + i) * cell + zmean_[q * kLevels + level(bz_ + i)]; };
     int ib = -1;
-    for (uint64_t r = low; r;) {
-      const int top = 63 - __builtin_clzll(r);
-      r ^= 1ull << top;
-      const float s = mean_height(top);
-      if (s > from + up) continue;
-      if (s >= from - down) {
-        if (!(std::fabs(best - from) <= std::fabs(s - from))) best = s, ib = top;
-      } else if (s > below) {
-        below = s;
+    uint64_t surface = low & ~window(near_[q]);  // the floor of the depth camera only counts where the LiDAR has seen none
+    auto search = [&] {
+      for (uint64_t r = surface; r;) {
+        const int top = 63 - __builtin_clzll(r);
+        r ^= 1ull << top;
+        const float s = mean_height(top);
+        if (s > from + up) continue;
+        if (s >= from - down) {
+          if (!(std::fabs(best - from) <= std::fabs(s - from))) best = s, ib = top;
+        } else if (s > below) {
+          below = s;
+        }
       }
-    }
+    };
+    search();
+    if (ib < 0 && surface != low) surface = low & ~surface, search();
     if (ib >= 0) {
       // A surface close to a voxel boundary leaves returns on both sides of it; either side alone is biased.
       float sum = 0, weight = 0;
       for (int i = std::max(ib - 1, 0); i <= std::min(ib + 1, kLevels - 1); ++i) {
-        if (!((low >> i) & 1)) continue;
+        if (!((surface >> i) & 1)) continue;
         const float s = mean_height(i), n = float(std::max<int>(count_[q * kLevels + level(bz_ + i)], 1));
         if (std::fabs(s - best) < cell && s <= from + up && s >= from - down) sum += n * s, weight += n;
       }
       if (weight > 0) best = sum / weight;
     }
-    if (!std::isfinite(best)) {
-      if (assumed_[q] && std::fabs(assumed_z_[q] - from) < 0.25f) best = assumed_z_[q];
-    }
+    if (assumed_[q] && !std::isfinite(best) && !std::isfinite(below) && std::fabs(assumed_z_[q] - from) < 0.25f)
+      (assumed_[q] < 3 ? best : below) = assumed_z_[q];
     const float base = std::isfinite(best) ? best : from;
     height = base;
     const float noisy = base + up + float(cfg_.noise_band);
@@ -382,9 +505,9 @@ void LocalMap::analyse_ground(double t, const V3& foot) {
     }
     if (doubtful) {
       // Compare with the returns from the ground in the same column, as of the last time it was seen at all.
-      const uint64_t surface = solid(q, ifloor((base - down) * inv_), ifloor((base + up) * inv_)) & ~doubtful;
+      const uint64_t floor = solid(q, ifloor((base - down) * inv_), ifloor((base + up) * inv_)) & ~doubtful;
       float seen = kNever;
-      for (uint64_t r = doubtful | surface; r; r &= r - 1) seen = std::max(seen, last_hit_[q * kLevels + level(bz_ + __builtin_ctzll(r))]);
+      for (uint64_t r = doubtful | floor; r; r &= r - 1) seen = std::max(seen, last_hit_[q * kLevels + level(bz_ + __builtin_ctzll(r))]);
       auto returns = [&](uint64_t levels) {
         float n = 0;
         for (uint64_t r = levels; r; r &= r - 1) {
@@ -393,7 +516,7 @@ void LocalMap::analyse_ground(double t, const V3& foot) {
         }
         return n / kReturn;
       };
-      const float above = returns(doubtful), total = above + returns(surface);
+      const float above = returns(doubtful), total = above + returns(floor);
       if (above >= float(cfg_.min_recent_hits) - 0.5f && above >= float(cfg_.min_share) * total) return kObstacle;
     }
     if (std::isfinite(best)) return kFree;

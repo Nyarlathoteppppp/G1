@@ -25,6 +25,8 @@ class SyntheticRun:
     scans: list              # LidarScan
     truth: list              # T_world_imu at the end of every scan
     velocity: np.ndarray     # (N, 4) time and true velocity of the IMU in the IMU frame
+    scene: object = None     # with `track`, the true poses of the IMU: for further sensors on the same walk
+    track: object = None
 
 
 class _Track:
@@ -82,4 +84,4 @@ def walk(world: World, seconds: float, speed: float = 0.8, start=(0.0, 0.0), sta
         T = np.eye(4)
         T[:3, :3], T[:3, 3] = Ri[k], pi[k]
         scans.append(scan), truth.append(T)
-    return SyntheticRun(rows, scans, truth, np.column_stack([t[1:-1][::5], vel]))
+    return SyntheticRun(rows, scans, truth, np.column_stack([t[1:-1][::5], vel]), scene, track)

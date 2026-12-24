@@ -8,6 +8,7 @@ import numpy as np
 from realtime import _core
 from realtime.localization.leg_odometry import LegConfig
 from realtime.mapping.backend import BackendConfig
+from realtime.mapping.near_field import NearConfig
 from realtime.navigation.navigator import NavigatorConfig
 from realtime.safety.supervisor import SafetyConfig
 
@@ -18,6 +19,7 @@ from .search import SearchConfig, SemanticsConfig
 class CoreConfig:
     lio: _core.LioConfig = field(default_factory=_core.LioConfig)
     local_map: _core.LocalMapConfig = field(default_factory=_core.LocalMapConfig)
+    near: NearConfig = field(default_factory=NearConfig)
     color: _core.ColorMapConfig = field(default_factory=_core.ColorMapConfig)
     backend: BackendConfig = field(default_factory=BackendConfig)
     navigator: NavigatorConfig = field(default_factory=NavigatorConfig)
