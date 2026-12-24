@@ -158,6 +158,15 @@
 - 旧方法的错误集中在看不到旧地图的地方：85 次这样的查询里错误接受 51 次。
 - 有人、有变化时单处仍可能认错，所以运行时边走边累积证据后才合并地图，规则见 `runtime/stored.py`。
 
+运行时采用的做法（每次最多走 4 处，同一批地图与位置）：
+
+| 环境 | 认对 | 认错 | 认不出，继续用新地图 |
+| --- | --- | --- | --- |
+| 没有变化 | 404 / 480 | **0** | 76（其中 62 次从头到尾看不到旧地图的关键帧） |
+| 旁边站两个人、多关一扇门 | 271 / 480 | **0** | 209 |
+
+一次搜索的中位数 0.23 s，最长 0.77 s。
+
 ## 5. 局部地图
 
 | 指标 | 结果 | 来源 |
@@ -286,7 +295,7 @@
 | 重锚定，不合格就停 | 6 / 4 / 35.0 | 1 / 9 / 27.4 | 0 / 8 / – |
 | **只作参考（采用）** | 9 / 1 / 31.5 | 9 / 1 / 32.2 | 10 / 0 / 34.6 |
 
-“只作参考”的两次接触都是行人走进站住的机器人（机器人速度 ≤ 0.03 m/s）。
+“只作参考”的两次接触都是行人走进站住的机器人（机器人速度 ≤ 0.03 m/s）。另取 30 个新起点（延迟 0.7 s）：不用模型 28/30 无接触，中位 29.0 s；只作参考 27/30，31.0 s，成对用时差中位数 0.0 s；接触同样都是行人走进站住的机器人。
 
 ### 按名字找物体
 
@@ -298,6 +307,17 @@
 | 一次提问（本机 CPU） | 约 8 ms | 15–128 s |
 | 每张新图（本机 CPU，2 线程，有负载） | 3.3–6.9 s | – |
 | 一段录包的体积 | 4.7 MB，2218 条 | – |
+
+按名字找东西的完整任务（仿真 office，目标是灭火器，模拟检测器带漏检与误报；每次最多 240 s）：
+
+| 任务 | 找到 | 用时中位 / 最长（s） | 路程中位 | 位置误差最大 | 碰撞 |
+| --- | --- | --- | --- | --- | --- |
+| 第一次找，没有地图 | 9 / 10 | 156 / 197 | 29 m | 0.15 m | 0 |
+| 带着上次存下的地图再找一次 | 9 / 9 | 52 / 68 | 15 m | 0.16 m | 0 |
+| 带着旧地图，东西已被搬到别处 | 7 / 9 | 140 / 209 | 33 m | 0.09 m | 0 |
+| 与“再找一次”同一起点，但不带旧地图（对照） | 10 / 10 | 97 / 145 | 19 m | 0.09 m | 0 |
+
+没找到的 3 次都是时间用完，没有报错地方。
 
 ## 9. 可视化
 
@@ -329,7 +349,11 @@ bash realtime/run.sh bench dds_loop office --dds-python "$G1_DDS_PYTHON" --rearm
 bash realtime/run.sh bench walked_ground <bag>                 # 第 5 节
 bash realtime/run.sh bench closed_loop_batch office --runs 12  # 第 6 节
 bash realtime/run.sh sim office                                # 第 7 节，墙钟多进程
+bash realtime/run.sh bench relocalisation make WORK && bash realtime/run.sh bench relocalisation score WORK   # 第 4 节，仿真部分
 bash realtime/run.sh bench lingbot_local latency <mission>     # 第 8 节，需要权重
+bash realtime/run.sh bench model_delay office|crossing         # 第 8 节，延迟对照
+bash realtime/run.sh bench semantic_grandtour views <mission> WORK && bash realtime/run.sh bench semantic_objects detect WORK --weights OWLV2 && bash realtime/run.sh bench semantic_objects score WORK
+bash realtime/run.sh bench find_object --runs 10               # 第 8 节，按名字找东西
 ```
 
 数据下载方法见 [docs/realtime/datasets.md](docs/realtime/datasets.md)。
