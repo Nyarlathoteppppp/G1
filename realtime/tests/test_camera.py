@@ -15,6 +15,7 @@ from realtime.runtime.links import Link, ask
 from realtime.sensors.camera import V4L2, ExposureControl, FrameClock, RawFrame, fit_radtan
 from realtime.sensors.camera_file import format_camera, load_camera, named_camera, parse_camera, save_camera
 from realtime.sensors.types import CameraModel
+from realtime.synchronization.clock import ClockEstimator
 
 
 # ---- file ------------------------------------------------------------------------------------------------------
@@ -99,6 +100,16 @@ def test_stamps_follow_the_clock_of_the_camera_and_not_the_arrival():
     assert clock.source == "device" and 0.010 < clock.late < 0.018
     assert np.abs(error[100:]).max() < 0.0010 and np.diff(error[100:]).std() < 0.0001
     assert np.std(a - t) > 0.005                                    # what the arrival would have given
+
+
+def test_a_clock_that_is_set_back_a_little_is_followed():
+    """It looks like a longer transport at first, too short a step to start anew. After two windows nothing older may count."""
+    for step in (-0.3, 0.3):
+        clock, rng, error = ClockEstimator(window=5.0), np.random.default_rng(0), {}
+        for t in np.arange(0.0, 40.0, 0.1):
+            error[round(t, 1)] = clock.update(t + (step if t >= 15 else 0.0), t + 0.004 + rng.exponential(0.004)) - t
+        e = np.array([v for t, v in error.items() if 5 < t < 15 or t > 25.2])
+        assert clock.resets == 0 and 0.003 < e.min() and e.max() < 0.01
 
 
 def test_without_the_sdk_time_a_constant_transport_remains():

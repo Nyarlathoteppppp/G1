@@ -2,7 +2,8 @@
 
 Transport can only delay a message, never deliver it early, so the true offset is the lower envelope of
 arrival - stamp. Averages would absorb the queueing delay; the envelope does not. The envelope is kept
-as a lower convex hull over a sliding window, which also yields the drift between the two clocks.
+as a lower convex hull over the last one to two windows, which also yields the drift between the two clocks.
+A clock that is set back by less than `jump` looks like a longer transport until then.
 """
 from __future__ import annotations
 
@@ -13,6 +14,8 @@ class ClockEstimator:
     def __init__(self, window: float = 30.0, min_transport: float = 0.0, max_drift: float = 2e-4, jump: float = 0.5):
         self.window, self.min_transport, self.max_drift, self.jump = window, min_transport, max_drift, jump
         self._hull: deque[tuple[float, float]] = deque()
+        self._young: deque[tuple[float, float]] = deque()        # the same over at most one window; takes over from the other one
+        self._began = 0.0
         self._ref = None
         self._line = (0.0, 0.0)
         self._violations = 0
@@ -33,18 +36,20 @@ class ClockEstimator:
             x, y = 0.0, 0.0
         self._violations = 0
         self.samples += 1
-        h = self._hull
-        while len(h) >= 2 and (h[-1][1] - h[-2][1]) * (x - h[-1][0]) >= (y - h[-1][1]) * (h[-1][0] - h[-2][0]):
-            h.pop()
-        h.append((x, y))
-        while len(h) > 2 and h[1][0] < x - self.window:
-            h.popleft()
+        for h in (self._hull, self._young):
+            while len(h) >= 2 and (h[-1][1] - h[-2][1]) * (x - h[-1][0]) >= (y - h[-1][1]) * (h[-1][0] - h[-2][0]):
+                h.pop()
+            h.append((x, y))
+        if x - self._began > self.window:        # the hull no longer knows what a very low old point has hidden, the young one does
+            self._hull, self._young, self._began = self._young, deque([(x, y)]), x
+        while len(self._hull) > 2 and self._hull[1][0] < x - self.window:
+            self._hull.popleft()
         self._fit(x)
         return self.to_host(stamp)
 
     def _reset(self, stamp: float, arrival: float) -> None:
-        self._hull.clear()
-        self._ref = (stamp, arrival)
+        self._hull.clear(), self._young.clear()
+        self._ref, self._began = (stamp, arrival), 0.0
         self._line = (0.0, 0.0)
         self.samples = 0
         self.resets += 1
