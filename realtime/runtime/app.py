@@ -28,6 +28,7 @@ from pathlib import Path
 
 from realtime.runtime import contract
 from realtime.runtime.links import ask
+from realtime.runtime.map_files import INDEX, put_away, read_index
 
 ROOT = str(Path(__file__).resolve().parents[2])
 
@@ -105,21 +106,17 @@ def mapping(a: argparse.Namespace) -> int:
             detector = RemoteDetector({}, python, "realtime.simulation.detector:ColorModel")
         else:
             detector = RemoteDetector({"weights": str(Path(a.detector).resolve()), "threads": a.detector_threads}, python, threads=a.detector_threads)
-    m = Mapping(g1.core_config(), cameras, view, a.prefix, a.map, a.autosave, a.autosave_period, detector)
+    m, failed = Mapping(g1.core_config(), cameras, view, a.prefix, a.map, a.autosave, a.autosave_period, detector, a.resume), True
     if m.view is not None:
         print("viewer:", m.view.url, flush=True)
     try:
         m.run(stop)
+        failed = False
         if a.save:
-            try:
-                m.map.save(a.save)
-            except ValueError as e:          # the map to continue, and the robot never came to a place it knows
-                beside = str(Path(a.save).resolve()) + "_new"
-                m.map.save(beside)
-                print(f"{e}; the new map is in {beside}", flush=True)
+            m.save(a.save)
         _write(a.log, "mapping", {"status": m.status(), **m.lat.summary()})
     finally:
-        m.close()
+        m.close(failed)
     return 0
 
 
@@ -161,12 +158,13 @@ class Child:
     def __init__(self, name: str, args: list[str], restart: bool = True, nice: int = 0, python: str = sys.executable):
         self.name, self.args, self.restart, self.nice, self.python = name, args, restart, nice, python
         self.process: subprocess.Popen | None = None
-        self.before_restart = lambda: None
-        self.starts, self._delay, self._due = 0, 0.5, 0.0
+        self.revive = None                   # returns the arguments for the next one, given how long the last one has lived [s]
+        self.starts, self.began, self._lived, self._delay, self._due = 0, 0.0, 0.0, 0.5, 0.0
 
     def start(self) -> None:
-        if self.starts:
-            self.before_restart()
+        if self.starts and self.revive is not None:
+            self.args = self.revive(self._lived)
+        self.began = time.monotonic()
         code = f"import sys; sys.path.insert(0, {ROOT!r}); sys.argv = sys.argv[1:]; import runpy; runpy.run_module(sys.argv[0], run_name='__main__', alter_sys=True)"
         self.process = subprocess.Popen([self.python, "-I", "-c", code, *self.args], start_new_session=False)
         self.starts += 1
@@ -186,18 +184,53 @@ class Child:
         code = self.process.poll()
         if code is None:
             return None
+        self._lived = now - self.began
+        if self._lived > 60.0:
+            self._delay = 0.5
         self.process, self._due, self._delay = None, now + self._delay, min(self._delay * 2, 10.0)
         return f"{self.name} ended with code {code}"
 
-    def end(self, timeout: float) -> None:
-        if self.process is not None and self.process.poll() is None:
-            self.process.send_signal(signal.SIGCONT)       # a stopped process would never see the next signal
-            self.process.terminate()
-            try:
-                self.process.wait(timeout)
-            except subprocess.TimeoutExpired:
-                self.process.kill()
-                self.process.wait()
+
+def end_all(children: list[Child], timeouts: dict[str, float]) -> None:
+    """Tells all of them at once, so that the robot does not walk on while the map is being written, and then waits."""
+    alive = [c for c in children if c.process is not None and c.process.poll() is None]
+    for c in alive:
+        c.process.send_signal(signal.SIGCONT)              # a stopped process would never see the next signal
+        c.process.terminate()
+    start = time.monotonic()
+    for c in alive:
+        try:
+            c.process.wait(max(0.0, start + timeouts.get(c.name, 8.0) - time.monotonic()))
+        except subprocess.TimeoutExpired:
+            print(f"{c.name} did not end in time and was killed", flush=True)
+            c.process.kill()
+            c.process.wait()
+
+
+class Revival:
+    """Arguments for a mapping process that follows one that has died: it goes on from the last autosave. When two in a row have
+    died soon after they had begun with it, the map itself may be the reason. Then it is put away and the work goes on without."""
+
+    SOON = 20.0                              # [s]
+
+    def __init__(self, args: list[str], autosave: str | None):
+        self.args, self.autosave, self._used, self._failed = args, Path(autosave) if autosave else None, False, 0
+        self._before = self._index()
+
+    def _index(self) -> str | None:
+        try:
+            return (self.autosave / INDEX).read_text() if self.autosave else None
+        except OSError:
+            return None
+
+    def __call__(self, lived: float) -> list[str]:
+        self._failed = self._failed + 1 if self._used and lived < self.SOON else 0
+        if self._failed == 2:
+            self._used, self._failed = False, 0
+            print(f"the mapping process does not survive with its autosave, which is kept as {put_away(self.autosave)}", flush=True)
+            return self.args
+        self._used = self._index() not in (None, self._before)
+        return self.args + (["--resume", str(self.autosave)] if self._used else [])
 
 
 def one_depth_camera(names: list[str]) -> None:
@@ -211,6 +244,8 @@ def one_depth_camera(names: list[str]) -> None:
 
 def run(a: argparse.Namespace) -> int:
     one_depth_camera(a.camera)
+    if a.map and not read_index(a.map)["maps"]:
+        raise SystemExit(f"{a.map} holds no map")
     if a.sim or a.replay:                    # never on the channels an adapter may be listening to
         a.prefix = {contract.PREFIX: "sim_" if a.sim else "replay_"}.get(a.prefix, a.prefix)
     if a.log:
@@ -226,11 +261,7 @@ def run(a: argparse.Namespace) -> int:
     children = [Child("control", [me, "control", *common] + (["--no-robot-state"] if a.no_robot_state else [])
                       + [x for flag, v in (("--max-speed", a.max_speed), ("--max-turn", a.max_turn)) if v is not None for x in (flag, str(v))], nice=-10), Child("mapping", mapping_args, nice=5)]
 
-    def reuse_autosave() -> None:
-        if a.autosave and Path(a.autosave, "color.npz").exists() and Path(a.autosave, "color.npz").stat().st_mtime > began:
-            children[1].args = mapping_args + ["--map", a.autosave]     # a later --map overrides an earlier one
-
-    children[1].before_restart = reuse_autosave
+    children[1].revive = Revival(mapping_args, a.autosave)
     faults = sorted((float(t), kind, name, float(rest[0]) if rest else 0.0) for kind, name, t, *rest in (f.split(":") for f in a.inject))
     if a.sim:
         sim = ["realtime.simulation.live_robot", a.sim, "--seed", str(a.seed), "--duration", str(a.duration), "--prefix", a.prefix]
@@ -246,7 +277,7 @@ def run(a: argparse.Namespace) -> int:
     if a.record:
         children.insert(2, Child("recorder", [me, "record", a.record, "--prefix", a.prefix] + (["--with-odometry"] if a.with_odometry else []), restart=False, nice=5))
     stop = _stop_event()
-    start, began = time.monotonic(), time.time()
+    start = time.monotonic()
     for c in children:
         c.start()
     try:
@@ -269,8 +300,7 @@ def run(a: argparse.Namespace) -> int:
             if not a.sim and now - start > a.duration:
                 break
     finally:
-        for c in children[::-1]:
-            c.end(20.0 if a.save else 8.0)
+        end_all(children, {"mapping": 180.0 if a.save else 30.0})        # a large map takes long to compress
     return 0
 
 
@@ -279,7 +309,7 @@ def request(a: argparse.Namespace) -> int:
     if a.command in ("arm", "disarm"):
         to = "control"
     elif a.command == "goto":
-        m.update(x=a.x, y=a.y, yaw=a.yaw)
+        m.update(x=a.x, y=a.y, yaw=a.yaw, here=a.here)
     elif a.command == "explore":
         m["label"] = a.label
     elif a.command == "find":
@@ -322,13 +352,14 @@ def main(argv=None) -> int:
         p.add_argument("--host", default="127.0.0.1")
         p.add_argument("--port", type=int, default=8765)
         p.add_argument("--map", help="continue the map stored in this directory")
-        p.add_argument("--save", help="store the map in this directory at the end")
+        p.add_argument("--save", help="store the map in this directory at the end; maps in which the robot was not recognised stay beside it")
         p.add_argument("--autosave", help="store the map in this directory regularly; used again if the mapping process crashes")
         p.add_argument("--autosave-period", type=float, default=60.0)
         p.add_argument("--detector", help="directory of the OWLv2 weights, makes `find` possible; `color` is a stand-in for the simulation")
         p.add_argument("--detector-python", help="interpreter with PyTorch and Transformers")
         p.add_argument("--detector-threads", type=int, default=2)
     m.add_argument("--source", default="")
+    m.add_argument("--resume", help="autosave of a mapping process of this run that has died, used instead of --map")
     v = add("camera", "camera process only, or --create")
     v.add_argument("file", help="camera file, see realtime/sensors/camera_file.py")
     v.add_argument("--index", type=int, default=0)
@@ -352,6 +383,7 @@ def main(argv=None) -> int:
     add("arm", "open the safety gate"), add("disarm", "close it"), add("cancel", "drop the goal"), add("status", "print the state of both processes")
     g = add("goto", "walk to a point of the map")
     g.add_argument("x", type=float), g.add_argument("y", type=float), g.add_argument("yaw", type=float, nargs="?")
+    g.add_argument("--here", action="store_true", help="coordinates of the map that is shown now, though the robot has not been recognised in the stored one")
     add("explore", "search without a goal").add_argument("label", nargs="?", default="")
     add("find", "look for a thing and walk to it").add_argument("phrase", help="short English noun phrase")
     add("save", "store the map").add_argument("path")

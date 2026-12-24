@@ -229,13 +229,12 @@ def test_stored_map_is_continued_by_another_session(run, tmp_path):
     data, packets, truth = run
     first = feed(MapServer(g1.core_config()), packets)
     first.save(tmp_path / "map")
+    first._add_patch(first.backend.close_keyframe(packets[-1].t))            # as it has been stored
     second = MapServer.load(g1.core_config(), tmp_path / "map")
     stored = second.stored[0]
     assert not second.joined and not second.guidance(0.0).localised and len(second.color) == 0
     np.testing.assert_array_equal(first.grid.state, stored.grid.state)
     assert len(first.color.extract()["xyz"]) == len(stored.color)
-    with pytest.raises(ValueError):
-        second.save(tmp_path / "map")                                        # the stored map would be lost
     # The same place again, but the odometry starts somewhere else and looks another way.
     D = make(rot("z", 1.1), [3.0, -7.0, 0.4])
     later = []
@@ -267,6 +266,7 @@ def test_stored_map_is_continued_by_another_session(run, tmp_path):
     assert any(frames[e[0]].session != frames[e[1]].session for e in second.backend.edges)        # one connected graph
     # The union can be stored and is found again as a whole.
     second.save(tmp_path / "both")
+    second._add_patch(second.backend.close_keyframe(later[-1].t))
     third = MapServer.load(g1.core_config(), tmp_path / "both").stored[0]
     np.testing.assert_array_equal(known_cells(second.grid), known_cells(third.grid))
     assert len(third.color) == len(second.color) and third.backend._fixed == second.backend._fixed > 0
@@ -336,15 +336,6 @@ def test_a_robot_that_was_blind_for_too_long_starts_a_new_odometry_frame(run):
             sessions.append(packet.session)
     assert len(set(sessions)) == 2 and sessions[-1] == pytest.approx(8.5, abs=0.5) and waiting > 5
     assert front.lat.events("odometry_restarted") == 1
-
-
-def test_mixed_files_are_refused(run, tmp_path):
-    m = feed(MapServer(g1.core_config()), run[1][:30])
-    m.save(tmp_path / "a")
-    m.save(tmp_path / "b")
-    (tmp_path / "a" / "grid.npz").replace(tmp_path / "b" / "grid.npz")
-    with pytest.raises(ValueError):
-        MapServer.load(g1.core_config(), tmp_path / "b")
 
 
 def test_restarted_mapping_process_takes_over(run):

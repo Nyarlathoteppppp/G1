@@ -1,29 +1,30 @@
 """Maps of earlier sessions, and the question whether the robot is in one of them.
 
 The robot does not wait for the answer. It works in a map of its own, which starts empty, and the places it comes to are
-looked up in the stored maps. Only when the answer is certain does `MapServer` move its own map into the frame of the
-stored one and take over what that one knows. A robot that starts in a room it has never seen can therefore explore at
-once, and it cannot spoil a stored map from a wrong place.
+looked up in the stored maps. When one is recognised, `MapServer` makes one map of both. A robot that starts in a room it
+has never seen can therefore explore at once.
 
 One place is enough when the scan fits and next to nothing contradicts it. With people around or changed doors the robot
-has to come past several places, and the contradictions are added up on the way.
+has to come past several places, and the contradictions are added up on the way. Only what the LiDAR sees counts: two rooms
+that are built and furnished alike cannot be told apart, and a map joined in the wrong one of them is spoiled.
 """
 from __future__ import annotations
 
 import secrets
 import shutil
-import warnings
 from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
 
 from realtime import _core
-from realtime.geometry import inv, rotation_angle
+from realtime.geometry import inv, rotation_angle, transform
 from realtime.mapping.backend import MapBackend
 from realtime.mapping.consistency import Consistency, ConsistencyCheck
 from realtime.mapping.global_grid import GlobalGrid
 from realtime.semantic_memory.objects import ObjectMap
+
+from .map_files import is_name, new_name, read_index, sync
 
 COLOR = ("xyz", "rgb", "info", "hits", "views", "owner")
 
@@ -41,36 +42,17 @@ class RecogniseConfig:
     retry_time: float = 10.0         # ... or time [s]
 
 
-def map_writer(path: Path, color, backend: MapBackend, grid: GlobalGrid, things: ObjectMap, frame: str, others: list[Path] = ()):
-    """Copies a map and returns a function that writes it to a directory, which may run in another thread. Files are replaced
-    one by one; `stamp` tells whether they belong together. `others`: directories of maps in which the robot has not been
-    recognised yet; those inside this directory were put aside by an earlier call and go when they have been joined."""
-    write_graph, n = backend.storage(path), len(backend.keyframes)
-    kept = [str(o.relative_to(path) if o.is_relative_to(path) else o.resolve()) for o in others]
-    c = color.extract()
-    parts = {"grid": grid.arrays() | {"others": np.array(kept, str), "frame": frame}, "things": things.arrays(), "color": {k: c[k] for k in COLOR}}
-
-    def write() -> None:
-        stamp = secrets.token_hex(8)
-        write_graph()
-        for name, arrays in parts.items():
-            tmp = path / f"{name}.tmp.npz"
-            np.savez_compressed(tmp, stamp=stamp, keyframes=n, **arrays)
-            tmp.replace(path / f"{name}.npz")
-        for d in path.glob("aside_*"):
-            if d not in others:
-                shutil.rmtree(d, ignore_errors=True)
-    return write
-
-
 class StoredMap:
-    """`frame`: name of the map frame, which a map keeps through loop closures, and which a running map takes over with it."""
+    """A map in which the robot has not been recognised yet. It does not change any more.
 
-    def __init__(self, color, backend: MapBackend, grid: GlobalGrid, things: ObjectMap, frame: str, path: Path | None = None,
-                 config: RecogniseConfig | None = None):
-        self.color, self.backend, self.grid, self.things, self.frame, self.path = color, backend, grid, things, frame, path
+    `frame`: name of the map frame, which a map keeps through loop closures. `name`: of its subdirectory, see `map_files.py`.
+    `library`: directory in which it is kept for good, None for a map of this run."""
+
+    def __init__(self, color, backend: MapBackend, grid: GlobalGrid, things: ObjectMap, frame: str, name: str | None = None,
+                 library: Path | None = None, config: RecogniseConfig | None = None):
+        self.color, self.backend, self.grid, self.things, self.frame, self.library = color, backend, grid, things, frame, library
+        self.name = name or new_name(frame)
         self.cfg = config or RecogniseConfig()
-        self.copies: set[Path] = set()               # of a map of this run, which has no `path`
         self.searches = self.refused = 0
         self._check: ConsistencyCheck | None = None
         self.forget()
@@ -124,27 +106,57 @@ class StoredMap:
             return None
         return self.T if fits and len(self.evidence) >= c.places else None
 
+    def hand_over(self, T: np.ndarray) -> dict:
+        """Moves the map by T and returns its voxels, for the running map to take in. What belongs to a keyframe that was still
+        open goes to the last one; its number would be that of the next keyframe of the robot."""
+        last = len(self.backend.keyframes) - 1
+        self.things.reanchor(self.backend.move(T))
+        for o in (self.things, self.things.looked):
+            o.owner = np.minimum(o.owner, last)
+        c = self.color.extract()
+        return {**c, "xyz": transform(T, c["xyz"]).astype(np.float32), "owner": np.minimum(c["owner"], last)}
+
+    # ---- storage ------------------------------------------------------------------------------
+    def writer(self, path: Path):
+        """Copies the map and returns a function that writes it into the directory of maps `path`; it may run in another thread."""
+        d, c = path / self.name, self.color.extract()
+        write_graph = self.backend.storage(d)
+        parts = {"grid": self.grid.arrays() | {"frame": self.frame}, "things": self.things.arrays(), "color": {k: c[k] for k in COLOR}}
+
+        def write() -> None:
+            shutil.rmtree(d, ignore_errors=True)         # left by a process that was killed
+            d.mkdir(parents=True)
+            write_graph()
+            for name, arrays in parts.items():
+                np.savez_compressed(d / f"{name}.npz", **arrays)
+            for f in (*d.iterdir(), d):
+                sync(f)
+        return write
+
     @classmethod
-    def load(cls, path: str | Path, color_config, backend_config) -> list["StoredMap"]:
-        """The map in this directory, and those that had not been joined with it yet when it was written."""
-        path = Path(path)
-        b, color = MapBackend.load(path, backend_config), _core.ColorMap(color_config)
-        with np.load(path / "grid.npz", allow_pickle=False) as g, np.load(path / "color.npz", allow_pickle=False) as c:
-            stamp = str(g["stamp"])
-            if stamp != str(c["stamp"]) or int(g["keyframes"]) != len(b.keyframes):
-                raise ValueError(f"{path} is a mixture of two saved maps")
+    def load(cls, d: Path, color_config, backend_config, library: Path | None = None) -> "StoredMap":
+        b, color, things = MapBackend.load(d, backend_config), _core.ColorMap(color_config), ObjectMap()
+        with np.load(d / "grid.npz", allow_pickle=False) as g, np.load(d / "color.npz", allow_pickle=False) as c:
             grid = GlobalGrid.from_arrays(g, [k.T_map_imu for k in b.keyframes])
             color.load(*(np.ascontiguousarray(c[k]) for k in COLOR))
-            others, frame = (g["others"].tolist(), str(g["frame"])) if "frame" in g.files else ([], stamp)
-        things = ObjectMap()
-        if (path / "things.npz").exists():           # maps of older versions have none
-            with np.load(path / "things.npz", allow_pickle=False) as t:
-                if str(t["stamp"]) == stamp:
-                    things = ObjectMap.from_arrays(t)
-        out = [cls(color, b, grid, things, frame, path)]
-        for o in (path / o for o in others):         # an absolute path stays as it is
-            if (o / "grid.npz").exists():
-                out += cls.load(o, color_config, backend_config)
-            else:
-                warnings.warn(f"{path} belongs to the map {o}, which does not exist any more")
-        return out
+            frame = str(g["frame"]) if "frame" in g.files else secrets.token_hex(8)
+        if (d / "things.npz").exists():                  # maps of older versions have none
+            with np.load(d / "things.npz", allow_pickle=False) as t:
+                things = ObjectMap.from_arrays(t)
+        return cls(color, b, grid, things, frame, d.name if is_name(d.name) else None, library)
+
+
+def load_maps(path: str | Path, color_config, backend_config, own: bool = False) -> tuple[str, list[StoredMap]]:
+    """The name of the frame that coordinates refer to, and the maps in a directory. `own`: this run has stored them, before one
+    of its processes has died."""
+    path = Path(path).resolve()
+    index, out = read_index(path), []
+    if not index["maps"]:
+        raise ValueError(f"{path} holds no map")
+    for m in index["maps"]:
+        library = Path(m["library"]) if m["library"] else None if own else path
+        s = StoredMap.load(path / m["name"], color_config, backend_config, library)
+        if s.backend.keyframes:                          # or there is no place to be recognised at
+            out.append(s)
+    frames = [s.frame for s in out]
+    return index["home"] if index["home"] in frames else frames[0] if frames else "", out

@@ -226,9 +226,10 @@ class SharedLatest:
         seq, _, t = self._HEAD.unpack_from(self._shm.buf, 0)
         return time.monotonic() - t if seq else float("inf")
 
-    def close(self) -> None:
+    def close(self, leave: bool = False) -> None:
+        """`leave`: the last item stays readable for a process that takes over."""
         self._shm.close()
-        if self.created:
+        if self.created and not leave:
             self._shm.unlink()
 
 

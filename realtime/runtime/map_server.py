@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import secrets
 import time
+from copy import copy
 from pathlib import Path
 
 import numpy as np
@@ -23,12 +24,16 @@ from realtime.sensors.types import CameraModel
 from .config import CoreConfig
 from .latency import LatencyRecorder
 from .messages import Guidance, PoseHistory, Report, ScanPacket
+from .map_files import read_index, write_index
 from .search import ObjectSearch, Semantics
-from .stored import COLOR, StoredMap, map_writer
+from .stored import COLOR, StoredMap, load_maps
 
 
 class MapServer:
-    """The running map can always be used. `stored` holds the maps in which the robot has not been recognised yet."""
+    """The running map can always be used. `stored` holds the maps in which the robot has not been recognised yet.
+
+    Every map has a frame with a name. The operator's coordinates refer to one of them, `home`: that of the map which was given
+    at the start, or in which the run has begun. It is the frame of the running map or of one that is still in `stored`."""
 
     def __init__(self, config: CoreConfig, backend: MapBackend | None = None, recorder: LatencyRecorder | None = None):
         self.cfg = config
@@ -51,7 +56,7 @@ class MapServer:
         self._last_color: dict[int, float] = {}
         self._images: dict[int, tuple] = {}
         self.stored: list[StoredMap] = []
-        self.frame = secrets.token_hex(8)             # name of the map frame, see `StoredMap`
+        self.frame = self.home = secrets.token_hex(8)
         self._turn, self._next_search = 0, -np.inf
 
     # ---- input --------------------------------------------------------------------------------
@@ -87,7 +92,8 @@ class MapServer:
         if keyframe is not None:
             p = self.packet
             self._keyframe, self._keyframe_variance = keyframe, p.sigma ** 2
-            self.grid.add(self.grid.make_patch(keyframe.id, p.local, p.T_odom_imu), keyframe.T_map_imu)
+            if p.trusted:                             # else the local map has drifted since the last scan of the keyframe
+                self.grid.add(self.grid.make_patch(keyframe.id, p.local, p.T_odom_imu), keyframe.T_map_imu)
         return keyframe
 
     def _clear(self, cells: np.ndarray, T_mo: np.ndarray) -> None:
@@ -195,9 +201,11 @@ class MapServer:
     # ---- sessions and storage -----------------------------------------------------------------
     def new_session(self) -> None:
         """The odometry has started anew. The map so far is put aside until the robot is recognised in it."""
+        if self.packet is not None:
+            self._add_patch(self.backend.close_keyframe(self.packet.t, self._drift()))
         if self.backend.keyframes:
             self.stored.append(StoredMap(self.color, self.backend, self.grid, self.things, self.frame))
-        self.frame = secrets.token_hex(8)
+        self._name_frame(secrets.token_hex(8))
         self.color, self.backend, self.grid, self.things = _core.ColorMap(self.cfg.color), MapBackend(self.cfg.backend), GlobalGrid(), ObjectMap()
         self.planner.cancel()
         self.poses.clear()
@@ -209,14 +217,20 @@ class MapServer:
         if self.semantics is not None:
             self.semantics.clear()
 
+    def _name_frame(self, name: str) -> None:
+        """The running map has got another frame."""
+        self.frame = name
+        if self.joined:                               # the map with the frame `home` is lost, so there is no other meaning
+            self.home = name
+
     @property
     def joined(self) -> bool:
-        """Whether coordinates of the stored maps have a meaning for the robot."""
-        return not self.stored
+        """Whether the robot knows where it is in the frame that coordinates refer to."""
+        return all(s.frame != self.home for s in self.stored)
 
     def _recognise(self, now: float) -> None:
         c = self.backend.recent_cloud()
-        if now < self._next_search or c is None:
+        if now < self._next_search or c is None or not self.packet.trusted:
             return
         self._turn += 1
         s = self.stored[self._turn % len(self.stored)]
@@ -229,21 +243,25 @@ class MapServer:
                 self.join(s, T)
 
     def join(self, s: StoredMap, T: np.ndarray) -> None:
-        """The running map moves by T into the frame of a stored one, like after a loop closure, and takes over its content."""
+        """Makes one map of the running one and a stored one. `T`: pose of the running map in the stored one. The stored one is
+        moved when the robot knows the frame of the coordinates already, else the running one, like after a loop closure."""
+        known, I = self.joined, np.eye(4)
         self.stored.remove(s)
-        self.frame = s.frame
         if self.packet is not None:
             self._add_patch(self.backend.close_keyframe(self.packet.t, self._drift()))
         newest = len(self.backend.keyframes) - 1
-        self.on_corrections(self.backend.move(T))
-        n, c = self.backend.join(s.backend), s.color.extract()
+        if not known:
+            self.frame = s.frame
+            self.on_corrections(self.backend.move(T))
+            for o in self.stored:
+                o.forget()
+        c = s.hand_over(inv(T) if known else I)
+        n = self.backend.join(s.backend, hold=known)
         self.color.load(*(c[k] for k in COLOR[:-1]), c["owner"] + n)
         self.grid.join(s.grid, n, [k.T_map_imu for k in self.backend.keyframes])
         self.things.join(s.things, n)
         if self.semantics is not None:
-            self.semantics.move(T, newest)
-        for o in self.stored:
-            o.forget()
+            self.semantics.move(I if known else T, newest)
         self.lat.count("recognised")
 
     def resume(self, g: Guidance, now: float) -> None:
@@ -253,39 +271,53 @@ class MapServer:
             self.join(same[0], g.T_map_odom)
         else:
             self.backend.move(g.T_map_odom)
-            self.frame = g.frame
+            self._name_frame(g.frame)
         self.planner.take_over(g.goal)
         if g.phrase and self.semantics is not None:
             self.find(g.phrase, now)
 
+    def _as_stored(self) -> StoredMap:
+        """The running map as if a keyframe had just been completed. What has been seen since the last one belongs to it."""
+        b, g, p = self.backend.copy(), copy(self.grid), self.packet
+        kf = None if p is None else b.close_keyframe(p.t, self._drift())
+        if kf is not None and p.trusted:
+            g.patches = g.patches | {kf.id: g.make_patch(kf.id, p.local, p.T_odom_imu)}
+        return StoredMap(self.color, b, g, self.things, self.frame)
+
     def save(self, path: str | Path) -> None:
         self.storage(path)()
 
-    def storage(self, path: str | Path):
-        """Copies the map and returns a function that writes it to a directory, see `map_writer`. Maps that were put aside in
-        this run are written next to it, once, because they do not change any more."""
-        path = Path(path)
-        if any(s.path is not None and s.path.resolve() == path.resolve() for s in self.stored):
-            raise ValueError(f"{path} holds a map in which the robot has not been recognised yet, it would be lost")
-        jobs, others = [], []
-        for s in self.stored:
-            others.append(s.path or path / f"aside_{s.frame}")
-            if s.path is None and others[-1] not in s.copies:
-                jobs.append((s, others[-1], map_writer(others[-1], s.color, s.backend, s.grid, s.things, s.frame)))
-        last = map_writer(path, self.color, self.backend, self.grid, self.things, self.frame, others)
+    def storage(self, path: str | Path, everything: bool = False):
+        """Copies the map and returns a function that writes it to a directory, see `map_files.py`. Maps in which the robot has
+        not been recognised yet are written beside it, or stay there; not those that are kept in another directory, except with
+        `everything`, for a process that has to go on from here."""
+        path = Path(path).resolve()
+        ready = {m["name"] for m in read_index(path)["maps"]}
+        waiting = [s for s in self.stored if everything or s.library in (None, path)]
+        running, home = self._as_stored(), self.home
+        first, later = running.writer(path), [(s.name, s.writer(path)) for s in waiting if s.name not in ready]
+        entry = lambda s: {"name": s.name, "library": None if s.library in (None, path) else str(s.library)}
 
-        def write() -> None:
-            for s, where, job in jobs:
-                job()
-                s.copies.add(where)
-            last()
+        def write() -> int:
+            """Returns the number of maps in the directory."""
+            path.mkdir(parents=True, exist_ok=True)
+            first()                                   # the only one that would be lost if there is no time for the others
+            ready = {m["name"] for m in read_index(path)["maps"]}
+            write_index(path, home, [entry(running)] + [entry(s) for s in waiting if s.name in ready])
+            for name, job in later:
+                if name not in ready:
+                    job()
+            if later:
+                write_index(path, home, [entry(s) for s in (running, *waiting)])
+            return 1 + len(waiting)
         return write
 
     @classmethod
-    def load(cls, config: CoreConfig, path: str | Path, recorder: LatencyRecorder | None = None) -> "MapServer":
-        """Starts with an empty map and the stored one beside it, see `stored.py`."""
+    def load(cls, config: CoreConfig, path: str | Path, recorder: LatencyRecorder | None = None, own: bool = False) -> "MapServer":
+        """Starts with an empty map and the stored ones beside it, see `load_maps`."""
         m = cls(config, recorder=recorder)
-        m.stored = StoredMap.load(path, config.color, config.backend)
+        home, m.stored = load_maps(path, config.color, config.backend, own)
+        m.home = home or m.home
         return m
 
     def ground(self) -> float:

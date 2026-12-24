@@ -39,7 +39,7 @@ bash realtime/run.sh save maps/office --prefix sim_
 bash realtime/run.sh run --viewer --record logs/walk1          # 真机传感器由适配进程提供
 bash realtime/run.sh info logs/walk1                           # 频率、间断、延迟
 bash realtime/run.sh run --replay logs/walk1 --viewer          # 同样的代码重新处理
-bash realtime/run.sh run --map maps/office --viewer            # 载入旧地图；认出后自动合并，之前也能工作
+bash realtime/run.sh run --map maps/office --save maps/office --viewer   # 接着旧地图用；认出后自动合并，之前也能工作
 ```
 
 公开数据集（下载方法见 [datasets.md](../docs/realtime/datasets.md)）：`run.sh bench lio_grandtour`、`lio_bag`、`long_run`、`fusion_ablation` 等，`run.sh bench` 列出全部。
@@ -63,7 +63,7 @@ bash realtime/run.sh run --viewer --camera front.toml                   # 有相
 | 目录 | 内容 |
 | --- | --- |
 | `cpp/` | C++ 核心：里程计 `lio.cpp`、局部地图 `local_map.cpp`、彩色地图 `color_map.cpp`、子图配准与位姿图 `pose_graph.cpp`、规划 `planner.cpp`、仿真光线投射 |
-| `runtime/` | 进程、共享内存通道、消息、录制、主程序；`stored.py` 旧地图识别与合并，`search.py` 找物任务；`core.py` 是同一套逻辑的单进程同步版，供测试和回放 |
+| `runtime/` | 进程、共享内存通道、消息、录制、主程序；`stored.py` 旧地图识别与合并，`map_files.py` 地图目录的格式，`search.py` 找物任务；`core.py` 是同一套逻辑的单进程同步版，供测试和回放 |
 | `localization/`、`mapping/` | 腿部里程计；关键帧、回环、重定位、反证、全局可通行图；`near_field.py` 深度相机与雷达地面的在线对齐 |
 | `navigation/`、`safety/` | 全局与局部规划、过期预测重锚定；安全门 |
 | `calibration/`、`synchronization/` | 相机外参与时间在线标定、关节运动学；时钟换算 |

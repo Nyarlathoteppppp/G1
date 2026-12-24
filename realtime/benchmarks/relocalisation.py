@@ -94,11 +94,11 @@ def make_data(a) -> None:
 def _score(job) -> list[dict]:
     """All searches and walks for one map and one set of scans."""
     from realtime.mapping.consistency import ConsistencyCheck
-    from realtime.runtime.stored import StoredMap
+    from realtime.runtime.stored import load_maps
 
     work, name, m, walks = job
     c = g1.core_config()
-    s = StoredMap.load(work / f"map{m}", c.color, c.backend)[0]
+    s = load_maps(work / f"map{m}", c.color, c.backend)[1][0]
     T_world_map = np.load(work / f"map{m}_truth.npz")["T_world_map"]
     q = np.load(work / f"{name}.npz")
     ends, rng = np.cumsum(q["n"]), np.random.default_rng(m)

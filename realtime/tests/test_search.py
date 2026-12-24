@@ -255,10 +255,10 @@ def test_maps_of_one_run_are_kept_until_they_are_joined(run, tmp_path):
         m.on_packet(ScanPacket(**{**p.__dict__, "session": 2.0}))
     assert not m.joined and m.frame != first == m.stored[0].frame
     m.save(tmp_path / "map")
-    assert (tmp_path / "map" / f"aside_{first}" / "grid.npz").exists()
-    when = (tmp_path / "map" / f"aside_{first}" / "grid.npz").stat().st_mtime_ns
+    aside = tmp_path / "map" / m.stored[0].name / "grid.npz"
+    when = aside.stat().st_mtime_ns
     m.save(tmp_path / "map")                                       # written once, it does not change any more
-    assert (tmp_path / "map" / f"aside_{first}" / "grid.npz").stat().st_mtime_ns == when
+    assert aside.stat().st_mtime_ns == when and len(list((tmp_path / "map").iterdir())) == 3
 
     n = MapServer.load(g1.core_config(), tmp_path / "map")
     assert {s.frame for s in n.stored} == {m.frame, first} and [len(s.color) for s in n.stored] == [len(m.color), len(m.stored[0].color)]
@@ -266,7 +266,7 @@ def test_maps_of_one_run_are_kept_until_they_are_joined(run, tmp_path):
     assert n.frame == m.frame and [s.frame for s in n.stored] == [first] and len(n.color) == len(m.color)      # the right one of the two
     n.join(n.stored[0], np.eye(4))
     n.save(tmp_path / "map")
-    assert not (tmp_path / "map" / f"aside_{first}").exists() and MapServer.load(g1.core_config(), tmp_path / "map").stored[0].frame == first
+    assert not aside.exists() and MapServer.load(g1.core_config(), tmp_path / "map").stored[0].frame == first
 
 
 # ---- the task "go to the X" --------------------------------------------------------------------------

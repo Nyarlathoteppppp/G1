@@ -20,8 +20,8 @@ import os
 import sys
 import threading
 import time
+from collections import deque
 from dataclasses import dataclass
-from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -37,6 +37,7 @@ from .config import CoreConfig
 from .front import FrontEnd
 from .latency import LatencyRecorder
 from .links import Inbox, Link
+from .map_files import put_away
 from .map_server import MapServer
 from .messages import Guidance, Report, ScanPacket
 
@@ -285,21 +286,38 @@ class MapView:
         return SimpleNamespace(state=State(r.safety), reasons=r.reasons)
 
 
+class _Job:
+    """A copy of the map on its way to the disk. `request`: who waits for the answer, None for an autosave."""
+
+    def __init__(self, write, request: dict | None):
+        self.write, self.request, self.maps, self.error = write, request, 0, None
+
+    def run(self) -> None:
+        try:
+            self.maps = self.write()
+        except Exception as e:
+            self.error = e
+
+
 class Mapping:
     """`cameras`: camera index -> model. `view`: optional factory of a live view, called with an object that looks like the core.
-    `detector`: see `Semantics`, needed for `find`."""
+    `detector`: see `Semantics`, needed for `find`. `stored`: directory of maps to go on with. `resume`: the autosave of a mapping
+    process of this run that has died, used instead of it."""
 
     def __init__(self, config: CoreConfig, cameras: dict[int, CameraModel] | None = None, view=None, prefix: str = contract.PREFIX,
-                 stored: str | None = None, autosave: str | None = None, autosave_period: float = 60.0, detector=None):
+                 stored: str | None = None, autosave: str | None = None, autosave_period: float = 60.0, detector=None, resume: str | None = None):
         self.cfg = config
         self.lat = LatencyRecorder()
         self._left = self._left_behind(prefix)
-        self.map = MapServer.load(config, stored, self.lat) if stored else MapServer(config, recorder=self.lat)
+        self.map = self._first_map(stored, resume)
         self.detector = detector
         if detector is not None:
             self.map.look_with(detector)
-        self.autosave, self._next_save, self._saving = autosave, time.monotonic() + autosave_period, None
-        self.autosave_period = autosave_period
+        self.autosave, self.autosave_period = autosave, autosave_period
+        self._next_save = time.monotonic() + autosave_period
+        self._saved, self._save_error = None, ""        # time and problem of the last autosave
+        self._jobs: deque[_Job] = deque()               # the first one is being written by `_writer`
+        self._writer: threading.Thread | None = None
         self.cameras = cameras or {}
         self.odom, self.report = Link(contract.ODOM, "ring", prefix), Link(contract.REPORT, prefix=prefix)
         self.images = {k: Link(contract.IMAGE.format(k), prefix=prefix) for k in self.cameras}
@@ -319,7 +337,18 @@ class Mapping:
             return None
         item = s.read()
         s.close()
-        return None if item is None else Guidance.read(item[1])
+        try:
+            return None if item is None else Guidance.read(item[1])
+        except Exception:                               # another version of the program has written it
+            return None
+
+    def _first_map(self, stored: str | None, resume: str | None) -> MapServer:
+        if resume:
+            try:
+                return MapServer.load(self.cfg, resume, self.lat, own=True)
+            except Exception as e:                      # whatever is wrong with it, the robot needs a map now
+                print(f"the autosave cannot be read: {e!r}; it is kept as {put_away(resume)}", file=sys.stderr, flush=True)
+        return MapServer.load(self.cfg, stored, self.lat) if stored else MapServer(self.cfg, recorder=self.lat)
 
     def _first_packet(self, p: ScanPacket) -> None:
         g, self._left = self._left, None
@@ -360,24 +389,58 @@ class Mapping:
         if self.view is not None and now >= self._next_view:
             self._next_view = now + 0.1
             self.view.update(now)
-        if self.autosave and now >= self._next_save and self._may_overwrite() and not (self._saving and self._saving.is_alive()):
+        if self.autosave and now >= self._next_save and not self._jobs:
             self._next_save = now + self.autosave_period
-            with self.lat.span("autosave_copy"):
-                write = m.storage(self.autosave)
-            self._saving = threading.Thread(target=write, daemon=True)     # compressing and writing takes seconds
-            self._saving.start()
+            self._store(self.autosave, everything=True)
+        self._write_next()
         return busy
 
-    def _may_overwrite(self) -> bool:
-        """Not while the directory holds a map in which the robot has not been recognised."""
-        return all(s.path is None or s.path.resolve() != Path(self.autosave).resolve() for s in self.map.stored)
+    # ---- writing the map to disk --------------------------------------------------------------
+    def _store(self, path: str, everything: bool = False, request: dict | None = None) -> "_Job":
+        if len(self._jobs) >= 3:
+            raise ValueError("the last maps are still being written")      # each one is a copy in memory
+        with self.lat.span("store_copy"):
+            self._jobs.append(_Job(self.map.storage(path, everything), request))
+        return self._jobs[-1]
+
+    def _write_next(self) -> None:
+        """One after the other in a thread, because compressing and writing takes seconds. It may be killed at any time."""
+        if self._writer is not None:
+            if self._writer.is_alive():
+                return
+            self._writer, job = None, self._jobs.popleft()
+            self.lat.count("not_stored" if job.error else "stored")
+            if job.error:
+                print(f"the map could not be stored: {job.error!r}", file=sys.stderr, flush=True)
+            if job.request is not None:
+                self.inbox.reply(job.request, {"ok": False, "error": f"{type(job.error).__name__}: {job.error}"} if job.error else {"ok": True, "maps": job.maps})
+            else:
+                self._saved, self._save_error = self._saved if job.error else time.monotonic(), repr(job.error) if job.error else ""
+        if self._jobs:
+            self._writer = threading.Thread(target=self._jobs[0].run, daemon=True)
+            self._writer.start()
+
+    def save(self, path: str) -> None:
+        """Waits until the map has been written, for the end of the program."""
+        self._write_all()
+        job = self._store(path, request={})
+        self._write_all()
+        if job.error:
+            raise job.error
+
+    def _write_all(self) -> None:
+        while self._jobs:
+            self._write_next()
+            if self._writer is not None:
+                self._writer.join()
 
     def _request(self, q: dict) -> None:
         plan, what, answer = self.map.planner, q.get("do"), {"ok": True}
         try:
             if what == "goto":
-                if not self.map.joined:
-                    raise ValueError("the robot has not been recognised in the stored map yet, so coordinates mean nothing")
+                if not self.map.joined and not q.get("here"):
+                    raise ValueError("the robot has not been recognised in the stored map yet, so its coordinates mean nothing; "
+                                     "with --here they are those of the map that is shown now")
                 g = plan.go_to([float(q["x"]), float(q["y"])], None if q.get("yaw") is None else float(q["yaw"]), str(q.get("label", "")))
                 answer["goal"] = g.id
             elif what == "explore":
@@ -387,7 +450,8 @@ class Mapping:
             elif what == "cancel":
                 plan.cancel()
             elif what == "save":
-                self.map.save(q["path"])
+                self._store(q["path"], request=q)
+                return                                  # `_write_next` will answer
             elif what == "status":
                 answer.update(self.status())
             else:
@@ -406,6 +470,8 @@ class Mapping:
             seen["search"] = {**m.search.status(), "log": m.search.log}
         return {**seen, "scans": m.scan_count, "keyframes": len(m.backend.keyframes), "voxels": len(m.color), "colored": m.color.colored(1),
                 "map_mb": round(m.nbytes / 1e6, 1), "localised": m.joined, "position": pose, "mode": m.report.mode, "safety": m.report.safety,
+                "waiting_maps": len(m.stored), "autosave": {"age": None if self._saved is None else round(time.monotonic() - self._saved, 1), "error": self._save_error}
+                if self.autosave else None,
                 "route": 0 if m.planner.path is None else len(m.planner.path), "lost_scans": self.odom.channel.lost if self.odom.channel else 0,
                 "backlog": self.odom.channel.backlog() if self.odom.channel else 0}
 
@@ -414,10 +480,12 @@ class Mapping:
             if not self.step():
                 stop.wait(0.003)
 
-    def close(self) -> None:
+    def close(self, failed: bool = False) -> None:
+        """`failed`: by an error. Then the last guidance stays, so that the next process can take over task and map frame."""
         if self.view is not None:
             self.view.close()
-        if self._saving is not None:
-            self._saving.join(20.0)
-        for c in (self.odom, self.report, *self.images.values(), self.guidance, self.inbox, *([self.detector] if hasattr(self.detector, "close") else [])):
+        if not failed:
+            self._write_all()
+        self.guidance.close(leave=failed)
+        for c in (self.odom, self.report, *self.images.values(), self.inbox, *([self.detector] if hasattr(self.detector, "close") else [])):
             c.close()

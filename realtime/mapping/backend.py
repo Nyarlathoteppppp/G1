@@ -8,7 +8,8 @@ from __future__ import annotations
 
 import heapq
 import json
-from dataclasses import dataclass, field
+from copy import copy
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import numpy as np
@@ -153,15 +154,15 @@ class MapBackend:
             self.edges.append((prev.id, kf.id, inv(prev.T_odom_imu) @ T, self.cfg.odom_sigma_rot * step ** 0.5,
                                float(np.hypot(self.cfg.odom_sigma_pos * step ** 0.5, drift)), False))
         elif self.keyframes:
-            self._tie(kf)
+            self._tie(kf, self.keyframes)
         self.keyframes.append(kf)
         self._newest = kf.id
         self._parts, self._part_poses = [], []
         return kf
 
-    def _tie(self, kf: Keyframe) -> None:
-        """Connects a keyframe with the nearest one of another session, or the graph would fall apart."""
-        o = min((k for k in self.keyframes if k.session != kf.session), key=lambda o: np.linalg.norm(o.T_map_imu[:3, 3] - kf.T_map_imu[:3, 3]))
+    def _tie(self, kf: Keyframe, others: list[Keyframe]) -> None:
+        """Connects a keyframe with the nearest one of another map, or the graph would fall apart."""
+        o = min(others, key=lambda o: np.linalg.norm(o.T_map_imu[:3, 3] - kf.T_map_imu[:3, 3]))
         self.edges.append((o.id, kf.id, inv(o.T_map_imu) @ kf.T_map_imu, 0.01, 0.05, False))
 
     # ---- loop closure -------------------------------------------------------------------------
@@ -278,6 +279,8 @@ class MapBackend:
             c, n = np.cos(yaw_of(k.T_map_imu)), np.sin(yaw_of(k.T_map_imu))
             xy.append(s @ np.array([[c, n], [-n, c]]) + k.T_map_imu[:2, 3])
         xy = np.concatenate(xy)
+        if not len(xy):                          # a wide hall, the walls are too far away
+            xy = np.zeros((1, 2))
         margin = 30.0
         lo = xy.min(0) - margin
         size = np.ceil((xy.max(0) + margin - lo) / cell).astype(int)
@@ -311,7 +314,7 @@ class MapBackend:
         lev = transform(L, cloud_imu)
         g = self._ground_height(lev)
         q = _core.voxel_filter(np.column_stack([self._structure(lev, g), np.zeros(len(self._structure(lev, g)))]).astype(np.float32), c.bev_cell)[:, :2]
-        if len(q) < 30:
+        if len(q) < 30 or not ref.any():         # nothing upright here, or in the whole map
             return RelocResult(False, np.eye(4), 0.0, 0.0, 0)
         peaks = []
         for yaw in np.arange(c.bev_yaw_steps) * 2 * np.pi / c.bev_yaw_steps:
@@ -396,10 +399,10 @@ class MapBackend:
         self._T_map_odom, self._reference_bev = T @ self._T_map_odom, None
         return [T] * (len(self.keyframes) + 1)
 
-    def join(self, other: "MapBackend") -> int:
+    def join(self, other: "MapBackend", hold: bool = False) -> int:
         """Takes over the keyframes of another map in the same frame, which must not be used any more. The own ones keep their
-        numbers; the one being collected must have been closed. The other map stays where it is when the graph is optimised.
-        Returns what was added to its numbers."""
+        numbers; the one being collected must have been closed. The other map stays where it is when the graph is optimised,
+        with `hold` this one. Returns what was added to its numbers."""
         if self._part_poses:
             raise ValueError("close the open keyframe first, its number would be given away")
         n, later = len(self.keyframes), 1 + max([self.session] + [k.session for k in self.keyframes])
@@ -407,12 +410,19 @@ class MapBackend:
             k.id, k.session = k.id + n, k.session + later
         self.keyframes += other.keyframes
         self.edges += [(i + n, j + n, *e) for i, j, *e in other.edges]
-        self._fixed, self._reference_bev = n + other._fixed, None
-        if self._newest is not None:
-            self._tie(self.keyframes[self._newest])
+        self._fixed, self._reference_bev = self._fixed if hold else n + other._fixed, None
+        if self._newest is not None:                     # the robot has just been recognised beside one of the new keyframes
+            self._tie(self.keyframes[self._newest], other.keyframes)
         return n
 
     # ---- storage ------------------------------------------------------------------------------
+    def copy(self) -> "MapBackend":
+        """An independent one with the same content, for example to close its open keyframe before it is stored."""
+        b = copy(self)
+        b.keyframes, b.edges = [replace(k) for k in self.keyframes], list(self.edges)
+        b._parts, b._part_poses = list(self._parts), list(self._part_poses)
+        return b
+
     def save(self, path: str | Path) -> None:
         self.storage(path)()
 
