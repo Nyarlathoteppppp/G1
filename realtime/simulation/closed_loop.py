@@ -12,8 +12,10 @@ from __future__ import annotations
 import heapq
 import itertools
 import json
+import tempfile
 import time
-from dataclasses import asdict, dataclass, field
+from collections import deque
+from dataclasses import dataclass, field
 
 import numpy as np
 
@@ -21,7 +23,11 @@ from realtime import _core
 from realtime.config import g1
 from realtime.geometry import inv, transform, wrap, yaw_of
 from realtime.navigation.navigator import Mode
+from realtime.runtime import contract
 from realtime.runtime.core import CoreConfig, RealtimeCore
+from realtime.runtime.front import FrontEnd
+from realtime.runtime.map_server import MapServer
+from realtime.runtime.messages import Guidance
 from realtime.safety.supervisor import State
 from realtime.sensors.camera_file import named_camera
 
@@ -45,13 +51,39 @@ class Latency:
         return max(0.2 * m, float(rng.normal(m, s)))
 
 
+FAULTS = {
+    "lidar_loss": "no scans",
+    "lidar_thin": "the share `value` of the points is missing, in blocks of 96 like lost packets",
+    "imu_loss": "no IMU data",
+    "state_loss": "neither joint angles nor any other state of the robot",
+    "legs_stuck": "the joint angles stay as they were, while their stamps go on",
+    "camera_loss": "no images",
+    "depth_loss": "no pictures of the depth camera",
+    "camera_clock": "the stamps of the images are off by `value` [s]",
+    "slow_perception": "odometry and local map take `value` [s] longer",
+    "plan_loss": "the local planner hangs",
+    "control_restart": "the control half dies, a new one begins to work at the end",
+    "lost_map": "the mapping half hangs",
+    "map_restart": "the mapping half dies, a new one begins to work at the end with the map as it was stored `value` [s] before the start; a negative value: nothing was stored",
+    "model_loss": "no answers of the learned local planner",
+    "detector_loss": "no answers of the detector",
+    "command_loss": "commands do not reach the robot",
+    "takeover": "somebody uses the remote",
+    "estop": "the emergency stop is pressed",
+}
+
+
 @dataclass
 class Fault:
-    """kind: lidar_loss, imu_loss, camera_loss, depth_loss, model_loss, command_loss, slow_perception, takeover, estop, lost_map"""
+    """See FAULTS. Several of them may overlap."""
     kind: str
     start: float
     duration: float = 1.0
     value: float = 0.3
+
+    def __post_init__(self):
+        if self.kind not in FAULTS:
+            raise ValueError(f"unknown fault {self.kind!r}")
 
 
 @dataclass
@@ -103,10 +135,19 @@ class ClosedLoop:
         self.predictor, self.detector = predictor, detector
         if detector is not None:
             self.core.map.look_with(detector.attach(self))
+        without = {"model_loss": predictor, "detector_loss": detector, "camera_loss": self.camera, "camera_clock": self.camera}
+        if missing := [f.kind for f in r.faults if without.get(f.kind, self) is None]:
+            raise ValueError(f"nothing in this run can suffer from {', '.join(missing)}")
         self._queue: list = []
         self._order = itertools.count()
         self._imu_out: list = []
+        self._unread: deque = deque(maxlen=contract.CAPACITY[contract.ODOM][0] - 1)      # for the mapping half; a SharedRing keeps one slot free
+        self._left: Guidance | None = None     # by a mapping half that has died
+        self._stored: tempfile.TemporaryDirectory | None = None
+        self._state_t, self._legs = 0.0, self.robot.leg_angles()
         self.trace: list = []
+        self.gate: list = []                   # every round of the safety gate: time, state, reasons, released command
+        self.executed: list = []               # every change of the command that the robot follows: time, command
         self.odom: list = []
         self.timeline: list = []
         self.min_clearance = np.inf
@@ -129,9 +170,8 @@ class ClosedLoop:
             self.at(self.robot.t + period, tick)
         self.at(t, tick)
 
-    def fault(self, kind: str, t: float | None = None) -> Fault | None:
-        t = self.robot.t if t is None else t
-        return next((f for f in self.run_cfg.faults if f.kind == kind and f.start <= t < f.start + f.duration), None)
+    def fault(self, *kinds: str) -> Fault | None:
+        return next((f for f in self.run_cfg.faults if f.kind in kinds and f.start <= self.robot.t < f.start + f.duration), None)
 
     # ---- sensors ------------------------------------------------------------------------------
     def _lidar(self) -> None:
@@ -142,6 +182,10 @@ class ClosedLoop:
             w = self.world.walkers[k]
             self.scene.move(i, np.array([*w.position(), w.height / 2], np.float32))
         scan = self.lidar.scan(self.scene, self.history, t, self._self_cast if self.run_cfg.self_hits else None)
+        if thin := self.fault("lidar_thin"):
+            block = (scan.rel_time * (self.lidar.points / self.lidar.period / 96)).astype(int)
+            keep = self.rng.random(block.max() + 1)[block] >= thin.value
+            scan.xyz, scan.rel_time = scan.xyz[keep], scan.rel_time[keep]
         l = self.run_cfg.latency
         delay = l.draw("lidar_transport", self.rng) + l.draw("perception", self.rng)
         slow = self.fault("slow_perception")
@@ -172,7 +216,8 @@ class ClosedLoop:
 
     def _expose(self, t: float) -> None:
         image, _ = self.camera.capture(self.scene, self.history, t)
-        self.at(t + self.run_cfg.latency.draw("camera", self.rng), self._on_image, t, image)
+        step = self.fault("camera_clock")
+        self.at(t + self.run_cfg.latency.draw("camera", self.rng), self._on_image, t + (step.value if step else 0.0), image)
 
     def _depth_tick(self) -> None:
         t = self.robot.t
@@ -184,12 +229,18 @@ class ClosedLoop:
     # ---- deliveries ---------------------------------------------------------------------------
     def _flush_imu(self) -> None:
         if self._imu_out:
-            self.core.on_imu(np.array(self._imu_out))
+            if not self.fault("control_restart"):
+                self.core.on_imu(np.array(self._imu_out))
             self._imu_out.clear()
 
     def _on_scan(self, scan) -> None:
         self._flush_imu()
-        out = self.core.on_scan(scan)
+        if self.fault("control_restart"):
+            return
+        out, packet = self.core.front.on_scan(scan)
+        if packet is not None:
+            self._unread.append(packet)
+            self._mapping()
         if out is None:
             return
         if out.lio.levelled and self.T_true_odom is None:
@@ -199,6 +250,40 @@ class ClosedLoop:
             self._map_aligned()
         if out.lio.levelled and self.core.front.session == self._session:
             self.odom.append((out.t, np.asarray(out.lio.T_world_imu), self._true_pose(out.t), self.core.backend.T_map_odom.copy()))
+
+    def _mapping(self) -> bool:
+        """The mapping half reads its input. While it is silent the scans wait like in the ring between the two processes, which
+        keeps the newest ones. A process that has been started anew reads what is written from then on."""
+        if self.fault("map_restart"):
+            self._unread.clear()
+        if self.fault("map_restart", "lost_map"):
+            return False
+        while self._unread:
+            p = self._unread.popleft()
+            left, self._left = self._left, None
+            if left is not None and left.session == p.session:
+                self.core.map.resume(left, self.robot.t)
+            self.core.map.on_packet(p)
+        return True
+
+    def _store_map(self) -> None:
+        self._stored = tempfile.TemporaryDirectory(prefix="autosave_")
+        self.core.map.save(self._stored.name)
+
+    def _new_map(self) -> None:
+        """What a mapping process leaves behind is its last guidance and the last autosave."""
+        c = self.core
+        self._left = c.front.guidance
+        c.map = MapServer.load(c.cfg, self._stored.name, c.lat) if self._stored else MapServer(c.cfg, recorder=c.lat)
+        c.map.on_corrections = lambda k: c.apply_corrections(k)
+        if self.detector is not None:
+            c.map.look_with(self.detector)
+
+    def _new_control(self) -> None:
+        """A control process leaves nothing behind. Its log stays for the report of the run."""
+        c, log = self.core, self.core.safety.events
+        c.front = FrontEnd(c.cfg, c.lat, session=self.robot.t)
+        c.safety.events = log + [(round(self.robot.t, 3), "control half started anew")]
 
     def _true_pose(self, t: float) -> np.ndarray:
         R, p = self.history.at(np.array([t]))
@@ -223,14 +308,16 @@ class ClosedLoop:
 
     def _on_image(self, t: float, image: np.ndarray) -> None:
         self._flush_imu()
-        self.core.offer_image(0, self.camera.model, image, t)
+        if self._mapping():
+            self.core.offer_image(0, self.camera.model, image, t)
 
     def _background(self) -> None:
-        self.core.background(self.robot.t)
+        if self._mapping():
+            self.core.background(self.robot.t)
 
     def _plan(self) -> None:
         self._flush_imu()
-        out = self.core.plan(self.robot.t)
+        out = None if self.fault("plan_loss", "control_restart") else self.core.plan(self.robot.t)
         if out is not None:
             self.at(self.robot.t + self.run_cfg.latency.draw("planning", self.rng), self.core.commit, out, self.robot.t)
             if not self.timeline or self.timeline[-1][1] != out.mode.value:
@@ -238,6 +325,8 @@ class ClosedLoop:
 
     def _guard(self) -> None:
         self._flush_imu()
+        if self.fault("control_restart"):
+            return
         t = self.robot.t
         if self.run_cfg.auto_arm and t >= self.run_cfg.auto_arm and self.core.safety.state is State.READY:
             self.core.safety.arm(t)
@@ -245,7 +334,8 @@ class ClosedLoop:
         elif self.run_cfg.rearm and self.core.safety.state in (State.LATCHED, State.READY) and self.core.map.joined and not self.run_cfg.auto_arm:
             if self.core.safety.arm(t) and self.core.nav.goal is None:
                 self._map_aligned()
-        s = self.core.guard(t, estop=self.fault("estop") is not None, remote_active=self.fault("takeover") is not None)
+        s = self.core.guard(t, estop=self.fault("estop") is not None, remote_active=self.fault("takeover") is not None, robot_state_age=t - self._state_t)
+        self.gate.append((t, s.state.value, s.reasons, *s.command))
         active = s.state is State.ACTIVE
         if active and not self.fault("command_loss"):
             self.at(t + self.run_cfg.latency.draw("command", self.rng), self._execute, s.command.copy(), t)
@@ -253,8 +343,13 @@ class ClosedLoop:
             self.at(t + self.run_cfg.latency.draw("command", self.rng), self._execute, np.zeros(3), t)
 
     def _execute(self, command: np.ndarray, sent: float) -> None:
-        self.robot.command = command
+        self._obey(command)
         self._last_command = self.robot.t
+
+    def _obey(self, command: np.ndarray) -> None:
+        if np.any(command != self.robot.command):
+            self.executed.append((self.robot.t, *command))
+        self.robot.command = command
 
     # ---- main loop ----------------------------------------------------------------------------
     def run(self) -> dict:
@@ -271,6 +366,11 @@ class ClosedLoop:
             self.every(0.34, 1 / r.depth_rate, self._depth_tick)
         if self.predictor is not None:
             self.every(1.0, self.predictor.period, lambda: self.predictor.tick(self))
+        for f in r.faults:
+            if f.kind == "map_restart" and f.value >= 0:
+                self.at(f.start - f.value, self._store_map)
+            if f.kind in ("map_restart", "control_restart"):
+                self.at(f.start, self._new_map if f.kind == "map_restart" else self._new_control)
         imu_sum, n = np.zeros(6), 0
         last = self.robot.pose()[:2]
         end_after = None
@@ -285,10 +385,14 @@ class ClosedLoop:
                     self._imu_out.append([t - self.robot.dt / 2 + self.core.cfg.imu_delay, *self.imu.measure(imu_sum / 2)])  # stamped late, like the real one
                 imu_sum[:] = 0
                 n = 0
-            if r.legs and self.robot._n % 4 == 0:
-                self.core.on_feet(t, g1.feet_in_imu(self.robot.leg_angles() + self.joint_offset))
+            if self.robot._n % 4 == 0 and not self.fault("state_loss"):
+                self._state_t = t
+                if not self.fault("legs_stuck"):
+                    self._legs = self.robot.leg_angles()
+                if r.legs:
+                    self.core.on_feet(t, g1.feet_in_imu(self._legs + self.joint_offset))
             if t - self._last_command > r.command_duration:
-                self.robot.command = np.zeros(3)  # robot-side watchdog
+                self._obey(np.zeros(3))      # robot-side watchdog
             while self._queue and self._queue[0][0] <= t + 1e-9:
                 _, _, fn, args = heapq.heappop(self._queue)
                 fn(*args)
@@ -304,7 +408,7 @@ class ClosedLoop:
                                    nav.time_to_collision if nav else 0.0, nav.observation_age if nav else 0.0))
                 if self.robot.fallen:
                     break
-                if end_after is None and (self.search.done if self.search is not None else self.core.nav.mode in (Mode.ARRIVED, Mode.FAILED)):
+                if end_after is None and (self.search.done if self.search is not None else not r.find and self.core.nav.mode in (Mode.ARRIVED, Mode.FAILED)):
                     end_after = t + 1.0
                 if end_after is not None and t > end_after:
                     break
@@ -388,7 +492,7 @@ def main() -> None:
     ap.add_argument("--explore", action="store_true")
     ap.add_argument("--self-hits", action="store_true")
     ap.add_argument("--no-legs", action="store_true", help="no leg odometry")
-    ap.add_argument("--fault", action="append", default=[], metavar="KIND:START:DURATION[:VALUE]")
+    ap.add_argument("--fault", action="append", default=[], metavar="KIND:START:DURATION[:VALUE]", help="; ".join(f"{k}: {v}" for k, v in FAULTS.items()))
     ap.add_argument("--rearm", action="store_true", help="the simulated operator arms again after latched faults")
     ap.add_argument("--save", default=None, help="write trace and maps for plotting (.npz)")
     ap.add_argument("--quiet", action="store_true")
