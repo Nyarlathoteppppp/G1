@@ -199,6 +199,16 @@ def test_narrow_gap_is_passed_slowly():
     assert fast > 0.5 and 0.1 < slow < 0.45
 
 
+@pytest.mark.parametrize("pose", [(0.22, -0.21, 2.56), (-0.7, -0.33, 1.57)])
+def test_stepping_away_from_a_table_leads_away(pose):
+    """The hands are at the corner or at the edge. A turn into the table must not be cheaper than a step back only because
+    it is over at once."""
+    from realtime.navigation.navigator import LocalNavigator, NavigatorConfig
+
+    r = Room().box(-1.4, 0, 0, 0.8).plan(pose, (-2.5, -0.4), config=LocalNavigator(NavigatorConfig())._away)
+    assert r.command[0] < -0.1 and r.time_to_collision > 2.0
+
+
 def test_unknown_ground_is_not_entered():
     room = Room().box(0.8, -3, 3, 3, value=0)
     r = room.plan((0, 0, 0), (2.5, 0), (0.4, 0, 0))

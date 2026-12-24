@@ -435,12 +435,14 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
               // From within an obstacle: away from it, after half a second in which the walk gets going.
               const float limit = !tight ? need : c0 > 0.f ? std::max(0.5f * c0, c0 - 0.01f) : std::min(need, c0 - 0.005f + 0.008f * float(std::max(0, s - 3)));
               min_clear = std::min(min_clear, cl);
+              const double lack = std::clamp((c.comfortable - double(cl)) / c.comfortable, 0.0, 1.5);
               if (cl < limit || unseen(nx, ny, std::cos(na), std::sin(na))) {  // it will have to stop in front of this; for moving objects it stands here from now on
                 hit = true;
                 ttc = t;
                 if (traj.empty()) traj.emplace_back(x, y, yaw);
+                // Then it stays in the tight place. Otherwise a turn that touches at once would cost less than walking away.
+                if (tight) clear_cost += lack * lack * (c.horizon - s * c.dt);
               } else {
-                const double lack = std::clamp((c.comfortable - double(cl)) / c.comfortable, 0.0, 1.5);
                 clear_cost += lack * lack * c.dt;
               }
             }
