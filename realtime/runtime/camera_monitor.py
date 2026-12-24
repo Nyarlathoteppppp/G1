@@ -39,8 +39,9 @@ from .messages import PoseHistory, ScanPacket
 class MonitorConfig:
     max_rotation: float = 0.0052     # a deviation beyond 0.3 degrees [rad] ...
     max_time: float = 0.005          # ... or beyond this [s] ...
-    min_sigmas: float = 2.5          # ... that is this significant ...
-    warn_after: float = 10.0         # ... is reported when it has lasted this long [s]
+    min_sigmas: float = 3.0          # ... that is this significant ...
+    warn_after: float = 5.0          # ... is reported when it has lasted this long [s]
+    patience: float = 20.0           # a tracker that finds no agreement between images and points starts anew after this long [s]
     adopt: bool = False              # use the estimate for later images: when it has converged, the robot stands still ...
     adopt_after: float = 30.0        # ... and the deviation has lasted this long [s]
     span: float = 1.0                # scans this long before and after an image make up its point cloud [s]
@@ -70,11 +71,14 @@ class _Watched:
         self.replaced = 0
         self.tracker: CameraTracker | None = None
         self.up = np.zeros(3)
+        self.begun = -np.inf                     # stamp of its first keyframe
         self.view: np.ndarray | None = None      # where the last keyframe was taken
         self.status: OnlineStatus | None = None
         self.t = -np.inf                         # stamp of the last keyframe
-        self.since: float | None = None          # the deviation has been beyond the limit from here on
+        self.found: str | None = None            # "moved": the deviation is beyond the limit, "lost": the images do not fit at all ...
+        self.since = -np.inf                     # ... from here on
         self.warned = False
+        self.changes: deque = deque(maxlen=10)   # stamps at which the camera seems to have moved
         self.keyframes, self.cpu, self.problem = 0, 0.0, None
 
 
@@ -142,17 +146,15 @@ class CameraMonitor:
 
     def _describe(self, c: _Watched) -> dict:
         s, now = c.status, self._newest
-        out = {"name": c.use.name, "state": "failed" if c.tracker is None and c.problem else Health.COLLECTING.value if s is None else s.health.value}
+        out = {"name": c.use.name, "state": s.health.value if s is not None else "failed" if c.problem else Health.COLLECTING.value}
         if s is not None:
             d = s.calibration.minus(CameraCalibration.of(c.use))
             (rot, s_rot), (shift, s_shift) = _size(d[:3], s.sigma[:3]), _size(d[3:6], s.sigma[3:6])
             deviation, sigma = ({"deg": round(float(np.degrees(a)), 2), "cm": round(100 * b, 1), "ms": round(1e3 * float(x), 1)}
                                 for a, b, x in ((rot, shift, d[6]), (s_rot, s_shift, s.sigma[6])))
-            out |= {"deviation": deviation, "sigma": sigma,
-                    "beyond_limit_s": None if c.since is None else round(c.t - c.since, 1), "warning": c.warned, "reasons": list(s.reasons),
-                    "age_s": round(now - c.t, 1)}
-        changes = [] if c.tracker is None else [round(now - t, 1) for t in c.tracker.changes]
-        return out | {"changes_s_ago": changes, "keyframes": c.keyframes, "replaced": c.replaced, "cpu_s": round(c.cpu, 1), "adopted": list(c.adopted),
+            out |= {"deviation": deviation, "sigma": sigma, "found": c.found, "for_s": round(c.t - c.since, 1) if c.found else None,
+                    "warning": c.warned, "reasons": list(s.reasons), "age_s": round(now - c.t, 1)}
+        return out | {"changes_s_ago": [round(now - t, 1) for t in list(c.changes)], "keyframes": c.keyframes, "replaced": c.replaced, "cpu_s": round(c.cpu, 1), "adopted": list(c.adopted),
                       "problem": c.problem}
 
     # ---- work ---------------------------------------------------------------------------------
@@ -198,7 +200,7 @@ class CameraMonitor:
             except Exception as e:                   # whatever it is, the map goes on without the monitor
                 if c.problem is None:
                     self._say(f"camera {k} ({c.use.name}) is not monitored: {type(e).__name__}: {e}")
-                c.problem, c.tracker, c.status, c.since = f"{type(e).__name__}: {e}", None, None, None
+                c.problem, c.tracker, c.status, c.found = f"{type(e).__name__}: {e}", None, None, None
             c.cpu += time.thread_time() - start
         return oldest is not None
 
@@ -206,7 +208,7 @@ class CameraMonitor:
         f = min(1.0, self.cfg.max_width / c.use.width)
         if c.tracker is None:
             up = np.mean([p.T_odom_imu[2, :3] for p in scans], 0)
-            c.up, c.view, c.since = up / np.linalg.norm(up), None, None
+            c.up, c.view, c.begun = up / np.linalg.norm(up), None, t
             c.tracker = self._make(scaled(c.use, f), self.poses, c.up)
         if gap:
             c.tracker.pairs.drop_before(np.inf)
@@ -239,23 +241,30 @@ class CameraMonitor:
         return (q @ T_odom_cam[:3, :3].T + T_odom_cam[:3, 3]).astype(np.float32)
 
     def _judge(self, k: int, c: _Watched) -> None:
-        s, cfg = c.status, self.cfg
+        s, cfg, tracker, found = c.status, self.cfg, c.tracker, None
         d = s.calibration.minus(CameraCalibration.of(c.use))
-        (rot, s_rot), lost = _size(d[:3], s.sigma[:3]), c.tracker.lost
-        ease = 1.0 if c.since is None else 0.7       # an estimate near the limit must not flicker
-        beyond = rot > ease * max(cfg.max_rotation, cfg.min_sigmas * s_rot) or abs(d[6]) > ease * max(cfg.max_time, cfg.min_sigmas * s.sigma[6])
-        if not beyond and not lost:
-            c.since, c.warned = None, False
-            return
-        c.since = c.t if c.since is None else c.since
-        if not c.warned and c.t - c.since >= cfg.warn_after:
+        rot, s_rot = _size(d[:3], s.sigma[:3])
+        ease = 0.7 if c.found == "moved" else 1.0    # an estimate near the limit must not flicker
+        if tracker.lost:
+            found = "lost"
+        elif not tracker.settled:
+            found = c.found                          # it has only just begun, which takes nothing back
+        elif rot > ease * max(cfg.max_rotation, cfg.min_sigmas * s_rot) or abs(d[6]) > ease * max(cfg.max_time, cfg.min_sigmas * s.sigma[6]):
+            found = "moved"
+        if tracker.changes and tracker.changes[-1] == c.t or (found == "lost" and c.found != "lost"):
+            c.changes.append(c.t)
+        if found != c.found:
+            c.found, c.since, c.warned = found, c.t, False
+        if found and not c.warned and c.t - c.since >= cfg.warn_after:
             c.warned = True
-            self._say(f"camera {k} ({c.use.name}): " + ("the images do not fit the LiDAR points at all (large knock, clock step or dirty lens)" if lost else
+            self._say(f"camera {k} ({c.use.name}): " + ("the images do not fit the LiDAR points at all (large knock, clock step or dirty lens)" if found == "lost" else
                       f"mounting or clock differ from the calibration in use by {np.degrees(rot):.1f} deg, {100 * np.linalg.norm(d[3:6]):.1f} cm, {1e3 * d[6]:+.0f} ms"))
+        if tracker.lost and c.t - c.begun >= cfg.patience:
+            c.tracker = None                         # it does not find back from there; a new one starts with coarse images, which bear more
 
     # ---- adoption -----------------------------------------------------------------------------
     def _may_adopt(self, c: _Watched) -> bool:
-        return (c.since is not None and c.t - c.since >= self.cfg.adopt_after and c.status.health is Health.CONVERGED
+        return (c.found == "moved" and c.t - c.since >= self.cfg.adopt_after and c.status.health is Health.CONVERGED
                 and self._newest - c.t < 5.0 and self._still())
 
     def _still(self) -> bool:
@@ -275,7 +284,7 @@ class CameraMonitor:
         with self._cv:
             if self._cameras.get(k) is not c:        # a new session has begun meanwhile
                 return
-            c.use, c.since, c.warned = cam, None, False
+            c.use, c.found, c.warned = cam, None, False
         file = None
         if k in self.files:
             try:

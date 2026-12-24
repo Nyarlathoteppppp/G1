@@ -17,7 +17,7 @@ from realtime.sensors.camera_file import load_camera, save_camera
 
 from .test_calibration import CAMERA, TRUE, Room, Trajectory
 
-STOP, END = 40.0, 43.0            # the robot walks, then stands still
+STOP, END = 30.0, 33.0            # the robot walks, then stands still
 WRONG = TRUE.plus(-injection(1.0, 2.0, 15.0)).apply(CAMERA)
 
 
@@ -78,7 +78,7 @@ def test_a_correct_calibration_raises_no_alarm_and_stays(recording):
 
 
 def test_a_wrong_calibration_is_reported_and_adopted_when_the_robot_stands(recording):
-    m, said, used = replay(recording, WRONG, MonitorConfig(adopt=True))
+    m, said, used = replay(recording, WRONG, MonitorConfig(adopt=True, adopt_after=10.0))
     (warned, text), (adopted, note) = said
     assert "differ" in text and warned < 25 and "changed" in note and STOP < adopted
     assert all((u is WRONG) == (t <= adopted) for t, u in used)
@@ -95,8 +95,8 @@ ERROR = np.r_[0.01, -0.02, 0.01, 0.02, 0.03, -0.01, 0.01, 0]
 class Stub:
     """Stands in for CameraTracker. It is sure that the calibration is off by `error`."""
 
-    def __init__(self, cam, poses, up, error=ERROR, act=lambda t: None):
-        self.start, self.up, self.error, self.act = CameraCalibration.of(cam), up, error, act
+    def __init__(self, cam, poses, up, error=ERROR, act=lambda t: None, settled=True):
+        self.start, self.up, self.error, self.act, self.settled = CameraCalibration.of(cam), up, error, act, settled
         self.changes, self.lost, self.stamps, self.clouds, self.cuts = [], False, [], [], []
         self.pairs = SimpleNamespace(drop_before=self.cuts.append)
 
@@ -110,10 +110,10 @@ class Rig:
     """A monitor with stand-ins, fed like by the mapping loop."""
 
     def __init__(self, config=None, walk=None, files=None, **kw):
-        self.stubs, self.said, self.used, self.poses, self.walk = [], [], [], PoseHistory(30.0), walk or Walk()
+        self.stubs, self.said, self.used, self.poses, self.walk, self.kw = [], [], [], PoseHistory(30.0), walk or Walk(), kw
 
         def make(*a):
-            self.stubs.append(Stub(*a, **kw))
+            self.stubs.append(Stub(*a, **self.kw))
             return self.stubs[-1]
 
         self.monitor = CameraMonitor(self.poses, config, files, tracker=make, say=self.said.append)
@@ -184,6 +184,21 @@ def test_adoption_waits_for_a_stop_and_never_overwrites_a_file(tmp_path, monkeyp
     stored, source = load_camera(tmp_path / "front_now_1.toml")
     assert np.allclose(stored.T_imu_cam, new.T_imu_cam, atol=1e-8) and source == {"driver": "v4l2"}
     assert original.read_text() == text and taken.read_text() == "mine" and len(list(tmp_path.iterdir())) == 3
+
+
+def test_a_tracker_that_is_lost_starts_anew_and_the_alarm_stays_until_it_has_settled():
+    rig = Rig(error=np.zeros(8))
+    rig.feed(0, 15)
+    rig.stubs[0].lost = True
+    rig.feed(15, 18)
+    assert len(rig.stubs) == 1 and not rig.said          # it may still find its way
+    rig.kw["settled"] = False
+    rig.feed(18, 25)
+    s = rig.monitor.status()["0"]
+    assert len(rig.stubs) == 2 and len(rig.said) == 1 and "do not fit" in rig.said[0] and s["warning"] and 9 < s["changes_s_ago"][0] < 11
+    rig.stubs[1].settled = True
+    rig.feed(25, 26)
+    assert not rig.monitor.status()["0"]["warning"] and len(rig.said) == 1 and len(rig.stubs) == 2
 
 
 def test_a_failing_tracker_is_reported_and_the_map_goes_on(run):

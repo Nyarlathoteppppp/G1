@@ -251,7 +251,7 @@ class CameraTracker:
         self.changes: list[float] = []   # times at which the mounting seems to have moved
         self._last = -np.inf
         self._at_level = 0
-        self._armed = False              # the finest level has settled once
+        self.settled = False             # the finest level has settled once; before that the error can be several sigma
         self.suspicions = 0              # 1 = one set of keyframes contradicts the estimate, the next one decides
         self._monitor: deque[tuple] = deque(maxlen=self.cfg.monitor_groups)
         self.informed = -np.inf          # stamp of the last keyframe that was used
@@ -333,13 +333,13 @@ class CameraTracker:
         self._at_level += 1
         moved = np.abs(self.filter.x.minus(before)) > 0.5 * np.asarray(self.filter.cfg.target_sigma)
         finest = self.stage == len(self.cfg.levels) - 1
-        self._armed = finest and (self._armed or self.filter.settled)
-        moved_to = self._moved(i, x) if self._armed else None
+        self.settled = finest and (self.settled or self.filter.settled)
+        moved_to = self._moved(i, x) if self.settled else None
         if moved_to is not None:
             self.filter.x, self.filter.changed, self.suspicions = moved_to, True, 0
             status = self.filter.status()
             self.changes.append(t)
-            self.stage, self._at_level, self._armed = max(0, len(self.cfg.levels) - 2), 0, False
+            self.stage, self._at_level, self.settled = max(0, len(self.cfg.levels) - 2), 0, False
             self.pairs.drop_before(np.inf)  # images from before and after the knock must not be paired
             self._mismatch.clear()
             self.filter.decay(0.0)
