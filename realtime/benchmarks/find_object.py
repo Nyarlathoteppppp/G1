@@ -9,7 +9,8 @@ Every run consists of up to four tasks in the office scene:
     moved    like `again`, but the thing has been carried to another room in the meantime
     fresh    the same start as `again` without the stored knowledge, for comparison
 
-`sim` is a stand-in with true boxes, late answers, misses and a carton that looks like the thing from afar.
+All starts are drawn at random, two for every run. `sim` is a stand-in with true boxes, late answers, misses and a carton that
+looks like the thing from afar; with `--lookalike` from close by as well, and then nothing but luck can tell them apart.
 `owlv2` runs the real network on the rendered pictures (needs OWLV2_WEIGHTS and an environment with PyTorch).
 """
 from __future__ import annotations
@@ -37,13 +38,15 @@ def make_detector(a: dict, seed: int):
 
     latency = (a["latency"], 0.1 * a["latency"])
     if a["detector"] == "sim":
-        return SimDetector(DetectorConfig(latency, a["miss"], looks_like={"carton": "extinguisher"}), seed, ViewConfig(patch=16))
+        c = DetectorConfig(latency, a["miss"], looks_like={"carton": "extinguisher"})
+        c.near_px = np.inf if a["lookalike"] else c.near_px
+        return SimDetector(c, seed, ViewConfig(patch=16))
     from realtime.vision.open_vocabulary import Owlv2
     return InlineDetector(Owlv2(os.environ["OWLV2_WEIGHTS"], threads=a["threads"]), latency, seed)
 
 
 def one(job: tuple) -> list[dict]:
-    a, seed, second_start = job
+    a, seed, starts = job
     from realtime.runtime.core import RealtimeCore
     from realtime.runtime.search import SearchConfig
     from realtime.simulation.closed_loop import ClosedLoop, RunConfig
@@ -53,8 +56,7 @@ def one(job: tuple) -> list[dict]:
         truth = None
         for task in a["tasks"]:
             world = SCENES["office"]()
-            if task != "new":
-                world.start = second_start
+            world.start = starts[task != "new"]
             if task == "moved":
                 for i in world.items:
                     if i.label == world.target:
@@ -90,6 +92,7 @@ def main(argv=None) -> None:
     ap.add_argument("--detector", default="sim", choices=["sim", "owlv2"])
     ap.add_argument("--latency", type=float, default=0.5, help="exposure to answer [s]")
     ap.add_argument("--miss", type=float, default=0.15)
+    ap.add_argument("--lookalike", action="store_true", help="the carton is taken for the thing at any distance")
     ap.add_argument("--accept", type=float)
     ap.add_argument("--confirm", type=float)
     ap.add_argument("--threads", type=int, default=1)
@@ -102,10 +105,10 @@ def main(argv=None) -> None:
     a["search"] = {k: a.pop(k) for k in ("accept", "confirm") if a[k] is not None} if a["accept"] or a["confirm"] else {}
     if a["out"]:
         Path(a["out"]).mkdir(parents=True, exist_ok=True)
-    starts = start_poses("office", a["first"] + a["runs"], seed=7)[a["first"]:]
+    starts = start_poses("office", 2 * (a["first"] + a["runs"]), seed=7)[2 * a["first"]:]
     rows = []
     with mp.get_context("spawn").Pool(a["jobs"], maxtasksperchild=1) as pool:
-        for rs in pool.imap_unordered(one, [(a, a["first"] + k, s) for k, s in enumerate(starts)]):
+        for rs in pool.imap_unordered(one, [(a, a["first"] + k, starts[2 * k:2 * k + 2]) for k in range(a["runs"])]):
             for r in rs:
                 rows.append(r)
                 print(json.dumps(r, ensure_ascii=False, default=str), flush=True)
@@ -117,7 +120,7 @@ def main(argv=None) -> None:
         g = [r for r in rows if r["task"] == t]
         ok = [r for r in g if r["success"]]
         if g:
-            print(json.dumps({"task": t, "runs": len(g), "found": len(ok), "duration_s_p50_max": None if not ok else [float(np.median([r["duration_s"] for r in ok])), max(r["duration_s"] for r in ok)],
+            print(json.dumps({"task": t, "runs": len(g), "found": len(ok), "wrong_thing": sum(r["state"] == "found" and not r["success"] for r in g), "duration_s_p50_max": None if not ok else [float(np.median([r["duration_s"] for r in ok])), max(r["duration_s"] for r in ok)],
                               "path_m_p50": None if not ok else float(np.median([r["path_m"] for r in ok])), "error_m_max": max((r["error_m"] for r in ok), default=None),
                               "ruled_out": sum(r["ruled_out"] or 0 for r in g), "collisions": sum(bool(r["collisions"]) for r in g)}))
 

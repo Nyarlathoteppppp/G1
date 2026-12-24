@@ -402,6 +402,21 @@ def test_a_robot_that_was_blind_for_too_long_starts_a_new_odometry_frame(run):
     assert front.lat.events("odometry_restarted") == 1
 
 
+def test_the_planner_knows_whether_its_commands_move_the_robot(run):
+    """They do not before somebody has armed it, and not in shadow mode, although the gate is open then."""
+    data, front, k, free = run[0], FrontEnd(g1.core_config(), session=1.0), 0, []
+    for i, scan in enumerate(data.scans[:25]):
+        j = np.searchsorted(data.imu[:, 0], scan.t_end + 0.012)
+        front.on_imu(data.imu[k:j])
+        k = j
+        front.on_scan(scan)
+        if i == 20:
+            assert front.safety.arm(scan.t_end)
+        state = front.guard(scan.t_end, robot_state_age=0.0, executed=i != 23).state.value
+        free.append((state, front.free))
+    assert free[19:] == [("ready", False), ("active", True), ("active", True), ("active", True), ("active", False), ("active", True)]
+
+
 def test_restarted_mapping_process_takes_over(run):
     packets = run[1]
     m = feed(MapServer(g1.core_config()), packets[:50])

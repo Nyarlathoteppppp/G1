@@ -1,11 +1,12 @@
 """Is a robot recognised in a map that covers only a part of the building? Simulation, office scene.
 
-    python -I -m realtime.benchmarks.relocalisation make WORK [--maps 4 --places 120]
+    python -I -m realtime.benchmarks.relocalisation make WORK [--maps 4 --places 120 --seed 0]
     python -I -m realtime.benchmarks.relocalisation score WORK [--maps 4 --walks 120 --jobs 2]
 
 `make` lets the robot walk through a part of the office from several starts and keeps the maps. Then it records two
 seconds of scans at random places of the whole building, once as it is and once with two people close to the robot and
 one more door closed. Many of these places are not in the maps, and there the only right answer is "I do not know".
+Another `--seed` gives other maps, places, people and noise.
 
 `score` answers two questions. How often does a single search give the right, a wrong or no pose, with and without the
 check for contradictions? And what happens on a walk past up to four places, with the rules of `runtime/stored.py`?
@@ -44,12 +45,11 @@ def _map(job) -> str:
     from realtime.simulation.closed_loop import ClosedLoop, RunConfig
     from realtime.simulation.detector import DetectorConfig, SimDetector
 
-    k, out = job
+    k, start, noise, out = job
     w = SCENES["office"]()
-    if k:
-        w.start = start_poses("office", k, seed=11)[k - 1]
-    sim = ClosedLoop(w, RunConfig(k, 60.0, camera="forward", camera_size=(320, 240), find="extinguisher"),
-                     detector=SimDetector(DetectorConfig(latency=(0.5, 0.05)), k, ViewConfig(patch=16)))
+    w.start = start or w.start
+    sim = ClosedLoop(w, RunConfig(noise, 60.0, camera="forward", camera_size=(320, 240), find="extinguisher"),
+                     detector=SimDetector(DetectorConfig(latency=(0.5, 0.05)), noise, ViewConfig(patch=16)))
     r = sim.run()
     sim.core.map.save(out / f"map{k}")
     np.savez(out / f"map{k}_truth.npz", T_world_map=sim.T_true_map)
@@ -60,7 +60,7 @@ def _scan(job):
     """Two seconds of a standing robot, as one filtered cloud in the IMU frame."""
     from realtime.simulation.sensors import Mid360
 
-    i, T, changed = job
+    i, T, changed = job                      # `i` also chooses the people, the door and the noise
     w, rng = SCENES["office"](), np.random.default_rng(9000 + i)
     if changed:
         n = 0
@@ -79,14 +79,17 @@ def _scan(job):
 
 def make_data(a) -> None:
     a.work.mkdir(parents=True, exist_ok=True)
-    rng = np.random.default_rng(5)
+    other = 10000 * a.seed
+    rng = np.random.default_rng(5 + other)
     T = [make(rot("z", yaw) @ rot("y", rng.normal(0, 0.03)) @ rot("x", rng.normal(0, 0.03)), [x, y, 0.79]) @ g1.T_BODY_IMU
-         for x, y, yaw in start_poses("office", a.places, seed=77, clearance=0.45)]
+         for x, y, yaw in start_poses("office", a.places, seed=77 + other, clearance=0.45)]
+    starts = start_poses("office", a.maps, seed=11 + other)
+    starts = starts if other else [None, *starts]        # None: where the robot stands in the scene
     with mp.get_context("spawn").Pool(a.jobs) as pool:
-        for line in pool.imap(_map, [(k, a.work) for k in range(a.maps)]):
+        for line in pool.imap(_map, [(k, starts[k], k + other, a.work) for k in range(a.maps)]):
             print(line, flush=True)
         for name in SETS:
-            clouds = pool.map(_scan, [(i, t, name != "places") for i, t in enumerate(T)])
+            clouds = pool.map(_scan, [(i + other, t, name != "places") for i, t in enumerate(T)])
             np.savez_compressed(a.work / f"{name}.npz", T=np.array(T), n=[len(c) for c in clouds], cloud=np.concatenate(clouds))
             print(name, len(clouds), flush=True)
 
@@ -172,6 +175,7 @@ def main() -> None:
     p.add_argument("work", type=Path)
     p.add_argument("--maps", type=int, default=4)
     p.add_argument("--places", type=int, default=120)
+    p.add_argument("--seed", type=int, default=0)
     p.add_argument("--walks", type=int, default=120)
     p.add_argument("--jobs", type=int, default=2)
     a = p.parse_args()

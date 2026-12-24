@@ -292,6 +292,17 @@ def test_drift_is_learned_and_removed():
     assert not d.correct(np.zeros(3)).any()                    # a robot that shall stand gets exactly zero
 
 
+def test_commands_that_nobody_carries_out_teach_no_drift():
+    """Before the robot is armed the gate already shows what it would release, and in shadow mode somebody else moves the robot."""
+    for free in (False, True):
+        nav, view, T, last = LocalNavigator(NavigatorConfig()), Room().view(), np.eye(4), np.zeros(3)
+        T[0, 3] = -2.0
+        for t in np.arange(0.0, 5.0, 0.1):
+            nav.accept(Guidance(t, np.eye(4), Goal(1, np.zeros(2)), np.array([[-2.0, 0.0], [0.0, 0.0]])))
+            last = nav.step(t, view, T, np.zeros(3), 0.15, released=last, free=free).command
+        assert last[0] > 0.2 and bool(nav.drift.bias.any()) is free
+
+
 def test_speed_limits_of_the_first_steps_only_go_down():
     from realtime.config import g1
     c, d = g1.limit_speed(g1.core_config(), 0.2, 0.4), g1.limit_speed(g1.core_config(), 5.0, 5.0)
