@@ -7,7 +7,7 @@ with them after a loop closure. They are stored with the map, so the next task s
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -248,7 +248,10 @@ def places_in_map(found: Detections, d: PatchDepth, T_map_ref: np.ndarray | None
                   eye: np.ndarray | None = None) -> list[Located | None]:
     """Locates all detections of one image; `T_map_ref` moves them from the frame of the points to the map. `eye`: where the
     camera was, in the map."""
-    out = [locate(d, b, cfg) for b in found.boxes]
+    order = np.argsort(d.pixels[:, 0])               # so that every box only has to look at the points of its own columns
+    px, seen = d.pixels[order], d.seen[order]
+    ends = np.searchsorted(px[:, 0], np.reshape(found.boxes, (-1, 4))[:, ::2])
+    out = [locate(replace(d, pixels=px[i:j], seen=seen[i:j]), b, cfg) for b, (i, j) in zip(found.boxes, ends)]
     for p in out:
         if p is not None:
             p.center, p.eye = p.center if T_map_ref is None else transform(T_map_ref, p.center[None])[0], eye
