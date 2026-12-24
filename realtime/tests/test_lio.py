@@ -127,6 +127,21 @@ def test_a_scan_that_began_in_the_hole_does_not_lose_the_robot():
         assert np.abs(r["error"][-10:]).max() < 0.05, (start, np.abs(r["error"][-10:]).max())
 
 
+def test_the_first_imu_data_after_a_hole_do_not_look_like_a_fall():
+    """Until the next scan the pose comes from the IMU alone, and one sample speaks for its own moment, not for the whole hole."""
+    run, tilt = recording("room", 12.0, 0.5), []
+    for start in np.arange(6.0, 6.6, 0.1):             # phases of the gait
+        lio, a = _core.Lio(g1.core_config().lio), run.scans[0].t0 + start
+        lio.add_imu_batch(run.imu[run.imu[:, 0] < a])
+        for s in run.scans:
+            if s.t_end < a - 0.01:
+                lio.process(s.t0, s.t_end, s.xyz, s.rel_time)
+        lio.add_imu_batch(run.imu[(run.imu[:, 0] > a + 0.8) & (run.imu[:, 0] < a + 0.83)])
+        T = np.asarray(lio.state_at(a + 0.83)[0]) @ inv(np.asarray(g1.T_BODY_IMU))
+        tilt.append(np.arccos(T[2, 2]))
+    assert max(tilt) < 0.06, np.round(tilt, 3)
+
+
 def test_without_the_bridge_a_hole_does_lose_it():
     """Keeps the tests above honest: the same holes with the last IMU sample held and no search."""
     worst = [np.abs(track(with_hole(recording("room", 12.0, 0.5), s, 1.0), legs=False, max_imu_hold=99.0, search_after=99.0)["error"][-10:]).max() for s in (6.0, 6.25, 6.5, 6.75)]

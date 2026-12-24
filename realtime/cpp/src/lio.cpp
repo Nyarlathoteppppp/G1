@@ -1044,18 +1044,18 @@ bool Lio::state_at(double t, NavState& s, V3& body_rate, double& age) const {
     for (; it != imu_.end() && it->t <= t; ++it) m.push_back(*it);
   }
   for (const ImuSample& a : m) {
-    const double dt = a.t - s.t;
+    const double dt = a.t - s.t, held = std::min(dt, cfg_.max_imu_hold);     // a sample does not speak for the hole before it
     body_rate = a.w - s.bg;
     const V3 aw = s.R * (a.a - s.ba) + s.g;
-    s.p += s.v * dt + 0.5 * dt * dt * aw;
-    s.v += aw * dt;
-    s.R = s.R * so3_exp(body_rate * dt);
+    s.p += s.v * dt + 0.5 * held * held * aw;
+    s.v += aw * held;
+    s.R = s.R * so3_exp(body_rate * held);
     s.t = a.t;
   }
   const double rest = t - s.t;
   if (rest > 0) {
     s.p += s.v * rest;
-    s.R = s.R * so3_exp(body_rate * std::min(rest, 0.05));     // the gait turns back soon, a long hole must not look like a fall
+    s.R = s.R * so3_exp(body_rate * std::min(rest, cfg_.max_imu_hold));      // the gait turns back soon, a long hole must not look like a fall
     s.t = t;
   }
   s.R = renormalize(s.R);
