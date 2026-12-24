@@ -244,10 +244,10 @@ class CameraMonitor:
         ease = 0.7 if c.found == "moved" else 1.0    # an estimate near the limit must not flicker
         if tracker.lost:
             found = "lost"
-        elif not tracker.settled:
-            found = c.found                          # it has only just begun, which takes nothing back
-        elif rot > ease * max(cfg.max_rotation, cfg.min_sigmas * s_rot) or abs(d[6]) > ease * max(cfg.max_time, cfg.min_sigmas * s.sigma[6]):
+        elif tracker.settled and (rot > ease * max(cfg.max_rotation, cfg.min_sigmas * s_rot) or abs(d[6]) > ease * max(cfg.max_time, cfg.min_sigmas * s.sigma[6])):
             found = "moved"
+        elif not tracker.settled or s_rot > cfg.max_rotation or s.sigma[6] > cfg.max_time:
+            found = c.found                          # it has only just begun or knows too little, which takes nothing back
         if tracker.changes and tracker.changes[-1] == c.t or (found == "lost" and c.found != "lost"):
             c.changes.append(c.t)
         if found != c.found:
