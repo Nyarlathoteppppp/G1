@@ -31,7 +31,7 @@ bash realtime/run.sh save maps/office --prefix sim_
 
 按名字找东西需要一个检测器进程。仿真里可以用 `--detector color`（按颜色识别仿真物体，不需要权重），真实图像用 OWLv2：`--detector <权重目录> --detector-python <装有 PyTorch 与 Transformers 的解释器>`。`sim office --detector color --find extinguisher` 会直接执行整个找物任务。
 
-故障注入：`--inject stop:mapping:12:9` 让建图进程在第 12 秒卡死 9 秒，`--inject kill:control:15` 杀掉控制进程。
+故障注入：`--inject stop:mapping:12:9` 让建图进程在第 12 秒卡死 9 秒，`--inject kill:control:15` 杀掉控制进程。全部故障逐项核对用 `run.sh bench fault_matrix --log faults.jsonl`（锁步仿真，可续跑）。
 
 ## 录制与回放
 
@@ -56,14 +56,14 @@ bash realtime/run.sh camera front.toml --create                         # 读出
 bash realtime/run.sh run --viewer --camera front.toml                   # 有相机文件时自动启动相机进程
 ```
 
-相机描述文件的格式见 `sensors/camera_file.py`；普通 USB 相机把 `[source]` 的 `driver` 写成 `v4l2`。没有相机也能定位、避障，只是地图没有颜色，而且看不到脚前约 0.8 m 以内的矮物；原厂 D435i 的深度可以补上，见 [deployment.md](../docs/realtime/deployment.md) 第 4 节，仿真里加 `--depth`。
+运行中会自动检查相机有没有被碰歪，默认只报警（`--camera-monitor watch|adopt|off`，见 [calibration.md](../docs/realtime/calibration.md) 第 5.4 节）。相机描述文件的格式见 `sensors/camera_file.py`；普通 USB 相机把 `[source]` 的 `driver` 写成 `v4l2`。没有相机也能定位、避障，只是地图没有颜色，而且看不到脚前约 0.8 m 以内的矮物；原厂 D435i 的深度可以补上，见 [deployment.md](../docs/realtime/deployment.md) 第 4 节，仿真里加 `--depth`。
 
 ## 目录
 
 | 目录 | 内容 |
 | --- | --- |
 | `cpp/` | C++ 核心：里程计 `lio.cpp`、局部地图 `local_map.cpp`、彩色地图 `color_map.cpp`、子图配准与位姿图 `pose_graph.cpp`、规划 `planner.cpp`、仿真光线投射 |
-| `runtime/` | 进程、共享内存通道、消息、录制、主程序；`stored.py` 旧地图识别与合并，`map_files.py` 地图目录的格式，`search.py` 找物任务；`core.py` 是同一套逻辑的单进程同步版，供测试和回放 |
+| `runtime/` | 进程、共享内存通道、消息、录制、主程序；`camera_monitor.py` 相机外参监测；`stored.py` 旧地图识别与合并，`map_files.py` 地图目录的格式，`search.py` 找物任务；`core.py` 是同一套逻辑的单进程同步版，供测试和回放 |
 | `localization/`、`mapping/` | 腿部里程计；关键帧、回环、重定位、反证、全局可通行图；`near_field.py` 深度相机与雷达地面的在线对齐 |
 | `navigation/`、`safety/` | 全局与局部规划、过期预测重锚定；安全门 |
 | `calibration/`、`synchronization/` | 相机外参与时间在线标定、关节运动学；时钟换算 |
