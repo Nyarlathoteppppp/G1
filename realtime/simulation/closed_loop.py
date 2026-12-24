@@ -103,6 +103,7 @@ class RunConfig:
     command_duration: float = 0.4          # robot-side watchdog of the velocity command
     auto_arm: float = 2.5                  # simulated operator arms the robot at this time
     rearm: bool = False                    # ... and again after every latched fault, and repeats the task if it was dropped
+    patience: float = 15.0                 # so long the operator waits for the robot to be recognised in the map that was put aside
     legs: bool = True                      # joint angles are available for leg odometry
     self_hits: bool = False                # cast rays against the robot mesh too (slow)
     faults: tuple = ()
@@ -152,7 +153,9 @@ class ClosedLoop:
         self.timeline: list = []
         self.min_clearance = np.inf
         self.min_walker = np.inf
-        self._T_true_stored, self.T_true_odom = T_true_map, None
+        self.T_true_odom: np.ndarray | None = None                   # of the first odometry frame
+        self._truth = {} if T_true_map is None else {s.frame: T_true_map for s in self.core.map.stored}       # of the map frames, by name
+        self._framed = np.inf                                        # when the newest of them has begun
         self._task_given = False
         self.search_config = None              # of `RunConfig.find`
         self._session = self.core.front.session
@@ -243,8 +246,10 @@ class ClosedLoop:
             self._mapping()
         if out is None:
             return
-        if out.lio.levelled and self.T_true_odom is None:
-            self.T_true_odom = self._true_pose(out.t) @ inv(np.asarray(out.lio.T_world_imu))
+        if out.lio.levelled and self.core.map.frame not in self._truth:
+            T = self._true_pose(out.t) @ inv(np.asarray(out.lio.T_world_imu))
+            self._truth[self.core.map.frame], self._framed = T @ inv(self.core.backend.T_map_odom), self.robot.t
+            self.T_true_odom = T if self.T_true_odom is None else self.T_true_odom
         if self.T_true_odom is not None and not self._task_given and (self.core.map.joined or self.run_cfg.explore or self.run_cfg.find):
             self._task_given = True
             self._map_aligned()
@@ -331,8 +336,9 @@ class ClosedLoop:
         if self.run_cfg.auto_arm and t >= self.run_cfg.auto_arm and self.core.safety.state is State.READY:
             self.core.safety.arm(t)
             self.run_cfg.auto_arm = 0.0
-        elif self.run_cfg.rearm and self.core.safety.state in (State.LATCHED, State.READY) and self.core.map.joined and not self.run_cfg.auto_arm:
-            if self.core.safety.arm(t) and self.core.nav.goal is None:
+        elif self.run_cfg.rearm and not self.run_cfg.auto_arm and self.core.safety.state in (State.LATCHED, State.READY):
+            seen = self.core.map.joined or t - self._framed > self.run_cfg.patience          # in the end he shows the goal in the new map
+            if seen and self.core.safety.arm(t) and self.core.nav.goal is None:
                 self._map_aligned()
         s = self.core.guard(t, estop=self.fault("estop") is not None, remote_active=self.fault("takeover") is not None, robot_state_age=t - self._state_t)
         self.gate.append((t, s.state.value, s.reasons, *s.command))
@@ -423,9 +429,7 @@ class ClosedLoop:
     @property
     def T_true_map(self) -> np.ndarray | None:
         """Where the frame of the running map lies in the world. It becomes the frame of the stored map when both are joined."""
-        if not self.core.map.joined:
-            return self.T_true_odom if self.core.front.session == self._session else None      # another odometry frame, not measured
-        return self.T_true_odom if self._T_true_stored is None else self._T_true_stored
+        return self._truth.get(self.core.map.frame)
 
     # ---- evaluation ---------------------------------------------------------------------------
     def odometry_error(self) -> dict:
