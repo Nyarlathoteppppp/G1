@@ -157,6 +157,19 @@ class Room:
         return _core.plan_local(g, np.array(pose, float), np.array(velocity, float), f, **k)
 
 
+def test_ways_end_at_a_narrow_gap_and_at_the_unknown():
+    """Next to a wall is no way, but a robot that stands there needs one out. This help must not reach through the wall."""
+    room = Room().box(1.0, -9, 1.1, -0.15).box(1.0, 0.15, 1.1, 9)         # 0.3 m wide
+    room.state[:, :10] = 0
+    c = _core.GridPlannerConfig()
+    c.allow_unknown = False
+    f = _core.cost_to_go(_core.Grid(room.state, room.esdf(), room.cell, room.origin), np.array([[-1.0, 0.0]]), np.zeros(1, np.float32), c)
+    at = lambda x, y: f[tuple(np.floor((np.array([y, x]) - room.origin[::-1]) / room.cell).astype(int))]
+    assert np.isfinite([at(0.0, 0.0), at(0.72, 1.0), at(0.92, 1.0), at(0.97, -1.0)]).all()
+    assert np.isinf([at(1.6, 0.0), at(2.0, 1.0), at(2.5, -2.0)]).all()
+    assert np.isinf(f[:, :10]).all()
+
+
 def test_heading_is_not_taken_through_a_wall():
     """The goal lies right behind the wall, the way leads around its end. The robot must not turn towards the wall."""
     room = Room().box(-3, 0.35, 1.0, 0.45)

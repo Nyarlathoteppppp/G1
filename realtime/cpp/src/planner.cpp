@@ -167,10 +167,13 @@ void cost_to_go(const GridView& g, const std::vector<std::pair<V2, float>>& sour
       }
     }
   }
-  // Tight cells next to reachable ones get a value too, so a robot standing there knows the way out.
-  for (int pass = 0; pass < 4; ++pass)
+  // Tight cells next to reachable ones get a value too, so a robot standing there knows the way out. Every pass goes one cell
+  // further and no more, otherwise the values would run through every narrow gap into the space behind it.
+  std::vector<std::pair<int, float>> tight;
+  for (int pass = 0; pass < int(std::ceil(c.inscribed / g.cell)); ++pass) {
+    tight.clear();
     for (int i = 0; i < n; ++i) {
-      if (out[size_t(i)] < kInf || g.state[i] == kObstacle || g.state[i] == kDrop) continue;
+      if (out[size_t(i)] < kInf || g.state[i] == kObstacle || g.state[i] == kDrop || (g.state[i] == kUnknown && !c.allow_unknown)) continue;
       const int x = i % g.w, y = i / g.w;
       float b = kInf;
       for (int k = 0; k < 4; ++k) {
@@ -178,8 +181,10 @@ void cost_to_go(const GridView& g, const std::vector<std::pair<V2, float>>& sour
         if (nx < 0 || ny < 0 || nx >= g.w || ny >= g.h) continue;
         b = std::min(b, out[size_t(ny * g.w + nx)]);
       }
-      if (b < kInf) out[size_t(i)] = b + 1.f + 4.f * float(c.clearance_weight);
+      if (b < kInf) tight.emplace_back(i, b + 1.f + 4.f * float(c.clearance_weight));
     }
+    for (const auto& t : tight) out[size_t(t.first)] = t.second;
+  }
   for (float& v : out) v *= float(g.cell);
 }
 
