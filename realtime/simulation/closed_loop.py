@@ -23,7 +23,7 @@ from realtime import _core
 from realtime.calibration.state import injection
 from realtime.config import g1
 from realtime.geometry import inv, transform, wrap, yaw_of
-from realtime.navigation.navigator import Mode
+from realtime.navigation.navigator import FOLLOW_MODEL, Mode
 from realtime.runtime import contract
 from realtime.runtime.core import CoreConfig, RealtimeCore
 from realtime.runtime.front import FrontEnd
@@ -116,6 +116,7 @@ class RunConfig:
     tour: tuple = ()                       # points (x, y) of the world to walk to after the goal of the scene ...
     rest: float = 3.0                      # ... each after standing still for this long [s]
     progress: bool = False
+    follow_model: float = FOLLOW_MODEL     # weight of the paths of the `predictor`, if there is one
 
 
 class ClosedLoop:
@@ -132,6 +133,8 @@ class ClosedLoop:
         self.imu = ImuModel(np.random.default_rng(r.seed + 2))
         self.joint_offset = np.random.default_rng(r.seed + 4).normal(0, 0.01, 12)  # zero-position errors [rad]
         self.core = core or RealtimeCore(config or g1.core_config())
+        if predictor is not None:
+            self.core.cfg.navigator.follow_model = r.follow_model
         self.camera = None
         if r.camera:
             self.camera = SimCamera(named_camera(r.camera, r.camera_size), np.random.default_rng(r.seed + 3))

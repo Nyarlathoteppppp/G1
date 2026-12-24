@@ -1,5 +1,4 @@
 """Things by name: object map, what the camera has looked at, recognising a stored map, the search itself. Synthetic data only."""
-import sys
 import time
 from types import SimpleNamespace
 
@@ -21,6 +20,7 @@ from realtime.sensors.camera_file import named_camera
 from realtime.simulation.detector import SimDetector, word_vector
 from realtime.simulation.world import SCENES
 from realtime.vision.open_vocabulary import EMBED, Detections, RemoteDetector
+from realtime.vision.worker import ModelWorker, WorkerConfig
 
 from .conftest import feed
 
@@ -588,7 +588,7 @@ def test_a_picture_knows_what_it_could_have_shown(run):
 
 # ---- detector in its own process ----------------------------------------------------------------------
 def test_detector_process_answers_late_and_with_the_words():
-    d = RemoteDetector({"scene": "office", "delay": 0.05}, sys.executable, "realtime.simulation.detector:ColorModel", threads=1)
+    d = RemoteDetector(ModelWorker(WorkerConfig("detector", "realtime.simulation.detector:ColorModel", {"scene": "office", "delay": 0.05}, max_age=20.0, threads=1)))
     try:
         end = time.monotonic() + 40
         while d.busy and time.monotonic() < end:

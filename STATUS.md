@@ -15,7 +15,7 @@
 | 3 在线里程计与增量建图 | 完成 | `_core.Lio`、`mapping/backend.py`；断流 ≤ 2 s 自动恢复 |
 | 4 RGB 与雷达实时融合 | 完成 | `_core.ColorMap`、`calibration/`、`runtime/camera_monitor.py`（相机被碰歪会报警，没接过真实相机） |
 | 5 实时三维可视化 | 完成 | `realtime/visualization/` |
-| 6 LingBot 异步接入 | 大部分 | `vision/`、`semantic_memory/`、`benchmarks/model_delay.py`；局部规划器只作参考接入；全局模型只做过离线问答 |
+| 6 LingBot 异步接入 | 大部分 | `vision/`、`runtime/path_model.py`、`semantic_memory/`、`benchmarks/model_delay.py`；局部规划器已接进真实的多进程程序，可放在另一台机器上，默认只比较不采用；全局模型只做过离线问答 |
 | 7 规划与局部避障 | 完成 | `_core.LocalMap`、`navigation/` |
 | 8 G1 接口适配 | 完成（仿真机器人） | `realtime/g1_adapter/`；真机待实机核实 |
 | 9 仿真与闭环 | 大部分 | `realtime/simulation/`、`benchmarks/closed_loop_batch.py`、`dds_loop.py`、`find_object.py`（无先验找目标）、`fault_matrix.py`（19 种故障） |
@@ -33,7 +33,8 @@
 - 仿真闭环，随机起点：crossing 23/23、office 24/24、ledge 8/8，无碰撞。
 - 仿真墙钟：雷达帧末到指令放行 P50/P95/P99/最大 90/138/150/190 ms（本机 4 核 x86）。控制进程 0.5 核、140 MB。
 - 经 DDS 整链路，依次注入六种故障仍到达目标。
-- LingBot-Navi 局部规划器主要照抄给定路线：路线被堵时 56% 仍撞过去，只能作低权重参考。
+- LingBot-Navi 局部规划器主要照抄给定路线：路线被堵时 56% 仍撞过去，只能作低权重参考。低权重参考在空旷处完全不改变指令，只在障碍两侧同样好走时决定从哪一边绕。
+- 模型放到另一台机器上（仿真机器人、模拟的无线链路）：断网 0.5–6 s，行走不受影响，恢复后 0.5 s 内有新答案。
 - 原厂俯视相机只能给 18% 的体素着色，前视 15°/87° 为 41%（仿真）。
 - 负结果：按运动加权或挑选关键帧，对颜色质量没有可测收益；植被环境的单次 ATE 不可信。
 

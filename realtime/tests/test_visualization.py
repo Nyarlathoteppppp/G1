@@ -122,8 +122,8 @@ def test_grid_and_scene_round_trip():
     assert g["origin"] == pytest.approx((0.25, 0.5))
     assert g["ground"][0, 0] == 223 and g["ground"][2, 2] == pr.NO_HEIGHT
     assert pr.decode_grid(bytes(pr.encode_grid(Type.GLOBAL_GRID, 0.0, state * 0, None, np.zeros(2), 0.05, T, 0.0)))["state"].size == 0
-    s = pr.decode_scene(bytes(pr.encode_scene(0.0, np.ones((3, 3)), np.zeros((0, 3)), np.zeros((0, 3)), np.ones((1, 3)), np.ones((2, 8)))))
-    assert [len(v) for v in s.values()] == [3, 0, 0, 1, 2]
+    s = pr.decode_scene(bytes(pr.encode_scene(0.0, np.ones((3, 3)), np.zeros((0, 3)), np.ones((4, 3)), np.zeros((0, 3)), np.ones((1, 3)), np.ones((2, 8)))))
+    assert {k: len(v) for k, v in s.items()} == {"global_path": 3, "local_path": 0, "model_path": 4, "frontiers": 0, "goal": 1, "tracks": 2}
 
 
 def test_increments_deletions_and_loop_closure(core, view):

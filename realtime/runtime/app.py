@@ -19,12 +19,15 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import signal
 import subprocess
 import sys
 import threading
 import time
 from pathlib import Path
+
+import numpy as np
 
 from realtime.runtime import contract
 from realtime.runtime.links import Lock, ask
@@ -50,11 +53,15 @@ def _write(log: str | None, name: str, data: dict) -> None:
 
 def control(a: argparse.Namespace) -> int:
     from realtime.config import g1
+    from realtime.navigation.navigator import FOLLOW_MODEL
 
     from .processes import Control, ControlConfig
 
     stop = _stop_event()
-    c = Control(g1.limit_speed(g1.core_config(), a.max_speed, a.max_turn), ControlConfig(need_robot=not a.no_robot_state), a.prefix).start()
+    cfg = g1.limit_speed(g1.core_config(), a.max_speed, a.max_turn)
+    if a.follow_model:
+        cfg.navigator.follow_model = FOLLOW_MODEL
+    c = Control(cfg, ControlConfig(need_robot=not a.no_robot_state), a.prefix).start()
     while not stop.wait(0.2) and not c.threads.stop.is_set():
         pass
     status = c.status()
@@ -84,12 +91,64 @@ def camera(a: argparse.Namespace) -> int:
     return 0
 
 
+REMOTE = "tcp://"             # a model on another machine, see realtime/vision/remote.py
+
+
+def check_models(a: argparse.Namespace) -> None:
+    for flag, where, stand_in in (("--detector", a.detector, "color"), ("--path-model", a.path_model, "route")):
+        if where and not a.camera:
+            raise SystemExit(f"{flag} needs a --camera")
+        if where and where.startswith(REMOTE) and not re.fullmatch(r".+:\d+", where[len(REMOTE):]):
+            raise SystemExit(f"{flag} {where}: an address is {REMOTE}HOST:PORT")
+        if where and where != stand_in and not where.startswith(REMOTE) and not Path(where).is_dir():
+            raise SystemExit(f"{flag}: there is no directory {where}")
+
+
+def detector_model(a: argparse.Namespace):
+    """The model behind `find`."""
+    from realtime.vision.remote import RemoteConfig, RemoteModel
+    from realtime.vision.worker import ModelWorker, WorkerConfig
+
+    patience = dict(timeout=20.0, max_age=20.0)               # the search waits for the answer, and knows where the picture was taken
+    if not a.detector:
+        return None
+    if a.detector.startswith(REMOTE):
+        return RemoteModel(RemoteConfig(a.detector[len(REMOTE):], "detector", **patience))
+    if a.detector == "color":                                 # stand-in for the simulation
+        factory, args = "realtime.simulation.detector:ColorModel", {}
+    else:
+        factory, args = "realtime.vision.open_vocabulary:DetectorModel", {"weights": str(Path(a.detector).resolve()), "threads": a.detector_threads}
+    return ModelWorker(WorkerConfig("detector", factory, args, a.detector_python or sys.executable, start_timeout=300.0, threads=a.detector_threads, **patience))
+
+
+def path_model(a: argparse.Namespace, cam):
+    """The learned local planner. `cam`: the camera whose pictures it gets."""
+    from realtime.config import g1
+    from realtime.vision.remote import RemoteConfig, RemoteModel
+    from realtime.vision.worker import ModelWorker, WorkerConfig
+
+    if not a.path_model:
+        return None
+    args = {"camera": {"name": cam.name, "width": cam.width, "height": cam.height, "K": np.ravel(cam.K).tolist(), "D": np.ravel(cam.D).tolist(), "model": cam.model},
+            "T_body_cam": (g1.T_BODY_IMU @ cam.T_imu_cam).ravel().tolist()}
+    if a.path_model.startswith(REMOTE):
+        return RemoteModel(RemoteConfig(a.path_model[len(REMOTE):], "path", args))
+    kind = "PlannerModel"
+    if a.path_model == "route":                               # stand-in without weights
+        kind = "route_model"
+    else:
+        args["backend"] = {"kind": "exported", "directory": str(Path(a.path_model).resolve())}
+    return ModelWorker(WorkerConfig("path", "realtime.vision.lingbot_local:" + kind, args, a.path_model_python or sys.executable))
+
+
 def mapping(a: argparse.Namespace) -> int:
     from realtime.config import g1
     from realtime.sensors.camera_file import named_camera
+    from realtime.vision.open_vocabulary import RemoteDetector
 
     from .processes import Mapping
 
+    check_models(a)
     stop = _stop_event()
     view = None
     if a.viewer:
@@ -97,19 +156,9 @@ def mapping(a: argparse.Namespace) -> int:
 
         view = lambda core: LiveView(core, a.host, a.port, source=a.source)
     cameras = {i: named_camera(name, a.camera_size) for i, name in enumerate(a.camera)}
-    detector = None
-    if a.detector:
-        from realtime.vision.open_vocabulary import RemoteDetector
-
-        if not cameras:
-            raise SystemExit("--detector needs a --camera")
-        python = a.detector_python or sys.executable
-        if a.detector == "color":            # stand-in for the simulation
-            detector = RemoteDetector({}, python, "realtime.simulation.detector:ColorModel")
-        else:
-            detector = RemoteDetector({"weights": str(Path(a.detector).resolve()), "threads": a.detector_threads}, python, threads=a.detector_threads)
+    eyes, paths = detector_model(a), path_model(a, cameras.get(0))
     files = {i: name for i, name in enumerate(a.camera) if Path(name).suffix == ".toml"}
-    m, failed = Mapping(g1.core_config(), cameras, view, a.prefix, a.map, a.autosave, a.autosave_period, detector, a.resume, a.camera_monitor, files), True
+    m, failed = Mapping(g1.core_config(), cameras, view, a.prefix, a.map, a.autosave, a.autosave_period, eyes and RemoteDetector(eyes), a.resume, a.camera_monitor, files, paths), True
     if m.view is not None:
         print("viewer:", m.view.url, flush=True)
     try:
@@ -259,6 +308,7 @@ def run(a: argparse.Namespace) -> int:
 
 def _run(a: argparse.Namespace) -> int:
     one_depth_camera(a.camera)
+    check_models(a)
     if a.map and not read_index(a.map)["maps"]:
         raise SystemExit(f"{a.map} holds no map")
     if a.autosave and not (a.map and Path(a.map).resolve() == Path(a.autosave).resolve()) and (kept := keep_earlier(a.autosave)):
@@ -271,10 +321,11 @@ def _run(a: argparse.Namespace) -> int:
     for flag, value in (("--map", a.map), ("--save", a.save), ("--autosave", a.autosave), ("--autosave-period", str(a.autosave_period)), *(("--camera", c) for c in a.camera),
                         ("--source", f"仿真 {a.sim}" if a.sim else f"回放 {Path(a.replay).name}" if a.replay else "G1"),
                         ("--camera-monitor", a.camera_monitor),
-                        ("--detector", a.detector), ("--detector-python", a.detector_python), ("--detector-threads", str(a.detector_threads))):
+                        ("--detector", a.detector), ("--detector-python", a.detector_python), ("--detector-threads", str(a.detector_threads)),
+                        ("--path-model", a.path_model), ("--path-model-python", a.path_model_python)):
         mapping_args += [flag, value] if value else []
     mapping_args += ["--camera-size", *map(str, (320, 240) if a.sim else a.camera_size)] + (["--viewer"] if a.viewer else [])
-    children = [Child("control", [me, "control", *common] + (["--no-robot-state"] if a.no_robot_state else [])
+    children = [Child("control", [me, "control", *common] + (["--no-robot-state"] if a.no_robot_state else []) + (["--follow-model"] if a.follow_model else [])
                       + [x for flag, v in (("--max-speed", a.max_speed), ("--max-turn", a.max_turn)) if v is not None for x in (flag, str(v))], nice=-10), Child("mapping", mapping_args, nice=5)]
 
     children[1].revive = Revival(mapping_args, a.autosave)
@@ -361,6 +412,8 @@ def main(argv=None) -> int:
         p.add_argument("--no-robot-state", action="store_true", help="do not wait for joint and remote data (log replay)")
         p.add_argument("--max-speed", type=float, help="lower the walking speed to this [m/s]")
         p.add_argument("--max-turn", type=float, help="lower the turning rate to this [rad/s]")
+        p.add_argument("--follow-model", action="store_true",
+                       help="let the path model decide between ways that the planner finds equally good; without this its paths are only compared and shown")
     for p in (r, m):
         p.add_argument("--camera", action="append", default=[], help="camera file, or the drawing `forward` or `factory`; repeat it for a second camera")
         p.add_argument("--camera-size", type=int, nargs=2, default=(640, 480), metavar=("W", "H"))
@@ -373,9 +426,12 @@ def main(argv=None) -> int:
         p.add_argument("--save", help="store the map in this directory at the end; maps in which the robot was not recognised stay beside it")
         p.add_argument("--autosave", help="store the map in this directory regularly; used again if the mapping process crashes")
         p.add_argument("--autosave-period", type=float, default=60.0)
-        p.add_argument("--detector", help="directory of the OWLv2 weights, makes `find` possible; `color` is a stand-in for the simulation")
+        p.add_argument("--detector", help="makes `find` possible: directory of the OWLv2 weights, or tcp://HOST:PORT of a machine that runs them; `color` is a stand-in for the simulation")
         p.add_argument("--detector-python", help="interpreter with PyTorch and Transformers")
         p.add_argument("--detector-threads", type=int, default=2)
+        p.add_argument("--path-model", help="LingBot-Navi local planner: directory of the graphs of realtime/vision/export_onnx.py, or tcp://HOST:PORT of a machine that runs it; "
+                                            "`route` is a stand-in without weights")
+        p.add_argument("--path-model-python", help="interpreter with ONNX Runtime or OpenVINO")
     m.add_argument("--source", default="")
     m.add_argument("--resume", help="autosave of a mapping process of this run that has died, used instead of --map")
     v = add("camera", "camera process only, or --create")

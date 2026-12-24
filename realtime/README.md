@@ -31,6 +31,8 @@ bash realtime/run.sh save maps/office --prefix sim_
 
 按名字找东西需要一个检测器进程。仿真里可以用 `--detector color`（按颜色识别仿真物体，不需要权重），真实图像用 OWLv2：`--detector <权重目录> --detector-python <装有 PyTorch 与 Transformers 的解释器>`。`sim office --detector color --find extinguisher` 会直接执行整个找物任务。
 
+LingBot 局部规划器用 `--path-model <图文件目录>` 接入，仿真里可以用不需要权重的 `--path-model route`。它建议的路径默认只显示、不影响行走，`--follow-model` 才作为低权重参考。两种模型都能放到另一台 GPU 机上，写 `tcp://<地址>:<端口>`，见 [deployment.md](../docs/realtime/deployment.md) 第 8 节。
+
 故障注入：`--inject stop:mapping:12:9` 让建图进程在第 12 秒卡死 9 秒，`--inject kill:control:15` 杀掉控制进程。全部故障逐项核对用 `run.sh bench fault_matrix --log faults.jsonl`（锁步仿真，可续跑）。
 
 ## 录制与回放
@@ -68,9 +70,9 @@ bash realtime/run.sh run --viewer --camera front.toml                   # 有相
 | `navigation/`、`safety/` | 全局与局部规划、过期预测重锚定；安全门 |
 | `calibration/`、`synchronization/` | 相机外参与时间在线标定、关节运动学；时钟换算 |
 | `g1_adapter/` | 唯一接触机器人的代码：DDS 收发、运动许可、只读探测、模拟机器人 |
-| `vision/`、`semantic_memory/` | LingBot-Navi 局部规划器与全局模型、开放词表检测器；空间记忆、物体地图、相机覆盖、目标定位 |
+| `vision/`、`semantic_memory/` | LingBot-Navi 局部规划器与全局模型、开放词表检测器，`worker.py` 同机子进程、`remote.py` 另一台机器；空间记忆、物体地图、相机覆盖、目标定位 |
 | `visualization/` | 浏览器三维界面 |
-| `simulation/` | MuJoCo G1、雷达与相机模型、行人、故障 |
+| `simulation/` | MuJoCo G1、雷达与相机模型、行人、故障、会断开的无线链路 |
 | `benchmarks/`、`tests/` | 基准与单元测试 |
 | `config/g1.py` | G1 的几何参数与默认配置，**改参数从这里开始** |
 

@@ -381,23 +381,27 @@ class LiveView:
 
         empty = np.zeros((0, 3))
         goal = core.nav.goal
-        path = local = empty
+        path = local = suggested = empty
         if nav is not None and goal is not None and nav.global_path is not None and len(nav.global_path):
             path = in_map(nav.global_path)
-        if nav is not None and goal is not None and nav.local_path is not None and len(nav.local_path):
-            local = transform(T_mo, on_ground(np.asarray(nav.local_path)[:, :2], lm.ground, np.asarray(lm.grid_origin), lm.config.cell, foot))
+
+        def from_odom(p):
+            return empty if p is None or not len(p) else transform(T_mo, on_ground(np.asarray(p)[:, :2], lm.ground, np.asarray(lm.grid_origin), lm.config.cell, foot))
+        if nav is not None and goal is not None:
+            local, suggested = from_odom(nav.local_path), from_odom(None if nav.prior is None else nav.prior.path)
         frontiers = in_map([f.point for f in core.nav.frontiers]) if goal is not None and goal.position is None else empty
         target = in_map([goal.position]) if goal is not None and goal.position is not None else empty
         tracks = [[*(T_mo[:3, :3] @ [*t.position, t.z_min] + T_mo[:3, 3]), *(T_mo[:2, :2] @ t.velocity), t.radius, t.z_max - t.z_min, t.id]
                   for t in lm.tracks]
-        return path, local, frontiers, target, np.array(tracks, np.float32).reshape(-1, 8)
+        return path, local, suggested, frontiers, target, np.array(tracks, np.float32).reshape(-1, 8)
 
     def _status(self, now: float) -> dict:
         core = self.core
         nav, safety = core.last_nav, core.last_safety
         s = {"mode": core.nav.mode.value, "safety": None if safety is None else safety.state.value, "reasons": list(safety.reasons) if safety is not None else [],
              "scans": core.scan_count, "keyframes": len(core.backend.keyframes), "voxels": len(core.color), "blocks": core.color.blocks,
-             "backlog": self.table.backlog, "cleared": core.cleared_voxels, "errors": self.errors, "adapter": getattr(core, "adapter", None), "near": getattr(core, "near_field", None)}
+             "backlog": self.table.backlog, "cleared": core.cleared_voxels, "errors": self.errors, "adapter": getattr(core, "adapter", None), "near": getattr(core, "near_field", None),
+             "model": getattr(core, "model", None)}
         if self.ended:
             s["ended"] = True
         if core.nav.goal is not None and core.nav.goal.label:

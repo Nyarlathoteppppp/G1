@@ -8,7 +8,6 @@ The mapping process talks to it through `RemoteDetector`.
 """
 from __future__ import annotations
 
-import sys
 import time
 from dataclasses import dataclass
 
@@ -140,29 +139,28 @@ class DetectorModel:
 
 
 class RemoteDetector:
-    """The detector in a process of its own, as `runtime.search.Semantics` uses it. It gets one picture at a time and may
-    take seconds for it; when it hangs or dies it is replaced, and the picture is lost."""
+    """The detector in a process of its own or on another machine, as `runtime.search.Semantics` uses it. It gets one picture at
+    a time and may take seconds for it; when it hangs, dies or cannot be reached, the picture is lost."""
 
-    def __init__(self, args: dict, python: str = sys.executable, factory: str = "realtime.vision.open_vocabulary:DetectorModel",
-                 threads: int = 2, max_age: float = 20.0):
-        from .worker import ModelWorker, WorkerConfig
-
-        self.worker = ModelWorker(WorkerConfig("detector", factory, args, python, timeout=max_age, start_timeout=300.0, max_age=max_age, threads=threads))
+    def __init__(self, model):
+        """`model`: a `worker.SlowModel` that runs a `DetectorModel`."""
+        self.worker = model
         self.worker.start()
         self._sent: tuple[float, int] | None = None
 
     @property
     def busy(self) -> bool:
         w = self.worker
-        if self._sent is not None and (w.restarts != self._sent[1] or time.monotonic() - self._sent[0] > w.cfg.max_age):
+        if self._sent is not None and (w.lost != self._sent[1] or time.monotonic() - self._sent[0] > w.cfg.max_age):
             self._sent = None
         return self._sent is not None or w.state != "ready"
 
     def submit(self, image: np.ndarray, t: float, phrases: list[str]) -> bool:
         """`t`: host time of the exposure."""
+        lost = self.worker.lost
         if self.busy or not self.worker.submit(image, t, texts=phrases):
             return False
-        self._sent = (time.monotonic(), self.worker.restarts)
+        self._sent = (time.monotonic(), lost)
         return True
 
     def poll(self) -> tuple[float, Detections, dict[str, np.ndarray]] | None:

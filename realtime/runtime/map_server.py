@@ -28,6 +28,7 @@ from .config import CoreConfig
 from .latency import LatencyRecorder
 from .messages import Guidance, PoseHistory, Report, ScanPacket
 from .map_files import read_index, write_index
+from .path_model import PathModel
 from .search import ObjectSearch, Semantics
 from .stored import COLOR, StoredMap, load_maps
 
@@ -60,6 +61,7 @@ class MapServer:
         self.semantics: Semantics | None = None       # only with a detector, see `look_with`
         self.search: ObjectSearch | None = None       # running or last task "go to the X"
         self.monitor = None                           # only after `watch_cameras`
+        self.paths: PathModel | None = None           # only after `ask_for_paths`
         self.packet: ScanPacket | None = None         # newest scan
         self.report = Report(0.0)                     # newest news from the control half
         self.scan_count = 0                           # scans written into the map
@@ -100,6 +102,8 @@ class MapServer:
         if self.semantics is not None:
             with self.lat.span("semantic_scan"):
                 self.semantics.on_scan(p)
+        if self.paths is not None:
+            self.paths.ask(self)
         self._fuse_pending()
         return keyframe
 
@@ -127,6 +131,8 @@ class MapServer:
         """Keeps an image until a scan that covers its exposure has arrived, however late the scans are. `t`: stamp of the image."""
         if self.monitor is not None:
             cam = self.monitor.offer_image(camera_id, cam, image, t)
+        if self.paths is not None and camera_id == 0:            # the one that looks where the robot goes
+            self.paths.offer_image(self, cam, image, t)
         waiting = self._images.setdefault(camera_id, deque())
         if waiting and t < waiting[-1][2]:            # one of the two stamps is wrong
             waiting.clear()
@@ -227,6 +233,11 @@ class MapServer:
 
         self.monitor = CameraMonitor(self.poses, MonitorConfig(adopt=adopt), files, self.lat, **kw)
         return self.monitor
+
+    def ask_for_paths(self, model) -> None:
+        """`model`: a `vision.worker.SlowModel` that runs a `vision.lingbot_local.PlannerModel`. It gets every picture of the first camera
+        while there is a route."""
+        self.paths = PathModel(model)
 
     # ---- things -------------------------------------------------------------------------------
     def look_with(self, detector, config=None) -> None:

@@ -206,6 +206,26 @@ bash realtime/run.sh find "fire extinguisher"      # 简短的英文名词短语
 - 只用第一个 `--camera` 找东西。挂得高的东西（钟、出口标志）只有相机视野上沿够得着才能确认；相机装得越朝下，能确认的高度越低。
 - 与坐标目标一样需要先 `arm`。
 
+### 学习规划器与另一台 GPU 机（可选）
+
+检测器和 LingBot 局部规划器都可以放到局域网里的另一台机器上。那台机器只要 Python 3.12、NumPy、OpenCV 和模型自己的依赖，不用编译：
+
+```bash
+# GPU 机，在仓库根目录。图文件由 realtime/vision/export_onnx.py 导出
+python -m realtime.vision.remote realtime.vision.lingbot_local:PlannerModel --host 0.0.0.0 --port 7802 \
+    --args '{"backend": {"kind": "exported", "directory": "/data/lingbot_onnx"}}'
+python -m realtime.vision.remote realtime.vision.open_vocabulary:DetectorModel --host 0.0.0.0 --port 7801 \
+    --args '{"weights": "/data/owlv2-base-patch16-ensemble"}'
+# 机器人
+bash realtime/run.sh run --camera front.toml --viewer --path-model tcp://192.168.1.50:7802 --detector tcp://192.168.1.50:7801
+```
+
+- 装在同一台机器上时写目录：`--path-model /data/lingbot_onnx --path-model-python <装有 ONNX Runtime 或 OpenVINO 的解释器>`。没有权重时用 `--path-model route` 检查整条通路。
+- **建议的路径默认只显示、只比较，不影响行走。** 网页用虚线画出，状态栏写明“可用”还是“过期、偏离、被挡”。加 `--follow-model` 才作为低权重参考。先看一段时间，确认建议大多可用、没有往障碍上指，再考虑打开。
+- 从拍图到有答案超过 1.6 s 就作废。推理要在 0.8 s 以内才跟得上行走，本机 CPU 做不到。
+- 链路没有加密，也没有口令：只在自己的局域网里用，不要把端口开到外网。默认只监听本机，`--host 0.0.0.0` 才接受别的机器。
+- 两边的代码版本要一致，不一致时 `status` 里会写明。`status` 的 `path_model` 和检测器一项给出链路往返、每张图的大小、推理耗时、断线次数。
+
 停机：`disarm` → 遥控器接管让机器人站定 → Ctrl-C 结束 `run`（带 `--save` 时等它写完；216 万个体素在开发机上约 5 s，Orin NX 未测）→ Ctrl-C 结束适配进程 → 遥控器让机器人坐下或挂上吊架 → 断电。
 
 ## 9. 出问题时程序会怎么做
@@ -225,6 +245,7 @@ bash realtime/run.sh find "fire extinguisher"      # 简短的英文名词短语
 | 相机被碰歪、时钟跳变 | 走动中约半分钟到一分钟后报警，颜色错位；行走不受影响 | 停机查支架，重标；`--camera-monitor adopt` 可自动换用估计值 |
 | 深度相机断开或装歪 | 停用并在网页上提示；已看见的矮物仍留在局部地图里，新的只能靠雷达 | 重新起步前确认脚前没有东西 |
 | 目标到不了 | 停下，状态 `failed`，网页显示原因 | 换目标 |
+| GPU 机关机、无线断开 | 定位、避障、已有的目标照常；没有新的建议路径和检测结果。约 1 s 后发现并开始重连，恢复后约 0.5 s 有新答案 | 不用管；反复出现就查 `status` 里的 `link_ms_p50_p95` |
 | 检测器崩溃或卡住 | 自动重启；找物任务从最后一张图起最多等 90 s，然后报告 `unconfirmed`；其余功能不变 | 查 `status` 里检测器的状态 |
 | 运行变慢 | 观测年龄超限时减速或停 | 关掉可视化、录制，查 `tegrastats` |
 

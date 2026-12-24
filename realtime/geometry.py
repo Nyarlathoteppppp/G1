@@ -38,6 +38,12 @@ def yaw_of(R: np.ndarray) -> float:
     return float(np.arctan2(R[1, 0], R[0, 0]))
 
 
+def levelled(T_world_imu: np.ndarray, T_imu_body: np.ndarray, ground_offset: float) -> np.ndarray:
+    """Heading and position of the body without its roll and pitch, on the ground. `ground_offset`: height of the ground relative to the IMU."""
+    T = T_world_imu @ T_imu_body
+    return make(rot("z", yaw_of(T)), [T[0, 3], T[1, 3], T_world_imu[2, 3] + ground_offset])
+
+
 def quat_to_matrix(q) -> np.ndarray:
     x, y, z, w = np.asarray(q, float) / np.linalg.norm(q)
     return np.array([

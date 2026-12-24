@@ -30,7 +30,7 @@ from types import SimpleNamespace
 import numpy as np
 
 from realtime.config import g1
-from realtime.geometry import make, rot, yaw_of
+from realtime.geometry import levelled
 from realtime.navigation.navigator import Mode
 from realtime.runtime import contract
 from realtime.safety.supervisor import State
@@ -42,7 +42,7 @@ from .latency import LatencyRecorder
 from .links import Inbox, Link
 from .map_files import put_away
 from .map_server import MapServer
-from .messages import Guidance, Report, ScanPacket
+from .messages import Guidance, Prediction, Report, ScanPacket
 
 WALKING = (500, 501, 801)          # states of the G1 locomotion service that follow velocity commands
 
@@ -93,7 +93,8 @@ class Control:
         self.lat = LatencyRecorder()
         self.front = FrontEnd(config, self.lat, session=time.time())
         self.imu, self.scan = Link(contract.IMU, "ring", prefix), Link(contract.SCAN, "ring", prefix)
-        self.robot, self.adapter, self.guidance, self.near = (Link(k, prefix=prefix) for k in (contract.ROBOT, contract.ADAPTER, contract.GUIDANCE, contract.NEAR))
+        self.robot, self.adapter, self.guidance, self.prediction, self.near = (
+            Link(k, prefix=prefix) for k in (contract.ROBOT, contract.ADAPTER, contract.GUIDANCE, contract.PREDICTION, contract.NEAR))
         self.odom = contract.ring(contract.ODOM, True, prefix)
         self.report = contract.slot(contract.REPORT, True, prefix=prefix)
         self.command = contract.slot(contract.COMMAND, True, prefix=prefix)
@@ -167,6 +168,9 @@ class Control:
             m = self.guidance.read()
             if m is not None:
                 core.guidance = Guidance.read(m[1])
+            m = self.prediction.read()
+            if m is not None and (x := Prediction.read(m[1])).session == core.session:
+                core.prediction = x.path
             now = time.monotonic()
             out = core.plan(now)
             if out is not None:
@@ -238,7 +242,7 @@ class Control:
 
     def close(self) -> None:
         self.threads.join()
-        for c in (self.imu, self.scan, self.robot, self.adapter, self.guidance, self.near, self.odom, self.report, self.command, self.inbox):
+        for c in (self.imu, self.scan, self.robot, self.adapter, self.guidance, self.prediction, self.near, self.odom, self.report, self.command, self.inbox):
             c.close()
 
 
@@ -264,11 +268,9 @@ class MapView:
         s = m.poses.state_at(p.t)
         if s is None:
             return None
-        T, (T_wi, v, w, _) = p.T_odom_imu @ p.T_imu_body, s
-        w = T_wi[:3, :3] @ w
-        v = v + np.cross(w, T[:3, 3] - T_wi[:3, 3])
-        L = make(rot("z", yaw_of(T)), [T[0, 3], T[1, 3], T_wi[2, 3] + p.ground_offset])
-        v = L[:3, :3].T @ v
+        T_wi, v, w, _ = s
+        w, L = T_wi[:3, :3] @ w, levelled(T_wi, p.T_imu_body, p.ground_offset)
+        v = L[:3, :3].T @ (v + np.cross(w, T_wi[:3, :3] @ p.T_imu_body[:3, 3]))
         return L, np.array([v[0], v[1], w[2]]), 0.0
 
     @property
@@ -279,9 +281,10 @@ class MapView:
     @property
     def last_nav(self):
         r = self._o.map.report
-        return SimpleNamespace(global_path=self._o.map.planner.path, local_path=r.local_path, command=r.command, observation_age=r.observation_age, note=r.note)
+        return SimpleNamespace(global_path=self._o.map.planner.path, local_path=r.local_path, command=r.command, observation_age=r.observation_age, note=r.note,
+                               prior=None if r.model is None else SimpleNamespace(path=r.model_path))
 
-    adapter, near_field = (property(lambda s, n=n: getattr(s._o.map.report, n)) for n in ("adapter", "near"))
+    adapter, near_field, model = (property(lambda s, n=n: getattr(s._o.map.report, n)) for n in ("adapter", "near", "model"))
 
     @property
     def last_safety(self):
@@ -306,13 +309,13 @@ class Mapping:
     """`cameras`: camera index -> model. `view`: optional factory of a live view, called with an object that looks like the core.
     `detector`: see `Semantics`, needed for `find`. `stored`: directory of maps to go on with. `resume`: the autosave of a mapping
     process of this run that has died, used instead of it. `monitor`: "watch" the mounting of the cameras, also "adopt" what is
-    found, or "off"; `camera_files`: camera index -> file of its calibration."""
+    found, or "off"; `camera_files`: camera index -> file of its calibration. `path_model`: a learned planner, see `PathModel`."""
 
     FARTHEST = 100.0                                    # distance of a goal outside of the map [m]; the planner needs a grid that reaches it
 
     def __init__(self, config: CoreConfig, cameras: dict[int, CameraModel] | None = None, view=None, prefix: str = contract.PREFIX,
                  stored: str | None = None, autosave: str | None = None, autosave_period: float = 60.0, detector=None, resume: str | None = None,
-                 monitor: str = "watch", camera_files: dict[int, str] | None = None):
+                 monitor: str = "watch", camera_files: dict[int, str] | None = None, path_model=None):
         self.cfg = config
         self.inbox = Inbox("mapping", prefix)
         self.lat = LatencyRecorder()
@@ -323,6 +326,10 @@ class Mapping:
         self.detector = detector
         if detector is not None:
             self.map.look_with(detector)
+        self.prediction = None
+        if path_model is not None:
+            self.map.ask_for_paths(path_model)
+            self.prediction = contract.slot(contract.PREDICTION, True, prefix=prefix)
         self.autosave, self.autosave_period = autosave, autosave_period
         self._next_save = time.monotonic() + autosave_period
         self._saved, self._save_error = None, ""        # time and problem of the last autosave
@@ -390,6 +397,8 @@ class Mapping:
                     self.lat.count("image_of_wrong_size")
                     continue
                 m.offer_image(k, self.cameras[k], image, h["t"], **{n: h[n] for n in ("exposure", "brightness") if h.get(n)})
+        if m.paths is not None and (x := m.paths.answer()) is not None:
+            self.prediction.write(x.buffer())
         now = time.monotonic()
         for q in self.inbox.poll():
             self._request(q)
@@ -490,6 +499,8 @@ class Mapping:
             seen["search"] = {**m.search.status(), "log": m.search.log[-50:]}
         if m.monitor is not None:
             seen["cameras"] = m.monitor.status()
+        if m.paths is not None:
+            seen["path_model"] = m.paths.model.status()
         return {**seen, "scans": m.scan_count, "keyframes": len(m.backend.keyframes), "voxels": len(m.color), "colored": m.color.colored(1),
                 "map_mb": round(m.nbytes / 1e6, 1), "localised": m.joined, "position": pose, "mode": m.report.mode, "safety": m.report.safety,
                 "waiting_maps": len(m.stored), "autosave": {"age": None if self._saved is None else round(time.monotonic() - self._saved, 1), "error": self._save_error}
@@ -512,5 +523,6 @@ class Mapping:
         if not failed:
             self._write_all()
         self.guidance.close(leave=failed)
-        for c in (self.odom, self.report, *self.images.values(), self.inbox, *([self.detector] if hasattr(self.detector, "close") else [])):
+        for c in (self.odom, self.report, *self.images.values(), self.inbox, *([self.detector] if hasattr(self.detector, "close") else []),
+                  *([] if self.prediction is None else [self.map.paths.model, self.prediction])):
             c.close()

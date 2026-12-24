@@ -1,4 +1,5 @@
-"""Runs a slow model in its own process without ever blocking the process that uses it.
+"""Runs a slow model in its own process without ever blocking the process that uses it. `remote.py` does the same with a
+model on another machine.
 
 Requests and results are latest-only shared-memory slots, so the model always works on the newest input. The parent
 watches the child from a thread: a call that takes too long, a failed start or a crash ends in SIGKILL and a restart
@@ -59,25 +60,24 @@ class ModelResult:
     seq: int
 
 
-class ModelWorker:
-    """Parent side. States: loading, ready, restarting, stopped."""
+class SlowModel:
+    """What the user of a slow model sees, whether it runs in another process (`ModelWorker`) or on another machine
+    (`remote.RemoteModel`). None of these calls waits for the model. States: loading, ready, restarting, offline, stopped."""
 
-    def __init__(self, config: WorkerConfig, clock=time.monotonic):
+    PATIENCE: float | None = None         # so long `close` waits for the thread [s]; None: until it has cleaned up
+
+    def __init__(self, config, clock=time.monotonic):
         self.cfg, self._clock = config, clock
         self.state = "stopped"
-        self.restarts = self.timeouts = self.crashes = self.expired = self.errors = self.results = self.submitted = 0
+        self.restarts = self.timeouts = self.expired = self.errors = self.results = self.submitted = 0
         self.last_error = ""
         self.infer_ms: deque[float] = deque(maxlen=500)
         self._lock = threading.Lock()
-        self._proc: subprocess.Popen | None = None
-        self._in = self._out = self._status = None
-        self._generation = 0
-        self._failures = 0
         self._seq = 0
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
 
-    def __enter__(self) -> "ModelWorker":
+    def __enter__(self) -> "SlowModel":
         self.start()
         return self
 
@@ -87,34 +87,38 @@ class ModelWorker:
     def start(self) -> None:
         if self._thread is None:
             self._stop.clear()
-            self._thread = threading.Thread(target=self._watch, name=f"watch-{self.cfg.name}", daemon=True)
+            self._thread = threading.Thread(target=self._run, name=f"watch-{self.cfg.name}", daemon=True)
             self.state = "loading"
             self._thread.start()
 
     def close(self) -> None:
         self._stop.set()
         if self._thread is not None:
-            self._thread.join()
+            self._thread.join(self.PATIENCE)
             self._thread = None
         self.state = "stopped"
 
-    # ---- used by the control process ------------------------------------------------------------
-    def submit(self, array: np.ndarray, t_obs: float, T_odom_body: np.ndarray | None = None, **header) -> bool:
-        """Replaces the waiting request. Returns False while no child is running. `header` must be small and JSON-serialisable."""
+    @property
+    def lost(self) -> int:
+        """Increases when a request will never be answered."""
+        return self.errors + self.restarts + self.timeouts
+
+    def submit(self, array: np.ndarray, t_obs: float, T_odom_body: np.ndarray | None = None, **header) -> int:
+        """Replaces the waiting request. Returns its number, or 0 when nobody is there to take it. `header` must be small and
+        JSON-serialisable."""
         if T_odom_body is not None:
             header["T_odom_body"] = np.asarray(T_odom_body, float).ravel().tolist()
         with self._lock:
-            if self._in is None:
-                return False
+            if not self._put(array, dict(id=self._seq + 1, t_obs=float(t_obs), submitted=self._clock(), request=header)):
+                return 0
             self._seq += 1
-            self._in.write(array, id=self._seq, t_obs=float(t_obs), submitted=self._clock(), request=header)
             self.submitted += 1
-        return True
+            return self._seq
 
     def poll(self) -> ModelResult | None:
         """Newest result that has not been returned yet and is young enough to be useful."""
         with self._lock:
-            item = self._out.read() if self._out is not None else None
+            item = self._take()
         if item is None:
             return None
         h, data = item
@@ -133,10 +137,46 @@ class ModelWorker:
         return self.state == "ready"
 
     def status(self) -> dict:
-        ms = np.array(self.infer_ms) if self.infer_ms else None
-        return {"state": self.state, "pid": self._proc.pid if self._proc else None, "submitted": self.submitted, "results": self.results,
-                "expired": self.expired, "restarts": self.restarts, "timeouts": self.timeouts, "crashes": self.crashes, "errors": self.errors,
-                "last_error": self.last_error, "infer_ms_p50_p95": None if ms is None else [round(float(v), 1) for v in np.percentile(ms, [50, 95])]}
+        return {"state": self.state, "submitted": self.submitted, "results": self.results, "expired": self.expired, "restarts": self.restarts,
+                "timeouts": self.timeouts, "errors": self.errors, "last_error": self.last_error, "infer_ms_p50_p95": p50_p95(self.infer_ms)}
+
+    # ---- the way to the model; the first two are called with the lock held ----------------------
+    def _put(self, array: np.ndarray, head: dict) -> bool:
+        raise NotImplementedError
+
+    def _take(self) -> tuple[dict, np.ndarray] | None:
+        raise NotImplementedError
+
+    def _run(self) -> None:
+        """Thread that keeps the model available until `_stop` is set."""
+        raise NotImplementedError
+
+
+def p50_p95(values) -> list[float] | None:
+    return [round(float(v), 1) for v in np.percentile(np.array(values), [50, 95])] if values else None
+
+
+class ModelWorker(SlowModel):
+    """The model in a process of its own on this computer."""
+
+    def __init__(self, config: WorkerConfig, clock=time.monotonic):
+        super().__init__(config, clock)
+        self.crashes = 0
+        self._proc: subprocess.Popen | None = None
+        self._in = self._out = self._status = None
+        self._generation = self._failures = 0
+
+    def _put(self, array: np.ndarray, head: dict) -> bool:
+        if self._in is None:
+            return False
+        self._in.write(array, **head)
+        return True
+
+    def _take(self) -> tuple[dict, np.ndarray] | None:
+        return self._out.read() if self._out is not None else None
+
+    def status(self) -> dict:
+        return {**super().status(), "crashes": self.crashes, "pid": self._proc.pid if self._proc else None}
 
     # ---- supervision, runs in its own thread ----------------------------------------------------
     def _spawn(self) -> None:
@@ -204,7 +244,7 @@ class ModelWorker:
             return f"{s['consecutive']} errors in a row"
         return None
 
-    def _watch(self) -> None:
+    def _run(self) -> None:
         c = self.cfg
         while not self._stop.is_set():
             self._errors_before, self._started = self.errors, time.monotonic()

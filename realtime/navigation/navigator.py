@@ -30,6 +30,9 @@ class Mode(str, Enum):
     FAILED = "failed"
 
 
+FOLLOW_MODEL = 0.6                     # decides between ways that the planner finds equally good, hardly more
+
+
 @dataclass
 class NavigatorConfig:
     max_speed: float = 0.5
@@ -55,6 +58,7 @@ class NavigatorConfig:
     blind_reaction: float = 0.5        # from the first view of a person to the first slower step [s]
     blind_min_speed: float = 0.25      # past blind corners the robot is not made slower than this [m/s]
     guidance_timeout: float = 5.0      # without news from the global planner the robot stands still after this [s]
+    follow_model: float = 0.0          # how much a learned planner counts in the choice of a command, see FOLLOW_MODEL; 0: it is only compared
     grid: _core.GridPlannerConfig = field(default_factory=_core.GridPlannerConfig)
     local: _core.LocalPlannerConfig = field(default_factory=_core.LocalPlannerConfig)
     reanchor: ReanchorConfig = field(default_factory=ReanchorConfig)
@@ -368,7 +372,7 @@ class LocalNavigator:
             return d
 
         out.prior = reanchor(prediction, now, pose[:2], self.goal.id, clearance_at, c.reanchor)
-        c.local.w_reference = 0.6 * out.prior.weight
+        c.local.w_reference = c.follow_model * out.prior.weight
         limit = c.max_speed if goal_distance > 1.0 else min(c.max_speed, max(c.final_speed, 0.6 * goal_distance))
         limit = min(limit, self._blind_limit(local.blind, pose))
         moves = plan(c.local, field_, out.prior.path, limit)         # the heading of the goal has to wait until the robot is there

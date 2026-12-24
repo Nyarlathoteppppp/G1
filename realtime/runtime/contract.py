@@ -31,6 +31,7 @@ ADAPTER = "adapter"    # float64 (0,): header: AdapterStatus
 ODOM = "odom"          # ring of ScanPacket
 REPORT = "report"      # slot, Report
 GUIDANCE = "guidance"  # slot, Guidance
+PREDICTION = "prediction"  # slot, Prediction
 
 MAX_POINTS = 60_000
 CAPACITY = {
@@ -38,7 +39,7 @@ CAPACITY = {
     SCAN: (24, MAX_POINTS * 16),
     ODOM: (24, 3 << 20),       # more than two seconds, so that a loop closure in the mapping process loses nothing
 }
-SLOT_BYTES = {REPORT: 1 << 16, GUIDANCE: 1 << 20, IMAGE: 1920 * 1080 * 3, NEAR: 1 << 18}
+SLOT_BYTES = {REPORT: 1 << 16, GUIDANCE: 1 << 20, PREDICTION: 1 << 14, IMAGE: 1920 * 1080 * 3, NEAR: 1 << 18}
 
 
 @dataclass

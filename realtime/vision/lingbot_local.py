@@ -15,6 +15,7 @@ import math
 import time
 from collections import deque
 from dataclasses import dataclass, field, replace
+from pathlib import Path
 
 import cv2
 import numpy as np
@@ -303,6 +304,32 @@ class OpenVinoBackend:
         return tuple(o[i][0].copy() for i in range(3))
 
 
+def exported(directory: str, threads: int = 2):
+    """The graphs that `export_onnx.py` has written, on the fastest engine that is installed: an NVIDIA GPU, OpenVINO, or ONNX Runtime."""
+    def graph(part: str, *precisions: str) -> str:
+        for p in precisions:
+            if found := sorted(Path(directory).glob(f"{part}_*_{p}.onnx")):
+                return str(found[0])
+        raise FileNotFoundError(f"{directory} holds no graph of the {part}, see realtime/vision/export_onnx.py")
+    try:
+        from onnxruntime import get_available_providers
+
+        gpu = "CUDAExecutionProvider" in get_available_providers()
+    except ImportError:
+        gpu = False
+    if gpu:
+        return OnnxBackend(graph("vision", "fp16", "fp32"), graph("head", "fp32"), threads, ("CUDAExecutionProvider", "CPUExecutionProvider"))
+    files = graph("vision", "fp32"), graph("head", "fp32")
+    try:
+        import openvino  # noqa: F401
+    except ImportError:
+        return OnnxBackend(*files, threads)
+    return OpenVinoBackend(*files, threads)
+
+
+BACKENDS = {"onnx": OnnxBackend, "openvino": OpenVinoBackend, "torch": TorchBackend, "exported": exported}
+
+
 # ---- planner --------------------------------------------------------------------------------------
 def camera_to_body_path(points: np.ndarray, offset: np.ndarray) -> np.ndarray:
     """Moves a path of the camera to the body origin, assuming the body faces along the path.
@@ -396,8 +423,7 @@ class PlannerModel:
         cam = CameraModel(camera["name"], camera["width"], camera["height"], np.array(camera["K"], float).reshape(3, 3),
                           np.array(camera.get("D", [0.0] * 4), float), camera.get("model", "pinhole"))
         options = {k: v for k, v in backend.items() if k != "kind"}
-        make_backend = {"onnx": OnnxBackend, "openvino": OpenVinoBackend, "torch": TorchBackend}[backend.get("kind", "onnx")]
-        self.planner = LingBotLocalPlanner(make_backend(**options), cam, np.array(T_body_cam, float).reshape(4, 4),
+        self.planner = LingBotLocalPlanner(BACKENDS[backend.get("kind", "onnx")](**options), cam, np.array(T_body_cam, float).reshape(4, 4),
                                            LingBotLocalConfig(**(config or {})))
         for _ in range(3):  # warm-up: the first runs allocate memory and compile kernels
             self.planner.predict(np.zeros((cam.height, cam.width, 3), np.uint8), time.monotonic(), np.eye(4), [[0, 0], [2, 0]], -1)
@@ -408,6 +434,17 @@ class PlannerModel:
                                  T_odom_cam=None if T_cam is None else np.array(T_cam).reshape(4, 4))
         out = np.column_stack([o.path.points_body[:, :2], o.actions, o.arrival, np.zeros(HORIZON)]).astype(np.float32)
         return out, {"confidence": o.path.confidence, "arrived": o.arrived, "ms": {k: round(v, 3) for k, v in o.ms.items()}}
+
+
+def route_model(delay: float = 0.0, **_):
+    """Stands in for `PlannerModel` where there are no weights: it answers with the route that it was given."""
+    def answer(image: np.ndarray, h: dict) -> tuple[np.ndarray, dict]:
+        time.sleep(delay)
+        T = np.array(h["T_odom_body"]).reshape(4, 4)
+        p = transform(inv(T), np.column_stack([np.array(h["route"]), np.full(len(h["route"]), T[2, 3])]))
+        way, _ = route_window(p, np.zeros(3), np.eye(3), 0.0, 0.25 * HORIZON, HORIZON + 1)
+        return np.column_stack([way[1:, :2], np.zeros((HORIZON, 5))]).astype(np.float32), {"confidence": 1.0}
+    return answer
 
 
 def planner_request(T_odom_body: np.ndarray, route: np.ndarray, T_odom_cam: np.ndarray | None = None, goal_id: int = 0) -> dict:

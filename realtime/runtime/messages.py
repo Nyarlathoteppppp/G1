@@ -8,6 +8,7 @@ share. Inside one process (simulation, log replay) they are handed over as they 
     ScanPacket   control -> mapping   every registered scan, complete
     Report       control -> mapping   newest only: what the robot is doing
     Guidance     mapping -> control   newest only: where to go and how the map lies in the odometry frame
+    Prediction   mapping -> control   newest only: the way a learned planner would take, if there is one
 """
 from __future__ import annotations
 
@@ -19,6 +20,7 @@ from types import SimpleNamespace
 import numpy as np
 
 from realtime.geometry import quat_to_matrix
+from realtime.navigation.reanchor import StampedPath
 
 
 def pack(meta: dict, arrays: dict[str, np.ndarray]) -> np.ndarray:
@@ -146,6 +148,22 @@ class Guidance:
 
 
 @dataclass
+class Prediction:
+    session: float                       # odometry session the pose belongs to
+    path: StampedPath
+
+    def buffer(self) -> np.ndarray:
+        p = self.path
+        return pack({"session": self.session, "t_obs": p.t_obs, "source": p.source, "goal_id": p.goal_id, "confidence": p.confidence},
+                    {"T": np.asarray(p.T_odom_body, float), "points": np.asarray(p.points_body, float)})
+
+    @classmethod
+    def read(cls, buf: np.ndarray) -> "Prediction":
+        m, a = unpack(buf)
+        return cls(m["session"], StampedPath(m["t_obs"], a["points"], a["T"], m["source"], m["goal_id"], m["confidence"]))
+
+
+@dataclass
 class Report:
     """State of the control process, for the global planner and for the viewer."""
     t: float
@@ -161,16 +179,18 @@ class Report:
     local_path: np.ndarray | None = None  # odometry frame
     adapter: dict | None = None          # what the robot adapter does with the commands, None = there is no adapter
     near: dict | None = None             # `NearField.status`, None = there has never been a depth picture
+    model: dict | None = None            # what became of the newest path of the learned planner, None = there is none
+    model_path: np.ndarray | None = None  # the rest of that path if it can be used, odometry frame
 
     def buffer(self) -> np.ndarray:
-        meta = {k: getattr(self, k) for k in ("t", "goal_id", "mode", "replan", "give_up", "observation_age", "note", "safety", "adapter", "near")}
+        meta = {k: getattr(self, k) for k in ("t", "goal_id", "mode", "replan", "give_up", "observation_age", "note", "safety", "adapter", "near", "model")}
         meta.update(command=[float(v) for v in self.command], reasons=list(self.reasons))
-        return pack(meta, {} if self.local_path is None else {"local_path": np.asarray(self.local_path, np.float32)})
+        return pack(meta, {k: np.asarray(v, np.float32) for k in ("local_path", "model_path") if (v := getattr(self, k)) is not None})
 
     @classmethod
     def read(cls, buf: np.ndarray) -> "Report":
         m, a = unpack(buf)
-        return cls(**m, local_path=a.get("local_path"))
+        return cls(**m, local_path=a.get("local_path"), model_path=a.get("model_path"))
 
 
 class PoseHistory:

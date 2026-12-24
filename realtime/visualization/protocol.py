@@ -186,12 +186,14 @@ def decode_grid(m: bytes) -> dict:
     return out
 
 
-def encode_scene(t: float, global_path: np.ndarray, local_path: np.ndarray, frontiers: np.ndarray, goal: np.ndarray, tracks: np.ndarray) -> bytearray:
-    """Five float32 tables in the map frame, each preceded by its number of rows (u32).
+_SCENE = (("global_path", 3), ("local_path", 3), ("model_path", 3), ("frontiers", 3), ("goal", 3), ("tracks", 8))
 
-    global_path, local_path, frontiers and goal: x y z. tracks: x y z vx vy radius height id."""
+
+def encode_scene(t: float, *tables: np.ndarray) -> bytearray:
+    """Float32 tables in the map frame, each preceded by its number of rows (u32), in the order of `_SCENE`. The rows are x y z,
+    those of the tracks x y z vx vy radius height id."""
     m = header(Type.SCENE, t)
-    for a, w in ((global_path, 3), (local_path, 3), (frontiers, 3), (goal, 3), (tracks, 8)):
+    for a, (_, w) in zip(tables, _SCENE, strict=True):
         a = np.asarray(a, "<f4").reshape(-1, w)
         m += struct.pack("<I", len(a)) + a.tobytes()
     return m
@@ -199,7 +201,7 @@ def encode_scene(t: float, global_path: np.ndarray, local_path: np.ndarray, fron
 
 def decode_scene(m: bytes) -> dict:
     out, a = {}, 16
-    for name, w in (("global_path", 3), ("local_path", 3), ("frontiers", 3), ("goal", 3), ("tracks", 8)):
+    for name, w in _SCENE:
         n = struct.unpack_from("<I", m, a)[0]
         out[name] = np.frombuffer(m, "<f4", n * w, a + 4).reshape(n, w)
         a += 4 + 4 * n * w

@@ -14,7 +14,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from realtime import _core
-from realtime.geometry import inv, make, rot, transform, yaw_of
+from realtime.geometry import inv, levelled, transform, yaw_of
 from realtime.localization.leg_odometry import LegOdometry
 from realtime.mapping.near_field import NearField
 from realtime.navigation.navigator import LocalNavigator, NavOutput
@@ -216,11 +216,9 @@ class FrontEnd:
 
     def _levelled(self, state) -> tuple[np.ndarray, np.ndarray, float]:
         T_wi, v_w, w_i, age = state
-        T = T_wi @ self.T_imu_body
-        yaw = yaw_of(T[:3, :3])
+        L = levelled(T_wi, self.T_imu_body, -self.cfg.sensor_height if self.snapshot is None else self.snapshot.ground_offset)
         w_w = T_wi[:3, :3] @ w_i
-        v = v_w + np.cross(w_w, T[:3, 3] - T_wi[:3, 3])
-        L = make(rot("z", yaw), [T[0, 3], T[1, 3], T_wi[2, 3] + (-self.cfg.sensor_height if self.snapshot is None else self.snapshot.ground_offset)])
+        v = v_w + np.cross(w_w, T_wi[:3, :3] @ self.T_imu_body[:3, 3])
         vb = L[:3, :3].T @ v
         return L, np.array([vb[0], vb[1], w_w[2]]), age
 
@@ -238,7 +236,10 @@ class FrontEnd:
             return None
         T, v, _ = p
         with self.lat.span("local_plan"):
-            return self.nav.step(now, s.local, T, v, te - s.t, self.prediction, None if self.last_safety is None else self.last_safety.command, self.free)
+            out = self.nav.step(now, s.local, T, v, te - s.t, self.prediction, None if self.last_safety is None else self.last_safety.command, self.free)
+        if self.prediction is not None and out.prior is not None:
+            self.lat.count("model_" + out.prior.reason)
+        return out
 
     def commit(self, nav: NavOutput, planned_at: float) -> None:
         """Hands a finished plan to the safety gate. Kept apart from `plan` because planning takes time."""
@@ -285,4 +286,7 @@ class FrontEnd:
         if s is not None:
             r.safety, r.reasons = s.state.value, list(s.reasons)
         r.near = self.near.status() if self.near.present else None
+        if n is not None and n.prior is not None and self.prediction is not None:
+            r.model_path = n.prior.path
+            r.model = {"reason": n.prior.reason, "age": round(now - self.prediction.t_obs, 2), "followed": self.nav.cfg.follow_model > 0}
         return r
