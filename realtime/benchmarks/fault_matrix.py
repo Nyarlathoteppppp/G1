@@ -40,7 +40,7 @@ class Case:
     operator: bool = False       # somebody has to arm the robot again, and it does not move before
     reason: str = ""             # what the safety gate or the navigator has to say about it
     parts: tuple = ()            # faults of the simulation, if it is not the one with the name `kind`
-    needs: str = ""              # camera, model (learned planner) or detector (and the order to find something)
+    needs: str = ""              # camera, depth (camera), model (learned planner) or detector (and the order to find something)
     result: str = "arrived"
 
     @property
@@ -48,8 +48,6 @@ class Case:
         return f"{self.kind}:{self.duration:g}"
 
 
-# The adapter process reads all sensors of the robot and sends the commands, so all of them go with it.
-ADAPTER = ("lidar_loss", "imu_loss", "state_loss", "command_loss")
 SILENT = "mapping process is silent"
 CASES = [
     Case("none", 0.0),
@@ -65,6 +63,7 @@ CASES = [
     Case("legs_stuck", 2.0), Case("legs_stuck", 15.0, reason="motion_conflict"),       # stops now and then, and walks on once both agree
     Case("camera_loss", 2.0, needs="camera"), Case("camera_loss", 10.0, needs="camera"),
     Case("camera_clock", 2.0, 5.0, needs="camera"), Case("camera_clock", 10.0, -5.0, needs="camera"),
+    Case("depth_loss", 2.0, needs="depth"), Case("depth_loss", 10.0, needs="depth"),
     # Software. A plan may be 0.30 s old. Without the mapping half the robot follows the known route for 5 s.
     Case("slow_perception", 1.0, stop=0.30 + GATE, reason="lidar_timeout"),
     Case("slow_perception", 5.0, stop=0.30 + GATE, reason="lidar_timeout"),
@@ -77,10 +76,10 @@ CASES = [
     Case("map_restart_empty", 12.0, -1.0, stop=5.0 + 0.1 + GATE, reason=SILENT, parts=("map_restart",)),
     Case("model_loss", 2.0, needs="model"), Case("model_loss", 10.0, needs="model"),
     Case("detector_loss", 10.0, needs="detector", result="found"), Case("detector_loss", 200.0, needs="detector", result="unconfirmed"),
-    # Way to the robot. It stops by itself 0.40 s after the last command; after 1.5 s of not following an operator is needed.
+    # Way to the robot. It stops by itself 0.40 s after the last command; after 1.5 s of not following an operator is needed, and
+    # always after a restart of the adapter.
     Case("command_loss", 1.0, stop=0.40 + GATE), Case("command_loss", 4.0, stop=0.40 + GATE, reason="not_following_commands", operator=True),
-    Case("adapter_restart", 0.8, stop=0.40 + GATE, parts=ADAPTER, reason="imu_timeout"),
-    Case("adapter_restart", 1.5, stop=0.40 + GATE, operator=True, parts=ADAPTER), Case("adapter_restart", 5.0, stop=0.40 + GATE, operator=True, parts=ADAPTER),
+    Case("adapter_restart", 0.8, stop=0.40 + GATE, reason="imu_timeout", operator=True), Case("adapter_restart", 5.0, stop=0.40 + GATE, reason="imu_timeout", operator=True),
     Case("takeover", 0.5, stop=GATE, reason="manual_takeover", operator=True), Case("takeover", 5.0, stop=GATE, reason="manual_takeover", operator=True),
     Case("estop", 0.5, stop=GATE, reason="estop", operator=True), Case("estop", 75.0, stop=GATE, reason="estop", operator=True),
 ]
@@ -115,7 +114,7 @@ def one(job: tuple) -> dict:
     world.start = start
     t0, t1, find = BEGIN, BEGIN + case.duration, case.needs == "detector"
     faults = tuple(Fault(k, t0, case.duration, case.value) for k in case.parts or (case.kind,)) if case.kind != "none" else ()
-    run = RunConfig(seed, 260.0 if find else t1 + 80.0, camera="forward" if case.needs in ("camera", "detector") else "", find=world.target if find else "", faults=faults)
+    run = RunConfig(seed, 260.0 if find else t1 + 80.0, camera="forward" if case.needs in ("camera", "detector") else "", depth=case.needs == "depth", find=world.target if find else "", faults=faults)
     sim = ClosedLoop(world, run, predictor=OraclePredictor() if case.needs == "model" else None,
                      detector=SimDetector(DetectorConfig(looks_like={"carton": "extinguisher"}), seed, ViewConfig(patch=16)) if find else None)
     sim.at(t1 + REACTION, setattr, run, "rearm", True)

@@ -202,9 +202,13 @@ void Lio::bridge(double t_end, double t_scan, std::vector<Node>& path) {
   path.push_back({x_.t, R0, p0, (x_.p - p0) / dt, so3_log(R0.transpose() * x_.R) / dt, V3::Zero()});
   x_.t = t_end;
 
-  // Standard deviations of what a walking robot does meanwhile: it sways, and it may stop, start or turn.
-  const double sway = 0.08, bend = 0.05 + 0.3 * dt, way = 0.02 + 0.3 * dt, lift = 0.02 + 0.05 * dt, speed = 0.35;
-  const V3 q(sway * sway, sway * sway, bend * bend), s(way * way, way * way, lift * lift);
+  // Standard deviations of what a walking robot does meanwhile: it sways, and it may stop, start or turn. Until a scan has been
+  // registered again, several holes add up to the variance of a single long one, not to that of a random walk.
+  const double sway = 0.08, lift = 0.02 + 0.05 * dt, speed = 0.35, before = bridged_;
+  auto added = [&](double a, double b) { return std::pow(a + b * (before + dt), 2) - (before > 0 ? std::pow(a + b * before, 2) : 0.0); };
+  const double bend = added(0.05, 0.3), way = added(0.02, 0.3);
+  bridged_ += dt;
+  const V3 q(sway * sway, sway * sway, bend), s(way, way, lift * lift);
   P_.block<3, 3>(0, 0) += x_.R.transpose() * q.asDiagonal() * x_.R;
   P_.block<3, 3>(3, 3) += M3(s.asDiagonal());
   P_.middleRows<3>(6).setZero();
@@ -1001,6 +1005,7 @@ LioResult Lio::process(double t0, double t_end, const float* xyz, const float* r
   r.ms_map = ms_since(mark);
 
   r.ok = registered || scan_ == 1;
+  if (r.ok) bridged_ = 0;
   r.levelled = levelled_;
   r.T_world_imu = SE3(x_.R, x_.p);
   r.velocity = x_.v;

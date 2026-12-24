@@ -220,6 +220,7 @@ class Lio {
   double t_start_ = 0;
   uint32_t scan_ = 0;
   double hole_ = 0, blind_ = 0;                 // time without IMU data since the last scan, and the part of it during this scan [s]
+  double bridged_ = 0;                          // time without IMU data since the last registered scan [s]
   bool unsure_ = false;                         // no scan of known shape has been registered since the last hole
   bool adrift_ = false;                         // ... and the scans of unknown shape since then do not continue an earlier one
 

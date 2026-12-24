@@ -258,6 +258,7 @@ class LocalNavigator:
         self.mode = Mode.IDLE
         self.replan = self.give_up = 0       # requests to the global half, see Report
         self.stats: dict[str, float] = {}
+        self._stepped = 0.0                  # time of the last step
         self._restart()
 
     def _restart(self) -> None:
@@ -291,9 +292,15 @@ class LocalNavigator:
         out = NavOutput(np.zeros(3), self.mode, observation_age=observation_age)
         if self.goal is None or self.mode in (Mode.IDLE, Mode.ARRIVED, Mode.FAILED):
             return out
-        silent = now - self.guidance.t > c.guidance_timeout
-        if silent or not free or self._best_t is None:       # it stands, but not because something is in its way: this time does not count
-            self._blocked_since, self._recovery, self._best_t = None, None, now
+        silent, passed, self._stepped = now - self.guidance.t > c.guidance_timeout, now - self._stepped, now
+        if self._best_t is None:
+            self._best_t = now
+        elif silent or not free:             # it stands, but not because something is in its way: all clocks stop meanwhile
+            self._best_t += passed
+            if self._blocked_since is not None:
+                self._blocked_since += passed
+            if self._recovery is not None:
+                self._recovery = self._recovery[0] + passed, self._recovery[1]
         if silent:
             out.mode, out.note = Mode.WAITING, "mapping process is silent"
             return out

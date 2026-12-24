@@ -127,6 +127,19 @@ def test_a_scan_that_began_in_the_hole_does_not_lose_the_robot():
         assert np.abs(r["error"][-10:]).max() < 0.05, (start, np.abs(r["error"][-10:]).max())
 
 
+def test_many_short_holes_in_a_row_leave_as_much_doubt_as_a_long_one():
+    """Without IMU data and with a scan lost, the scans after it are not used. The search with the first good one looks as far as the
+    robot may have turned since the last one that was, not as if it had made up its mind anew every 0.1 s."""
+    run = with_hole(recording("room", 9.0, 0.5), 3.0, 1.9, "imu")
+    lost = next(i for i, s in enumerate(run.scans) if s.t0 >= run.scans[0].t0 + 3.0)
+    r = track(replace(run, scans=run.scans[:lost] + run.scans[lost + 1:], truth=run.truth[:lost] + run.truth[lost + 1:]), legs=False)
+    unused = [x for x in r["results"] if not x.ok]
+    last = max(x.t for x in r["results"] if x.ok and x.t < unused[0].t)
+    turned = [np.sqrt((R @ np.asarray(x.pose_cov)[:3, :3] @ R.T)[2, 2]) for x in unused for R in [np.asarray(x.T_world_imu)[:3, :3]]]
+    assert len(unused) > 14 and all(s > 0.05 + 0.3 * (x.t - last - 0.1) for x, s in zip(unused, turned)), np.round(turned, 2)
+    assert np.abs(r["error"][-10:]).max() < 0.05
+
+
 def test_the_first_imu_data_after_a_hole_do_not_look_like_a_fall():
     """Until the next scan the pose comes from the IMU alone, and one sample speaks for its own moment, not for the whole hole."""
     run, tilt = recording("room", 12.0, 0.5), []

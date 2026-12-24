@@ -22,6 +22,8 @@ import numpy as np
 from realtime import _core
 from realtime.calibration.state import injection
 from realtime.config import g1
+from realtime.g1_adapter.dds_source import HostClock
+from realtime.g1_adapter.motion import MotionGate, Permit
 from realtime.geometry import inv, transform, wrap, yaw_of
 from realtime.navigation.navigator import FOLLOW_MODEL, Mode
 from realtime.runtime import contract
@@ -70,6 +72,7 @@ FAULTS = {
     "model_loss": "no answers of the learned local planner",
     "detector_loss": "no answers of the detector",
     "command_loss": "commands do not reach the robot",
+    "adapter_restart": "the adapter dies, and with it all sensors of the robot and the way of the commands; a new one begins to work at the end",
     "takeover": "somebody uses the remote",
     "estop": "the emergency stop is pressed",
 }
@@ -148,7 +151,7 @@ class ClosedLoop:
         self.predictor, self.detector = predictor, detector
         if detector is not None:
             self.core.map.look_with(detector.attach(self))
-        without = {"model_loss": predictor, "detector_loss": detector, "camera_loss": self.camera, "camera_clock": self.camera}
+        without = {"model_loss": predictor, "detector_loss": detector, "camera_loss": self.camera, "camera_clock": self.camera, "depth_loss": self.depth}
         if missing := [f.kind for f in r.faults if without.get(f.kind, self) is None]:
             raise ValueError(f"nothing in this run can suffer from {', '.join(missing)}")
         self._queue: list = []
@@ -159,6 +162,9 @@ class ClosedLoop:
         self._stored: tempfile.TemporaryDirectory | None = None
         self._state_t, self._legs = 0.0, self.robot.leg_angles()
         m, s = r.latency.camera                # stamps are exact as long as nothing is wrong with the clock
+        self.adapter = MotionGate(Permit(True, True, "simulation"))      # the gate of the adapter; its clock knows the sensors already ...
+        self._learning = HostClock().warmup    # ... but the one of a new adapter hands over nothing for so long [s]
+        self._released: tuple = (None, None)   # last command of the safety gate and its header
         self._camera_clock = ClockEstimator(30.0, min_transport=max(0.2 * m, m - 3 * s)) if any(f.kind == "camera_clock" for f in r.faults) else None
         self.trace: list = []
         self.gate: list = []                   # every round of the safety gate: time, state, reasons, released command
@@ -190,10 +196,16 @@ class ClosedLoop:
     def fault(self, *kinds: str) -> Fault | None:
         return next((f for f in self.run_cfg.faults if f.kind in kinds and f.start <= self.robot.t < f.start + f.duration), None)
 
+    def cut(self, kind: str) -> bool:
+        """Whether this stream between robot and software is interrupted, alone or with the adapter that carries all of them."""
+        more = self._learning if kind in ("lidar_loss", "imu_loss") else 0.0
+        return any(f.start <= self.robot.t < f.start + f.duration + (more if f.kind == "adapter_restart" else 0.0)
+                   for f in self.run_cfg.faults if f.kind in (kind, "adapter_restart"))
+
     # ---- sensors ------------------------------------------------------------------------------
     def _lidar(self) -> None:
         t = self.robot.t
-        if t < 0.15 or self.fault("lidar_loss"):
+        if t < 0.15 or self.cut("lidar_loss"):
             return
         for k, i in enumerate(self.walker_ids):
             w = self.world.walkers[k]
@@ -306,6 +318,9 @@ class ClosedLoop:
         c.front = FrontEnd(c.cfg, c.lat, session=self.robot.t)
         c.safety.events = log + [(round(self.robot.t, 3), "control half started anew")]
 
+    def _new_adapter(self) -> None:
+        self.adapter = MotionGate(self.adapter.permit)
+
     def _true_pose(self, t: float) -> np.ndarray:
         R, p = self.history.at(np.array([t]))
         T = np.eye(4)
@@ -350,8 +365,13 @@ class ClosedLoop:
 
     def _guard(self) -> None:
         self._flush_imu()
-        if self.fault("control_restart"):
-            return
+        if not self.fault("control_restart"):
+            self._release()
+        if not self.fault("adapter_restart"):
+            self._forward()
+
+    def _release(self) -> None:
+        """One round of the safety gate in the control half."""
         t = self.robot.t
         if self.run_cfg.auto_arm and t >= self.run_cfg.auto_arm and self.core.safety.state is State.READY:
             self.core.safety.arm(t)
@@ -362,11 +382,15 @@ class ClosedLoop:
                 self._map_aligned()
         s = self.core.guard(t, estop=self.fault("estop") is not None, remote_active=self.fault("takeover") is not None, robot_state_age=t - self._state_t)
         self.gate.append((t, s.state.value, s.reasons, *s.command))
-        active = s.state is State.ACTIVE
-        if active and not self.fault("command_loss"):
-            self.at(t + self.run_cfg.latency.draw("command", self.rng), self._execute, s.command.copy(), t)
-        elif not active:
-            self.at(t + self.run_cfg.latency.draw("command", self.rng), self._execute, np.zeros(3), t)
+        self._released = s.command.copy(), {"t": t, "state": s.state.value}
+
+    def _forward(self) -> None:
+        """One round of the adapter, which has a gate of its own."""
+        t = self.robot.t
+        robot = contract.RobotState(self._state_t, 500, remote_t=t, remote_active=self.fault("takeover") is not None, estop=self.fault("estop") is not None)
+        command = self.adapter.evaluate(t, *self._released, robot).velocity
+        if not self.fault("command_loss"):
+            self.at(t + self.run_cfg.latency.draw("command", self.rng), self._execute, command, t)
 
     def _execute(self, command: np.ndarray, sent: float) -> None:
         self._obey(command)
@@ -397,8 +421,8 @@ class ClosedLoop:
         for f in r.faults:
             if f.kind == "map_restart" and f.value >= 0:
                 self.at(f.start - f.value, self._store_map)
-            if f.kind in ("map_restart", "control_restart"):
-                self.at(f.start, self._new_map if f.kind == "map_restart" else self._new_control)
+            if new := {"map_restart": self._new_map, "control_restart": self._new_control, "adapter_restart": self._new_adapter}.get(f.kind):
+                self.at(f.start, new)
         imu_sum, n = np.zeros(6), 0
         last = self.robot.pose()[:2]
         end_after = None
@@ -409,11 +433,11 @@ class ClosedLoop:
             imu_sum += self.robot.imu_reading()
             n += 1
             if n == 2:
-                if not self.fault("imu_loss"):
+                if not self.cut("imu_loss"):
                     self._imu_out.append([t - self.robot.dt / 2 + self.core.cfg.imu_delay, *self.imu.measure(imu_sum / 2)])  # stamped late, like the real one
                 imu_sum[:] = 0
                 n = 0
-            if self.robot._n % 4 == 0 and not self.fault("state_loss"):
+            if self.robot._n % 4 == 0 and not self.cut("state_loss"):
                 self._state_t = t
                 if not self.fault("legs_stuck"):
                     self._legs = self.robot.leg_angles()

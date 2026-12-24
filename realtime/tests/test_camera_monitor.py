@@ -123,10 +123,10 @@ class Rig:
         self.monitor = CameraMonitor(self.poses, config, files, tracker=make, say=self.said.append)
         self.image = np.zeros((CAMERA.height, CAMERA.width, 3), np.uint8)
 
-    def feed(self, start: float, stop: float, step: bool = True, trusted: bool = True) -> None:
+    def feed(self, start: float, stop: float, step: bool = True, trusted: bool = True, sigma=lambda t: 0.01) -> None:
         wall, rng = np.column_stack([np.full(300, 3.0), np.random.default_rng(0).uniform([-2, 0], [2, 2.5], (300, 2))]), np.random.default_rng(1)
         for k in range(round(start * 10) + 1, round(stop * 10) + 1):
-            p = scan(self.walk, 0.1 * k, np.r_[wall, person(self.walk, 0.1 * k, rng, 50)], range(300, 350), trusted=trusted)
+            p = scan(self.walk, 0.1 * k, np.r_[wall, person(self.walk, 0.1 * k, rng, 50)], range(300, 350), trusted=trusted, sigma=sigma(0.1 * k))
             self.poses.add(p.trajectory)
             self.monitor.on_scan(p)
             if k % 2 == 0:
@@ -166,6 +166,21 @@ def test_only_static_points_in_view_are_used_and_nothing_across_a_gap():
     assert rig.monitor._scans[0].t > 6.3
     rig.feed(7, 12)
     assert len(rig.stubs) == 1 and stub.cuts == [np.inf] and not any(5.0 < t < 6.3 for t in stub.stamps)
+
+
+def test_images_are_not_compared_while_the_odometry_drifts():
+    """In a blank corridor the LiDAR does not see the motion along it. Long before the pose is no longer trusted, its error spoils the
+    comparison of two images; where the LiDAR sees an end again, the pose jumps back by what it has drifted."""
+    along = lambda t: 0.01 + 0.05 * np.clip(t - 6, 0, 10) * (t < 20)          # 5 cm per second for 10 s, then it keeps the 0.5 m until 20 s
+    rig = Rig()
+    rig.feed(0, 26, sigma=along)
+    stub = rig.stubs[0]
+    kept = lambda a, b: sum(a < t < b for t in stub.stamps)
+    assert len(rig.stubs) == 1 and kept(1, 5) >= 7 and kept(7.5, 15) == 0 and kept(16, 18.9) >= 5 and kept(19.1, 20) == 0 and kept(20, 24.9) >= 8
+    assert stub.cuts == [np.inf] * 2 and not rig.monitor.status()["0"]["problem"]
+    steady = Rig()                                                            # it wavers by 1.3 cm on recordings of a real G1
+    steady.feed(0, 12, sigma=lambda t: 0.008 + 0.005 * np.sin(t))
+    assert not steady.stubs[0].cuts and len(steady.stubs[0].stamps) == 19     # every image that was due
 
 
 def test_adoption_waits_for_a_stop_and_never_overwrites_a_file(tmp_path, monkeypatch):

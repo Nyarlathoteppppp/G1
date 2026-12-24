@@ -314,6 +314,19 @@ def test_a_wrong_place_contradicts_the_map(run):
         assert not check(T, cloud, ground).ok
 
 
+def test_a_place_explains_what_is_measured_just_behind_its_walls(run):
+    """Points of a wall scatter around its surface, and nobody has ever seen the cells behind it. If they counted as unexplained, the
+    walls of the right place would hardly speak against another one."""
+    m = feed(MapServer(g1.core_config()), run[1])
+    check, k = ConsistencyCheck(m.grid, m.color), m.backend.keyframes[-1]
+    cloud, ground = k.points(), float(k.T_map_imu[2, 3] + run[1][-1].ground_offset)
+    away = cloud[:, :2] / np.linalg.norm(cloud[:, :2], axis=1, keepdims=True)
+    cloud = np.column_stack([cloud[:, :2] + np.random.default_rng(0).normal(0, 0.03, (len(cloud), 1)) * away, cloud[:, 2]]).astype(np.float32)
+    right, turned = check(k.T_map_imu, cloud, ground), check(make(rot("z", np.pi / 2) @ k.T_map_imu[:3, :3], k.T_map_imu[:3, 3]), cloud, ground)
+    new = turned.points < 0
+    assert right.ok and new.sum() > 300 and (right.points[new] > 0).mean() > 0.75       # the rest is farther away than the map reaches
+
+
 def test_people_who_walk_are_not_part_of_the_place(run):
     """The cloud by which the robot is recognised and loops are closed. With the trail of a passer-by the right place contradicts the map."""
     p, m = run[1][40], MapServer(g1.core_config())

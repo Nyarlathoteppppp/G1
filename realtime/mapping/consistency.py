@@ -71,12 +71,13 @@ class ConsistencyCheck:
         upright, eye = (h > c.low) & (h < c.high), T_map_imu[:3, 3]
         up = p[upright]
         seen = self._count(up[:, :2]) >= 2
-        fits = seen & (self.state >= FREE) & (self.esdf < c.clear + 0.5 * self.cell)
+        close = seen & (self.esdf < c.clear + 0.5 * self.cell)
+        fits = close & (self.state >= FREE)
         odd = seen & (self.state == FREE) & (self.esdf > c.clear)
         common, new = float(fits.sum()) * self.cell, float(odd.sum()) * self.cell
         k, inside = self._cells(p[:, :2])
         points = np.zeros(len(p), np.int8)
-        points[inside] = fits[k[:, 1], k[:, 0]].astype(np.int8) - odd[k[:, 1], k[:, 0]]
+        points[inside] = close[k[:, 1], k[:, 0]].astype(np.int8) - odd[k[:, 1], k[:, 0]]       # a wall also explains what lies in the unseen cells behind its surface
         points[~upright] = 0
         d, missing = self.color.first_solid(eye, up, c.skip_end, c.min_hits), 0.0
         hit = d > c.skip_start

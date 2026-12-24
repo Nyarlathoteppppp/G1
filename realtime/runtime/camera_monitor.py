@@ -47,6 +47,7 @@ class MonitorConfig:
     leaf: float = 0.03               # of that cloud [m]
     max_width: int = 960             # larger images are scaled down [pixel]
     min_move: tuple = (0.03, 0.026)  # the camera has to move this much between two keyframes [m, rad]
+    max_drift: float = 0.02          # images are only compared while the odometry has gained or lost no more uncertainty than this [m]
 
 
 def make_tracker(cam: CameraModel, poses: PoseHistory, up: np.ndarray) -> CameraTracker:
@@ -98,6 +99,8 @@ class CameraMonitor:
         self._cameras: dict[int, _Watched] = {}
         self._scans: deque[ScanPacket] = deque()
         self._newest = -np.inf
+        self._gap = -np.inf                          # stamp of the last scan whose pose does not go with the ones before
+        self._variance = (np.inf, 0.0)               # least and largest of the odometry since then [m^2]
         self._cv = threading.Condition()
         self._stop = False
         self.thread: threading.Thread | None = None
@@ -106,8 +109,12 @@ class CameraMonitor:
     def on_scan(self, p: ScanPacket) -> None:
         """Call it after the poses of the packet have been added."""
         with self._cv:
-            self._newest = p.t
-            if not p.trusted:                    # poses before and after this must not be compared
+            self._newest, v = p.t, p.sigma ** 2
+            low, high = self._variance = min(v, self._variance[0]), max(v, self._variance[1])
+            # Poses before and after a gap must not be compared. In a blank corridor nothing holds the pose along it, and when the
+            # LiDAR sees an end again, it jumps back. `trusted` allows much more than what spoils a comparison of images.
+            if not p.trusted or high - low > self.cfg.max_drift ** 2:
+                self._gap, self._variance = p.t, (v, v)
                 self._scans.clear()
                 for c in self._cameras.values():
                     c.waiting.clear()
@@ -129,7 +136,7 @@ class CameraMonitor:
             c = self._cameras.get(k)
             if c is None or c.given is not cam:
                 c = self._cameras[k] = _Watched(cam)
-            if t - c.taken >= self.period - 1e-6:
+            if t > self._gap and t - c.taken >= self.period - 1e-6:
                 c.taken = t
                 c.waiting.append((image, t))
             return c.use
@@ -289,7 +296,7 @@ class CameraMonitor:
             except Exception as e:
                 c.problem = f"the adopted calibration could not be written: {type(e).__name__}: {e}"
         c.adopted.append({"t": round(c.t, 2), "change": change, "file": file})
-        self._say(f"camera {k} ({cam.name}): calibration changed by {change}" + (f", written to {file}" if file else ""))
+        self._say(f"camera {k} ({cam.name}): calibration changed by {change}" + (f", written to {file}. The next run only uses it if it is given with --camera" if file else ""))
 
     @staticmethod
     def _store(original: Path, cam: CameraModel, change: str) -> Path:

@@ -7,6 +7,10 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
+from realtime.benchmarks.fault_matrix import CASES
+from realtime.g1_adapter.motion import MotionGate
+from realtime.runtime.contract import RobotState
+from realtime.safety.supervisor import State
 from realtime.semantic_memory.depth import ViewConfig
 from realtime.simulation.closed_loop import FAULTS, ClosedLoop, Fault, RunConfig
 from realtime.simulation.detector import DetectorConfig, SimDetector
@@ -119,6 +123,23 @@ def test_control_process_starts_anew(trip):
     assert trip.moving(t0) and not trip.moving(t0 + 0.5) and not trip.during("control_restart", trip.sim.gate, 0.02)
     assert trip.sim.core.front.session == pytest.approx(t0, abs=0.01) and trip.sim.gate[-1][1] in ("init", "ready")
     assert "control half started anew" in [what for _, what in trip.sim.core.safety.events] and not trip.moving(20.0)
+    assert not trip.moving(t0 + 0.38)                    # the adapter has noticed it before the last command has run out
+
+
+@pytest.mark.parametrize("operator", [False, True])
+def test_adapter_starts_anew(operator):
+    """With the adapter all sensors are gone, and nothing reaches the robot any more, no order to stop either: it stops by itself. The
+    new adapter hands over scans once it knows their clock, and lets no command pass until the operator has armed the robot again."""
+    t0, d = 7.5, 0.8
+    trip = drive({"adapter_restart": (t0, d)}, 12.0, run=dict(rearm=operator))
+    assert trip.moving(t0 + 0.35) and not trip.moving(t0 + 0.5) and trip.during("adapter_restart", trip.sim.gate, 0.15)[0][1] == "hold"
+    assert not [t for t, _ in trip.scans if t0 + 0.1 < t < t0 + d + 1.0] and trip.during("adapter_restart", trip.scans, d + 1.0, 1.3)
+    assert not trip.during("adapter_restart", trip.feet, 0.01) and trip.during("adapter_restart", trip.feet, d, 0.1)
+    assert trip.moving(11.9) == operator and any("latched" in what for _, what in trip.sim.core.safety.events)
+    # The latch of the adapter does not depend on the one of the control half.
+    trip.sim.core.safety.state = State.ACTIVE
+    gate = trip.sim.adapter = MotionGate(trip.sim.adapter.permit)
+    assert not gate.evaluate(1.0, np.zeros(3), {"t": 1.0, "state": "active"}, RobotState(1.0, 500, remote_t=1.0)).live
 
 
 def test_poor_data(trip):
@@ -162,10 +183,14 @@ def test_the_load_of_the_machine_does_not_change_the_run():
     assert m._next_search == 6.0
 
 
+def test_every_kind_of_fault_has_a_case_in_the_benchmark():
+    assert {k for c in CASES for k in c.parts or (c.kind,)} == {"none", *FAULTS}
+
+
 def test_a_fault_that_cannot_act_is_refused():
     with pytest.raises(ValueError):
         Fault("lidar_los", 1.0)
-    for kind in ("camera_loss", "camera_clock", "model_loss", "detector_loss"):
+    for kind in ("camera_loss", "camera_clock", "depth_loss", "model_loss", "detector_loss"):
         assert kind in FAULTS
         with pytest.raises(ValueError):
             ClosedLoop(room(), RunConfig(faults=[Fault(kind, 1.0)]))

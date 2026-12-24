@@ -268,9 +268,10 @@ def test_a_last_turn_that_does_not_take_place_is_noticed(pace, mode):
     assert walk(Room(), (0, 0, 0), 1.5, 7.0, pace=pace)[0] == mode
 
 
-@pytest.mark.parametrize("trouble", ["held by the safety gate", "no news from the mapping process"])
-def test_a_robot_that_may_not_move_is_not_stuck(trouble):
-    """The way is free all the time. Only the time in which the robot could have used it counts as a lack of progress."""
+@pytest.mark.parametrize("trouble, used", [("held by the safety gate", 0.5), ("no news from the mapping process", 5.5)])
+def test_a_robot_that_may_not_move_is_not_stuck(trouble, used):
+    """The way is free all the time. Only the time in which the robot could have used it counts as a lack of progress. Without news
+    it goes on along the last route for another 5 s."""
     nav, view, T, modes = LocalNavigator(NavigatorConfig()), Room().view(), np.eye(4), []
     T[0, 3] = -2.0
     for t in np.arange(0.0, 80.0, 0.1):
@@ -278,8 +279,23 @@ def test_a_robot_that_may_not_move_is_not_stuck(trouble):
         if not now.startswith("no news"):
             nav.accept(Guidance(t, np.eye(4), Goal(1, np.zeros(2)), np.array([[-2.0, 0.0], [0.0, 0.0]])))
         modes.append(nav.step(t, view, T, np.zeros(3), 0.15, free=not now.startswith("held")).mode.value)
-    assert "recovery" not in modes[:760] and modes[720] == "goto"
-    assert "recovery" in modes[760:]
+    assert "recovery" not in modes[:706] and modes[707] == "goto"
+    assert modes.index("recovery") == pytest.approx(10 * (70.5 + 6.0 - used), abs=2)
+
+
+def test_a_robot_that_is_held_now_and_then_still_notices_that_it_is_stuck():
+    """The time in which it is held does not count, but it does not make up for the time before either."""
+    nav, view, T, log = LocalNavigator(NavigatorConfig()), Room().view(), np.eye(4), []
+    T[0, 3] = -2.0
+    for t in np.arange(0.0, 30.0, 0.1):
+        nav.accept(Guidance(t, np.eye(4), Goal(1, np.zeros(2)), np.array([[-2.0, 0.0], [0.0, 0.0]])))
+        free = t % 3.0 > 0.55                    # 0.6 s of every 3 s
+        log.append((nav.step(t, view, T, np.zeros(3), 0.15, free=free).mode.value, free))
+    begin = next(k for k, (mode, _) in enumerate(log) if mode == "recovery")
+    assert 6.0 <= 0.1 * sum(free for _, free in log[:begin]) < 6.5
+    # A turn that has begun is finished as well, not begun anew after every pause.
+    end = next(k for k in range(begin, len(log)) if log[k][0] != "recovery")
+    assert 2.2 < 0.1 * sum(free for _, free in log[begin:end]) < 2.6
 
 
 def test_a_robot_waits_between_its_attempts():
