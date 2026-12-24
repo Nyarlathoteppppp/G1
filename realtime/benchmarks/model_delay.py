@@ -185,7 +185,8 @@ def summary(rows: list[dict]) -> list[dict]:
             v = [r[name] for r in rows_ if r[name] is not None]
             return round(float(f(v)), 3) if v else None
         out.append({"scene": key[0], "model": key[1], "delay": key[2], "usage": USAGES[key[3]], "lookahead": key[4], "runs": len(g), "arrived": len(ok),
-                    "contact_runs": sum(bool(r["collisions"]) for r in g), "time_s_p50": of("time_s", np.median, ok), "min_clearance_p50": of("min_clearance_m", np.median),
+                    "contact_runs": sum(bool(r["collisions"]) for r in g), "fallen": sum(r["fallen"] for r in g), "out_of_time": sum(r["mode"] == "goto" and not r["fallen"] for r in g),
+                    "time_s_p50": of("time_s", np.median, ok), "min_clearance_p50": of("min_clearance_m", np.median),
                     "min_clearance_min": of("min_clearance_m", min), "pedestrian_gap_min": of("min_pedestrian_gap_m", min), "off_route_m": of("off_route_mean_m", np.mean),
                     "turn_rms": of("turn_rms", np.mean), "gate_cut": of("gate_cut", np.mean), "usable": of("usable", np.mean)})
     return out
