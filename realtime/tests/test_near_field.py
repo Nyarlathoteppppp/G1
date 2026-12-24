@@ -5,6 +5,7 @@ import pytest
 from realtime import _core
 from realtime.config import g1
 from realtime.geometry import inv, make, rot
+from realtime.mapping.near_field import NearConfig, NearField
 from realtime.runtime.front import FrontEnd
 from realtime.simulation.sensors import Mid360, SimDepth
 from realtime.simulation.synthetic import _Track, walk
@@ -275,6 +276,16 @@ def test_a_camera_that_is_far_off_is_not_used(stroll):
 def test_old_pictures_are_not_used(stroll):
     alone, both = follow(stroll, camera=False, until=3.5), follow(stroll, delay=0.6, until=3.5)
     assert both.near.state == "silent" and np.array_equal(alone.local.state, both.local.state)
+
+
+def test_a_picture_is_used_once():
+    """Two pictures make an obstacle; a late one must not count as the second."""
+    near, still = NearField(NearConfig(settle=0)), lambda t: np.eye(4)
+    near.offer(1.0, np.ones((3, 3), np.float32), np.zeros(3))
+    assert near.points(1.05, still, np.eye(4), _core.LocalMap()) is not None
+    assert near.points(1.15, still, np.eye(4), _core.LocalMap()) is None and near.state == "aligned"
+    near.offer(1.1, np.ones((3, 3), np.float32), np.zeros(3))
+    assert near.points(1.25, still, np.eye(4), _core.LocalMap()) is not None
 
 
 def test_feet_and_hands_are_no_obstacles():

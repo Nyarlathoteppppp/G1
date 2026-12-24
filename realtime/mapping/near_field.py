@@ -37,6 +37,7 @@ class NearField:
         self.turn, self.shift = np.zeros(3), np.zeros(3)    # correction: small rotation about the lens [rad] and shift [m], IMU frame
         self.compared = 0
         self.rms = math.nan
+        self._used = -math.inf       # time of the last picture that was used
         self.state = "silent"        # silent: no fresh pictures, waiting: not enough floor in common yet, aligned: in use, misaligned
 
     def offer(self, t: float, points: np.ndarray, lens: np.ndarray) -> None:
@@ -53,7 +54,7 @@ class NearField:
         return points + (np.cross(self.turn, points - self.lens) + self.shift).astype(np.float32)
 
     def points(self, t: float, pose_at, T_body_imu: np.ndarray, local) -> tuple[np.ndarray, np.ndarray] | None:
-        """Points and lens in the frame of `local` for the scan that ends at t, None while there is nothing to rely on.
+        """Points and lens in the frame of `local` for the scan that ends at t, None while there is nothing new to rely on.
         pose_at: pose of the IMU at a time shortly before t."""
         c = self.cfg
         k = max((k for k in tuple(self._pictures) if k[0] <= t), key=lambda k: k[0], default=None)
@@ -61,6 +62,9 @@ class NearField:
         if T is None:
             self.state = "silent"
             return None
+        if k[0] == self._used:       # one picture is evidence once, the map wants two for an obstacle
+            return None
+        self._used = k[0]
         T, self.lens = np.asarray(T), np.asarray(k[2], float)
         world = transform(T, self.correct(self.outside(k[1], T_body_imu)))
         origin = T[:3, :3] @ (self.lens + self.shift) + T[:3, 3]

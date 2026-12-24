@@ -97,8 +97,8 @@ class CameraProcess:
                 points = _core.depth_points(f.image, stream.K, stream.scale)
                 self.near.write(transform(T, points.astype(np.float64)).astype(np.float32), t=t, lens=T[:3, 3].tolist(), arrival=f.arrival, camera=self.cam.name)
                 self.lat.add("depth_to_publish", (time.monotonic() - t) * 1e3)
-        except (OSError, RuntimeError) as e:
-            self._depth_problem = str(e)
+        except Exception as e:                  # whatever it is, `step` opens the camera again
+            self._depth_problem = str(e) or repr(e)
 
     def step(self) -> bool:
         """One frame at most. Returns whether an image was published."""
@@ -173,7 +173,7 @@ def describe(path: str, serial: str = "", size: tuple = (1280, 720), fps: int = 
         info = lambda key: camera.device.get_info(key) if camera.device.supports(key) else "?"
         source["serial"] = info(camera.rs.camera_info.serial_number)
         table = {"size": [848, 480], "fps": 15}
-        if camera.offers_depth(table):
+        if mount == "factory" and camera.offers_depth(table):          # the one that looks down at the place before the feet
             source["depth"] = table
         about = f"{info(camera.rs.camera_info.name)}, USB {info(camera.rs.camera_info.usb_type_descriptor)}"
     finally:

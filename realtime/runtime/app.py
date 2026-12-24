@@ -200,7 +200,17 @@ class Child:
                 self.process.wait()
 
 
+def one_depth_camera(names: list[str]) -> None:
+    """There is one channel for the points before the feet; two cameras would take it from each other in turn."""
+    from realtime.sensors.camera_file import load_camera
+
+    found = [n for n in names if Path(n).suffix == ".toml" and "depth" in load_camera(n)[1]]
+    if len(found) > 1:
+        raise SystemExit(f"{' and '.join(found)} both have a table [source.depth]: keep it for the camera that sees the floor before the feet")
+
+
 def run(a: argparse.Namespace) -> int:
+    one_depth_camera(a.camera)
     if a.sim or a.replay:                    # never on the channels an adapter may be listening to
         a.prefix = {contract.PREFIX: "sim_" if a.sim else "replay_"}.get(a.prefix, a.prefix)
     if a.log:

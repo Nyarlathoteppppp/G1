@@ -95,7 +95,7 @@ bash realtime/run.sh camera head.toml --create --mount factory       # 文件里
 ```
 
 - 只要深度、不要它的彩色时，在 `[source]` 里写 `color = false`，省下彩色流的 USB 带宽（1280×720、30 Hz 约 55 MB/s，按 YUYV 推算）。
-- 两台相机一起用：`run --camera front.toml --camera head.toml`。**只有一台可以带 `[source.depth]`。**
+- 两台相机一起用：`run --camera front.toml --camera head.toml`。只有一台可以带 `[source.depth]`，两台都带时程序会拒绝启动。
 - 安装误差不用标定到位：程序用雷达看得见的地面在线扣除，走动几秒后 `status` 里 `near_field.state` 应为 `aligned`，`tilt_deg` 一般在 2 以内。
 
 | `near_field.state` | 含义 | 处理 |

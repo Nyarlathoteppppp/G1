@@ -197,12 +197,14 @@ class FakeDepth:
     fps, scale, K = 15.0, 0.001, np.array([[425.0, 0, 423.5], [0, 425.0, 239.5], [0, 0, 1]])
     T_cam_depth = make(rot("z", np.pi / 2), [0.0, 0.015, 0.002])
 
-    def __init__(self, life=10**9):
-        self.n, self.life = 0, life
+    def __init__(self, life=10**9, fault="silent"):
+        self.n, self.life, self.fault = 0, life, fault
 
     def read(self, timeout):
         self.n += 1
         if self.n > self.life:
+            if self.fault == "unforeseen":
+                raise ValueError("an error that no driver should raise")
             time.sleep(timeout)
             return None
         time.sleep(1 / self.fps)
@@ -251,13 +253,14 @@ def test_depth_pictures_are_published_as_points_of_the_imu_frame():
     assert np.median(np.diff([h["t"] for h, _ in seen])) == pytest.approx(1 / 15, abs=0.01)
 
 
-def test_a_camera_may_be_used_for_depth_alone():
+@pytest.mark.parametrize("fault", ["silent", "unforeseen"])
+def test_a_camera_may_be_used_for_depth_alone(fault):
     cam, cameras = named_camera("factory", (64, 48)), []
 
     def opener(model, source):
         cameras.append(Fake(model))
         cameras[-1].read = lambda timeout: pytest.fail("there is no colour stream")
-        cameras[-1].depth = FakeDepth(4 if len(cameras) == 1 else 10**9)
+        cameras[-1].depth = FakeDepth(4 if len(cameras) == 1 else 10**9, fault)
         return cameras[-1]
 
     p = CameraProcess(cam, {"color": False, "depth": {"fps": 15}}, 0, f"cam{time.monotonic_ns()}_", opener)
@@ -402,3 +405,18 @@ def test_realsense_depth_with_a_software_device(tmp_path):
         c.close()
     describe(str(tmp_path / "head.toml"), size=(640, 480), mount="factory", device=owner)
     assert load_camera(tmp_path / "head.toml")[1]["depth"] == {"size": [848, 480], "fps": 15}
+    describe(str(tmp_path / "front.toml"), size=(640, 480), mount="forward", device=owner)
+    assert "depth" not in load_camera(tmp_path / "front.toml")[1]          # it looks over the place before the feet
+
+
+def test_a_second_depth_camera_is_refused_at_the_start(tmp_path):
+    from realtime.runtime.app import one_depth_camera
+
+    names = []
+    for name in ("head", "front"):
+        names.append(str(tmp_path / f"{name}.toml"))
+        save_camera(names[-1], named_camera("forward"), {"driver": "realsense", "depth": {"fps": 15}} if name == "head" else {"driver": "realsense"})
+    one_depth_camera([*names, "forward"])
+    save_camera(names[1], named_camera("forward"), {"driver": "realsense", "depth": {"fps": 15}})
+    with pytest.raises(SystemExit, match="front.toml.*head.toml|head.toml.*front.toml"):
+        one_depth_camera(names)
