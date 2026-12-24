@@ -21,6 +21,9 @@ from realtime.runtime.map_server import MapServer
 from realtime.runtime.messages import Goal, Guidance, PoseHistory, Report, ScanPacket, pack, unpack
 from realtime.runtime.processes import Control
 from realtime.runtime.recorder import Player, Recorder, info, read
+from realtime.runtime.stored import StoredMap
+from realtime.simulation.synthetic import walk
+from realtime.simulation.world import World
 
 from .conftest import feed
 
@@ -309,6 +312,40 @@ def test_a_wrong_place_contradicts_the_map(run):
     for turn, shift in ((np.pi, 0.0), (0.0, 1.5), (np.pi / 2, 0.0)):
         T = make(rot("z", turn), [shift, 0, 0]) @ k.T_map_imu
         assert not check(T, cloud, ground).ok
+
+
+def test_people_who_walk_are_not_part_of_the_place(run):
+    """The cloud by which the robot is recognised and loops are closed. With the trail of a passer-by the right place contradicts the map."""
+    p, m = run[1][40], MapServer(g1.core_config())
+    someone = np.random.default_rng(0).uniform([-0.9, -0.2, -0.2], [-0.5, 0.2, 0.2], (400, 3)).astype(np.float32)
+    m.on_packet(ScanPacket(**{**p.__dict__, "points": np.concatenate([p.points, someone]), "moving": np.arange(len(p.points), len(p.points) + 400, dtype=np.int32)}))
+    cloud = m.backend.recent_cloud()[0]
+    assert len(cloud) > 1000 and not (np.abs(cloud - [-0.7, 0, 0]) < [0.25, 0.25, 0.25]).all(1).any()
+
+
+def test_people_next_to_the_robot_do_not_make_the_wrong_place_certain():
+    """The hall looks the same after half a turn. Two people contradict the map at the right place only, because at the other one they
+    stand where nothing has been seen yet. That does not make it the only possible one."""
+    w = World(name="hall")
+    w.floor(-2, -5, 12, 5).wall(-2, -5, 12, -5).wall(-2, 5, 12, 5).wall(-2, -5, -2, 5).wall(12, -5, 12, 5)
+    for x, y in ((3.0, 3.2), (3.0, -3.2), (7.0, 3.2), (7.0, -3.2)):
+        w.cylinder(x, y, 0, 0.25, 2.7)
+    data, front, m, k = walk(w, 7.0, speed=0.7, seed=1, stand=2.0), FrontEnd(g1.core_config(), session=1.0), MapServer(g1.core_config()), 0
+    for scan in data.scans:
+        j = np.searchsorted(data.imu[:, 0], scan.t_end + 0.012)
+        front.on_imu(data.imu[k:j])
+        k, packet = j, front.on_scan(scan)[1]
+        if packet is not None:
+            m.on_packet(packet)
+            m.background(packet.t)
+    kf = m._add_patch(m.backend.close_keyframe(m.packet.t))
+    a, z = (x.ravel() for x in np.meshgrid(np.linspace(-1.5, 1.5, 30), np.arange(0.05, 1.7, 0.1)))
+    side = np.column_stack([0.22 * np.cos(a) - 0.9, 0.22 * np.sin(a), m.packet.ground_offset + z])
+    people = [transform(inv(kf.T_map_imu), side @ rot("z", turn).T + kf.T_map_imu[:3, 3]) for turn in (0.0, 1.2)]
+    s, T = StoredMap(m.color, m.backend, m.grid, m.things, "hall"), make(rot("z", 1.0), [3, 2, 0]) @ kf.T_odom_imu
+    for t in (0.0, 1.0):
+        assert s.look(t, np.concatenate([kf.points(), *people]).astype(np.float32), T) is None
+    assert s.refused > 0
 
 
 def test_joined_maps_keep_the_frame_of_the_stored_one():

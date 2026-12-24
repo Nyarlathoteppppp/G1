@@ -93,7 +93,7 @@ class MapServer:
                 self.color.insert(transform(T_mo @ p.T_odom_imu, static), min(self.backend.current_id, 65535), self.scan_count)
                 if self.cfg.clear_static_map and len(p.cleared):
                     self._clear(p.cleared, T_mo)
-                keyframe = self._add_patch(self.backend.add_scan(p.t, p.T_odom_imu, p.points, self._drift()))
+                keyframe = self._add_patch(self.backend.add_scan(p.t, p.T_odom_imu, static, self._drift()))
         if self.semantics is not None:
             with self.lat.span("semantic_scan"):
                 self.semantics.on_scan(p)

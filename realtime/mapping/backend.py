@@ -349,16 +349,14 @@ class MapBackend:
         found.sort(key=lambda f: -f[0])
         refused, place = 0, None
         if check is not None:
-            kept = []
-            for s, r in found:
-                if s < c.reloc_inlier:
-                    break
-                k = check(r.T, cloud_imu, self.ground_at(r.T[:2, 3]))
-                kept += [(s, r, k)] if k.ok else []
-            refused = sum(s >= c.reloc_inlier for s, _ in found) - len(kept)
-            if not kept:
+            good = [(s, r, check(r.T, cloud_imu, self.ground_at(r.T[:2, 3]))) for s, r in found if s >= c.reloc_inlier]
+            best = next((f for f in good if f[2].ok), None)
+            refused = sum(not k.ok for _, _, k in good)
+            if best is None:
                 return RelocResult(False, found[0][1].T, found[0][0], 0.0, len(cand), refused)
-            found, place = [(s, r) for s, r, _ in kept] + [f for f in found if f[0] < c.reloc_inlier], kept[0][2]
+            place = best[2]
+            others = [(s, r) for s, r, k in good if k is not place and (k.ok or k.ok_beside(place))]
+            found = [best[:2]] + others + [f for f in found if f[0] < c.reloc_inlier]
         best = found[0]
         second = 0.0
         for s, r in found[1:]:

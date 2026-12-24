@@ -37,6 +37,7 @@ class Consistency:
     new: float
     missing: float
     limit: float
+    points: np.ndarray | None = None # per point of the scan: 1 agrees with the map, -1 stands on free ground, 0 neither
 
     @property
     def conflict(self) -> float:
@@ -45,6 +46,12 @@ class Consistency:
     @property
     def ok(self) -> bool:
         return self.conflict <= self.limit
+
+    def ok_beside(self, other: "Consistency") -> bool:
+        """Whether this place stays possible although the scan fits at the other one. People next to the robot are new here, and
+        there they may stand where nothing is known. Only new structure that the map has at the other place speaks against this one."""
+        new = self.points < 0
+        return self.missing + self.new * float((other.points[new] > 0).mean() if new.any() else 0.0) <= self.limit
 
 
 class ConsistencyCheck:
@@ -61,10 +68,16 @@ class ConsistencyCheck:
         c = self.cfg
         p = (cloud_imu @ T_map_imu[:3, :3].T + T_map_imu[:3, 3]).astype(np.float32)
         h = p[:, 2] - ground
-        up, eye = p[(h > c.low) & (h < c.high)], T_map_imu[:3, 3]
+        upright, eye = (h > c.low) & (h < c.high), T_map_imu[:3, 3]
+        up = p[upright]
         seen = self._count(up[:, :2]) >= 2
-        common = float((seen & (self.state >= FREE) & (self.esdf < c.clear + 0.5 * self.cell)).sum()) * self.cell
-        new = float((seen & (self.state == FREE) & (self.esdf > c.clear)).sum()) * self.cell
+        fits = seen & (self.state >= FREE) & (self.esdf < c.clear + 0.5 * self.cell)
+        odd = seen & (self.state == FREE) & (self.esdf > c.clear)
+        common, new = float(fits.sum()) * self.cell, float(odd.sum()) * self.cell
+        k, inside = self._cells(p[:, :2])
+        points = np.zeros(len(p), np.int8)
+        points[inside] = fits[k[:, 1], k[:, 0]].astype(np.int8) - odd[k[:, 1], k[:, 0]]
+        points[~upright] = 0
         d, missing = self.color.first_solid(eye, up, c.skip_end, c.min_hits), 0.0
         hit = d > c.skip_start
         if hit.any():
@@ -72,11 +85,14 @@ class ConsistencyCheck:
             w = eye + ray * (d[hit] / np.linalg.norm(ray, axis=1))[:, None]
             w = w[~np.isfinite(cKDTree(p).query(w, distance_upper_bound=c.near)[0])]
             missing = float((self._count(w[:, :2]) >= 2).sum()) * self.cell
-        return Consistency(common, new, missing, max(c.allowed, c.allowed_share * common))
+        return Consistency(common, new, missing, max(c.allowed, c.allowed_share * common), points)
+
+    def _cells(self, xy: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        k = np.floor((xy - self.origin) / self.cell).astype(int)
+        inside = (k >= 0).all(1) & (k[:, 0] < self.state.shape[1]) & (k[:, 1] < self.state.shape[0])
+        return k[inside], inside
 
     def _count(self, xy: np.ndarray) -> np.ndarray:
-        out = np.zeros(self.state.shape, np.int32)
-        k = np.floor((xy - self.origin) / self.cell).astype(int)
-        k = k[(k >= 0).all(1) & (k[:, 0] < out.shape[1]) & (k[:, 1] < out.shape[0])]
+        out, (k, _) = np.zeros(self.state.shape, np.int32), self._cells(xy)
         np.add.at(out, (k[:, 1], k[:, 0]), 1)
         return out
