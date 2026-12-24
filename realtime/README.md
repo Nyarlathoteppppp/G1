@@ -102,3 +102,4 @@ bash realtime/run.sh test -k "safety or people"
 
 - 有几组测试需要另外的东西，没有就跳过，用环境变量指给它们：`G1_DDS_PYTHON`，装了 CycloneDDS 的 Python（适配层，见 [g1-adapter.md](../docs/realtime/g1-adapter.md) 第 2 节）；`LINGBOT_NAVI_SOURCE` 与 `LINGBOT_NAVI_WEIGHTS`，LingBot-Navi 的源码目录与权重；`G1_DESCRIPTION`，宇树公开的 `unitree_ros/robots/g1_description` 目录（关节运动学对照）。
 - 改动规划、地图或安全层后，还要跑多个种子的闭环：`run.sh bench closed_loop_batch office --runs 12`。单个种子通过不算通过。
+- 改动与行人有关的规则，先用平面试验台比较：`run.sh bench encounters crossing|crowd|passage|conflict|returns --runs 24`。它用真实的规划器和安全门，跟踪器和机器人响应是模仿的，约比全身仿真快 15 倍。最后仍要跑 `closed_loop_batch crossing`。

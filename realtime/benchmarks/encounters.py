@@ -354,7 +354,7 @@ def run(name: str, seed: int, config=None, begin: float = 5.6, max_time: float =
             nav.accept(Guidance(t, np.eye(4), planner.goal, planner.path))
             q, T = body.ahead(t, 0.08), np.eye(4)
             T[:2, :2], T[:2, 3] = [[np.cos(q[2]), -np.sin(q[2])], [np.sin(q[2]), np.cos(q[2])]], q[:2]
-            out, planned = nav.step(t, view, T, body.velocity(t), t + 0.08 - view.t, None, released, gate.state.value == "active"), t
+            out, planned = nav.step(t, view, T, body.velocity(t), t + 0.08 - view.t, None, sent[-1][1] if sent else released, gate.state.value == "active"), t
             if trace is not None:
                 trace.append(dict(t=t, q=body.q.copy(), v=body.velocity(t), out=out, people=now, tracks=view.tracks, stats=dict(nav.stats)))
             if out.mode in (Mode.ARRIVED, Mode.FAILED):
