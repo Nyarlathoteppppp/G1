@@ -64,7 +64,7 @@ class ModelFollower(LocalNavigator):
                              -self.cfg.max_yaw_rate, self.cfg.max_yaw_rate))
         return np.array([limit * max(0.0, math.cos(angle)) ** 2 if abs(angle) < 1.0 else 0.0, 0.0, turn])
 
-    def step(self, now, local, T_odom_body, velocity, observation_age, prediction=None, released=None) -> NavOutput:
+    def step(self, now, local, T_odom_body, velocity, observation_age, prediction=None, released=None, free=True) -> NavOutput:
         c, p = self.cfg, prediction
         out = NavOutput(np.zeros(3), self.mode, observation_age=observation_age)
         if self.goal is None or self.mode in (Mode.IDLE, Mode.ARRIVED, Mode.FAILED):

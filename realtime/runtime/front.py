@@ -19,7 +19,7 @@ from realtime.localization.leg_odometry import LegOdometry
 from realtime.mapping.near_field import NearField
 from realtime.navigation.navigator import LocalNavigator, NavOutput
 from realtime.navigation.reanchor import StampedPath
-from realtime.safety.supervisor import SafetyInput, SafetyOutput, SafetySupervisor
+from realtime.safety.supervisor import SafetyInput, SafetyOutput, SafetySupervisor, State
 
 from .config import CoreConfig
 from .latency import LatencyRecorder
@@ -58,6 +58,7 @@ class FrontEnd:
         self.index = 0
         self.last_nav_time = -np.inf
         self.last_safety: SafetyOutput | None = None
+        self.free = True                              # False: the gate is closed or nobody carries out what it releases
         self._begin(session)
 
     def _begin(self, session: float) -> None:
@@ -237,7 +238,7 @@ class FrontEnd:
             return None
         T, v, _ = p
         with self.lat.span("local_plan"):
-            return self.nav.step(now, s.local, T, v, te - s.t, self.prediction, None if self.last_safety is None else self.last_safety.command)
+            return self.nav.step(now, s.local, T, v, te - s.t, self.prediction, None if self.last_safety is None else self.last_safety.command, self.free)
 
     def commit(self, nav: NavOutput, planned_at: float) -> None:
         """Hands a finished plan to the safety gate. Kept apart from `plan` because planning takes time."""
@@ -264,6 +265,7 @@ class FrontEnd:
                 x.velocity = p[1]
                 x.points_body, x.points_age = self._points_now(s, p[0]), now - s.t
             self.last_safety = self.safety.step(x)
+            self.free = self.last_safety.state is State.ACTIVE and x.executed
         return self.last_safety
 
     @staticmethod

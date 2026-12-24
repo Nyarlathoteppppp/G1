@@ -1,9 +1,12 @@
 """Safety gate and local planner on hand-made geometry. No simulation, no recorded data."""
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 
 from realtime import _core
-from realtime.navigation.navigator import DriftObserver
+from realtime.navigation.navigator import DriftObserver, LocalNavigator, NavigatorConfig
+from realtime.runtime.messages import Goal, Guidance, LocalView
 from realtime.safety.supervisor import SafetyConfig, SafetyInput, SafetySupervisor, State
 
 
@@ -151,6 +154,9 @@ class Room:
 
         return (distance_transform_edt(self.state < 2) * self.cell).astype(np.float32)
 
+    def view(self):
+        return LocalView(0.0, self.state, np.zeros(self.state.shape, np.float32), self.esdf(), self.origin, SimpleNamespace(cell=self.cell, moving_speed=0.35), [])
+
     def plan(self, pose, goal, velocity=(0, 0, 0), **k):
         g = _core.Grid(self.state, self.esdf(), self.cell, self.origin)
         f = _core.cost_to_go(g, np.array([goal], float), np.zeros(1, np.float32), _core.GridPlannerConfig())
@@ -203,8 +209,6 @@ def test_narrow_gap_is_passed_slowly():
 def test_stepping_away_from_a_table_leads_away(pose):
     """The hands are at the corner or at the edge. A turn into the table must not be cheaper than a step back only because
     it is over at once."""
-    from realtime.navigation.navigator import LocalNavigator, NavigatorConfig
-
     r = Room().box(-1.4, 0, 0, 0.8).plan(pose, (-2.5, -0.4), config=LocalNavigator(NavigatorConfig())._away)
     assert r.command[0] < -0.1 and r.time_to_collision > 2.0
 
@@ -228,13 +232,8 @@ def test_waits_for_somebody_who_crosses():
 def walk(room, start, goal_yaw, seconds, route=None, pace=1.0):
     """A robot that does what the local navigator says, on the way to a goal in the middle of the room, or along a route.
     `pace`: which part of the command becomes a motion."""
-    from types import SimpleNamespace
-
-    from realtime.navigation.navigator import Goal, LocalNavigator, NavigatorConfig
-    from realtime.runtime.messages import Guidance, LocalView
-
     nav, q, v, goal = LocalNavigator(NavigatorConfig()), np.array(start, float), np.zeros(3), Goal(1, np.zeros(2) if route is None else np.array(route[-1], float), goal_yaw)
-    view = LocalView(0.0, room.state, np.zeros(room.state.shape, np.float32), room.esdf(), room.origin, SimpleNamespace(cell=room.cell, moving_speed=0.35), [])
+    view = room.view()
     for k in range(int(10 * seconds)):
         R = np.array([[np.cos(q[2]), -np.sin(q[2])], [np.sin(q[2]), np.cos(q[2])]])
         T = np.eye(4)
@@ -268,6 +267,20 @@ def test_a_last_turn_that_does_not_take_place_is_noticed(pace, mode):
     assert walk(Room(), (0, 0, 0), 1.5, 7.0, pace=pace)[0] == mode
 
 
+@pytest.mark.parametrize("trouble", ["held by the safety gate", "no news from the mapping process"])
+def test_a_robot_that_may_not_move_is_not_stuck(trouble):
+    """The way is free all the time. Only the time in which the robot could have used it counts as a lack of progress."""
+    nav, view, T, modes = LocalNavigator(NavigatorConfig()), Room().view(), np.eye(4), []
+    T[0, 3] = -2.0
+    for t in np.arange(0.0, 80.0, 0.1):
+        now = trouble if 0.5 < t < 70.5 else ""
+        if not now.startswith("no news"):
+            nav.accept(Guidance(t, np.eye(4), Goal(1, np.zeros(2)), np.array([[-2.0, 0.0], [0.0, 0.0]])))
+        modes.append(nav.step(t, view, T, np.zeros(3), 0.15, free=not now.startswith("held")).mode.value)
+    assert "recovery" not in modes[:760] and modes[720] == "goto"
+    assert "recovery" in modes[760:]
+
+
 def test_drift_is_learned_and_removed():
     d, drift = DriftObserver(), np.array([0.01, -0.03, 0.02])
     command, v = np.array([0.0, 0.0, 0.3]), np.zeros(3)
@@ -281,8 +294,6 @@ def test_drift_is_learned_and_removed():
 
 def test_speed_limits_of_the_first_steps_only_go_down():
     from realtime.config import g1
-    from realtime.navigation.navigator import LocalNavigator
-
     c, d = g1.limit_speed(g1.core_config(), 0.2, 0.4), g1.limit_speed(g1.core_config(), 5.0, 5.0)
     ref = g1.core_config()
     assert (c.navigator.max_speed, c.navigator.max_yaw_rate, c.navigator.local.max_vy) == pytest.approx((0.2, 0.4, 0.2))

@@ -276,10 +276,10 @@ class LocalNavigator:
             self.mode = Mode.FAILED
 
     def step(self, now: float, local: LocalView, T_odom_body: np.ndarray, velocity: np.ndarray, observation_age: float,
-             prediction: StampedPath | None = None, released: np.ndarray | None = None) -> NavOutput:
+             prediction: StampedPath | None = None, released: np.ndarray | None = None, free: bool = True) -> NavOutput:
         """One control period. `T_odom_body` is the pose predicted for the moment the command takes effect,
         `observation_age` the age of the newest obstacle information at that moment, `released` the command that the
-        safety gate really passed on."""
+        safety gate really passed on. `free`: False while no command can move the robot, whatever it says."""
         c = self.cfg
         velocity = np.asarray(velocity, float)
         if released is not None:
@@ -287,7 +287,10 @@ class LocalNavigator:
         out = NavOutput(np.zeros(3), self.mode, observation_age=observation_age)
         if self.goal is None or self.mode in (Mode.IDLE, Mode.ARRIVED, Mode.FAILED):
             return out
-        if now - self.guidance.t > c.guidance_timeout:
+        silent = now - self.guidance.t > c.guidance_timeout
+        if silent or not free:                   # it stands, but not because something is in its way: this time does not count
+            self._blocked_since, self._recovery, self._best_t = None, None, now
+        if silent:
             out.mode, out.note = Mode.WAITING, "mapping process is silent"
             return out
         out.global_path = route = self.guidance.path
