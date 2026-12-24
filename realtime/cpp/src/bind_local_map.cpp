@@ -58,6 +58,7 @@ void bind_local_map(py::module_& m) {
       .def_readwrite("static_reach", &LocalMapConfig::static_reach)
       .def_readwrite("cluster_gap", &LocalMapConfig::cluster_gap)
       .def_readwrite("min_cluster_points", &LocalMapConfig::min_cluster_points)
+      .def_readwrite("min_moving_share", &LocalMapConfig::min_moving_share)
       .def_readwrite("min_object_height", &LocalMapConfig::min_object_height)
       .def_readwrite("max_object_size", &LocalMapConfig::max_object_size)
       .def_readwrite("association_gate", &LocalMapConfig::association_gate)
@@ -68,6 +69,7 @@ void bind_local_map(py::module_& m) {
       .def_readwrite("track_timeout", &LocalMapConfig::track_timeout)
       .def_readwrite("confirm_hits", &LocalMapConfig::confirm_hits)
       .def_readwrite("moving_speed", &LocalMapConfig::moving_speed)
+      .def_readwrite("turning_time", &LocalMapConfig::turning_time)
       .def_readwrite("blind_range", &LocalMapConfig::blind_range)
       .def_readwrite("blind_low", &LocalMapConfig::blind_low)
       .def_readwrite("blind_high", &LocalMapConfig::blind_high)
@@ -83,6 +85,7 @@ void bind_local_map(py::module_& m) {
       .def_readonly("z_min", &Track::z_min)
       .def_readonly("z_max", &Track::z_max)
       .def_readonly("hits", &Track::hits)
+      .def_readonly("walks", &Track::walks)
       .def_readonly("first_seen", &Track::first_seen);
 
   py::class_<LocalMapStats>(m, "LocalMapStats")

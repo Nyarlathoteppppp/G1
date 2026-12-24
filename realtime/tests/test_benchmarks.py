@@ -58,6 +58,26 @@ def test_people_of_the_conflict_scene_really_come_across():
     assert max(met) < 0.35 and min(seen) > 2.95
 
 
+def test_people_of_the_return_scene_come_back_along_their_way():
+    from realtime.benchmarks.encounters import Returner
+
+    rng, turned = np.random.default_rng(0), []
+    for _ in range(40):
+        m, passed, back, near, robot = Returner(rng, 0.0), None, None, np.inf, np.zeros(2)
+        for n in range(590):
+            m.advance(0.02, 0.02 * n, robot)
+            way = m.v if n == 0 else way
+            if passed is None and m.p @ way > 0:
+                passed = 0.02 * n
+            if back is None and m.v @ way < 0:
+                back, near = 0.02 * n, np.inf
+                turned.append(back - passed)
+            near = min(near, np.linalg.norm(m.p))
+        assert m.times == 1 and near < 0.35                                # the second time as close as the first
+        assert m.v == pytest.approx(-way)
+    assert min(turned) > 1.25 and max(turned) < 3.55 and np.std(turned) > 0.4        # nobody turns round at once
+
+
 def test_somebody_who_stops_is_an_obstacle_and_not_an_eternal_threat(monkeypatch):
     """The bench once went on reporting the speed of people who had stopped, and never as standing. The robot waited for them until the end."""
     from types import SimpleNamespace

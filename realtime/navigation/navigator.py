@@ -237,6 +237,24 @@ class DriftObserver:
         return command - self.bias if np.any(command) else command
 
 
+class Gaits:
+    """How people walked before they slowed down. Somebody who does that may be turning round, and how far the turn has got follows
+    from the speed that is gone. Somebody who is slow for longer than a turn takes is simply slow."""
+
+    def __init__(self, memory: float = 1.5):
+        self.memory, self._known = memory, {}
+
+    def update(self, tracks: list) -> list[np.ndarray]:
+        known, self._known = self._known, {}
+        for k in tracks:
+            v = np.array(k.velocity, float)
+            since, gait = known.get(k.id, (k.t, v))
+            if np.linalg.norm(v) >= 0.8 * np.linalg.norm(gait) or k.t - since > self.memory:
+                since, gait = k.t, v
+            self._known[k.id] = since, gait
+        return [self._known[k.id][1] for k in tracks]
+
+
 def _variant(config: _core.LocalPlannerConfig, **changes) -> _core.LocalPlannerConfig:
     out = _core.LocalPlannerConfig()
     for k in dir(config):
@@ -254,13 +272,14 @@ class LocalNavigator:
         self._away = _variant(c.local, w_clearance=4.0, w_lateral=0.2, w_backward=0.2, comfortable=0.6)
         # With the usual weights the wish for more room balances the last third of a radian of a turn, and the robot stands still.
         self._turn = _variant(c.local, w_clearance=0.2, w_heading=3.0)
-        self.drift = DriftObserver(lag=c.local.lag_v)
+        self.drift, self.gaits = DriftObserver(lag=c.local.lag_v), Gaits()
         self.guidance: Guidance | None = None
         self.goal: Goal | None = None
         self.mode = Mode.IDLE
         self.replan = self.give_up = 0       # requests to the global half, see Report
         self.stats: dict[str, float] = {}
         self._stepped = 0.0                  # time of the last step
+        self._decided: tuple | None = None   # time of the last choice, the command, and since when it has been about the same
         self._restart()
 
     def _restart(self) -> None:
@@ -317,22 +336,27 @@ class LocalNavigator:
         grid = _core.Grid(state, esdf, cell, origin)
         x, y = np.floor((pose[:2] - origin) / cell).astype(int)
         near = float(esdf[y, x]) if 0 <= y < state.shape[0] and 0 <= x < state.shape[1] else np.inf      # distance of the body centre to the next obstacle
-        tracks = [t for t in local.tracks if t.hits >= 2 and np.linalg.norm(t.velocity) > local.config.moving_speed * 0.7]
+        tracks = [t for t in local.tracks if t.walks or (t.hits >= 2 and np.linalg.norm(t.velocity) > local.config.moving_speed * 0.7)]
         moving = [_core.MovingDisc(t.position + t.velocity * max(0.0, now - t.t), t.velocity, t.radius,
-                                   float(np.clip(np.sqrt(0.5 * np.trace(np.asarray(t.covariance)[2:, 2:])), 0.05, 0.8)))
-                  for t in tracks]
+                                   float(np.clip(np.sqrt(0.5 * np.trace(np.asarray(t.covariance)[2:, 2:])), 0.05, 0.8)), gait)
+                  for t, gait in zip(tracks, self.gaits.update(tracks))]
 
         told = None if released is None else np.asarray(released, float) if free else np.zeros(3)
+        decided, decided_for = None, 0.0         # nothing to stick to, unless the last step was a moment ago and had an effect
+        if self._decided is not None and free and now - self._decided[0] < 0.35:
+            decided, decided_for = self._decided[1], now - self._decided[2]
 
         def plan(config, field_=None, reference=None, limit=c.max_speed, distance=1e9, heading=np.nan) -> bool:
             """Fills `out`. Returns whether the robot moves."""
             config.creep = self.drift.bias
-            r = _core.plan_local(grid, pose, velocity, field_, moving, reference, limit, distance, heading, config, observation_age, told)
+            r = _core.plan_local(grid, pose, velocity, field_, moving, reference, limit, distance, heading, config, observation_age, told, decided, decided_for)
             self.stats.update(local_ms=r.ms, admissible=r.admissible)
             out.speed_limit, out.clearance, out.time_to_collision = limit, r.clearance, r.time_to_collision
             cmd = np.array(r.command) if r.feasible else np.zeros(3)
             if not cmd[:2].any() and abs(cmd[2]) < 0.05:
                 cmd[:] = 0.0
+            since = now if decided is None or np.linalg.norm((cmd - decided) * [1.0, 1.0, 0.3]) > 0.15 else now - decided_for
+            self._decided = now, cmd, since
             out.command, out.local_path = self.drift.correct(cmd), r.trajectory if r.feasible else None
             return bool(cmd.any())
 

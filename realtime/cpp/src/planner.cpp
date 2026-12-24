@@ -303,9 +303,15 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
   // therefore represented by 13 cases (exact for polynomials up to the fifth degree), and a command is judged by the
   // share of the cases in which it leads to contact. One position with an uncertainty that grows with time cannot tell
   // a command that evades most of the cases from one that evades none.
-  constexpr size_t CASES = 13;
+  constexpr size_t CASES = 14;             // the last one: he turns round
   struct Person {
     float x, y, vx, vy, r, spread;         // spread: how far the velocity of a case differs from the expected one at most
+    double turning;                        // for how long he has been turning round, if that is why he has slowed down [s]
+  };
+  // Nobody turns round at once. How far he is on the way back then, `t` from now, in seconds of walking.
+  auto back = [&](const Person& o, double t) {
+    auto gone = [&](double s) { return s < c.turn_time ? s - s * s / c.turn_time : c.turn_time - s; };
+    return gone(o.turning) - gone(o.turning + t);
   };
   struct Case {
     float vx, vy, w;
@@ -316,16 +322,26 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
     const double s = std::hypot(o.sigma_v, c.person_sigma_v);
     // Too far away to come close before the end of the prediction, whatever both of them do?
     bool close = false;
+    // Who has lost speed may be turning round. Which part of the turn is done then follows from the speed, and it is also how likely
+    // that is. Who never had any speed goes anywhere: that is in his uncertainty.
+    const bool walks = o.gait.norm() > 0.3;
+    const double done = walks ? 0.5 - 0.5 * std::clamp(o.v.dot(o.gait) / o.gait.squaredNorm(), -1.0, 1.0) : 0.0, turn = walks ? c.p_turn + (1 - c.p_turn) * done : 0.0;
+    const Person person{float(o.p.x()), float(o.p.y()), float(o.v.x()), float(o.v.y()), float(o.r), float(2.2 * s), done * c.turn_time};
     for (double t = 0; t < c.dynamic_horizon + c.dt && !close; t += c.dt)
-      close = (o.p + t * o.v - q.pose.head<2>()).norm() < 2 * double(hull_r) + o.r + 0.6 + (2.2 * s + std::hypot(c.max_vx, c.max_vy)) * t;
+      for (bool turns : {false, true}) {
+        const double free = (o.p + (turns ? V2(-back(person, t) * o.gait) : V2(t * o.v)) - q.pose.head<2>()).norm() - (2 * double(hull_r) + o.r + 0.6 + std::hypot(c.max_vx, c.max_vy) * t);
+        close |= turns ? turn > 0 && free < 0 : free < 2.2 * s * t;
+      }
     if (!close) continue;
-    people.push_back({float(o.p.x()), float(o.p.y()), float(o.v.x()), float(o.v.y()), float(o.r), float(2.2 * s)});
-    cases.push_back({float(o.v.x()), float(o.v.y()), 0.30f});
+    const float on = float(1 - turn);
+    people.push_back(person);
+    cases.push_back({float(o.v.x()), float(o.v.y()), 0.30f * on});
     for (int ring = 1; ring <= 2; ++ring)
       for (int k = 0; k < 6; ++k) {
         const double a = (k + 0.5 * ring) * M_PI / 3, l = 1.1 * ring * s;
-        cases.push_back({float(o.v.x() + l * std::cos(a)), float(o.v.y() + l * std::sin(a)), ring == 1 ? 0.0638f : 0.0529f});
+        cases.push_back({float(o.v.x() + l * std::cos(a)), float(o.v.y() + l * std::sin(a)), (ring == 1 ? 0.0638f : 0.0529f) * on});
       }
+    cases.push_back({float(-o.gait.x()), float(-o.gait.y()), float(turn)});
   }
   // The discs of the footprint at one pose, always eight (the last one is repeated): the compiler works on four or eight at once.
   constexpr int LANES = 8;
@@ -401,6 +417,8 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
   // There is no common speed limit from the distance ahead: each command is judged by the way it leads. Otherwise a
   // robot that faces a wall could not walk along it or away from it.
   const bool escape = c.w_trapped > 0 && !people.empty();
+  const V3 last = q.decided.value_or(V3::Zero());
+  const double reluctance = q.decided ? c.w_change * std::clamp(1 - q.decided_for / c.change_time, 0.0, 1.0) : 0.0;
   const double vmax = escape ? c.max_vx : std::min(c.max_vx, q.speed_limit);
   std::vector<double> vxs{0.0}, vys{0.0}, wzs;
   if (vmax >= c.min_speed)
@@ -458,15 +476,18 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
                                                            {c.max_vx, c.max_vy}, {c.max_vx, -c.max_vy}, {c.min_vx, c.max_vy}, {c.min_vx, -c.max_vy}}};
   std::vector<float> times;                // since now, after each of the double steps of a reaction
   for (int s = commit; s < all_steps; s += 2) times.push_back(float(std::min(s + 2, all_steps) * c.dt));
+  std::vector<std::vector<float>> returning(people.size(), times);            // the same of everybody who turns round, in seconds of walking back
+  for (size_t p = 0; p < people.size(); ++p)
+    for (float& t : returning[p]) t = float(back(people[p], double(t)));
   std::vector<Outline> ways(reactions.size() * times.size());                 // of the robot, for each reaction,
   std::vector<float> beside(reactions.size() * people.size());                // and its smallest gap to where everybody is expected
   std::array<bool, 9> followed;                                               // which of them are worked out for the present command
   std::vector<uint8_t> favourite(cases.size(), 0);                            // reaction that was best for the command before
-  auto along = [&](const Outline* way, float x, float y, float vx, float vy) {
+  auto along = [&](const Outline* way, const std::vector<float>& when, float x, float y, float vx, float vy) {
     float low[LANES];
     std::fill(low, low + LANES, 1e9f);
-    for (size_t k = 0; k < times.size(); ++k) {
-      const float px = x + vx * times[k], py = y + vy * times[k];
+    for (size_t k = 0; k < when.size(); ++k) {
+      const float px = x + vx * when[k], py = y + vy * when[k];
       for (int l = 0; l < LANES; ++l) {
         const float dx = way[k].x[l] - px, dy = way[k].y[l] - py, d2 = dx * dx + dy * dy;
         low[l] = d2 < low[l] ? d2 : low[l];
@@ -495,7 +516,7 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
         ways[r * times.size() + k] = outline(m.x, m.y, m.cs, m.sn);
       }
       for (size_t p = 0; people.size() > 1 && p < people.size(); ++p)
-        beside[r * people.size() + p] = along(&ways[r * times.size()], people[p].x, people[p].y, people[p].vx, people[p].vy) - people[p].r;
+        beside[r * people.size() + p] = along(&ways[r * times.size()], times, people[p].x, people[p].y, people[p].vx, people[p].vy) - people[p].r;
       followed[r] = true;
     };
     for (size_t i = 0; i < cases.size(); ++i) {
@@ -507,7 +528,7 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
       for (size_t n = 0; n < reactions.size() && most < closest[i]; ++n) {
         const size_t r = n == 0 ? first : n <= first ? n - 1 : n;
         if (!followed[r]) follow(r);
-        float near = std::min(closest[i], along(&ways[r * times.size()], o.x, o.y, cases[i].vx, cases[i].vy) - o.r);
+        float near = std::min(closest[i], along(&ways[r * times.size()], (i + 1) % CASES ? times : returning[i / CASES], o.x, o.y, cases[i].vx, cases[i].vy) - o.r);
         // What helps against one person must not lead into another one.
         for (size_t p = 0; people.size() > 1 && p < people.size(); ++p)
           if (p != i / CASES) near = std::min(near, beside[r * people.size() + p]);
@@ -619,14 +640,13 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
           for (size_t p = 0; p < people.size(); ++p) {
             const Person& o = people[p];
             for (int s = 0; s < all_steps; ++s) {
-              const float t = float((s + 1) * c.dt), px = o.x + o.vx * t, py = o.y + o.vy * t;
+              const float t = float((s + 1) * c.dt), tb = float(back(o, double(t))), px = o.x + o.vx * t, py = o.y + o.vy * t;
               const Place& me = at[size_t(s)];
               const float d2 = (px - me.x) * (px - me.x) + (py - me.y) * (py - me.y), touch = hull_r + o.r + gap, any = touch + o.spread * t, close = hull_r + o.r + 0.6f;
               if (d2 < close * close) expected[size_t(s)] = std::min(expected[size_t(s)], gap_to(outlines[size_t(s)], px, py) - o.r);
-              if (d2 > any * any) continue;
-              for (size_t i = p * CASES; i < (p + 1) * CASES; ++i) {
-                if (met[i] && s >= commit) continue;
-                const float mx = o.x + cases[i].vx * t, my = o.y + cases[i].vy * t, ex = mx - me.x, ey = my - me.y, e2 = ex * ex + ey * ey;
+              for (size_t i = d2 > any * any ? (p + 1) * CASES - 1 : p * CASES; i < (p + 1) * CASES; ++i) {
+                if ((met[i] && s >= commit) || cases[i].w <= 0.f) continue;
+                const float ti = (i + 1) % CASES ? t : tb, mx = o.x + cases[i].vx * ti, my = o.y + cases[i].vy * ti, ex = mx - me.x, ey = my - me.y, e2 = ex * ex + ey * ey;
                 if (e2 > touch * touch) continue;
                 const float near = gap_to(outlines[size_t(s)], mx, my) - o.r;
                 if (s < commit) closest[i] = std::min(closest[i], near);
@@ -686,8 +706,7 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
                              c.w_smooth * (std::fabs(vx - q.velocity.x()) + 0.6 * std::fabs(wz - q.velocity.z())) +
                              c.w_lateral * std::fabs(vy) + (vx < 0 ? c.w_backward * (0.3 - vx) : 0.0);
         if (escape) {
-          const V3 change = (aim - start.told).cwiseAbs();
-          score += c.w_haste * std::max(0.0, vx - q.speed_limit) + c.w_trapped * early + c.w_change * (change.x() + change.y() + 0.6 * change.z());
+          score += c.w_haste * std::max(0.0, vx - q.speed_limit) + c.w_trapped * early + reluctance * V3(vx - last.x(), vy - last.y(), 0.3 * (wz - last.z())).norm();
         }
         if (c.explain)
           best.table.push_back({float(vx), float(vy), float(wz), float(score), float(goal_cost), float(heading), float(clear_cost / c.horizon * 2.0), float(miss), min_clear, float(risk), float(dyn_cost / c.dynamic_horizon * 2.0), -1.f});

@@ -212,11 +212,19 @@ LocalMapStats LocalMap::update(double t, const float* xyz, size_t n, const V3& o
     through[q] = crossed;
   }
 
-  // Moving-object seeds are judged against the evidence from earlier scans.
+  // Returns next to somebody who walks. Not only what is above the ankles counts: shoes are higher than a step.
+  static thread_local std::vector<uint8_t> on_track;
+  on_track.assign(n, 0);
+  for (const V3& k : walking(t))
+    for (size_t i = 0; i < n; ++i)
+      if (hits[i] >= 0 && xyz[3 * i + 2] > float(foot.z()) + kSole && std::hypot(xyz[3 * i] - k.x(), xyz[3 * i + 1] - k.y()) < k.z()) on_track[i] = 1;
+
+  // Moving-object seeds are judged against the evidence from earlier scans. A place that has just come out of a shadow is
+  // not known to be free. If somebody walks there, half of the person would be missing and the rest would seem to swerve.
   dyn_index_.clear();
   const int reach = cfg_.static_reach;
   for (size_t i = 0; i < n; ++i) {
-    if (hits[i] < 0 || odds_[size_t(hits[i])] > cfg_.confident_free) continue;
+    if (hits[i] < 0 || (odds_[size_t(hits[i])] > cfg_.confident_free && !on_track[i])) continue;
     const float* p = xyz + 3 * i;
     const int x = ifloor(p[0] * inv_), y = ifloor(p[1] * inv_), z = ifloor(p[2] * inv_);
     // Rays that pass just beside the edge of a static thing keep emptying the voxels which that edge touches.
@@ -267,15 +275,6 @@ LocalMapStats LocalMap::update(double t, const float* xyz, size_t n, const V3& o
     }
   }
 
-  // Somebody who walks is in the list of tracks and must not leave a wall behind. Not only the seeds count, because a
-  // place that no ray has passed yet is not known to be free, and not only what is above the ankles: shoes are higher than
-  // a step. The robot gets the track instead.
-  static thread_local std::vector<uint8_t> on_track;
-  on_track.assign(n, 0);
-  for (const V3& k : walking(t))
-    for (size_t i = 0; i < n; ++i)
-      if (hits[i] >= 0 && xyz[3 * i + 2] > float(foot.z()) + kSole && std::hypot(xyz[3 * i] - k.x(), xyz[3 * i + 1] - k.y()) < k.z()) on_track[i] = 1;
-
   // Fresh returns block at once; the flag expires early when they are not confirmed.
   auto expire = [&](const std::vector<uint32_t>& list, float hold, float below) {
     for (uint32_t k : list)
@@ -293,7 +292,7 @@ LocalMapStats LocalMap::update(double t, const float* xyz, size_t n, const V3& o
     if (hits[i] < 0) continue;
     const size_t k = size_t(hits[i]), q = k / kLevels;
     const uint64_t bit = 1ull << (k % kLevels);
-    if (on_track[i] && !(occupied_[q] & bit)) continue;
+    if (on_track[i] && !(occupied_[q] & bit)) continue;  // the robot gets the track instead of a wall that somebody leaves behind
     const float z = xyz[3 * i + 2] - std::floor(xyz[3 * i + 2] * inv_) * cell;
     const int c = std::min<int>(count_[k], 50);
     zmean_[k] += (z - zmean_[k]) / float(c + 1);
@@ -344,6 +343,7 @@ void LocalMap::add_near(double t, const float* xyz, size_t n, const V3& lens) {
   if (!n || !inside(ifloor(o.x() * inv_), ifloor(o.y() * inv_), ifloor(o.z() * inv_))) return;
   std::fill(near_hit_.begin(), near_hit_.end(), 0);
   const float now = float(t - t_ref_), cell = float(cfg_.cell);
+  const std::vector<V3> walkers = walking(t);
   static thread_local std::vector<int32_t> hits;
   hits.assign(n, -1);
   for (size_t i = 0; i < n; ++i) {
@@ -353,10 +353,8 @@ void LocalMap::add_near(double t, const float* xyz, size_t n, const V3& lens) {
     const size_t q = column(x, y);
     near_hit_[q] |= level_bit(z);
     // Somebody who walks is in the list of tracks and must not leave a wall behind.
-    bool walks = false;
-    for (const Track& k : tracks_)
-      walks |= moves(k) && (Eigen::Vector2d(p[0], p[1]) - k.p - k.v * (t - k.t)).norm() < k.radius + 0.25;
-    if (!walks) hits[i] = int32_t(q * kLevels + level(z));
+    if (std::none_of(walkers.begin(), walkers.end(), [&](const V3& k) { return std::hypot(p[0] - k.x(), p[1] - k.y()) < k.z(); }))
+      hits[i] = int32_t(q * kLevels + level(z));
   }
   for (size_t i = 0; i < n; ++i) {
     int covered = 0;
@@ -596,7 +594,6 @@ std::vector<float> LocalMap::unknown_distance() const {
   return out;
 }
 
-bool LocalMap::moves(const Track& k) const { return k.hits >= cfg_.confirm_hits && k.v.norm() >= cfg_.moving_speed; }
 
 // Until somebody is known to walk, the returns count as a thing. Where nothing comes back from behind, no ray would ever
 // take that away again. Where there is nothing above the knees it may be something low: people step over that, and the
@@ -628,7 +625,7 @@ void LocalMap::vacate(const Eigen::Vector2d& a, const Eigen::Vector2d& b, double
 std::vector<V3> LocalMap::walking(double t) const {
   std::vector<V3> out;
   for (const Track& k : tracks_) {
-    if (!moves(k)) continue;
+    if (!k.walks || t - k.fast >= cfg_.turning_time) continue;     // from now on an obstacle, so that he is always one of the two
     const Eigen::Vector2d p = k.p + k.v * (t - k.t);
     out.emplace_back(p.x(), p.y(), k.radius + 0.25);
   }
@@ -698,7 +695,7 @@ void LocalMap::track(double t, const float* xyz, size_t n, const V3& origin, con
   // Clusters of moving returns on a coarse 2D grid.
   struct Cluster {
     std::vector<int32_t> cells;
-    Eigen::Vector2d centre = Eigen::Vector2d::Zero();
+    Eigen::Vector2d centre = Eigen::Vector2d::Zero(), mean = Eigen::Vector2d::Zero();  // of the person, of the returns
     double radius = 0, size = 0, z0 = 1e9, z1 = -1e9;
     int n = 0;
   };
@@ -741,7 +738,7 @@ void LocalMap::track(double t, const float* xyz, size_t n, const V3& origin, con
       }
       // Only the side that faces the sensor is visible. The middle of the returns is therefore too close by about half
       // the radius, and in a direction that turns while the two pass each other, which looks like a velocity.
-      Eigen::Vector2d mean = Eigen::Vector2d::Zero();
+      Eigen::Vector2d& mean = c.mean;
       for (int32_t a : c.cells)
         for (size_t i = span[size_t(a)].first; i < span[size_t(a)].second; ++i) mean += Eigen::Vector2d(xyz[3 * cells[i].second], xyz[3 * cells[i].second + 1]);
       mean /= double(c.n);
@@ -804,6 +801,17 @@ void LocalMap::track(double t, const float* xyz, size_t n, const V3& origin, con
     }
     P = F * k.P * F.transpose() + Q;
   };
+  // Of a thing, or of somebody who stands, a few returns now and then fall beside the voxels that the map has for them. That is
+  // the edge and no step: somebody who stands would seem to walk again, and at any speed.
+  std::vector<uint8_t> used(clusters.size(), 0);
+  const std::vector<V3> walkers = walking(t);
+  for (size_t c = 0; c < clusters.size(); ++c) {
+    const Eigen::Vector2d& m = clusters[c].mean;
+    if (clusters[c].n < cfg_.min_cluster_points / 2 || std::any_of(walkers.begin(), walkers.end(), [&](const V3& k) { return (k.head<2>() - m).norm() < k.z(); })) continue;
+    int all = 0;
+    for (size_t i = 0; i < n; ++i) all += xyz[3 * i + 2] > foot.z() + 0.3 && std::hypot(xyz[3 * i] - m.x(), xyz[3 * i + 1] - m.y()) < 0.35;
+    used[c] = clusters[c].n < cfg_.min_moving_share * all;
+  }
   const double r2 = cfg_.track_noise * cfg_.track_noise;
   struct Pair {
     double d2;
@@ -816,14 +824,14 @@ void LocalMap::track(double t, const float* xyz, size_t n, const V3& origin, con
     predict(tracks_[j], t - tracks_[j].t, x, P);
     const Eigen::Matrix2d S = P.topLeftCorner<2, 2>() + Eigen::Matrix2d::Identity() * r2, I = S.inverse();
     for (size_t c = 0; c < clusters.size(); ++c) {
-      if (clusters[c].n < cfg_.min_cluster_points / 2) continue;
+      if (used[c] || clusters[c].n < cfg_.min_cluster_points / 2) continue;
       const Eigen::Vector2d e = clusters[c].centre - x.head<2>();
       // Somebody may turn round on the spot, which the filter does not expect; the plain distance allows for it.
       if (const double d2 = e.dot(I * e); e.norm() < cfg_.association_gate && (d2 < 16.0 || e.norm() < 0.25)) pairs.push_back({d2, j, c});
     }
   }
   std::sort(pairs.begin(), pairs.end(), [](const Pair& a, const Pair& b) { return a.d2 < b.d2; });
-  std::vector<uint8_t> used(clusters.size(), 0), updated(tracks_.size(), 0);
+  std::vector<uint8_t> updated(tracks_.size(), 0);
   for (const Pair& pr : pairs) {
     if (used[pr.cluster] || updated[pr.track]) continue;
     used[pr.cluster] = updated[pr.track] = 1;
@@ -863,7 +871,8 @@ void LocalMap::track(double t, const float* xyz, size_t n, const V3& origin, con
     tracks_.push_back(k);
   }
   for (Track& k : tracks_) {
-    const bool walks = moves(k);
+    if (k.t == t && k.hits >= cfg_.confirm_hits && k.v.norm() >= cfg_.moving_speed) k.fast = t;
+    const bool walks = t - k.fast < cfg_.turning_time;
     if (walks && !k.walks) vacate(k.stood - 0.3 * k.v.normalized(), k.p, k.radius + 0.1, foot.z());
     if (!walks && k.walks) k.stood = k.p;
     k.walks = walks;

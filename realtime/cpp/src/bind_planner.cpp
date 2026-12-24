@@ -106,8 +106,8 @@ void bind_planner(py::module_& m) {
       .def_readwrite("y", &Disc::y)
       .def_readwrite("r", &Disc::r);
   py::class_<MovingDisc>(m, "MovingDisc")
-      .def(py::init([](const Eigen::Vector2d& p, const Eigen::Vector2d& v, double r, double s) { return MovingDisc{p, v, r, s}; }),
-           py::arg("position"), py::arg("velocity"), py::arg("radius"), py::arg("sigma_v") = 0.2);
+      .def(py::init([](const Eigen::Vector2d& p, const Eigen::Vector2d& v, double r, double s, std::optional<Eigen::Vector2d> gait) { return MovingDisc{p, v, r, s, gait.value_or(v)}; }),
+           py::arg("position"), py::arg("velocity"), py::arg("radius"), py::arg("sigma_v") = 0.2, py::arg("gait") = py::none());
 
   py::class_<LocalPlannerConfig>(m, "LocalPlannerConfig")
       .def(py::init<>())
@@ -146,6 +146,9 @@ void bind_planner(py::module_& m) {
       .def_readwrite("w_clearance", &LocalPlannerConfig::w_clearance)
       .def_readwrite("w_smooth", &LocalPlannerConfig::w_smooth)
       .def_readwrite("w_change", &LocalPlannerConfig::w_change)
+      .def_readwrite("change_time", &LocalPlannerConfig::change_time)
+      .def_readwrite("p_turn", &LocalPlannerConfig::p_turn)
+      .def_readwrite("turn_time", &LocalPlannerConfig::turn_time)
       .def_readwrite("w_lateral", &LocalPlannerConfig::w_lateral)
       .def_readwrite("w_backward", &LocalPlannerConfig::w_backward)
       .def_readwrite("w_reference", &LocalPlannerConfig::w_reference)
@@ -180,10 +183,10 @@ void bind_planner(py::module_& m) {
   m.def("plan_local",
         [](const Grid& g, const V3& pose, const V3& velocity, std::optional<CArray<float>> ctg, const std::vector<MovingDisc>& moving,
            std::optional<Rows> reference, double speed_limit, double goal_distance, double goal_yaw, const LocalPlannerConfig& c, double age,
-           std::optional<V3> released) {
+           std::optional<V3> released, std::optional<V3> decided, double decided_for) {
           const GridView v = g.view();
           LocalRequest q;
-          q.pose = pose, q.velocity = velocity, q.speed_limit = speed_limit, q.age = age, q.released = released;
+          q.pose = pose, q.velocity = velocity, q.speed_limit = speed_limit, q.age = age, q.released = released, q.decided = decided, q.decided_for = decided_for;
           if (ctg) {
             if (ctg->ndim() != 2 || ctg->shape(0) != v.h || ctg->shape(1) != v.w)
               throw std::invalid_argument("cost_to_go must have the shape of the grid");
@@ -198,7 +201,8 @@ void bind_planner(py::module_& m) {
         py::arg("grid"), py::arg("pose"), py::arg("velocity"), py::arg("cost_to_go") = py::none(),
         py::arg("moving") = std::vector<MovingDisc>{}, py::arg("reference") = py::none(), py::arg("speed_limit") = 1e9,
         py::arg("goal_distance") = 1e9, py::arg("goal_yaw") = std::numeric_limits<double>::quiet_NaN(),
-        py::arg("config") = LocalPlannerConfig(), py::arg("age") = 0.0, py::arg("released") = py::none());
+        py::arg("config") = LocalPlannerConfig(), py::arg("age") = 0.0, py::arg("released") = py::none(),
+        py::arg("decided") = py::none(), py::arg("decided_for") = 0.0);
 }
 
 }  // namespace g1rt

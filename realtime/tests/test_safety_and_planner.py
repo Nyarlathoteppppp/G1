@@ -355,7 +355,7 @@ def test_a_robot_that_is_held_now_and_then_still_notices_that_it_is_stuck():
 
 
 def person(t, x, y, vx):
-    return SimpleNamespace(position=np.array([x, y]), velocity=np.array([vx, 0.0]), radius=0.3, hits=9, t=t, covariance=0.01 * np.eye(4))
+    return SimpleNamespace(id=1, position=np.array([x, y]), velocity=np.array([vx, 0.0]), radius=0.3, hits=9, t=t, covariance=0.01 * np.eye(4), walks=True)
 
 
 @pytest.mark.parametrize("who, turning, first", [(None, False, 6.0), ((-2.0, 1.8), False, 26.0), (None, True, 6.0), ((0.0, 1.0), True, 26.0), ((0.0, 1.8), True, 6.0)],

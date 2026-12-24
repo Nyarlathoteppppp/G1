@@ -70,6 +70,7 @@ struct MovingDisc {
   V2 p, v;
   double r = 0.3;
   double sigma_v = 0.2;           // uncertainty of the velocity [m/s]
+  V2 gait = v;                    // the velocity before he slowed down, if he has: he may be turning round
 };
 
 struct LocalPlannerConfig {
@@ -110,7 +111,11 @@ struct LocalPlannerConfig {
   double w_reference = 0.6, w_dynamic = 1.2, w_dynamic_hit = 8.0;
   double w_trapped = 40.0;        // contact that no reaction can avoid any more
   double w_haste = 8.0;           // to get away from somebody the robot may exceed the speed limit of the moment [per m/s]
-  double w_change = 0.0;          // with people around: commands that differ from the last one, so that the robot does not waver [per m/s]
+  double p_turn = 0.05;           // probability that somebody begins to turn round just now; it grows with the part of a turn that is done
+  double turn_time = 1.0;         // until who turns round is as fast in the other direction [s]; people at ease need twice the time
+  // With people around: walking differently from what was decided last [per m/s]. The legs need about a second to follow, so a robot that
+  // wavers does neither. Fades in the time `change_time` after the last change, or the robot might stand there for ever.
+  double w_change = 3.0, change_time = 1.5;
   bool explain = false;           // fill LocalResult::table
 };
 
@@ -118,6 +123,8 @@ struct LocalRequest {
   V3 pose = V3::Zero();           // x y yaw at the time the command takes effect
   V3 velocity = V3::Zero();       // vx vy wz, body frame
   std::optional<V3> released;     // the command that the safety gate has let through last; as fast as the robot walks if unknown
+  std::optional<V3> decided;      // what this planner chose last,
+  double decided_for = 0;         // and for how long that has been about the same [s]
   double speed_limit = 1e9;       // slower than max_vx, e.g. close to the goal
   double age = 0;                 // of the newest obstacle information when the command takes effect [s]
   const float* cost_to_go = nullptr;    // same grid

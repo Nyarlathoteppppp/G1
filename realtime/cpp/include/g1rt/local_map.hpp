@@ -56,6 +56,7 @@ struct LocalMapConfig {
   int static_reach = 1;               // returns this many voxels beside something static are not taken for moving
   double cluster_gap = 0.25;          // [m]
   int min_cluster_points = 8;
+  double min_moving_share = 0.1;      // of the returns from there: less than this is the edge of something that stands
   double min_object_height = 0.35;    // [m]
   double max_object_size = 1.4;       // [m]
   double association_gate = 0.8;      // [m]
@@ -66,6 +67,7 @@ struct LocalMapConfig {
   double track_timeout = 0.8;         // [s]
   int confirm_hits = 3;
   double moving_speed = 0.3;          // slower tracks are treated as static obstacles [m/s]
+  double turning_time = 0.8;          // ... if they have been slower for this long [s]
 
   // Places from which somebody may step out unseen.
   double blind_range = 3.0;           // looked for up to this distance [m]
@@ -81,7 +83,8 @@ struct Track {
   double radius = 0.3, z_min = 0, z_max = 0;
   int hits = 0;
   double first_seen = 0;
-  bool walks = false;            // known to be somebody who moves
+  bool walks = false;            // known to be somebody who moves, also in the moment in which he turns round
+  double fast = -1e9;            // when it was last faster than `moving_speed`
   Eigen::Vector2d stood;         // where it was seen first, or stopped last
 };
 
@@ -160,7 +163,6 @@ class LocalMap {
   void add_near(double t, const float* xyz, size_t n, const V3& lens);
   void analyse_ground(double t, const V3& foot);
   void track(double t, const float* xyz, size_t n, const V3& origin, const V3& foot);
-  bool moves(const Track& k) const;
   void vacate(const Eigen::Vector2d& a, const Eigen::Vector2d& b, double radius, double floor);
   void distances();
   void find_blind_edges(double t, const float* xyz, size_t n, const V3& origin, const V3& foot);

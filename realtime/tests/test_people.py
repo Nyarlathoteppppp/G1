@@ -14,19 +14,21 @@ from realtime.simulation.world import Walker, World
 
 
 # ---- tracking ---------------------------------------------------------------------------------------
-def watch(world: World, seconds: float, seed: int = 0):
-    """Yields (time, local map, true positions, true velocities) while a robot stands at the origin."""
+def watch(world: World, seconds: float, seed: int = 0, velocity=(0.0, 0.0)):
+    """Yields (time, local map, true positions, true velocities) while a robot stands at the origin, or glides away from there."""
     T = np.eye(4)
     T[2, 3] = 0.75
     T = T @ np.asarray(g1.T_BODY_IMU)
-    origin = (T @ np.asarray(g1.T_IMU_LIDAR))[:3, 3]
-    still = _Track(-1.0, 100.0, np.repeat(T[None, :3, :3], 3, 0), np.repeat(T[None, :3, 3], 3, 0))
+    start = T[:3, 3].copy()
     lidar, local = Mid360(np.random.default_rng(seed)), _core.LocalMap(g1.core_config().local_map)
     scene, ids = world.scene()
-    foot = np.zeros(3)
     local.assume_free(0.0, 0.0, 1.0, 0.0)
     for k in range(1, int(round(seconds / lidar.period))):
         t = k * lidar.period
+        foot = np.array([*velocity, 0.0]) * t
+        T[:3, 3] = start + foot
+        origin = (T @ np.asarray(g1.T_IMU_LIDAR))[:3, 3]
+        still = _Track(-1.0, 100.0, np.repeat(T[None, :3, :3], 3, 0), np.repeat(T[None, :3, 3], 3, 0))
         for i, w in zip(ids, world.walkers):
             w.advance(lidar.period, t, foot[:2])
             scene.move(i, (*w.position(), w.height / 2), np.eye(3, dtype=np.float32))
@@ -80,6 +82,19 @@ def test_person_behind_a_pillar_keeps_its_speed():
     assert np.isfinite(seen).mean() > 0.9 and np.percentile(seen, 85) < 0.35
 
 
+def test_somebody_at_the_edge_of_a_shadow_does_not_seem_to_swerve():
+    """The robot glides along, and with it the shadow of a pillar. Nobody has ever looked at the place that comes out of it, so the half of the
+    person that is there was not counted, and the other half drifts to one side. The planner then walks past on the wrong one."""
+    w = hall(Walker([(1.6, 3.0), (1.6, -2.7)], speed=1.2, start=0.5, loop=True))
+    w.cylinder(0.95, -1.6, 0.0, 0.25, 2.5)
+    aside, turned = [], 0.5 + 5.7 / 1.2
+    for t, local, p, v in watch(w, turned + 1.6, velocity=(0.1, 0.0)):
+        if t > 1.5 and not 0 <= t - turned < 0.3:
+            k = nearest(local, p[0])
+            aside.append([k.position[0] - p[0][0], k.velocity[0]])
+    assert np.abs(aside).max(0) == pytest.approx([0, 0], abs=0.15) and np.abs(aside).max(0)[0] < 0.08
+
+
 def test_nobody_is_seen_in_a_static_room():
     w = hall()
     w.cylinder(2.0, 0.5, 0.0, 0.2, 2.5).box(1.0, -3.0, 0.0, 2.0, -2.0, 1.0)
@@ -103,6 +118,22 @@ def test_the_shadow_of_somebody_who_walks_by_is_no_blind_corner():
     assert np.mean(np.array(edges) > 0) < 0.05
 
 
+def test_somebody_who_turns_round_is_known_to_walk_all_the_time():
+    """For a moment the speed is nothing. Then he was neither in the list of the planner nor in the map."""
+    gone = []
+    for t, local, p, v in watch(hall(Walker([(2.5, -1.5), (2.5, 1.5)], speed=1.0, start=1.0, loop=True)), 10.5):
+        if t > 2.0:
+            gone.append(not any(k.walks and np.linalg.norm(k.position - p[0]) < 0.5 for k in local.tracks))
+    assert not np.any(gone)
+
+
+def test_somebody_who_stops_does_not_walk_any_more():
+    for t, local, p, v in watch(hall(Walker([(2.5, -2.0), (2.5, 0.5)], speed=1.0, start=1.0)), 5.2):
+        if 2.0 < t < 3.4:
+            assert any(k.walks for k in local.tracks)
+    assert not any(k.walks for k in local.tracks)
+
+
 def obstacles(local) -> np.ndarray:
     iy, ix = np.nonzero(np.asarray(local.state) == 2)
     return np.column_stack([ix, iy]) * local.config.cell + np.asarray(local.grid_origin) + 0.5 * local.config.cell
@@ -120,11 +151,15 @@ def test_somebody_who_walks_leaves_no_obstacles_behind(route, loop):
     assert np.mean(np.array(left) > 0) < 0.1 and max(left) < 12
 
 
-def test_somebody_who_stops_is_an_obstacle():
-    for t, local, p, v in watch(hall(Walker([(2.5, -2.0), (2.5, 0.5)], speed=1.0, start=1.0)), 4.6):
-        pass
-    assert (np.linalg.norm(obstacles(local) - p[0], axis=1) < 0.3).sum() > 5
-    assert not [k for k in local.tracks if np.linalg.norm(k.velocity) > 0.3]
+@pytest.mark.parametrize("x", [1.3, 2.5])
+def test_somebody_who_stops_is_an_obstacle(x):
+    """First he is in the list of those who walk, then in the map, and always in one of the two."""
+    for t, local, p, v in watch(hall(Walker([(x, -2.0), (x, 0.5)], speed=1.0, start=1.0)), 6.0):
+        cells = (np.linalg.norm(obstacles(local) - p[0], axis=1) < 0.3).sum()
+        if t > 3.0:
+            assert cells > 5 or any(k.walks and np.linalg.norm(k.position - p[0]) < 0.2 for k in local.tracks)
+        if t > 5.2:
+            assert cells > 5 and not any(k.walks for k in local.tracks)
 
 
 def test_things_beside_and_under_somebody_who_walks_stay():
@@ -209,34 +244,54 @@ def test_knows_what_the_safety_gate_makes_of_its_command(velocity, released):
         assert np.linalg.norm(np.asarray(r.trajectory)[round(s / 0.12) - 1, :2] - way[round(s / DT) - 1]) < 0.05
 
 
-def cross(before, distance, speed, room=None, seconds=None):
-    """The robot walks towards a line on which somebody comes, `before` metres ahead of it. The person is `distance` away from where
-    the ways cross. Returns the smallest gap between the two and where the robot is in the end."""
+def track(position, velocity, t, walks=True, sigma=0.17):
+    return SimpleNamespace(id=1, position=np.array(position, float), velocity=np.array(velocity, float), radius=0.21, hits=20, t=t, walks=walks,
+                           covariance=np.diag([0.004, 0.004, sigma ** 2, sigma ** 2]))
+
+
+def meeting(person, start, goal, seconds, walking=0.5, noise=0.0, late=0.05, room=None, config=None, seed=0):
+    """The robot walks from `start` to `goal`, and somebody whose position and velocity as the tracker tells them are `person(t, late)` does not
+    care. Returns the smallest gap between the two, where the robot is in the end, and what the planner said ten times a second."""
     from realtime.benchmarks.encounters import DT, SENT, Body
     from realtime.runtime.messages import Goal, Guidance
     from realtime.safety.supervisor import SafetyConfig
     from realtime.tests.test_safety_and_planner import Room
 
-    nav, body, acc, goal = LocalNavigator(NavigatorConfig()), Body((-before, 0.0, 0.0), np.random.default_rng(0)), SafetyConfig().acc_v * DT, Goal(1, np.array([4.0, 0.0]))
-    view, discs, sent, waiting, low = (room or Room(9.0)).view(), np.array([(d.x, d.y, d.r) for d in nav.cfg.local.footprint]), np.array([0.5, 0.0, 0.0]), [], np.inf
-    body.v[:] = sent
-    for n in range(int((seconds or (distance + 1.5) / speed) / DT)):
+    rng = np.random.default_rng(seed)
+    nav, body, acc, goal = LocalNavigator(config or NavigatorConfig()), Body(start, np.random.default_rng(0)), SafetyConfig().acc_v * DT, Goal(1, np.array(goal, float))
+    view, discs, sent, waiting, low, said = (room or Room(9.0)).view(), np.array([(d.x, d.y, d.r) for d in nav.cfg.local.footprint]), np.array([walking, 0.0, 0.0]), [], np.inf, []
+    body.v[:] = aim = sent
+    for n in range(int(seconds / DT)):
         t = n * DT
         if n % 5 == 0:
-            view.tracks[:] = [SimpleNamespace(position=np.array([0.0, speed * (t - 0.05) - distance]), velocity=np.array([0.0, speed]), radius=0.21, hits=20,
-                                              t=t - 0.05, covariance=np.diag([0.004, 0.004, 0.029, 0.029]))]
+            p, v = person(t - late, True)
+            view.tracks[:] = [track(p + rng.normal(0, noise, 2), v + rng.normal(0, 2 * noise, 2), t - late)]
             q = body.ahead(t, 0.08)
             nav.accept(Guidance(t, np.eye(4), goal, np.array([body.q[:2], goal.position])))
-            waiting.append((t + SENT, nav.step(t, view, make(rot("z", q[2]), [*q[:2], 0.0]), body.velocity(t), 0.13, None, sent).command))
+            said.append(nav.step(t, view, make(rot("z", q[2]), [*q[:2], 0.0]), body.velocity(t), 0.13, None, sent).command)
+            waiting.append((t + SENT, said[-1]))
         if waiting and waiting[0][0] <= t:
             aim = waiting.pop(0)[1]
-        elif not n:
-            aim = sent
         sent = np.where(np.abs(aim) > np.abs(sent), sent + np.clip(aim - sent, -acc, acc), aim)
         body.step(t, sent)
         hull = body.q[:2] + discs[:, :2] @ rot("z", body.q[2])[:2, :2].T
-        low = min(low, float((np.hypot(hull[:, 0], hull[:, 1] - (speed * (t + DT) - distance)) - discs[:, 2]).min()) - 0.22)
-    return low, body.q
+        low = min(low, float((np.linalg.norm(hull - person(t + DT, False)[0], axis=1) - discs[:, 2]).min()) - 0.22)
+    return low, body.q, np.array(said)
+
+
+def cross(before, distance, speed, room=None, seconds=None, turn=np.inf):
+    """The robot walks towards a line on which somebody comes, `before` metres ahead of it. The person is `distance` away from where
+    the ways cross, and begins to turn round `turn` metres behind it. Returns the smallest gap between the two and where the robot is
+    in the end."""
+    from realtime.benchmarks.encounters import TURN, turned
+
+    back = (distance + turn) / speed
+
+    def person(t, seen):
+        """The velocity of the tracker is some tenths of a second old."""
+        y = speed * (min(t, back) + turned(t - back)[0]) - distance
+        return np.array([0.0, y]), np.array([0.0, speed * turned(t - back - (0.15 if seen else 0.0))[1]])
+    return meeting(person, (-before, 0.0, 0.0), (4.0, 0.0), seconds or (distance + (1.5 if np.isinf(turn) else 2 * turn + 0.5)) / speed + TURN, room=room)[:2]
 
 
 @pytest.mark.parametrize("before, distance, speed", [(0.7, 1.4, 0.8), (0.7, 1.8, 0.8), (0.9, 3.0, 1.2), (0.7, 2.2, 1.2), (0.7, 2.6, 1.2)])
@@ -251,6 +306,67 @@ def test_goes_on_when_there_is_time(before, distance, speed):
     """The robot is across, or about to be, when the other one gets there."""
     low, q = cross(before, distance, speed)
     assert low > 0.1 and q[0] > 0.6
+
+
+def test_remembers_how_somebody_walked_who_slows_down():
+    from realtime.navigation.navigator import Gaits
+
+    gaits, seen = Gaits(), []
+    for t in np.arange(0.0, 6.0, 0.1):                                    # stops within half a second, stands, and comes back after 5 s
+        v = np.interp(t, [1.0, 1.5, 5.0, 5.4], [1.0, 0.0, 0.0, -1.0])
+        seen.append(gaits.update([track((0.0, 0.0), (0.0, v), t), SimpleNamespace(id=2, velocity=np.array([0.5, 0.0]), t=t)]))
+    y = np.array([g[0][1] for g in seen])
+    assert min(y[:22]) >= 0.8 and max(np.abs(y[30:50])) < 0.01 and y[-1] == -1.0
+    assert all(g[1] == pytest.approx([0.5, 0.0]) for g in seen)
+    assert not gaits.update([])
+
+
+def test_does_not_overlook_somebody_who_is_just_turning_round():
+    """He is right in front of the robot, and the tracker says that he stands. The map does not show him yet."""
+    from realtime.runtime.messages import Goal, Guidance
+    from realtime.tests.test_safety_and_planner import Room
+
+    speed = []
+    for turning in (False, True):
+        nav, view, goal = LocalNavigator(NavigatorConfig()), Room(9.0).view(), Goal(1, np.array([4.0, 0.0]))
+        view.tracks[:] = [track((1.3, 0.0), (0.0, 0.05), 0.0, walks=turning, sigma=0.45)]
+        nav.accept(Guidance(0.0, np.eye(4), goal, np.array([[0.0, 0.0], goal.position])))
+        speed.append(nav.step(0.1, view, np.eye(4), np.array([0.3, 0.0, 0.0]), 0.13, None, np.array([0.3, 0.0, 0.0])).command[0])
+    assert speed[0] > 0.45 and speed[1] < 0.2
+
+
+@pytest.mark.parametrize("distance, speed, turn", [(1.1, 0.8, 1.1), (1.1, 1.0, 1.2), (1.4, 0.8, 1.0), (1.4, 1.0, 1.2), (1.4, 1.2, 1.5)])
+def test_does_not_step_behind_somebody_who_may_come_back(distance, speed, turn):
+    """He walks past in front of the robot, and `turn` metres further on he begins to turn round. Whoever is in the middle of his way then does
+    not get out of it any more: it takes the robot about three seconds to cross."""
+    assert cross(0.8, distance, speed, turn=turn)[0] > 0.05
+
+
+def test_somebody_who_slows_down_may_be_turning_round():
+    """He passed in front of the robot at 0.9 m/s, and now, at the same place and with the same velocity as somebody who has always been slow,
+    he hardly moves any more. If this is a turn, he is back when the robot is in the middle of his way."""
+    from realtime.tests.test_safety_and_planner import Room
+
+    def ahead(gait):
+        person = _core.MovingDisc(np.array([1.0, 1.3]), np.array([0.0, 0.1]), 0.22, 0.1, np.array(gait))
+        return Room(8.0).plan((0, 0, 0), (3.0, 0.0), velocity=(0.4, 0.0, 0.0), released=np.array([0.4, 0.0, 0.0]), moving=[person]).command[0]
+    assert ahead((0.0, 0.1)) > 0.4 and ahead((0.0, 0.9)) < 0.2
+
+
+def test_goes_on_behind_somebody_who_has_left():
+    """There is no point in waiting until he is out of sight."""
+    low, q = cross(0.8, 0.9, 1.0, seconds=6.5)
+    assert q[0] > 0.5
+
+
+@pytest.mark.parametrize("seed", range(4))
+@pytest.mark.parametrize("speed", [0.8, 1.2])
+def test_makes_up_its_mind(speed, seed):
+    """Somebody walks straight towards the robot. One side is as good as the other, and with every new measurement another one looks better.
+    The legs need a second to follow, so a robot that changes its mind gets nowhere. To start, step aside and come back takes a change of the
+    command by 3 to 5 m/s altogether."""
+    low, q, said = meeting(lambda t, seen: (np.array([5.5 - speed * t, 0.0]), np.array([-speed, 0.0])), (0.0, 0.0, 0.0), (6.0, 0.0), 6.5 / speed, walking=0.0, noise=0.025, seed=seed)
+    assert low > 0.15 and np.linalg.norm(np.diff(said, axis=0) * [1, 1, 0.3], axis=1).sum() < 7
 
 
 def test_random_starts_are_fair():

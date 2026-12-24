@@ -1,6 +1,6 @@
 """Encounters with people who do not give way, in the plane. About fifteen times faster than the full simulation.
 
-    python -I -m realtime.benchmarks.encounters crossing|crowd|passage|conflict [--runs 200 --first 0 --jobs 3 --out F.jsonl]
+    python -I -m realtime.benchmarks.encounters crossing|crowd|passage|conflict|returns [--runs 200 --first 0 --jobs 3 --out F.jsonl]
 
 The local navigator, the route planner and the safety gate are the real ones. A response model, fitted to the simulated robot, takes
 the place of the walking robot, and the filter of the tracker with noisy positions takes the place of the scans. Contact means that
@@ -11,12 +11,13 @@ encounters; what counts in the end is `closed_loop_batch`.
 walk straight across an empty hall at different speeds; one in ten turns round on the way, one in ten stops for some seconds, but not
 close to the robot. In `passage` they come along a corridor, from ahead or from behind, and all keep to the same side of it.
 `conflict` is the hardest one: every eight seconds somebody comes from any side, at such a speed that the two would meet if the robot
-walked on as it does.
+walked on as it does. In `returns` they do the same, walk past, and turn round one to three seconds later.
 """
 from __future__ import annotations
 
 import argparse
 import functools
+import itertools
 import json
 import multiprocessing as mp
 from collections import deque
@@ -65,7 +66,7 @@ class Eyes:
     """The tracker of `local_map.cpp` for people whose positions are measured with some noise. Nobody is seen through a pillar."""
 
     def __init__(self, rng, pillars, noise: float = 0.025):
-        self.c, self.rng, self.pillars, self.noise, self.tracks = _core.LocalMapConfig(), rng, pillars, noise, []
+        self.c, self.rng, self.pillars, self.noise, self.tracks, self._ids = _core.LocalMapConfig(), rng, pillars, noise, [], itertools.count(1)
 
     def _predict(self, k, t):
         dt, q = t - k.t, self.c.track_accel ** 2
@@ -105,9 +106,13 @@ class Eyes:
             K = P[:, :2] @ np.linalg.inv(P[:2, :2] + R)
             x, P = x + K @ (seen[i] - x[:2]), P - K @ P[:2]
             k.position, k.velocity, k.covariance, k.t, k.hits = x[:2], x[2:], 0.5 * (P + P.T), t, k.hits + 1
-        self.tracks += [SimpleNamespace(position=z.copy(), velocity=np.zeros(2), covariance=np.diag([R[0, 0], R[0, 0], 1.0, 1.0]), t=t, hits=1, radius=0.21)
+            if k.hits >= c.confirm_hits and np.linalg.norm(k.velocity) >= c.moving_speed:
+                k.fast = t
+        self.tracks += [SimpleNamespace(position=z.copy(), velocity=np.zeros(2), covariance=np.diag([R[0, 0], R[0, 0], 1.0, 1.0]), t=t, hits=1, radius=0.21, fast=-np.inf, id=next(self._ids))
                         for i, z in enumerate(seen) if i not in used]
         self.tracks = [k for k in self.tracks if t - k.t <= (c.track_timeout if k.hits >= c.confirm_hits else 0.25)]
+        for k in self.tracks:
+            k.walks = t - k.fast < c.turning_time
 
     def copy(self) -> list:
         return [SimpleNamespace(**{**vars(k), "position": k.position.copy(), "velocity": k.velocity.copy(), "covariance": k.covariance.copy()}) for k in self.tracks]
@@ -227,6 +232,32 @@ class Meeter:
         return self.p
 
 
+TURN = 1.0       # to turn round while walking takes this long in a hurry [s]; young adults at ease need 2.0 +- 0.3 s (PMC9737758)
+
+
+def turned(t: float) -> tuple[float, float]:
+    """Of somebody who began to turn round `t` seconds ago: how far he has got since then, in seconds of walking, and which part of his
+    speed he has now."""
+    return (0.0, 1.0) if t <= 0 else (t - t * t / TURN, 1.0 - 2.0 * t / TURN) if t < TURN else (TURN - t, -1.0)
+
+
+class Returner(Meeter):
+    """Walks past like the others and turns round 0.8 to 3 s later: back along the way that is free now."""
+
+    def __init__(self, rng, start: float, every: float = 12.0):
+        super().__init__(rng, start, every)
+        self._turn, self._way = np.inf, self.v
+
+    def advance(self, dt: float, now: float, robot) -> None:
+        times, away = self.times, (self.p - np.array(robot[:2], float)) @ self.v > 0
+        super().advance(dt, now, robot)
+        if self.times > times:
+            self._turn, self._way = np.inf, self.v
+        elif self._turn == np.inf and away:
+            self._turn = now + self.rng.uniform(0.8, 3.0)
+        self.v = self._way * turned(now - self._turn)[1]
+
+
 def across(box):
     """Ways of a crowd: from one side of the hall to another."""
     x0, y0, x1, y1 = np.array(box, float) + [0.4, 0.4, -0.4, -0.4]
@@ -260,9 +291,9 @@ def scenario(name: str, seed: int):
         half, side = 0.5 * rng.uniform(1.8, 2.6), rng.choice([-1, 1])
         start = (rng.uniform(-1.0, 1.0), rng.uniform(-0.3, 0.3), rng.uniform(-np.pi, np.pi))
         return Hall((-7.0, -half, 21.0, half), []), [Passer(rng, along(-6.4, 20.4, side * (half - 0.45)), 5.0 + 5.0 * k, start) for k in range(3)], start, (14.0, 0.0)
-    if name == "conflict":                                       # a hall so wide that nobody walks through its walls close to the robot
+    if name in ("conflict", "returns"):                          # a hall so wide that nobody walks through its walls close to the robot
         start = (0.0, rng.uniform(-1.0, 1.0), rng.uniform(-0.5, 0.5))
-        return Hall((-4.0, -7.0, 24.0, 7.0), []), [Meeter(rng, 8.0)], start, (20.0, rng.uniform(-1.0, 1.0))
+        return Hall((-4.0, -7.0, 24.0, 7.0), []), [(Meeter if name == "conflict" else Returner)(rng, 8.0)], start, (20.0, rng.uniform(-1.0, 1.0))
     w: World = SCENES[name]()
     return Hall((-2.0, -5.0, 12.0, 5.0), [(x, y, 0.25) for x in (3.0, 7.0) for y in (3.2, -3.2)]), w.walkers, _starts(name, 1000 * (seed // 1000 + 1))[seed], w.goal[:2]
 
@@ -292,7 +323,7 @@ def run(name: str, seed: int, config=None, begin: float = 5.6, max_time: float =
         for i, (w, (p, _)) in enumerate(zip(people, now)):
             near = float((np.linalg.norm(body.q[:2] + discs[:, :2] @ R.T - p, axis=1) - discs[:, 2]).min()) - w.radius
             gap = min(gap, near)
-            if name == "conflict":
+            if isinstance(w, Meeter):
                 gaps += [np.inf] * (w.times - len(gaps))
                 if gaps:
                     gaps[-1] = min(gaps[-1], near)
@@ -334,7 +365,7 @@ def run(name: str, seed: int, config=None, begin: float = 5.6, max_time: float =
         if gate.state.value in ("init", "ready"):
             gate.arm(t)
         sent.append((t + SENT - DT, gate.step(x).command))
-    return {"scene": name, "seed": seed, **({"meetings": np.round(gaps, 3).tolist()} if name == "conflict" else {}), "mode": nav.mode.value, "time_s": round(t, 1), "path_m": round(length, 2), "contacts": contacts, "gap_m": round(gap, 3),
+    return {"scene": name, "seed": seed, **({"meetings": np.round(gaps, 3).tolist()} if gaps else {}), "mode": nav.mode.value, "time_s": round(t, 1), "path_m": round(length, 2), "contacts": contacts, "gap_m": round(gap, 3),
             "events": [e for _, e in gate.events if "latched" in e]}
 
 
@@ -355,7 +386,7 @@ def _one(job):
 
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("scene", choices=["crossing", "crowd", "passage", "conflict"])
+    ap.add_argument("scene", choices=["crossing", "crowd", "passage", "conflict", "returns"])
     ap.add_argument("--runs", type=int, default=200)
     ap.add_argument("--first", type=int, default=0)
     ap.add_argument("--jobs", type=int, default=3)
