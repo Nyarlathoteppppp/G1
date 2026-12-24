@@ -37,3 +37,53 @@ def test_the_lookalike_deceives_the_simulated_detector_at_any_distance(lookalike
     _, found, texts = eyes._ready
     score = found.scores(texts["extinguisher"])[0, 0]
     assert score > 0.25 if lookalike else score < 0.12
+
+
+# ---- encounters in the plane --------------------------------------------------------------------------
+def test_people_of_the_conflict_scene_really_come_across():
+    """They would meet a robot that walks on as it does, and nobody appears close to it."""
+    from realtime.benchmarks.encounters import Meeter
+
+    rng, met, seen = np.random.default_rng(0), [], []
+    for _ in range(40):
+        m, near = Meeter(rng, 1.0), np.inf
+        for n in range(350):
+            robot = np.array([0.45 * 0.02 * n, 0.0])
+            m.advance(0.02, 0.02 * n, robot)
+            if m.times:
+                if np.isinf(near):
+                    seen.append(np.linalg.norm(m.position() - robot))
+                near = min(near, np.linalg.norm(m.position() - robot))
+        met.append(near)
+    assert max(met) < 0.35 and min(seen) > 2.95
+
+
+def test_somebody_who_stops_is_an_obstacle_and_not_an_eternal_threat(monkeypatch):
+    """The bench once went on reporting the speed of people who had stopped, and never as standing. The robot waited for them until the end."""
+    from types import SimpleNamespace
+
+    from realtime.benchmarks import encounters as E
+
+    who = SimpleNamespace(radius=0.22, p=np.array([3.0, -3.0]))
+    who.position = lambda: who.p
+    who.advance = lambda dt, now, robot: setattr(who, "p", np.array([3.0, np.clip(now - 9.0, -3.0, 0.0)]))
+    monkeypatch.setattr(E, "scenario", lambda name, seed: (E.Hall((-2.0, -4.0, 8.0, 4.0), []), [who], (0.0, 0.0, 0.0), (6.0, 0.0)))
+    r = E.run("stops", 0, max_time=45.0)
+    assert r["mode"] == "arrived" and not r["contacts"]
+
+
+def test_contacts_before_the_release_are_not_blamed_on_the_planner():
+    from realtime.benchmarks.encounters import summary
+
+    row = dict(mode="arrived", time_s=20.0, path_m=8.0)
+    early, late = ({"t": 5.0, "until": 5.2, "who": 0, "approach": v, "allowed": a} for v, a in ((0.0, False), (0.3, True)))
+    s = summary([row | {"contacts": [early]}, row | {"contacts": [early, late]}, row | {"contacts": []}])
+    assert (s["contact_runs"], s["contacts"], s["robot_walked_into"], s["before_it_could_move"]) == (1, 1, 1, 2)
+
+
+@pytest.mark.parametrize("seed", [0, 1])
+def test_keeps_clear_of_people_who_come_across_and_never_give_way(seed):
+    from realtime.benchmarks.encounters import run
+
+    r = run("conflict", seed, max_time=42.0)
+    assert len(r["meetings"]) >= 4 and min(r["meetings"]) > 0.05 and r["path_m"] > 9.0

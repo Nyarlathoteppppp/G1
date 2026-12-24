@@ -18,8 +18,12 @@ import numpy as np
 from realtime.simulation.world import SCENES
 
 
+RELEASED = 6.5          # by this time the robot may walk in every run [s]
+
+
 def start_poses(scene: str, n: int, seed: int = 0, clearance: float = 0.6, cell: float = 0.1) -> list[tuple]:
-    """Random poses with some room around them, connected with the goal by ground a robot fits through."""
+    """Random poses with some room around them, connected with the goal by ground a robot fits through, where nobody comes along before the
+    robot may walk."""
     from scipy import ndimage
 
     w = SCENES[scene]()
@@ -40,16 +44,29 @@ def start_poses(scene: str, n: int, seed: int = 0, clearance: float = 0.6, cell:
         raise ValueError(f"start and goal of {scene} are not connected")
     inside = (label == home) & (clear > clearance) & (edge > clearance)
     people = [np.asarray(k.position()) for k in w.walkers]
-    rng = np.random.default_rng(seed)
+    early = []
+    for k in range(int(RELEASED / 0.1)):
+        for m in w.walkers:
+            m.advance(0.1, 0.1 * k, np.array([99.0, 99.0]))
+        early += [m.position() for m in w.walkers]
+    rng, again = np.random.default_rng(seed), np.random.default_rng([seed, 1])     # a pose that is replaced does not change the others
     js, is_ = np.nonzero(inside)
+
+    def draw(r):
+        while True:
+            k = r.integers(len(js))
+            p = lo + (np.array([is_[k], js[k]]) + 0.5) * cell
+            if any(np.linalg.norm(p - k) < 1.2 for k in people):
+                continue
+            if np.linalg.norm(p - np.asarray(w.goal[:2])) > 3.0 and np.abs(p - np.asarray(w.start[:2])).max() < 20:
+                return p, round(float(r.uniform(-np.pi, np.pi)), 3)
+
     out = []
-    while len(out) < n:
-        k = rng.integers(len(js))
-        p = lo + (np.array([is_[k], js[k]]) + 0.5) * cell
-        if any(np.linalg.norm(p - k) < 1.2 for k in people):
-            continue
-        if np.linalg.norm(p - np.asarray(w.goal[:2])) > 3.0 and np.abs(p - np.asarray(w.start[:2])).max() < 20:
-            out.append((round(float(p[0]), 2), round(float(p[1]), 2), round(float(rng.uniform(-np.pi, np.pi)), 3)))
+    for _ in range(n):
+        p, yaw = draw(rng)
+        while early and np.linalg.norm(np.array(early) - p, axis=1).min() < 0.8:
+            p, yaw = draw(again)
+        out.append((round(float(p[0]), 2), round(float(p[1]), 2), yaw))
     return out
 
 
@@ -63,6 +80,9 @@ def one(job: tuple) -> dict:
     r = sim.run()
     keys = ("success", "mode", "time_s", "path_m", "goal_distance_m", "collisions", "fallen", "min_clearance_m", "min_pedestrian_gap_m")
     row = {"scene": scene, "seed": seed, "start": start, **{k: r[k] for k in keys}, "odometry_max_cm": r["odometry"].get("max_cm")}
+    released = next((g[0] for g in sim.gate if g[1] == "active"), np.inf)
+    row["contacts_before_release"] = sum(c["t"] < released for c in r["collisions"])           # these say nothing about the planner
+    row["walked_into"] = sum(c["approach"] > 0.1 for c in r["collisions"])                      # the others were walked into the robot
     trace = np.array(sim.trace)
     still = (np.abs(trace[:, 7]) < 0.05) & (np.abs(trace[:, 8]) < 0.05) & (trace[:, 0] > 7.0)      # columns 7-9: executed command
     row["standing_s"] = round(float(still.sum() * 0.1), 1)
@@ -95,7 +115,8 @@ def main(argv=None) -> None:
     ok = [r for r in rows if r["success"]]
     t = np.array([r["time_s"] for r in ok]) if ok else np.zeros(1)
     gaps = [r["min_clearance_m"] for r in rows]
-    print(json.dumps({"scene": a.scene, "runs": len(rows), "success": len(ok), "collision_runs": sum(bool(r["collisions"]) for r in rows), "fallen": sum(r["fallen"] for r in rows),
+    print(json.dumps({"scene": a.scene, "runs": len(rows), "success": len(ok), "contact_runs": sum(len(r["collisions"]) > r["contacts_before_release"] for r in rows), "robot_walked_into": sum(r["walked_into"] > 0 for r in rows),
+                      "contacts_before_release": sum(r["contacts_before_release"] for r in rows), "fallen": sum(r["fallen"] for r in rows),
                       "time_s_p50_max": [round(float(np.median(t)), 1), round(float(t.max()), 1)], "min_clearance_m_min_p5_p50": [round(float(v), 3) for v in (min(gaps), *np.percentile(gaps, [5, 50]))],
                       "standing_s_max": max(r["standing_s"] for r in rows)}))
     sys.exit(0 if len(ok) == len(rows) else 1)

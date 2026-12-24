@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdint>
 #include <limits>
+#include <optional>
 #include <vector>
 
 #include "g1rt/math.hpp"
@@ -84,6 +85,11 @@ struct LocalPlannerConfig {
   double min_speed = 0.12;        // slower commands are not offered: a walking controller may ignore them [m/s]
   double acc_x = 0.8, acc_y = 0.5, acc_w = 1.5;
   double lag_v = 0.35, lag_w = 0.15;  // first-order response of the walking controller [s]
+  // The safety gate and the adapter let a command grow only this fast [m/s^2, rad/s^2]; it may get smaller at once.
+  double release_v = 0.8, release_w = 2.0;
+  // What the legs make of a command to the side or backwards. Measured with the walking controller in simulation (0.77 and 0.90);
+  // measure it again on the robot. Too large a value makes the planner count on a way out that does not exist.
+  double gain_side = 0.77, gain_back = 0.90;
   // What the robot does on top of its command, for example creeping sideways [m/s, m/s, rad/s]. The caller subtracts it from
   // the command, which works only up to the largest command that is let through; the rollouts know that.
   Eigen::Vector3d creep = Eigen::Vector3d::Zero();
@@ -95,16 +101,23 @@ struct LocalPlannerConfig {
   double dynamic_horizon = 4.2;
   double person_sigma_v = 0.15;   // people do not keep their velocity exactly [m/s]
   double person_gap = 0.10;       // closer than this counts as contact: arms, sway [m]
+  // A command is only certain to be followed for this long: until the robot has noticed how somebody really goes on, and
+  // its legs have followed [s]. What counts most is whether it can still get away then, see `trapped` in plan_local.
+  double commit_time = 1.08;
   int samples_vx = 8, samples_vy = 5, samples_wz = 15;
 
   double w_goal = 1.0, w_heading = 0.5, w_clearance = 0.8, w_smooth = 0.15, w_lateral = 1.2, w_backward = 1.0;
   double w_reference = 0.6, w_dynamic = 1.2, w_dynamic_hit = 8.0;
+  double w_trapped = 40.0;        // contact that no reaction can avoid any more
+  double w_haste = 8.0;           // to get away from somebody the robot may exceed the speed limit of the moment [per m/s]
+  double w_change = 0.0;          // with people around: commands that differ from the last one, so that the robot does not waver [per m/s]
   bool explain = false;           // fill LocalResult::table
 };
 
 struct LocalRequest {
   V3 pose = V3::Zero();           // x y yaw at the time the command takes effect
   V3 velocity = V3::Zero();       // vx vy wz, body frame
+  std::optional<V3> released;     // the command that the safety gate has let through last; as fast as the robot walks if unknown
   double speed_limit = 1e9;       // slower than max_vx, e.g. close to the goal
   double age = 0;                 // of the newest obstacle information when the command takes effect [s]
   const float* cost_to_go = nullptr;    // same grid
@@ -121,8 +134,9 @@ struct LocalResult {
   double time_to_contact = 0;     // with a moving object, inf when none is predicted
   int candidates = 0, admissible = 0;
   std::vector<V3> trajectory;     // predicted poses of the selected command
-  // For every admissible command: vx vy wz, score, and the unweighted goal, heading, clearance, miss, smallest clearance.
-  std::vector<std::array<float, 9>> table;
+  // For every admissible command: vx vy wz, score, and the unweighted goal, heading, clearance, miss, smallest clearance,
+  // risk of contact with somebody, closeness to somebody, share of the cases in which the robot is trapped (-1: not worked out).
+  std::vector<std::array<float, 12>> table;
   double ms = 0;
 };
 

@@ -188,7 +188,8 @@ def test_a_suggestion_is_only_compared_unless_somebody_wants_it_followed():
     for path in (left, right):
         o = walk(None, path)
         assert o.prior.reason == "ok" and np.array_equal(o.command, alone)
-    assert walk(0.6, left).command[1] > 0.2 and walk(0.6, right).command[1] < -0.2
+    aside = [np.asarray(walk(0.6, path).local_path)[-1][1] for path in (left, right)]
+    assert aside[0] > 0.4 and aside[1] < -0.4
 
 
 def test_only_the_simulation_follows_a_model_without_being_asked():

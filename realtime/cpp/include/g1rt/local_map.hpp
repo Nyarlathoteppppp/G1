@@ -159,7 +159,8 @@ class LocalMap {
   void analyse_ground(double t, const V3& foot);
   void track(double t, const float* xyz, size_t n, const V3& origin);
   void distances();
-  void find_blind_edges(const float* xyz, size_t n, const V3& origin, const V3& foot);
+  void find_blind_edges(double t, const float* xyz, size_t n, const V3& origin, const V3& foot);
+  std::vector<V3> walking(double t) const;  // position and reach of everybody who is known to move about
 
   LocalMapConfig cfg_;
   float inv_;

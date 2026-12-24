@@ -1,9 +1,12 @@
 """Moving people: tracking in simulated scans of a robot that stands still, and what the local planner makes of them."""
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 
 from realtime import _core
 from realtime.config import g1
+from realtime.geometry import make, rot
 from realtime.navigation.navigator import LocalNavigator, NavigatorConfig
 from realtime.simulation.sensors import Mid360
 from realtime.simulation.synthetic import _Track
@@ -94,6 +97,12 @@ def test_blind_edges_lie_beside_the_shadow_of_a_wall():
     assert np.linalg.norm(e - [1.8, 0.45], axis=1).min() < 0.5
 
 
+def test_the_shadow_of_somebody_who_walks_by_is_no_blind_corner():
+    """The robot walks slowly past places that hide people. Behind somebody it sees anyway this would only keep it from getting away."""
+    edges = [len(local.blind_edges) for t, local, *_ in watch(hall(Walker([(2.0, -3.5), (2.0, 3.5)], speed=1.0, start=1.0)), 6.0) if t > 2.5]
+    assert np.mean(np.array(edges) > 0) < 0.05
+
+
 # ---- planning ---------------------------------------------------------------------------------------
 def test_speed_beside_a_hidden_place_leaves_time_to_stop():
     n = LocalNavigator(NavigatorConfig())
@@ -123,9 +132,10 @@ def meet(position, velocity, creep=0.0, radius=0.22, dt=0.12):
     return r, np.hypot(*(p - q).T).min() - radius
 
 
-@pytest.mark.parametrize("ahead,offset", [(2.4, 0.0), (2.6, 0.0), (2.6, 0.2), (2.6, -0.3)])
+@pytest.mark.parametrize("ahead,offset", [(2.8, 0.0), (3.4, 0.0), (2.6, 0.2), (2.6, -0.3)])
 def test_steps_out_of_the_way_of_somebody_who_does_not(ahead, offset):
-    """Somebody walks straight at the standing robot. Waiting is not an answer. (From less than 2 s away nothing helps.)"""
+    """Somebody walks straight at the standing robot. Waiting is not an answer. (From less than 2.2 s away nothing keeps the distance: the robot
+    gets only 0.23 m/s to the side.)"""
     r, gap = meet((ahead, offset), (-1.2, 0.0))
     assert r.feasible and abs(r.command[1]) > 0.1 and gap > 0.35
 
@@ -133,8 +143,77 @@ def test_steps_out_of_the_way_of_somebody_who_does_not(ahead, offset):
 @pytest.mark.parametrize("creep", [-0.08, 0.08])
 def test_dodges_to_the_side_where_it_is_faster(creep):
     """A robot that creeps to one side gets less far to the other, because the correction ends at the largest command."""
-    r, gap = meet((2.0, 0.0), (-1.0, 0.0), creep)
+    r, gap = meet((2.4, 0.0), (-1.0, 0.0), creep)
     assert r.command[1] * creep > 0 and gap > 0.35
+
+
+@pytest.mark.parametrize("ahead", [1.2, 1.8])
+def test_dodges_as_far_as_it_can_when_contact_cannot_be_avoided(ahead):
+    """No command keeps the wanted distance any more. All of them being bad is no reason to stand still: people may still swerve."""
+    r, _ = meet((ahead, 0.05), (-1.2, 0.0))
+    assert r.feasible and r.command[1] < -0.2
+
+
+@pytest.mark.parametrize("velocity, released", [((0.45, 0.0, 0.0), (0.0, 0.0, 0.0)), ((0.45, 0.0, 0.0), (0.5, 0.0, 0.0)), ((0.0, 0.0, 0.0), (0.0, 0.0, 0.0)), ((0.2, 0.2, 0.0), (0.2, 0.3, 0.0))])
+def test_knows_what_the_safety_gate_makes_of_its_command(velocity, released):
+    """The gate lets a command grow only slowly. After a moment of braking the robot gets slower for a while, whatever it is told now.
+    A planner that looks only at the speed of the body believes that it still gets across in front of somebody."""
+    from realtime.benchmarks.encounters import DT, Body
+    from realtime.tests.test_safety_and_planner import Room, active, healthy
+
+    r = Room(8.0).plan((0, 0, 0), (3.0, 0.0), velocity=velocity, released=np.array(released))
+    gate, body, way = active(), Body((0.0, 0.0, 0.0), np.random.default_rng(0)), []
+    gate._last, body.v[:] = np.array(released, float), velocity
+    for n in range(1, 61):
+        body.step(n * DT, gate.step(healthy(1.2 + n * DT, r.command, velocity=body.v)).command)
+        way.append(body.q[:2].copy())
+    assert r.command[0] > 0.45
+    for s in (0.6, 1.2):
+        assert np.linalg.norm(np.asarray(r.trajectory)[round(s / 0.12) - 1, :2] - way[round(s / DT) - 1]) < 0.05
+
+
+def cross(before, distance, speed, room=None, seconds=None):
+    """The robot walks towards a line on which somebody comes, `before` metres ahead of it. The person is `distance` away from where
+    the ways cross. Returns the smallest gap between the two and where the robot is in the end."""
+    from realtime.benchmarks.encounters import DT, SENT, Body
+    from realtime.runtime.messages import Goal, Guidance
+    from realtime.safety.supervisor import SafetyConfig
+    from realtime.tests.test_safety_and_planner import Room
+
+    nav, body, acc, goal = LocalNavigator(NavigatorConfig()), Body((-before, 0.0, 0.0), np.random.default_rng(0)), SafetyConfig().acc_v * DT, Goal(1, np.array([4.0, 0.0]))
+    view, discs, sent, waiting, low = (room or Room(9.0)).view(), np.array([(d.x, d.y, d.r) for d in nav.cfg.local.footprint]), np.array([0.5, 0.0, 0.0]), [], np.inf
+    body.v[:] = sent
+    for n in range(int((seconds or (distance + 1.5) / speed) / DT)):
+        t = n * DT
+        if n % 5 == 0:
+            view.tracks[:] = [SimpleNamespace(position=np.array([0.0, speed * (t - 0.05) - distance]), velocity=np.array([0.0, speed]), radius=0.21, hits=20,
+                                              t=t - 0.05, covariance=np.diag([0.004, 0.004, 0.029, 0.029]))]
+            q = body.ahead(t, 0.08)
+            nav.accept(Guidance(t, np.eye(4), goal, np.array([body.q[:2], goal.position])))
+            waiting.append((t + SENT, nav.step(t, view, make(rot("z", q[2]), [*q[:2], 0.0]), body.velocity(t), 0.13, None, sent).command))
+        if waiting and waiting[0][0] <= t:
+            aim = waiting.pop(0)[1]
+        elif not n:
+            aim = sent
+        sent = np.where(np.abs(aim) > np.abs(sent), sent + np.clip(aim - sent, -acc, acc), aim)
+        body.step(t, sent)
+        hull = body.q[:2] + discs[:, :2] @ rot("z", body.q[2])[:2, :2].T
+        low = min(low, float((np.hypot(hull[:, 0], hull[:, 1] - (speed * (t + DT) - distance)) - discs[:, 2]).min()) - 0.22)
+    return low, body.q
+
+
+@pytest.mark.parametrize("before, distance, speed", [(0.7, 1.4, 0.8), (0.7, 1.8, 0.8), (0.9, 3.0, 1.2), (0.7, 2.2, 1.2), (0.7, 2.6, 1.2)])
+def test_does_not_enter_the_way_of_somebody_when_it_cannot_leave_it_again(before, distance, speed):
+    """All of these can be avoided with 5 cm to spare by some manoeuvre of two commands. A robot that goes on because the contact is not
+    certain yet finds out in the middle of the other's way."""
+    assert cross(before, distance, speed)[0] > 0.05
+
+
+@pytest.mark.parametrize("before, distance, speed", [(0.7, 4.4, 1.2), (0.9, 3.6, 0.8), (0.3, 2.2, 1.2), (0.0, 1.8, 1.2)])
+def test_goes_on_when_there_is_time(before, distance, speed):
+    """The robot is across, or about to be, when the other one gets there."""
+    low, q = cross(before, distance, speed)
+    assert low > 0.1 and q[0] > 0.6
 
 
 def test_random_starts_are_fair():
@@ -145,3 +224,18 @@ def test_random_starts_are_fair():
         for x, y, _ in start_poses(scene, 12, seed=1, cell=0.3):
             assert w.clearance(np.array([x, y, 0.0])) > 0.4 and abs(w.floor_height(x, y)) < 0.02
             assert all(np.linalg.norm(np.subtract((x, y), k.position())) > 1.0 for k in w.walkers)
+
+
+def test_nobody_walks_into_a_robot_that_may_not_move_yet():
+    """The robot is released after about six seconds. Whoever comes along before that would hit it whatever the planner does. Starts that
+    are merely uncomfortable stay."""
+    from realtime.benchmarks.closed_loop_batch import SCENES, start_poses
+
+    w, near = SCENES["crossing"](), []
+    starts = np.array(start_poses("crossing", 80, cell=0.3))[:, :2]
+    for k in range(64):
+        for m in w.walkers:
+            m.advance(0.1, 0.1 * k, np.array([99.0, 99.0]))
+        near.append([np.linalg.norm(starts - m.position(), axis=1) for m in w.walkers])
+    assert np.min(near) > 0.75
+    assert np.abs(starts[:, 0] - 4.0).min() < 0.5              # the way of the first one, further on

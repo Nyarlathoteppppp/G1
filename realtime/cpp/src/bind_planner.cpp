@@ -128,6 +128,10 @@ void bind_planner(py::module_& m) {
       .def_readwrite("acc_w", &LocalPlannerConfig::acc_w)
       .def_readwrite("lag_v", &LocalPlannerConfig::lag_v)
       .def_readwrite("lag_w", &LocalPlannerConfig::lag_w)
+      .def_readwrite("release_v", &LocalPlannerConfig::release_v)
+      .def_readwrite("release_w", &LocalPlannerConfig::release_w)
+      .def_readwrite("gain_side", &LocalPlannerConfig::gain_side)
+      .def_readwrite("gain_back", &LocalPlannerConfig::gain_back)
       .def_readwrite("creep", &LocalPlannerConfig::creep)
       .def_readwrite("decel", &LocalPlannerConfig::decel)
       .def_readwrite("stop_reaction", &LocalPlannerConfig::stop_reaction)
@@ -141,11 +145,15 @@ void bind_planner(py::module_& m) {
       .def_readwrite("w_heading", &LocalPlannerConfig::w_heading)
       .def_readwrite("w_clearance", &LocalPlannerConfig::w_clearance)
       .def_readwrite("w_smooth", &LocalPlannerConfig::w_smooth)
+      .def_readwrite("w_change", &LocalPlannerConfig::w_change)
       .def_readwrite("w_lateral", &LocalPlannerConfig::w_lateral)
       .def_readwrite("w_backward", &LocalPlannerConfig::w_backward)
       .def_readwrite("w_reference", &LocalPlannerConfig::w_reference)
       .def_readwrite("w_dynamic", &LocalPlannerConfig::w_dynamic)
       .def_readwrite("w_dynamic_hit", &LocalPlannerConfig::w_dynamic_hit)
+      .def_readwrite("w_trapped", &LocalPlannerConfig::w_trapped)
+      .def_readwrite("w_haste", &LocalPlannerConfig::w_haste)
+      .def_readwrite("commit_time", &LocalPlannerConfig::commit_time)
       .def_readwrite("explain", &LocalPlannerConfig::explain);
 
   py::class_<LocalResult>(m, "LocalResult")
@@ -159,7 +167,7 @@ void bind_planner(py::module_& m) {
       .def_readonly("admissible", &LocalResult::admissible)
       .def_readonly("ms", &LocalResult::ms)
       .def_property_readonly("table", [](const LocalResult& r) {
-        CArray<float> t({py::ssize_t(r.table.size()), py::ssize_t(9)});
+        CArray<float> t({py::ssize_t(r.table.size()), py::ssize_t(12)});
         for (size_t i = 0; i < r.table.size(); ++i) std::copy(r.table[i].begin(), r.table[i].end(), t.mutable_data(py::ssize_t(i), 0));
         return t;
       })
@@ -171,10 +179,11 @@ void bind_planner(py::module_& m) {
 
   m.def("plan_local",
         [](const Grid& g, const V3& pose, const V3& velocity, std::optional<CArray<float>> ctg, const std::vector<MovingDisc>& moving,
-           std::optional<Rows> reference, double speed_limit, double goal_distance, double goal_yaw, const LocalPlannerConfig& c, double age) {
+           std::optional<Rows> reference, double speed_limit, double goal_distance, double goal_yaw, const LocalPlannerConfig& c, double age,
+           std::optional<V3> released) {
           const GridView v = g.view();
           LocalRequest q;
-          q.pose = pose, q.velocity = velocity, q.speed_limit = speed_limit, q.age = age;
+          q.pose = pose, q.velocity = velocity, q.speed_limit = speed_limit, q.age = age, q.released = released;
           if (ctg) {
             if (ctg->ndim() != 2 || ctg->shape(0) != v.h || ctg->shape(1) != v.w)
               throw std::invalid_argument("cost_to_go must have the shape of the grid");
@@ -189,7 +198,7 @@ void bind_planner(py::module_& m) {
         py::arg("grid"), py::arg("pose"), py::arg("velocity"), py::arg("cost_to_go") = py::none(),
         py::arg("moving") = std::vector<MovingDisc>{}, py::arg("reference") = py::none(), py::arg("speed_limit") = 1e9,
         py::arg("goal_distance") = 1e9, py::arg("goal_yaw") = std::numeric_limits<double>::quiet_NaN(),
-        py::arg("config") = LocalPlannerConfig(), py::arg("age") = 0.0);
+        py::arg("config") = LocalPlannerConfig(), py::arg("age") = 0.0, py::arg("released") = py::none());
 }
 
 }  // namespace g1rt

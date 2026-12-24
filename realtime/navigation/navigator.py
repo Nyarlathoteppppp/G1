@@ -322,10 +322,12 @@ class LocalNavigator:
                                    float(np.clip(np.sqrt(0.5 * np.trace(np.asarray(t.covariance)[2:, 2:])), 0.05, 0.8)))
                   for t in tracks]
 
+        told = None if released is None else np.asarray(released, float) if free else np.zeros(3)
+
         def plan(config, field_=None, reference=None, limit=c.max_speed, distance=1e9, heading=np.nan) -> bool:
             """Fills `out`. Returns whether the robot moves."""
             config.creep = self.drift.bias
-            r = _core.plan_local(grid, pose, velocity, field_, moving, reference, limit, distance, heading, config, observation_age)
+            r = _core.plan_local(grid, pose, velocity, field_, moving, reference, limit, distance, heading, config, observation_age, told)
             self.stats.update(local_ms=r.ms, admissible=r.admissible)
             out.speed_limit, out.clearance, out.time_to_collision = limit, r.clearance, r.time_to_collision
             cmd = np.array(r.command) if r.feasible else np.zeros(3)
