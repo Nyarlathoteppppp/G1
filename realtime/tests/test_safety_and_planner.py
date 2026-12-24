@@ -225,20 +225,20 @@ def test_waits_for_somebody_who_crosses():
     assert gap.min() > 0.25
 
 
-def walk(room, start, goal_yaw, seconds):
-    """A robot that does what the local navigator says, on the way to a goal in the middle of the room."""
+def walk(room, start, goal_yaw, seconds, route=None):
+    """A robot that does what the local navigator says, on the way to a goal in the middle of the room, or along a route."""
     from types import SimpleNamespace
 
     from realtime.navigation.navigator import Goal, LocalNavigator, NavigatorConfig
     from realtime.runtime.messages import Guidance, LocalView
 
-    nav, q, v, goal = LocalNavigator(NavigatorConfig()), np.array(start, float), np.zeros(3), Goal(1, np.zeros(2), goal_yaw)
+    nav, q, v, goal = LocalNavigator(NavigatorConfig()), np.array(start, float), np.zeros(3), Goal(1, np.zeros(2) if route is None else np.array(route[-1], float), goal_yaw)
     view = LocalView(0.0, room.state, np.zeros(room.state.shape, np.float32), room.esdf(), room.origin, SimpleNamespace(cell=room.cell, moving_speed=0.35), [])
     for k in range(int(10 * seconds)):
         R = np.array([[np.cos(q[2]), -np.sin(q[2])], [np.sin(q[2]), np.cos(q[2])]])
         T = np.eye(4)
         T[:2, :2], T[:2, 3] = R, q[:2]
-        nav.accept(Guidance(0.1 * k, np.eye(4), goal, np.array([q[:2], [0.0, 0.0]])))
+        nav.accept(Guidance(0.1 * k, np.eye(4), goal, np.array([q[:2], [0.0, 0.0]] if route is None else route, float)))
         out = nav.step(0.1 * k, view, T, v, 0.15)
         v = v + (out.command - v) * np.array([0.25, 0.25, 0.5])
         q += 0.1 * np.array([*(R @ v[:2]), v[2]])
@@ -284,3 +284,11 @@ def test_speed_limits_of_the_first_steps_only_go_down():
     for bad in ((0.1, None), (None, 0.0)):
         with pytest.raises(ValueError):
             g1.limit_speed(g1.core_config(), *bad)
+
+
+@pytest.mark.parametrize("yaw", [0.4, 1.2])
+def test_no_short_cut_through_ground_that_only_the_route_knows(yaw):
+    """The route leads around a wall behind which the goal is. The local map has not seen the wall yet, only that nothing is
+    known there: the way to the goal is still the route."""
+    mode, q = walk(Room().box(-3, 0.5, 3, 3, value=0), (0, 0, yaw), None, 5.0, route=[(0, 0), (2.2, 0), (2.2, 1.6), (0, 2)])
+    assert mode == "goto" and q[0] > 1.0 and q[1] < 0.5

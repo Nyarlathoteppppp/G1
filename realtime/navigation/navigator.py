@@ -14,7 +14,7 @@ import numpy as np
 
 from realtime import _core
 from realtime.geometry import inv, transform, wrap, yaw_of
-from realtime.mapping.global_grid import FREE, OBSTACLE, GlobalGrid, fill_pinholes
+from realtime.mapping.global_grid import FREE, OBSTACLE, UNKNOWN, GlobalGrid, fill_pinholes
 from realtime.runtime.messages import Goal, Guidance, LocalView, Report
 
 from .reanchor import ReanchorConfig, Reanchored, StampedPath, reanchor
@@ -39,6 +39,7 @@ class NavigatorConfig:
     final_speed: float = 0.22          # for the last steps to the goal [m/s]
     replan_period: float = 0.5         # global plan [s]
     path_switch: float = 0.12          # relative gain needed to leave the current route
+    route_width: float = 0.5           # so far beside the route the local way may lead through what the local map does not know [m]
     wait_time: float = 2.0             # standing still for this long starts a recovery [s]
     progress_time: float = 6.0         # so does moving without getting closer to the goal [s]
     progress_step: float = 0.15        # what counts as closer [m]
@@ -349,7 +350,7 @@ class LocalNavigator:
         if sources is None:
             out.note = "path leaves the local map behind"
             return self._supervise(now, out, False, pose[2], near)
-        field_ = _core.cost_to_go(grid, sources, cost, c.grid)
+        field_ = _core.cost_to_go(_core.Grid(self._only_along(path, state, origin, cell), esdf, cell, origin), sources, cost, c.grid)
 
         def clearance_at(p):
             ij = np.floor((p - origin) / cell).astype(int)
@@ -418,6 +419,17 @@ class LocalNavigator:
             step_away = near < 0.55 and self._recoveries % 2 == 1
             self._recovery = now, None if step_away else yaw + c.recovery_turn * (1 if self._recoveries % 4 < 2 else -1)
         return out
+
+    def _only_along(self, path: np.ndarray, state: np.ndarray, origin, cell: float) -> np.ndarray:
+        """Closes the ground that is unknown here, except along the route. The route knows the walls that the robot has seen
+        earlier or in another task; a short cut would lead through them, and back again as soon as they come into view."""
+        s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))])
+        u = np.arange(0.0, s[-1] + cell, cell)
+        ij = np.floor((np.column_stack([np.interp(u, s, path[:, 0]), np.interp(u, s, path[:, 1])]) - origin) / cell).astype(int)
+        ij = ij[(ij >= 0).all(1) & (ij[:, 0] < state.shape[1]) & (ij[:, 1] < state.shape[0])]
+        on = np.zeros(state.shape, np.uint8)
+        on[ij[:, 1], ij[:, 0]] = 1
+        return np.where((state == UNKNOWN) & (_core.distance_transform(on) * cell > self.cfg.route_width), OBSTACLE, state).astype(np.uint8)
 
     @staticmethod
     def _local_sources(path: np.ndarray, p: np.ndarray, origin, shape, cell):
