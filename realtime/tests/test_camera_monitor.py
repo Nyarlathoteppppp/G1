@@ -157,9 +157,11 @@ def test_only_static_points_in_view_are_used_and_nothing_across_a_gap():
     stub = rig.stubs[0]
     assert len(rig.stubs) == 1 and np.allclose(stub.up, [0, 0, 1], atol=0.05) and len(stub.stamps) == 9 and not stub.cuts
     assert all(len(q) > 50 and np.allclose(q[:, 0], 3.0, atol=0.02) for q in stub.clouds)       # the wall, not the person
-    rig.feed(6, 7, trusted=False)
+    rig.feed(6, 6.3, trusted=False)
+    rig.feed(6.3, 7)
+    assert rig.monitor._scans[0].t > 6.3
     rig.feed(7, 12)
-    assert len(rig.stubs) == 1 and stub.cuts == [np.inf] and not any(5.0 < t < 7.0 for t in stub.stamps)
+    assert len(rig.stubs) == 1 and stub.cuts == [np.inf] and not any(5.0 < t < 6.3 for t in stub.stamps)
 
 
 def test_adoption_waits_for_a_stop_and_never_overwrites_a_file(tmp_path, monkeypatch):

@@ -26,7 +26,7 @@ import numpy as np
 from realtime.calibration.online import CameraTracker, Health, OnlineConfig, OnlineStatus, TrackerConfig
 from realtime.calibration.pairs import PairCalibrator, thin
 from realtime.calibration.state import CameraCalibration
-from realtime.geometry import inv, yaw_of
+from realtime.geometry import inv, rotation_angle, yaw_of
 from realtime.sensors.camera_file import load_camera, save_camera
 from realtime.sensors.camera_utils import camera_motion, core_camera, scaled
 from realtime.sensors.types import CameraModel
@@ -183,26 +183,24 @@ class CameraMonitor:
         """Works on one keyframe, if there is one."""
         with self._cv:
             cameras = dict(self._cameras)
-            waiting = [(c.job[1], k) for k, c in cameras.items() if c.job is not None]
-            if waiting:
-                k = min(waiting)[1]
-                c = cameras[k]
-                (image, t, scans), gap, c.job, c.gap = c.job, c.gap, None, False
-        start = time.thread_time()
-        if waiting:
+            oldest = min(((c.job[1], k) for k, c in cameras.items() if c.job is not None), default=(None, None))[1]
+            if oldest is not None:
+                c = cameras[oldest]
+                job, c.job, c.gap = (*c.job, c.gap), None, False
+        for k, c in cameras.items():
+            start = time.thread_time()
             try:
-                with self.lat.span("camera_monitor"):
-                    self._track(k, c, image, t, scans, gap)
+                if k == oldest:
+                    with self.lat.span("camera_monitor"):
+                        self._track(k, c, *job)
+                if self.cfg.adopt and self._may_adopt(c):
+                    self._adopt(k, c)
             except Exception as e:                   # whatever it is, the map goes on without the monitor
                 if c.problem is None:
                     self._say(f"camera {k} ({c.use.name}) is not monitored: {type(e).__name__}: {e}")
-                c.problem, c.tracker = f"{type(e).__name__}: {e}", None
+                c.problem, c.tracker, c.status, c.since = f"{type(e).__name__}: {e}", None, None, None
             c.cpu += time.thread_time() - start
-        if self.cfg.adopt:
-            for k, c in cameras.items():
-                if self._may_adopt(c):
-                    self._adopt(k, c)
-        return bool(waiting)
+        return oldest is not None
 
     def _track(self, k: int, c: _Watched, image: np.ndarray, t: float, scans: list[ScanPacket], gap: bool) -> None:
         f = min(1.0, self.cfg.max_width / c.use.width)
@@ -216,9 +214,10 @@ class CameraMonitor:
         m = camera_motion(self.poses, x.apply(c.use), t + x.time_offset)
         if m is None:
             return
-        D = np.eye(4) if c.view is None else inv(c.view) @ m[0]
-        if c.view is not None and np.linalg.norm(D[:3, 3]) < self.cfg.min_move[0] and np.trace(D[:3, :3]) > 1 + 2 * np.cos(self.cfg.min_move[1]):
-            return
+        if c.view is not None:
+            D = inv(c.view) @ m[0]
+            if np.linalg.norm(D[:3, 3]) < self.cfg.min_move[0] and rotation_angle(D[:3, :3]) < self.cfg.min_move[1]:
+                return
         c.view = m[0]
         gray = image if image.ndim == 2 else cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
         if f < 1:
@@ -251,7 +250,7 @@ class CameraMonitor:
         c.since = c.t if c.since is None else c.since
         if not c.warned and c.t - c.since >= cfg.warn_after:
             c.warned = True
-            self._say(f"camera {k} ({c.use.name}): " + ("the images do not fit the LiDAR points (large knock, clock step or covered lens)" if lost else
+            self._say(f"camera {k} ({c.use.name}): " + ("the images do not fit the LiDAR points at all (large knock, clock step or dirty lens)" if lost else
                       f"mounting or clock differ from the calibration in use by {np.degrees(rot):.1f} deg, {100 * np.linalg.norm(d[3:6]):.1f} cm, {1e3 * d[6]:+.0f} ms"))
 
     # ---- adoption -----------------------------------------------------------------------------
