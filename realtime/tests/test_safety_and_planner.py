@@ -225,8 +225,9 @@ def test_waits_for_somebody_who_crosses():
     assert gap.min() > 0.25
 
 
-def walk(room, start, goal_yaw, seconds, route=None):
-    """A robot that does what the local navigator says, on the way to a goal in the middle of the room, or along a route."""
+def walk(room, start, goal_yaw, seconds, route=None, pace=1.0):
+    """A robot that does what the local navigator says, on the way to a goal in the middle of the room, or along a route.
+    `pace`: which part of the command becomes a motion."""
     from types import SimpleNamespace
 
     from realtime.navigation.navigator import Goal, LocalNavigator, NavigatorConfig
@@ -240,7 +241,7 @@ def walk(room, start, goal_yaw, seconds, route=None):
         T[:2, :2], T[:2, 3] = R, q[:2]
         nav.accept(Guidance(0.1 * k, np.eye(4), goal, np.array([q[:2], [0.0, 0.0]] if route is None else route, float)))
         out = nav.step(0.1 * k, view, T, v, 0.15)
-        v = v + (out.command - v) * np.array([0.25, 0.25, 0.5])
+        v = v + (pace * out.command - v) * np.array([0.25, 0.25, 0.5])
         q += 0.1 * np.array([*(R @ v[:2]), v[2]])
     return out.mode.value, q
 
@@ -259,6 +260,12 @@ def test_goal_is_reached_before_the_last_turn(start):
     """A robot that turns too early has to walk the rest sideways, which it does not like either."""
     mode, q = walk(Room(), start, -1.5, 9.0)
     assert mode == "arrived" and np.hypot(*q[:2]) < 0.32 and abs(q[2] + 1.5) < 0.21
+
+
+@pytest.mark.parametrize("pace,mode", [(0.0, "recovery"), (0.2, "goto")])
+def test_a_last_turn_that_does_not_take_place_is_noticed(pace, mode):
+    """In a narrow place the planner may go on asking for a turn that the safety gate stops. A slow turn is left alone."""
+    assert walk(Room(), (0, 0, 0), 1.5, 7.0, pace=pace)[0] == mode
 
 
 def test_drift_is_learned_and_removed():

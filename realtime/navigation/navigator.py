@@ -258,7 +258,8 @@ class LocalNavigator:
 
     def _restart(self) -> None:
         self._blocked_since: float | None = None
-        self._best, self._best_t = np.inf, -np.inf          # shortest remaining way so far, and when it was reached
+        self._best = self._best_turn = np.inf       # shortest remaining way and last turn so far,
+        self._best_t = -np.inf                      # and when one of them got shorter
         self._recovery: tuple[float, float | None] | None = None      # start, target yaw or None for stepping away
         self._recoveries = 0
 
@@ -326,9 +327,10 @@ class LocalNavigator:
                     out.note = "turning to update the map"
                     plan(c.local, limit=0.0, distance=0.0, heading=target)
                 return out
-            self._recovery, self._blocked_since, self._best = None, None, np.inf
+            self._recovery, self._blocked_since, self._best, self._best_turn = None, None, np.inf, np.inf
             self.replan += 1
 
+        somebody = any(np.linalg.norm(t.position - pose[:2]) < 2.5 for t in tracks)      # may be in the way, and will go away
         goal_distance, goal_yaw = np.inf, np.nan
         if self.goal.position is not None:
             gp = transform(T_odom_map, np.array([[*self.goal.position, 0.0]]))[0, :2]
@@ -340,7 +342,10 @@ class LocalNavigator:
                     self.mode = out.mode = Mode.ARRIVED
                     return out
                 out.note = "final turn"
-                return self._supervise(now, out, plan(self._turn, limit=0.0, distance=0.0, heading=goal_yaw), pose[2], near)
+                moves, turn = plan(self._turn, limit=0.0, distance=0.0, heading=goal_yaw), abs(float(wrap(goal_yaw - yaw)))
+                if turn < self._best_turn - c.goal_yaw_tolerance or somebody:
+                    self._best_turn, self._best_t = turn, now
+                return self._supervise(now, out, self._gets_on(now, out) and moves, pose[2], near)
 
         if route is None or len(route) < 2:
             out.note = "no global path"
@@ -368,12 +373,9 @@ class LocalNavigator:
         # Distance to go at the robot; the smallest value nearby, because the robot itself may stand in an inflated cell.
         r = int(0.3 / cell)
         to_go = float(field_[max(0, y - r):y + r + 1, max(0, x - r):x + r + 1].min(initial=np.inf))
-        if to_go < self._best - c.progress_step or to_go > self._best + 0.6 or any(np.linalg.norm(t.position - pose[:2]) < 2.5 for t in tracks):
-            self._best, self._best_t = to_go, now        # closer, a new and longer route, or somebody is in the way
-        if now - self._best_t > c.progress_time:
-            out.note, moves = "no progress", False
-            self._blocked_since = -np.inf
-        return self._supervise(now, out, moves, pose[2], near)
+        if to_go < self._best - c.progress_step or to_go > self._best + 0.6 or somebody:
+            self._best, self._best_t = to_go, now        # closer, or a new and longer route
+        return self._supervise(now, out, self._gets_on(now, out) and moves, pose[2], near)
 
     def _blind_limit(self, blind: np.ndarray, pose: np.ndarray) -> float:
         """Speed from which the robot still comes to rest before somebody who steps out of a hidden place reaches it. People
@@ -393,6 +395,13 @@ class LocalNavigator:
         b = c.blind_person_speed / a + t
         v = a * (np.sqrt(max(0.0, b * b + 2.0 * (room - c.blind_person_speed * t) / a)) - b)
         return max(c.blind_min_speed, float(v))
+
+    def _gets_on(self, now: float, out: NavOutput) -> bool:
+        """A robot that has not come closer for long is treated like one that has been standing still for long."""
+        if now - self._best_t <= self.cfg.progress_time:
+            return True
+        out.note, self._blocked_since = "no progress", -np.inf
+        return False
 
     def _supervise(self, now: float, out: NavOutput, moves: bool, yaw: float, near: float) -> NavOutput:
         """Waits for what may go away, then steps away or looks around, then gives up with an explicit failure."""
