@@ -226,11 +226,13 @@ def test_looked_cells_keep_the_newest_time():
     assert not s.mask((40, 40), np.array([50.0, 50.0])).any()
 
 
-def bare_room():
-    """5 x 5 m with walls all around, the robot in the middle."""
+def bare_room(*boxes):
+    """5 x 5 m with walls all around, the robot in the middle. `boxes`: (x0, y0, x1, y1) of obstacles [m]."""
     n = 100
     state = np.ones((n, n), np.uint8)
     state[[0, -1]] = state[:, [0, -1]] = 2
+    for x0, y0, x1, y1 in boxes:
+        state[round(20 * y0):round(20 * y1), round(20 * x0):round(20 * x1)] = 2
     esdf = np.maximum(0, (_core.distance_transform((state >= 2).astype(np.uint8)) - 0.5) * 0.05).astype(np.float32)
     travel = _core.cost_to_go(_core.Grid(state, esdf, 0.05, np.zeros(2)), np.array([[2.5, 2.5]]), np.zeros(1, np.float32))
     return state, esdf, np.zeros(2), 0.05, travel
@@ -251,6 +253,16 @@ def test_the_next_view_is_where_most_is_unseen():
     assert abs(abs(v.yaw) - np.pi) < 0.35 and v.gain > 2.5 and np.linalg.norm(v.position - 2.5) < 1.5 and (v.points[:, 0] < 0.1).all()
     assert view(unseen, np.pi).rate > v.rate                       # already facing it
     assert view(np.zeros((0, 2)), 0.0) is None and view(unseen[:5], 0.0) is None      # nothing left, or not worth a stop
+
+
+def test_nobody_turns_around_in_a_doorway():
+    """The robot may stand where its hands do not get around. Then it has to walk on before it can look elsewhere."""
+    state, esdf, origin, cell, travel = bare_room((0, 2.45, 2.1, 2.55), (2.9, 2.45, 5, 2.55))      # a door of 0.8 m
+    walls, cfg = surfaces(state, origin, cell), CoverageConfig()
+    unseen = walls[(walls[:, 1] < 0.1) & (abs(walls[:, 0] - 2.5) < 1.5)]                            # a quarter turn away
+    v = next_view(unseen, state, esdf, origin, cell, travel, np.array([2.5, 2.5]), 0.0, 0.0, 1.2, _core.ColorMap(g1.core_config().color), cfg)
+    i, j = np.floor(v.position / cell).astype(int)
+    assert v.gain > 2.0 and esdf[j, i] >= cfg.clearance and np.linalg.norm(v.position - 2.5) < 1.5
 
 
 # ---- the robot in a stored map ------------------------------------------------------------------------

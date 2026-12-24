@@ -139,8 +139,11 @@ def next_view(unseen: np.ndarray, state: np.ndarray, esdf: np.ndarray, origin: n
     s = np.s_[step // 2::step, step // 2::step]
     y, x = np.nonzero((state[s] == FREE) & (esdf[s] >= c.clearance) & np.isfinite(travel[s]))
     y, x = y * step + step // 2, x * step + step // 2
-    places = np.vstack([np.asarray(start, float)[None, :2], (np.column_stack([x, y]) + 0.5) * cell + origin])
-    way = np.concatenate([[0.0], travel[y, x]])
+    places, way = (np.column_stack([x, y]) + 0.5) * cell + origin, travel[y, x]
+    here = np.asarray(start, float)[:2]
+    i, j = np.floor((here - origin) / cell).astype(int)
+    if esdf[j, i] >= c.clearance:                    # where the robot stands a turn needs the same room, it may be in a door
+        places, way = np.vstack([here, places]), np.concatenate([[0.0], way])
     best = None
     for i in np.argsort(way, kind="stable"):
         time = c.stop + float(way[i]) / c.speed
