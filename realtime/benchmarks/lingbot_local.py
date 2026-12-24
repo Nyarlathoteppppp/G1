@@ -1,8 +1,8 @@
 """LingBot-Navi local planner: numerical agreement, latency, open-loop accuracy and a simulated run.
 
-    python -m realtime.benchmarks.lingbot_local latency --backend torch:bf16 --threads 2 --mission M --save ref.npz
-    python -m realtime.benchmarks.lingbot_local latency --backend onnx:fp32 --onnx DIR --threads 2 --mission M --reference ref.npz
     python -m realtime.benchmarks.lingbot_local prepare M --out scene.npz     # LiDAR odometry and obstacle points, once
+    python -m realtime.benchmarks.lingbot_local latency M --scene scene.npz --backend torch:bf16 --threads 2 --save ref.npz
+    python -m realtime.benchmarks.lingbot_local latency M --scene scene.npz --backend onnx:fp32 --onnx DIR --threads 2 --reference ref.npz
     python -m realtime.benchmarks.lingbot_local openloop M --scene scene.npz --cache DIR --offsets 0 0.5 -0.5 --blind
     python -m realtime.benchmarks.lingbot_local sim office --backend torch:bf16 --max-time 60
 

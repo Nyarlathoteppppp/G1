@@ -112,7 +112,7 @@ G1 的情况可能更好。仿真 [仿真，合成房间，全部表面有纹理
 
 ```bash
 export OMP_NUM_THREADS=1      # 在仓库根目录运行
-python -I -m realtime.benchmarks.calibration_grandtour basin <任务目录> --camera hdr_front --cache <仓库外目录> --out basin.jsonl
+bash realtime/run.sh bench calibration_grandtour basin <任务目录> --camera hdr_front --cache <仓库外目录> --out basin.jsonl
 # basin 可换成 repeat / scratch / stream / map / fusion / cost
 ```
 
@@ -299,7 +299,7 @@ python -I -m realtime.benchmarks.calibration_grandtour basin <任务目录> --ca
 - 换用的那一刻估计未必完全收敛：俯视相机被碰歪那次换用的数值差约 4 ms，之后的偏差又在门限以内，不会再换。
 - 每个关键帧 56–155 ms（中位数，随负载），在单独的线程里；建图循环为它付出的时间中位数约 20 µs，最长约 12 ms（等解释器锁）。
 
-**这不是误报率**：报警规则（误差要稳定之后才算、只看持续的偏差）是看了同一份录包的结果改的，场地、机器人都只有一个。复现：`run.sh bench camera_monitor office --seed 3 --error 1:2:15`；真实数据的脚本在会话临时目录，没有入库。
+**这不是误报率**：报警规则（误差要稳定之后才算、只看持续的偏差）是看了同一份录包的结果改的，场地、机器人都只有一个。复现：`run.sh bench camera_monitor office --seed 3 --error 1:2:15`；真实数据用的脚本没有收进仓库。
 
 ## 5. G1 上从零开始的流程
 
@@ -369,7 +369,7 @@ python -I -m realtime.benchmarks.calibration_grandtour basin <任务目录> --ca
 
 - 只有走动且转弯时才有信息：站着、直行、对着白墙都不会更新，也不会撤回已有的报警。
 - 空白长走廊里不下判断，`state` 停在 `collecting`：那里位姿会沿走廊慢慢滑动，图像对不上不能怪相机。
-- **已知误报**：机器人自己的手臂占画面约 8% 以上时，标定没错也可能在 22–75 s 报“完全对不上”，不会因此换用错误的值（真实·四足图像里画上手臂试出）。镜头被半透明的东西遮住则不一定报。
+- **已知误报**：机器人自己的手臂入画时，标定没错也可能报“完全对不上”，但不会因此换用错误的值。在图像里画上手臂试过：真实·四足图像，手臂占画面 8% 时 74 s 报警，15% 时 30 s，4% 时没有；仿真，占 4%–15% 时 22–69 s 报警。镜头被半透明的东西遮住则不一定报。
 - 高度在平地上看不出来，不估计、不改（仿真里放开它时，俯视相机的旋转被带偏 0.28°）。
 - 从磕碰到报出数值要 30–50 s，这段时间的着色已经错位；换用后，旧颜色要重新看到才会改正。
 - 里程计中途重开后重新估计；已换用的外参继续用。

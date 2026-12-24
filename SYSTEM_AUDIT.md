@@ -1,6 +1,6 @@
 # 现有系统审查报告（SYSTEM_AUDIT）
 
-更新：2026-12-24（只更新了各项的解决情况，审查本身是 12-23 做的）。对应任务书第一节，交付物 1。
+更新：2026-12-24（只更新了各项的解决情况，审查本身是 12-23 做的）。
 
 - **审查对象**：`fusion/`、`map2/`，commit `b097f2b`（这两个目录自 `23a9099` 起没有改动）。`realtime/` 只用来回答“老问题是否已解决”，按 commit `89cb281` 核对。`realtime/` 仍在快速变化，行号以该提交为准；`43b3091` 把核心拆成两半后，`scan_problem`、`drift_sigma` 在 `runtime/front.py`，回环修正在 `runtime/map_server.py`。“realtime”列和 4.7 节的“现状”按 2026-12-24 的代码更新过，修复的依据见 [research-log.md](https://github.com/Nyarlathoteppppp/G1/blob/claude/g1-realtime-navigation/research-log.md) 与 `BENCHMARKS.md` 第 1 节。
 - **明细**：雷达建图见 [audit-lidar.md](https://github.com/Nyarlathoteppppp/G1/blob/claude/g1-realtime-navigation/docs/realtime/notes/audit-lidar.md)（问题 L1–L20，实验 E1–E37）；配准、着色、规划、模型推理见 [audit-fusion-nav.md](https://github.com/Nyarlathoteppppp/G1/blob/claude/g1-realtime-navigation/docs/realtime/notes/audit-fusion-nav.md)（问题 P1–P22）。本文只汇总，不重复推导。关键结论的对抗复核见 [refute.md](https://github.com/Nyarlathoteppppp/G1/blob/claude/g1-realtime-navigation/docs/realtime/notes/refute.md)。
@@ -255,7 +255,7 @@ M1 没有 BF16 指令，所以 BF16 反而慢 8.5 倍（5732 对 671 ms）。Ori
 | 5 | 外参在线监测接入主循环 | P2 | 完成；默认只报警，可选自动换用 |
 | 6 | 彩色图接上 `evict`，做长时间内存测试 | L9 | 长时间内存已测（18 分钟峰值约 1 GB），`evict` 没有接 |
 | 7 | 低矮障碍单列一层 | P1 | 没做，等真机定 G1 能跨多高 |
-| 可选 | 旧流程里给 `surfel.cpp` 补上先验梯度项、给 `capture.py` 加时间检查。改动都很小，但会破坏已发布结果的逐字节一致性，需用户决定 | L1、L11 | 没做 |
+| 可选 | 旧流程里给 `surfel.cpp` 补上先验梯度项、给 `capture.py` 加时间检查。改动都很小，但会破坏已发布结果的逐字节一致性 | L1、L11 | 没做 |
 
 ---
 

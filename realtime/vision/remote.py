@@ -280,10 +280,14 @@ class Host:
                 self._stream.put(ANSWER, packed({"id": i, "info": r.info, "infer_ms": r.infer_ms, "host_s": now - since}, r.data))
             elif w.lost != before or not n:
                 self._asked = None
+                self._tell(now)                   # first, or the robot asks at once a model that is being restarted
                 self._fail(i, w.last_error or "the model is not running")
         if now - self._beat > 0.1:
-            self._beat = now
-            self._stream.put(ALIVE, json.dumps({"version": RemoteModel.VERSION, "state": w.state if w else "loading", "error": w.last_error if w else ""}).encode())
+            self._tell(now)
+
+    def _tell(self, now: float) -> None:
+        self._beat, w = now, self.worker
+        self._stream.put(ALIVE, json.dumps({"version": RemoteModel.VERSION, "state": w.state if w else "loading", "error": w.last_error if w else ""}).encode())
 
     def _fail(self, i: int, error: str) -> None:
         self._stream.put(FAILED, packed({"id": i, "error": error}, np.zeros(0)))

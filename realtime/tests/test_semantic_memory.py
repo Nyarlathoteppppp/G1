@@ -1,6 +1,7 @@
 """Spatial memory, patch depth and goal resolution. Random features only; no model weights are needed."""
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -15,7 +16,7 @@ from realtime.semantic_memory.memory import MemoryConfig, SpatialMemory, from_bf
 from realtime.semantic_memory.resolve import PointSight, ResolveStatus, Target, resolve
 from realtime.sensors.types import CameraModel
 
-OFFICIAL = Path("/home/user/robbyant/lingbot-navi")
+OFFICIAL = Path(os.environ.get("LINGBOT_NAVI_SOURCE") or "/nowhere")    # clone of github.com/Robbyant/lingbot-navi
 R_WORLD_CAM = np.array([[0.0, 0.0, 1.0], [-1.0, 0.0, 0.0], [0.0, -1.0, 0.0]])  # looks along +x, z up
 DIM = 16
 

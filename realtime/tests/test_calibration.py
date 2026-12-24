@@ -1,6 +1,7 @@
 """Calibration on a synthetic textured room (simulation), plus forward kinematics against MuJoCo."""
 from __future__ import annotations
 
+import os
 import re
 from pathlib import Path
 
@@ -22,7 +23,7 @@ from realtime.sensors.camera_utils import camera_motion, core_camera
 from realtime.sensors.types import CameraModel
 
 cv2.setNumThreads(1)  # small images: more threads only wait for each other on a busy machine
-UNITREE = Path("/home/user/ref/unitreerobotics/unitree_ros/robots/g1_description")
+UNITREE = Path(os.environ.get("G1_DESCRIPTION") or "/nowhere")         # unitree_ros/robots/g1_description of github.com/unitreerobotics
 SIZE = np.array([6.0, 5.0, 2.6])  # room, origin in the floor centre
 
 

@@ -1,6 +1,6 @@
 """Natural-language goals on real robot data: LiDAR depth, own odometry, published LingBot-Navi weights.
 
-    W=/home/user/work/semantic_memory/out
+    W=a directory outside the repository
     python -I -m realtime.benchmarks.semantic_grandtour views MISSION $W      # odometry, map, patch depth (no torch)
     python -I -m realtime.benchmarks.semantic_grandtour features $W --weights CKPT --repo CLONE
     python -I -m realtime.benchmarks.semantic_grandtour memory $W             # incremental memory in recording order

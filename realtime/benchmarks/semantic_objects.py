@@ -1,6 +1,6 @@
 """Object map searchable by words, on the data and questions of `semantic_grandtour`.
 
-    W=/home/user/work/semantic_memory/out
+    W=a directory outside the repository
     python -I -m realtime.benchmarks.semantic_grandtour views MISSION $W        # once: odometry, map, patch depth
     python -I -m realtime.benchmarks.semantic_objects detect $W --weights OWLV2 # needs PyTorch and Transformers
     python -I -m realtime.benchmarks.semantic_objects score $W                  # against the hand-marked boxes

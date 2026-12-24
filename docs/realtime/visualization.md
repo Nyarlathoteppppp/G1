@@ -7,8 +7,8 @@
 
 ```bash
 export OMP_NUM_THREADS=1
-python -I -m realtime.visualization.demo sim office --camera forward          # 仿真，另有 crossing、ledge
-python -I -m realtime.visualization.demo grandtour <mission 路径> --camera hdr_front --speed 1.0   # 公开数据回放
+realtime/.venv/bin/python -I -m realtime.visualization.demo sim office --camera forward          # 仿真，另有 crossing、ledge
+realtime/.venv/bin/python -I -m realtime.visualization.demo grandtour <mission 路径> --camera hdr_front --speed 1.0   # 公开数据回放
 ```
 
 打开终端里打印的地址（默认 `http://127.0.0.1:8765/`）。常用参数：`--port`、`--speed`、`--budget-ms`、`--max-time`、`--hold`（结束后继续提供最终地图的秒数，负数为直到中断）、`--explore`（仿真中搜索目标）。
@@ -118,7 +118,7 @@ WebSocket 路径 `/ws`，小端，每帧一条消息。消息头 16 字节：`'G
 
 ## 已验证
 
-- `python -I -m pytest realtime/tests/test_visualization.py`：协议往返、增量与删除、回环后整图一致、中途加入、慢客户端、窗口随链路速度变化、预算与续传、部分出错时不丢变化、更换地图、停住的核心、关闭服务、访问限制、仿真全链路。
+- `realtime/.venv/bin/python -I -m pytest realtime/tests/test_visualization.py`：协议往返、增量与删除、回环后整图一致、中途加入、慢客户端、窗口随链路速度变化、预算与续传、部分出错时不丢变化、更换地图、停住的核心、关闭服务、访问限制、仿真全链路。
 - 长时间运行：合成场景 2.4 万次更新（40 分钟数据时间，34 次回环修正，持续擦除，1 个正常客户端 + 1 个不读也不确认的客户端，后者约 30 秒后被断开），内存在 358–373 MB 之间没有增长，结束时客户端地图与核心点数一致（128 万点）。只测了服务端，没有测浏览器的长时间内存。
 - Chromium 实际打开页面：仿真三个场景和 GrandTour；1440×900 与 390×844；服务挂起后恢复、服务被杀后重启、第二个客户端中途加入。
 

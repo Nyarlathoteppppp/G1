@@ -37,8 +37,8 @@ G1（PC1 运动控制，不开放）── DDS, eth0 ── PC2（Orin NX，机�
 ## 2. 安装（约 1 小时，机器人不需要上电）
 
 ```bash
-git clone https://github.com/Nyarlathoteppppp/G1 && cd G1 && git checkout claude/g1-realtime-navigation
-sudo apt install cmake g++ libeigen3-dev ninja-build
+git clone https://github.com/Nyarlathoteppppp/G1 && cd G1
+sudo apt install git cmake make g++ libeigen3-dev
 bash realtime/run.sh setup && bash realtime/run.sh build
 uv pip install --python realtime/.venv/bin/python pyrealsense2       # 用 RealSense 时
 bash realtime/run.sh test
@@ -88,7 +88,7 @@ bash realtime/run.sh status            # 控制、建图未启动时会报没有
 | `lost_frames`、`frame_gap` | 几乎为 0；帧间隔 P99 小于两个周期 |
 | `opened` | 1；不断增加说明线缆或供电有问题 |
 
-**看脚前的深度相机（建议）。** 头部雷达看不到正前方约 0.86 m 以内的地面，开机时脚前若有矮物会直接踢上去（仿真 10 次里 9 次）。原厂 D435i 朝下，正好补这一块：
+**看脚前的深度相机（建议）。** 头部雷达看不到正前方约 0.86 m 以内的地面，开机时脚前若有矮物会直接踢上去（仿真 10 次里 8 次，其中 7 次摔倒）。原厂 D435i 朝下，正好补这一块：
 
 ```bash
 bash realtime/run.sh camera head.toml --create --mount factory       # 文件里会带上 [source.depth]
@@ -256,7 +256,7 @@ bash realtime/run.sh run --camera front.toml --viewer --path-model tcp://192.168
 
 ## 11. 实机核实清单
 
-按风险从低到高做。前一组没有全部完成，不做后一组。完成一项就把结果写进 [research-log.md](https://github.com/Nyarlathoteppppp/G1/blob/claude/g1-realtime-navigation/research-log.md)。
+按风险从低到高做。前一组没有全部完成，不做后一组。每完成一项就记下结果。
 
 **只读**
 

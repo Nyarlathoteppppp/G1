@@ -1,5 +1,5 @@
 # Real-time system, tested with CPython 3.12. The adapter process and the LingBot processes have environments of their own,
-# see docs/realtime/g1-adapter.md and docs/realtime/notes/lingbot-local-bridge.md.
+# see docs/realtime/g1-adapter.md (section 2) and docs/realtime/lingbot-analysis.md.
 numpy==2.5.5
 scipy==1.18.1
 opencv-python-headless==5.1.0.95

@@ -14,7 +14,7 @@ HERE = Path(__file__).parent
 OUT = HERE.parent / "images" / "realtime"
 FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC',Helvetica,Arial,sans-serif"
 THEMES = {
-    "light": dict(ink="#1f2328", soft="#59636e", grid="#e3e8ed", axis="#c4ccd4", rest="#a4afba", accent="#00907f", wash="#e3f3f0", camera="#cf5c17", warm="#fbeee5", page="#ffffff", panel="#f6f8fa"),
+    "light": dict(ink="#1f2328", soft="#59636e", grid="#e3e8ed", axis="#c4ccd4", rest="#7d8894", accent="#00907f", wash="#e3f3f0", camera="#cf5c17", warm="#fbeee5", page="#ffffff", panel="#f6f8fa"),
     "dark": dict(ink="#f0f6fc", soft="#9198a1", grid="#262c36", axis="#3d444d", rest="#656c76", accent="#2bb5a3", wash="#12302f", camera="#e07a3c", warm="#33231a", page="#0d1117", panel="#151b23"),
 }
 
@@ -58,16 +58,16 @@ def table(name: str) -> list[dict]:
 def dropout(c: dict, zh: bool) -> Svg:
     """Before and after for every length of the hole."""
     rows = table("dropout")
-    s = Svg(840, 252, "传感器断流后恢复的处数，修复前与现在" if zh else "Places recovered after a sensor dropout, before the repair and now", c)
+    s = Svg(840, 252, "传感器断流后恢复定位的次数，早先的版本与现在" if zh else "Positions recovered after a sensor dropout, by an earlier version and now", c)
     x0, x1, y0, step = 150, 760, 62, 40
     x = lambda v: x0 + (x1 - x0) * v / 68
-    s.dot(x0 + 6, 20, "rest"); s.text(x0 + 20, 25, "修复前" if zh else "Before the repair", color="soft")
-    k = x0 + (96 if zh else 160)
+    s.dot(x0 + 6, 20, "rest"); s.text(x0 + 20, 25, "早先的版本" if zh else "Earlier version", color="soft")
+    k = x0 + (120 if zh else 140)
     s.dot(k, 20, "accent"); s.text(k + 14, 25, "现在" if zh else "Now", color="soft")
     for v in (0, 20, 40, 60, 68):
         s.line(x(v), y0 - 18, x(v), y0 + 3 * step + 18, "axis" if v == 0 else "grid")
         s.text(x(v), y0 + 3 * step + 38, str(v), 13, "soft", "middle", figures=True)
-    s.text(x1, y0 + 3 * step + 60, "恢复的处数，共 68 处" if zh else "Places recovered, of 68", 13, "soft", "end")
+    s.text(x1, y0 + 3 * step + 60, "恢复定位的次数，共 68 次" if zh else "Positions recovered, out of 68", 13, "soft", "end")
     for i, r in enumerate(rows):
         y, a, b = y0 + i * step, int(r["recovered_before"]), int(r["recovered_now"])
         s.text(x0 - 16, y + 5, f"断 {r['hole_s']} 秒" if zh else f"{r['hole_s']} s without data", anchor="end")
@@ -81,7 +81,7 @@ def dropout(c: dict, zh: bool) -> Svg:
 def latency(c: dict, zh: bool) -> Svg:
     """Median as a bar, the tail as a line; the total is the subject, the stages are context."""
     names = {"odometry": ("雷达惯性里程计", "LiDAR-inertial odometry"), "local_plan": ("局部规划，每次", "Local planner, per cycle"), "local_map": ("局部地图更新", "Local map update"),
-             "scan_to_map": ("雷达帧结束到地图可用", "End of scan to usable map"), "observation_age": ("雷达帧结束到指令放行", "End of scan to command")}
+             "scan_to_map": ("一帧扫完到地图可用", "End of scan to usable map"), "observation_age": ("一帧扫完到得出指令", "End of scan to command")}
     rows = table("latency")
     s = Svg(840, 300, "各环节延迟的中位数、P95、P99 与最大值" if zh else "Median, P95, P99 and maximum latency of every stage", c)
     x0, x1, y0, step = 190, 590, 58, 42
@@ -114,11 +114,11 @@ def latency(c: dict, zh: bool) -> Svg:
 
 def model_delay(c: dict, zh: bool) -> Svg:
     """One line is the subject, the other uses of the same prediction are context."""
-    names = {"hint": ("只作参考，雷达说了算", "A hint, the LiDAR planner decides"), "reanchor": ("从拍图时的位置开始跟踪", "Tracked from the pose of the picture"),
-             "arrival": ("从答案到达时的位置开始跟踪", "Tracked from where the answer arrives"), "hold": ("换算成速度指令，保持到下一次", "Turned into a velocity and held"), "reanchor_stop": ("从拍图时的位置跟踪，不合格就停", "Tracked from the picture, or stop")}
+    names = {"hint": ("只作参考，怎么走由雷达决定", "Only a hint, the LiDAR planner decides"), "reanchor": ("从拍照时的位置照着走", "Followed from where the photo was taken"),
+             "arrival": ("从机器人现在的位置照着走", "Followed from where the robot is now"), "hold": ("换成一条速度指令，用到下个答案", "One speed command until the next answer"), "reanchor_stop": ("从拍照时的位置照着走，不可信就停", "From the photo, or stop if implausible")}
     rows = {r["usage"]: [int(r[k]) for k in ("delay_0.2s", "delay_0.7s", "delay_1.2s")] for r in table("model_delay")}
     s = Svg(840, 316, "模型答案晚到时，五种用法各有多少次无接触到达" if zh else "Arrivals without contact for five ways to use a late answer", c)
-    x0, x1, y0, y1 = 64, 540, 26, 250
+    x0, x1, y0, y1 = 64, 500, 26, 250
     x = lambda t: x0 + 26 + (x1 - x0 - 26) * (t - 0.2)
     y = lambda v: y1 - (y1 - y0) * v / 10
     for v in (0, 5, 10):
@@ -126,14 +126,17 @@ def model_delay(c: dict, zh: bool) -> Svg:
         s.text(x0 - 12, y(v) + 5, str(v), 13, "soft", "end", figures=True)
     for t in (0.2, 0.7, 1.2):
         s.text(x(t), y1 + 24, f"{t} 秒" if zh else f"{t} s", 13, "soft", "middle")
-    s.text(x0, y1 + 50, "横轴是答案晚到多久，纵轴是 10 次里无接触到达的次数" if zh else "Across: how late the answer is. Up: arrivals without contact, of 10", 13, "soft")
-    label = {"hint": 0, "reanchor": 0, "arrival": 0, "hold": -24, "reanchor_stop": -4}
+    s.text(x0, y1 + 50, "横轴是答案晚到多久，纵轴是 10 次里无接触到达的次数" if zh else "Horizontal: how late the answer arrives. Vertical: arrivals without contact, out of 10", 13, "soft")
+    label = {"hint": 0, "reanchor": 0, "arrival": 0, "hold": -28, "reanchor_stop": -4}
+    dash = {"reanchor": None, "arrival": "8 5", "hold": "2 4", "reanchor_stop": "10 4 2 4", "hint": None}      # they cross, so colour alone would not do
     for u in ("hold", "arrival", "reanchor_stop", "reanchor", "hint"):
         p, main = [(x(t), y(v)) for t, v in zip((0.2, 0.7, 1.2), rows[u])], u == "hint"
-        s.path("M" + "L".join(f"{a:.1f} {b:.1f}" for a, b in p), "accent" if main else "rest", 3.5 if main else 2)
+        s.path("M" + "L".join(f"{a:.1f} {b:.1f}" for a, b in p), "accent" if main else "rest", 3.5 if main else 2, dash[u])
         for a, b in p:
             s.dot(a, b, "accent" if main else "rest", 6 if main else 4.5)
-        s.text(x1 + 16, p[-1][1] + 5 + label[u], names[u][not zh], 14, "ink" if main else "soft", weight=600 if main else None)
+        k = p[-1][1] + label[u]
+        s.path(f"M{x1 + 14} {k:.1f}h26", "accent" if main else "rest", 3.5 if main else 2, dash[u])
+        s.text(x1 + 48, k + 5, names[u][not zh], 14, "ink" if main else "soft", weight=600 if main else None)
     return s
 
 
@@ -153,10 +156,10 @@ def overview(c: dict, zh: bool) -> Svg:
     # Frames of the processes
     s.box(196, 34, 424, 132, "wash", "accent", 10)
     s.text(212, 58, t("定位与避障", "Localisation and avoidance"), 15, weight=600)
-    s.text(604, 58, t("别的进程卡住也照常工作", "runs on if the others stall"), 12.5, "soft", "end")
+    s.text(604, 58, t("建图或模型卡住也照常工作", "runs on if mapping stalls"), 12.5, "soft", "end")
     s.box(196, 260, 424, 132, "panel", "axis", 10)
     s.text(212, 284, t("建图", "Mapping"), 15, weight=600)
-    s.text(604, 284, t("被杀后重启，从存盘恢复", "restarts from its stored map"), 12.5, "soft", "end")
+    s.text(604, 284, t("崩溃后重启，可从存盘恢复", "restarts, can reload its saved map"), 12.5, "soft", "end")
     # Sensors
     for y, a, b in ((40, t("MID-360 雷达", "MID-360 LiDAR"), "10 Hz"), (88, t("内置 IMU", "Built-in IMU"), "200 Hz"), (136, t("双腿关节", "Leg joints"), t("腿部里程计", "leg odometry"))):
         s.box(0, y, 138, 40, "page", "axis")
@@ -164,16 +167,16 @@ def overview(c: dict, zh: bool) -> Svg:
         s.line(138, y + 20, 160, y + 20, "soft", 1.5)
     s.path("M160 60V156", "soft", 1.5); s.line(160, 104, 194, 104, "soft", 1.5, arrow=True)
     s.box(0, 308, 138, 40, "warm", "camera")
-    s.text(12, 325, t("彩色相机", "Colour camera"), 13.5); s.text(12, 341, t("外参自动标定", "calibrates itself"), 12, "soft")
+    s.text(12, 325, t("彩色相机", "Colour camera"), 13.5); s.text(12, 341, t("自动检查标定", "calibration checked"), 12, "soft")
     s.line(138, 328, 194, 328, "camera", 1.5, arrow=True)
     # Fast half
     w, y = 91, 78
     for i, (lines, note) in enumerate(((t(("雷达惯性", "里程计"), ("LiDAR-IMU", "odometry")), "2.5 ms"), (t(("滚动", "局部地图"), ("Rolling", "local map")), "18 ms"),
-                                       (t(("局部规划",), ("Local", "planner")), "10 Hz"), (t(("安全门",), ("Safety", "gate")), "50 Hz"))):
+                                       (t(("局部规划",), ("Local", "planner")), "10 Hz"), (t(("安全检查",), ("Safety", "check")), "50 Hz"))):
         x = 212 + i * (w + 9.6)
         node(x, y, w, lines, note, h=72)
     # Slow half
-    for x, lines, note in ((212, t(("彩色体素图",), ("Coloured map",)), t("擦掉走开的人", "drops what moved")), (346, t(("回环与重定位",), ("Loops, finding", "itself again")), t("地图随之修正", "") if zh else ""),
+    for x, lines, note in ((212, t(("彩色体素图",), ("Coloured map",)), t("擦掉走开的人", "clears what moved")), (346, t(("认出旧地方",), ("Recognises", "old places")), t("地图随之修正", "corrects the map")),
                            (480, t(("路线、探索", "按名字找东西"), ("Routes, exploring,", "finding by name")), "")):
         node(x, 304, 124, lines, note, h=72)
     s.path("M300 166V258", "soft", 1.5, arrow=True)
@@ -183,9 +186,8 @@ def overview(c: dict, zh: bool) -> Svg:
     # Robot side
     s.box(672, 34, 168, 132, "wash", "accent", 10)
     s.text(688, 58, t("适配层", "Adapter"), 15, weight=600)
-    for i, a in enumerate(t(("唯一能发指令的进程", "默认只记录，不下发", "断联后机器人自行归零"), ("only this one can send", "records only by default", "silence stops the robot"))):
-        s.text(688, 84 + i * 20, a, 12.5, "soft")
-    s.text(688, 152, t("急停和接管随时有效", "E-stop always works"), 12.5, "soft")
+    for i, a in enumerate(t(("唯一能发指令的进程", "默认只检查，不下发", "指令过期就改发零速", "急停或接管后锁住"), ("only this one can send", "checks only by default", "stops on old commands", "locks after an E-stop"))):
+        s.text(688, 84 + i * 21, a, 12.5, "soft")
     s.line(620, 104, 670, 104, "accent", 2, arrow=True)
     s.path("M756 166V206", "soft", 1.5, "5 4", arrow=True)
     s.text(756, 226, t("G1 运动服务", "G1 locomotion service"), 13.5, anchor="middle")
@@ -193,10 +195,10 @@ def overview(c: dict, zh: bool) -> Svg:
     # Remote models
     s.box(672, 282, 168, 110, "page", "axis", 10, "5 4")
     s.text(688, 306, t("可选：远程 GPU", "Optional: remote GPU"), 13.5, weight=600)
-    for i, a in enumerate(t(("OWLv2 物体检测器", "LingBot 局部规划器", "断网、超时不影响行走"), ("OWLv2 detector", "LingBot local planner", "walking never waits"))):
+    for i, a in enumerate(t(("OWLv2 物体检测器", "LingBot 局部规划器", "断网、超时不影响行走"), ("OWLv2 detector", "LingBot local planner", "walking does not wait"))):
         s.text(688, 330 + i * 20, a, 12.5, "soft")
     s.line(672, 338, 622, 338, "soft", 1.5, "5 4", True)
-    s.text(0, 430, t("实线是每台机器人上都有的部分。虚线是可选的模型和还没有在真机上走通的一步。", "Solid: always on the robot. Dashed: optional models, and the one step that has not been tried on a real robot."), 12.5, "soft")
+    s.text(0, 430, t("虚线是可选的远程模型，和发给 G1 的最后一步。整套系统还没有在真机上运行过。", "Dashed: optional remote models, and the last step to the G1. None of this has run on a real robot yet."), 12.5, "soft")
     return s
 
 

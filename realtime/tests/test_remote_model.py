@@ -8,13 +8,14 @@ import subprocess
 import sys
 import threading
 import time
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
 from realtime.simulation.network import Relay
 from realtime.vision.open_vocabulary import RemoteDetector
-from realtime.vision.remote import Host, RemoteConfig, RemoteModel, packed, unpacked
+from realtime.vision.remote import ALIVE, ASK, FAILED, Host, RemoteConfig, RemoteModel, packed, unpacked
 from realtime.vision.worker import ROOT
 
 FAKE = "realtime.vision.worker:fake_model"
@@ -165,6 +166,20 @@ def test_errors_of_the_model_arrive_at_once(host):
             until(lambda: m.lost > before, 10)
             assert words in m.last_error and time.monotonic() - begin < 5
             assert ask(m, n=1).info["n"] == 1
+
+
+def test_with_the_failure_the_robot_learns_that_the_model_is_being_restarted():
+    """Otherwise it asks again at once, and that request is lost too."""
+    h, sent, now = Host(FAKE, port=0), [], time.monotonic()
+    h._stream = SimpleNamespace(put=lambda kind, payload=b"": sent.append((kind, payload)), close=lambda: None)
+    h.worker = SimpleNamespace(state="ready", lost=0, last_error="", poll=lambda: None, submit=lambda *_, **__: 1, close=lambda: None)
+    h._answer(now)
+    h._on(ASK, packed({"id": 7, "t_obs": now, "request": {}}, np.zeros(1)))
+    h.worker.lost, h.worker.state, h.worker.last_error = 1, "restarting", "exited with code -11"
+    h._answer(now + 0.01)
+    h._listener.close()
+    (a, state), (b, failure) = sent[-2:]
+    assert (a, b) == (ALIVE, FAILED) and json.loads(bytes(state))["state"] == "restarting" and unpacked(failure)[0]["error"] == "exited with code -11"
 
 
 def test_an_answer_that_takes_too_long_is_given_up(host):

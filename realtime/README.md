@@ -2,11 +2,11 @@
 
 机器人边走边建彩色三维地图，在没有先验地图的环境里导航。原理与取舍见 [ARCHITECTURE.md](../ARCHITECTURE.md)，数字见 [BENCHMARKS.md](../BENCHMARKS.md)。
 
-**现状**：在仿真、公开真实数据和本机 CPU 上验证过，没有上过真机。真机接口默认只读加 Shadow Mode，只记录指令、不下发。
+**现状**：在仿真、公开真实数据和本机 CPU 上验证过，没有上过真机。真机接口默认只读加 Shadow Mode，只检查指令、不下发。
 
 ## 快速开始（仿真，不需要机器人）
 
-需要 Linux、`uv`、CMake、C++17 编译器、Eigen 3.3+、OpenMP（Ubuntu：`apt install cmake ninja-build g++ libeigen3-dev`）。
+需要 Linux、git、[uv](https://docs.astral.sh/uv/)、CMake、make、C++17 编译器、Eigen 3.3+、OpenMP（Ubuntu：`apt install git cmake make g++ libeigen3-dev`）。
 
 ```bash
 bash realtime/run.sh setup         # Python 3.12 环境，装在 realtime/.venv
@@ -71,7 +71,7 @@ bash realtime/run.sh run --viewer --camera front.toml                   # 有相
 | `calibration/`、`synchronization/` | 相机外参与时间在线标定、关节运动学；时钟换算 |
 | `g1_adapter/` | 唯一接触机器人的代码：DDS 收发、运动许可、只读探测、模拟机器人 |
 | `vision/`、`semantic_memory/` | LingBot-Navi 局部规划器与全局模型、开放词表检测器，`worker.py` 同机子进程、`remote.py` 另一台机器；空间记忆、物体地图、相机覆盖、目标定位 |
-| `visualization/` | 浏览器三维界面 |
+| `visualization/` | 浏览器三维界面，见 [visualization.md](../docs/realtime/visualization.md) |
 | `simulation/` | MuJoCo G1、雷达与相机模型、行人、故障、会断开的无线链路 |
 | `benchmarks/`、`tests/` | 基准与单元测试 |
 | `config/g1.py` | G1 的几何参数与默认配置，**改参数从这里开始** |
@@ -100,5 +100,5 @@ bash realtime/run.sh test                              # 全部；缺少可选�
 bash realtime/run.sh test -k "safety or people"
 ```
 
-- 适配层的 DDS 测试要设 `G1_DDS_PYTHON`；LingBot 的真实权重测试要设 `LINGBOT_NAVI_WEIGHTS` 与 `LINGBOT_NAVI_SOURCE`。
+- 有几组测试需要另外的东西，没有就跳过，用环境变量指给它们：`G1_DDS_PYTHON`，装了 CycloneDDS 的 Python（适配层，见 [g1-adapter.md](../docs/realtime/g1-adapter.md) 第 2 节）；`LINGBOT_NAVI_SOURCE` 与 `LINGBOT_NAVI_WEIGHTS`，LingBot-Navi 的源码目录与权重；`G1_DESCRIPTION`，宇树公开的 `unitree_ros/robots/g1_description` 目录（关节运动学对照）。
 - 改动规划、地图或安全层后，还要跑多个种子的闭环：`run.sh bench closed_loop_batch office --runs 12`。单个种子通过不算通过。

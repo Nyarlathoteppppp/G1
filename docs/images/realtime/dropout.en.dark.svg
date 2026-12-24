@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 0 844 252" width="844" height="252" role="img" aria-label="Places recovered after a sensor dropout, before the repair and now" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC',Helvetica,Arial,sans-serif"><title>Places recovered after a sensor dropout, before the repair and now</title><defs><marker id="soft" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0.5 0.8 7 4 0.5 7.2z" fill="#9198a1"/></marker><marker id="accent" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0.5 0.8 7 4 0.5 7.2z" fill="#2bb5a3"/></marker><marker id="camera" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0.5 0.8 7 4 0.5 7.2z" fill="#e07a3c"/></marker></defs>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 0 844 252" width="844" height="252" role="img" aria-label="Positions recovered after a sensor dropout, by an earlier version and now" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC',Helvetica,Arial,sans-serif"><title>Positions recovered after a sensor dropout, by an earlier version and now</title><defs><marker id="soft" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0.5 0.8 7 4 0.5 7.2z" fill="#9198a1"/></marker><marker id="accent" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0.5 0.8 7 4 0.5 7.2z" fill="#2bb5a3"/></marker><marker id="camera" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0.5 0.8 7 4 0.5 7.2z" fill="#e07a3c"/></marker></defs>
 <circle cx="156" cy="20" r="6" fill="#656c76" stroke="#0d1117" stroke-width="2"/>
-<text x="170" y="25" font-size="14" fill="#9198a1">Before the repair</text>
-<circle cx="310" cy="20" r="6" fill="#2bb5a3" stroke="#0d1117" stroke-width="2"/>
-<text x="324" y="25" font-size="14" fill="#9198a1">Now</text>
+<text x="170" y="25" font-size="14" fill="#9198a1">Earlier version</text>
+<circle cx="290" cy="20" r="6" fill="#2bb5a3" stroke="#0d1117" stroke-width="2"/>
+<text x="304" y="25" font-size="14" fill="#9198a1">Now</text>
 <line x1="150.0" y1="44" x2="150.0" y2="200" stroke="#3d444d" stroke-width="1" stroke-linecap="round"/>
 <text x="150.0" y="220" font-size="13" fill="#9198a1" text-anchor="middle" style="font-variant-numeric:tabular-nums">0</text>
 <line x1="329.4" y1="44" x2="329.4" y2="200" stroke="#262c36" stroke-width="1" stroke-linecap="round"/>
@@ -13,7 +13,7 @@
 <text x="688.2" y="220" font-size="13" fill="#9198a1" text-anchor="middle" style="font-variant-numeric:tabular-nums">60</text>
 <line x1="760.0" y1="44" x2="760.0" y2="200" stroke="#262c36" stroke-width="1" stroke-linecap="round"/>
 <text x="760.0" y="220" font-size="13" fill="#9198a1" text-anchor="middle" style="font-variant-numeric:tabular-nums">68</text>
-<text x="760" y="242" font-size="13" fill="#9198a1" text-anchor="end">Places recovered, of 68</text>
+<text x="760" y="242" font-size="13" fill="#9198a1" text-anchor="end">Positions recovered, out of 68</text>
 <text x="134" y="67" font-size="14" fill="#f0f6fc" text-anchor="end">0.2 s without data</text>
 <line x1="697.2" y1="62" x2="760.0" y2="62" stroke="#3d444d" stroke-width="2" stroke-linecap="round"/>
 <circle cx="697.2" cy="62" r="6" fill="#656c76" stroke="#0d1117" stroke-width="2"/>

@@ -323,7 +323,7 @@ class LingBotGlobal:
 
     def localize(self, bgr: np.ndarray, t_obs: float, max_tokens: int = 80) -> Answer:
         """Camera pose from one image. The model gets no intrinsics, so the picture format matters: 4:3 images at 90 deg were
-        placed about 0.8 m too far back, the published 640x352 format was not (two views, see lingbot-global-bridge.md)."""
+        placed about 0.8 m too far back, the published 640x352 format was not (two views)."""
         return self._ask("localization", "Localize", image=crop_to_published_format(bgr), t_obs=t_obs, max_tokens=max_tokens)
 
     def route(self, bgr: np.ndarray, t_obs: float, T_map_cam_flu: np.ndarray, goal_map: np.ndarray, max_tokens: int = 40) -> Answer:

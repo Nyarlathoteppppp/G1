@@ -47,7 +47,7 @@
 <text x="700" y="147" font-size="14" fill="#f0f6fc" text-anchor="end" style="font-variant-numeric:tabular-nums">26</text>
 <text x="754" y="147" font-size="14" fill="#f0f6fc" text-anchor="end" style="font-variant-numeric:tabular-nums">31</text>
 <text x="816" y="147" font-size="14" fill="#f0f6fc" text-anchor="end" style="font-variant-numeric:tabular-nums">43</text>
-<text x="176" y="189" font-size="14" fill="#f0f6fc" text-anchor="end">雷达帧结束到地图可用</text>
+<text x="176" y="189" font-size="14" fill="#f0f6fc" text-anchor="end">一帧扫完到地图可用</text>
 <path d="M190 176h80.2a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-80.2z" fill="#656c76"/>
 <line x1="274.2" y1="184" x2="400.0" y2="184" stroke="#656c76" stroke-width="2" stroke-linecap="round"/>
 <line x1="302.8" y1="178" x2="302.8" y2="190" stroke="#656c76" stroke-width="2" stroke-linecap="round"/>
@@ -56,7 +56,7 @@
 <text x="700" y="189" font-size="14" fill="#f0f6fc" text-anchor="end" style="font-variant-numeric:tabular-nums">56</text>
 <text x="754" y="189" font-size="14" fill="#f0f6fc" text-anchor="end" style="font-variant-numeric:tabular-nums">64</text>
 <text x="816" y="189" font-size="14" fill="#f0f6fc" text-anchor="end" style="font-variant-numeric:tabular-nums">105</text>
-<text x="176" y="231" font-size="14" fill="#f0f6fc" text-anchor="end" font-weight="600">雷达帧结束到指令放行</text>
+<text x="176" y="231" font-size="14" fill="#f0f6fc" text-anchor="end" font-weight="600">一帧扫完到得出指令</text>
 <path d="M190 218h176.0a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-176.0z" fill="#2bb5a3"/>
 <line x1="370.0" y1="226" x2="570.0" y2="226" stroke="#2bb5a3" stroke-width="2" stroke-linecap="round"/>
 <line x1="466.0" y1="220" x2="466.0" y2="232" stroke="#2bb5a3" stroke-width="2" stroke-linecap="round"/>
