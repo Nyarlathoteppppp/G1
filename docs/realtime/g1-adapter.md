@@ -1,6 +1,6 @@
 # G1 适配层
 
-代码在 `realtime/g1_adapter/`，测试在 `realtime/tests/test_g1_adapter.py`。接口事实的出处见 [notes/g1-interfaces.md](notes/g1-interfaces.md)。
+代码在 `realtime/g1_adapter/`，测试在 `realtime/tests/test_g1_adapter.py`。接口事实的出处见 [notes/g1-interfaces.md](https://github.com/Nyarlathoteppppp/G1/blob/claude/g1-realtime-navigation/docs/realtime/notes/g1-interfaces.md)。
 
 **状态：没有接触过真机。** 本文的运行数字都来自本机回环上的模拟机器人（仿真），固件行为一律按“待实机核实”处理。
 

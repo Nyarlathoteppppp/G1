@@ -2,8 +2,8 @@
 
 更新：2026-12-24（只更新了各项的解决情况，审查本身是 12-23 做的）。对应任务书第一节，交付物 1。
 
-- **审查对象**：`fusion/`、`map2/`，commit `b097f2b`（这两个目录自 `23a9099` 起没有改动）。`realtime/` 只用来回答“老问题是否已解决”，按 commit `89cb281` 核对。`realtime/` 仍在快速变化，行号以该提交为准；`43b3091` 把核心拆成两半后，`scan_problem`、`drift_sigma` 在 `runtime/front.py`，回环修正在 `runtime/map_server.py`。“realtime”列和 4.7 节的“现状”按 2026-12-24 的代码更新过，修复的依据见 `research-log.md` 与 `BENCHMARKS.md` 第 1 节。
-- **明细**：雷达建图见 [audit-lidar.md](docs/realtime/notes/audit-lidar.md)（问题 L1–L20，实验 E1–E37）；配准、着色、规划、模型推理见 [audit-fusion-nav.md](docs/realtime/notes/audit-fusion-nav.md)（问题 P1–P22）。本文只汇总，不重复推导。关键结论的对抗复核见 [refute.md](docs/realtime/notes/refute.md)。
+- **审查对象**：`fusion/`、`map2/`，commit `b097f2b`（这两个目录自 `23a9099` 起没有改动）。`realtime/` 只用来回答“老问题是否已解决”，按 commit `89cb281` 核对。`realtime/` 仍在快速变化，行号以该提交为准；`43b3091` 把核心拆成两半后，`scan_problem`、`drift_sigma` 在 `runtime/front.py`，回环修正在 `runtime/map_server.py`。“realtime”列和 4.7 节的“现状”按 2026-12-24 的代码更新过，修复的依据见 [research-log.md](https://github.com/Nyarlathoteppppp/G1/blob/claude/g1-realtime-navigation/research-log.md) 与 `BENCHMARKS.md` 第 1 节。
+- **明细**：雷达建图见 [audit-lidar.md](https://github.com/Nyarlathoteppppp/G1/blob/claude/g1-realtime-navigation/docs/realtime/notes/audit-lidar.md)（问题 L1–L20，实验 E1–E37）；配准、着色、规划、模型推理见 [audit-fusion-nav.md](https://github.com/Nyarlathoteppppp/G1/blob/claude/g1-realtime-navigation/docs/realtime/notes/audit-fusion-nav.md)（问题 P1–P22）。本文只汇总，不重复推导。关键结论的对抗复核见 [refute.md](https://github.com/Nyarlathoteppppp/G1/blob/claude/g1-realtime-navigation/docs/realtime/notes/refute.md)。
 - **没有做到的**：没有真机；私有移动录制、完整地图、长片 03 的原始数据不在仓库里，所以仓库自己那 204 万点地图上的数字只能核对汇总表，不能重算。
 - **来源标记**：【源码】【合成】（本机用合成数据算）【公开集】（GrandTour，四足 + 倒装 MID-360，不是 G1）【公开样本】（`examples/office.npz`）【仓库记录】（仓库文档或结果表，未复算）【仿真】【推算】。
 
@@ -63,9 +63,9 @@ mobile.npy 2,048,386 点 ─────────┬────────�
 
 ---
 
-## 3. 任务书九条已知情况核实
+## 3. 九条已知情况的核实
 
-| # | 任务书说法 | 核实 | 根因 | 证据 |
+| # | 原来的说法 | 核实 | 根因 | 证据 |
 | --- | --- | --- | --- | --- |
 | 1 | 使用倒装 MID-360 及其 IMU | **属实** | — | `fusion/lidar/README.md:27`；官方 URDF 的雷达 roll = π 与之一致。官方 URDF 各版本外参不同，真机是哪版待实机核实（E6） |
 | 2 | 雷达建图依赖离线双向轨迹估计 | **属实，但不必要** | 流程设计。前向匹配本来就是因果的，反向没有稳定的精度收益 | `fusion/lidar/map.py:207-210`；E2、E15 |
@@ -263,7 +263,7 @@ M1 没有 BF16 指令，所以 BF16 反而慢 8.5 倍（5732 对 671 ms）。Ori
 
 ```bash
 # 旧系统自检与公开样本
-cd /home/user/G1/fusion
+cd fusion
 bash run.sh setup      # 首次联网缓存依赖
 bash run.sh test       # 99 项
 bash run.sh example    # 公开单站样本：拟合 RMSE 1.65 cm，留出 RMSE 8.54 cm
@@ -274,15 +274,7 @@ bash lidar/run.sh --input field/recording --output field/lidar \
   --stationary-s 5 --height-m 1.235 --imu-delay-ms 5 --inspect
 ```
 
-审查实验的脚本在会话临时目录，**不在仓库里，容器回收后会丢失**：
-
-| 内容 | 位置 |
-| --- | --- |
-| 雷达审查、合成数据生成、GrandTour 转换 | `/home/user/work/audit/scripts/`，日志在同级 `logs/` |
-| 退化原型；对 `37803c5` 的独立检查 | `/home/user/work/audit/proto/`；`/home/user/work/audit/wt3/` |
-| 配准、着色、规划审查 | `/tmp/claude-0/s/952302915169/scratchpad/audit-fusion-nav/scripts/` |
-
-运行方法分别见两份笔记的“复现”一节。
+审查实验的临时脚本没有入库。每个实验的数据、参数和做法写在上面两份明细里，编号为 E1–E37。
 
 ---
 

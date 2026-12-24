@@ -179,7 +179,7 @@ flowchart LR
 
 **相机被碰歪时**（`runtime/camera_monitor.py`）：建图进程里的一个线程用同一批雷达点比较不同视角的图像，持续估计外参和时间偏移。与在用值差 0.3° 或 5 ms 以上并持续 5 s 就报警；`--camera-monitor adopt` 时，等机器人站定且估计收敛后换用新值，并在原标定文件旁另存一份，建图进程重启后仍用它。默认只报警。里程计的不确定度变化超过 2 cm 时不比较：空白长走廊里位姿自己会沿走廊滑动，图像对不上不是相机的错。高度在平地上看不出来，不估计也不改。机器人站着或只直行时没有信息。细节见 `docs/realtime/calibration.md` 第 5.4 节。
 
-相机不参与定位：公开对比中，机载条件下加入相机不能稳定提高精度，却会引入曝光、标定和遮挡的失效方式（依据见 `docs/realtime/notes/fusion-survey.md`）。
+相机不参与定位：公开对比中，机载条件下加入相机不能稳定提高精度，却会引入曝光、标定和遮挡的失效方式（依据见 [fusion-survey](https://github.com/Nyarlathoteppppp/G1/blob/claude/g1-realtime-navigation/docs/realtime/notes/fusion-survey.md)）。
 
 ### 5.4 后端（`mapping/backend.py`、`cpp/src/pose_graph.cpp`）
 

@@ -5,7 +5,7 @@
 - 硬件与采购：[hardware.md](hardware.md)
 - 标定：[calibration.md](calibration.md) 第 5 节
 - 运动许可、失效行为、故障表：[g1-adapter.md](g1-adapter.md) 第 5、6、9 节
-- 机器人接口依据：[notes/g1-interfaces.md](notes/g1-interfaces.md)
+- 机器人接口依据：[notes/g1-interfaces.md](https://github.com/Nyarlathoteppppp/G1/blob/claude/g1-realtime-navigation/docs/realtime/notes/g1-interfaces.md)
 
 ## 0. 先读这几条
 
@@ -63,7 +63,7 @@ bash realtime/run.sh probe --iface eth0 --seconds 30 --out probe.md
 | 雷达、雷达 IMU、lowstate 三个话题都在 | 频率约 10、200、≥ 20 Hz |
 | 点云与 IMU 时间戳同源，抖动、丢失 | 同源；丢失 0 |
 | 雷达 IMU 静止读数 | 模长 ≈ 1（单位 g），方向 ≈ (−0.051, 0, −0.999)，即倒装 |
-| `mode_machine` | 5：29 自由度；4、6、23 等为锁腰或其他型号，见 [notes/g1-interfaces.md](notes/g1-interfaces.md) |
+| `mode_machine` | 5：29 自由度；4、6、23 等为锁腰或其他型号，见 [notes/g1-interfaces.md](https://github.com/Nyarlathoteppppp/G1/blob/claude/g1-realtime-navigation/docs/realtime/notes/g1-interfaces.md) |
 | 遥控器：关机再开机各看一次 | 在线比例随之变化。**若关机后仍显示在线，`remote_offline` 保护无效，不得进入第 7 步** |
 
 把 `probe.md` 存档；它含设备信息，不要提交到公开仓库。
@@ -256,7 +256,7 @@ bash realtime/run.sh run --camera front.toml --viewer --path-model tcp://192.168
 
 ## 11. 实机核实清单
 
-按风险从低到高做。前一组没有全部完成，不做后一组。完成一项就把结果写进 [../../research-log.md](../../research-log.md)。
+按风险从低到高做。前一组没有全部完成，不做后一组。完成一项就把结果写进 [research-log.md](https://github.com/Nyarlathoteppppp/G1/blob/claude/g1-realtime-navigation/research-log.md)。
 
 **只读**
 

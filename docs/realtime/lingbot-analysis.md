@@ -6,9 +6,9 @@
 **没有真机数据**：全文没有任何 G1 实测性能，仿真结果都写明“仿真”。没有核实的写“待实机核实”或“未找到”。
 **源码版本**：lingbot-navi `3036732`、lingbot-map-v2 `27cf2bd`、lingbot-map `238d9d7`、Map2SLAM `0fa0ffb`。
 **本项目行号**：以提交 `c53dd0f` 为准；`43b3091` 把 `navigator.py` 和 `runtime/core.py` 拆开后行号已变，请按函数名查找。
-**复核**：关键结论的对抗复核见 [notes/refute.md](notes/refute.md)。
-**路径简写**：`nav/` = `lingbot_navi/navigation_transformer/`，`mem/` = `lingbot_navi/spatial_memory/`，`local/` = `lingbot_navi/local_planner/`，`loop/` = `close_loop_test/`，都在 `/home/user/robbyant/lingbot-navi/` 下。`realtime/` 指本仓库。
-**细节出处**：[notes/lingbot-navi-source.md](notes/lingbot-navi-source.md)、[notes/lingbot-ecosystem.md](notes/lingbot-ecosystem.md)、[notes/deployment-latency.md](notes/deployment-latency.md)、[notes/audit-fusion-nav.md](notes/audit-fusion-nav.md)、[notes/g1-interfaces.md](notes/g1-interfaces.md)。论文指 LingBot-Navi 技术报告（arXiv 2611.35914）。
+**复核**：关键结论的对抗复核见 [notes/refute.md](https://github.com/Nyarlathoteppppp/G1/blob/claude/g1-realtime-navigation/docs/realtime/notes/refute.md)。
+**路径简写**：`nav/` = `lingbot_navi/navigation_transformer/`，`mem/` = `lingbot_navi/spatial_memory/`，`local/` = `lingbot_navi/local_planner/`，`loop/` = `close_loop_test/`，都在 lingbot-navi 仓库里。`realtime/` 指本仓库。
+**细节出处**：[notes/lingbot-navi-source.md](https://github.com/Nyarlathoteppppp/G1/blob/claude/g1-realtime-navigation/docs/realtime/notes/lingbot-navi-source.md)、[notes/lingbot-ecosystem.md](https://github.com/Nyarlathoteppppp/G1/blob/claude/g1-realtime-navigation/docs/realtime/notes/lingbot-ecosystem.md)、[notes/deployment-latency.md](https://github.com/Nyarlathoteppppp/G1/blob/claude/g1-realtime-navigation/docs/realtime/notes/deployment-latency.md)、[notes/audit-fusion-nav.md](https://github.com/Nyarlathoteppppp/G1/blob/claude/g1-realtime-navigation/docs/realtime/notes/audit-fusion-nav.md)、[notes/g1-interfaces.md](https://github.com/Nyarlathoteppppp/G1/blob/claude/g1-realtime-navigation/docs/realtime/notes/g1-interfaces.md)。论文指 LingBot-Navi 技术报告（arXiv 2611.35914）。
 
 ## 1. 结论
 
@@ -37,7 +37,7 @@
 | 没公开 | 训练代码、TensorRT 引擎、到达复核、Map 2.0 后端、真机代码 | 训练代码；公开闭环没有调用它 | 训练代码 | 漂移修正（GCR）、联合训练权重、公开权重自身的精度 | 无 | 官方速度、对雷达深度的验证 | 代码、权重 |
 | 本项目 | **用**：异步语义层 | **对照**：先 Shadow，通过检查后才当参考 | 不进主链，可离线对照 | 不用（非商用，接不了雷达） | 不用（1–2 张 ≥24 GB GPU） | 可选，先离线测 | 用不了 |
 
-导航数据集另为 CC BY-NC-SA 4.0，与代码、权重不同。依据：[notes/lingbot-ecosystem.md](notes/lingbot-ecosystem.md) 第 3、5、6 节。
+导航数据集另为 CC BY-NC-SA 4.0，与代码、权重不同。依据：[notes/lingbot-ecosystem.md](https://github.com/Nyarlathoteppppp/G1/blob/claude/g1-realtime-navigation/docs/realtime/notes/lingbot-ecosystem.md) 第 3、5、6 节。
 
 ### 2.2 容易混淆的几点
 
@@ -338,7 +338,7 @@ MID-360 + IMU → 里程计 → 局部图 → 局部规划 → 安全监督器 �
 | 找不到，且雷达看到原位置已经空了 | 删除那里的旧点，继续找或探索 |
 | 找不到，但视线被挡 | 换一个站位再看，不删旧点 |
 
-**不要照抄论文的无条件复核。** 论文表 4（仿真）：对所有目标都复核，移动过的目标成功率从 3.33% 升到 15.33%，但固定目标从 40.20% 降到 36.71%，SPL 从 21.77% 降到 19.90%。两者的总成功率几乎相同（30.71% 对 30.38%），每种策略各跑一次且软件版本不同，小差别不可靠。同一张表的第三种策略只对标记为“可移动”的目标复核：固定目标 41.14%，移动过的 14.33%，总成功率 33.87%，SPL 23.84%，三种里最好。所以**有条件的复核有论文依据**，但它靠的是人工给的可移动标记。它的规则是重新检索到中心后，把 2 m 内请求前的旧点全部清掉。上表改为只有雷达看到“那里空了”才删点，这个触发条件有没有效，还没有验证【推断】。细物体要小心：真实数据里约 0.55 m 高的围栏细绳，在 2.0–2.5 m 处停留 1 s 仍有 35% 的机会没有任何回波（GrandTour，四足，单任务，见 [notes/novelty-search.md](notes/novelty-search.md) 的 E-P3），雷达没打到不等于没有东西。
+**不要照抄论文的无条件复核。** 论文表 4（仿真）：对所有目标都复核，移动过的目标成功率从 3.33% 升到 15.33%，但固定目标从 40.20% 降到 36.71%，SPL 从 21.77% 降到 19.90%。两者的总成功率几乎相同（30.71% 对 30.38%），每种策略各跑一次且软件版本不同，小差别不可靠。同一张表的第三种策略只对标记为“可移动”的目标复核：固定目标 41.14%，移动过的 14.33%，总成功率 33.87%，SPL 23.84%，三种里最好。所以**有条件的复核有论文依据**，但它靠的是人工给的可移动标记。它的规则是重新检索到中心后，把 2 m 内请求前的旧点全部清掉。上表改为只有雷达看到“那里空了”才删点，这个触发条件有没有效，还没有验证【推断】。细物体要小心：真实数据里约 0.55 m 高的围栏细绳，在 2.0–2.5 m 处停留 1 s 仍有 35% 的机会没有任何回波（GrandTour，四足，单任务，见 [notes/novelty-search.md](https://github.com/Nyarlathoteppppp/G1/blob/claude/g1-realtime-navigation/docs/realtime/notes/novelty-search.md) 的 E-P3），雷达没打到不等于没有东西。
 
 ### 8.5 被拦截时怎样反馈
 
@@ -367,7 +367,7 @@ MID-360 + IMU → 里程计 → 局部图 → 局部规划 → 安全监督器 �
 
 ## 9. 真实权重的接入结果
 
-全部在本机 CPU 上跑，没有 GPU，没有真机。明细见两份笔记：[局部规划器](notes/lingbot-local-bridge.md)、[全局模型](notes/lingbot-global-bridge.md)。
+全部在本机 CPU 上跑，没有 GPU，没有真机。明细见两份笔记：[局部规划器](https://github.com/Nyarlathoteppppp/G1/blob/claude/g1-realtime-navigation/docs/realtime/notes/lingbot-local-bridge.md)、[全局模型](https://github.com/Nyarlathoteppppp/G1/blob/claude/g1-realtime-navigation/docs/realtime/notes/lingbot-global-bridge.md)。
 
 ### 9.1 局部规划器（`realtime/vision/`）
 

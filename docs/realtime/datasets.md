@@ -1,6 +1,6 @@
 # 公开数据集
 
-数据不入库。下面只写取得方法、格式和注意事项。更多候选（含 G1 彩色数据 KILVO、D435i 数据 M3DGR）见 `notes/fusion-survey.md` 第 6.10 节。
+数据不入库。下面只写取得方法、格式和注意事项。更多候选（含 G1 彩色数据 KILVO、D435i 数据 M3DGR）见 [fusion-survey](https://github.com/Nyarlathoteppppp/G1/blob/claude/g1-realtime-navigation/docs/realtime/notes/fusion-survey.md) 第 6.10 节。
 **还没有找到同时具备“人形 + MID-360 + RGB + 全程真值”的公开数据。** 因此精度用四足数据评，冲击、步态和长走廊用 G1 数据评，两者都不能代替真机。
 
 ## GrandTour（四足，MID-360 倒装，毫米级真值）
@@ -54,5 +54,5 @@ bash realtime/run.sh bench long_run ~/data/hr2kilo/long_corridor.bag
 ## 只在接入 LingBot 时需要
 
 - LingBot-Navi 代码：`github.com/Robbyant/lingbot-navi`（Apache-2.0，全局模型的位姿头改自 Pi3，许可标题写有非商业用途，商用前向上游确认）。本项目核对的提交是 `3036732`。
-- 权重只需局部规划器的两部分（视觉塔 667 MB、规划头 34.3 MB），取法见 `notes/lingbot-local-bridge.md`。
+- 权重只需局部规划器的两部分（视觉塔 667 MB、规划头 34.3 MB），取法见 [lingbot-local-bridge](https://github.com/Nyarlathoteppppp/G1/blob/claude/g1-realtime-navigation/docs/realtime/notes/lingbot-local-bridge.md)。
 - LingBot-Map 2.0 为 CC BY-NC 4.0，本系统不依赖它。
