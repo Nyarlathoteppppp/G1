@@ -15,7 +15,7 @@ from realtime.simulation.world import World
 
 
 @lru_cache(maxsize=4)
-def recording(scene: str, seconds: float = 20.0, speed: float = 0.8):
+def recording(scene: str, seconds: float = 20.0, speed: float = 0.8, turn_rate: float = 0.0):
     if scene == "room":
         w = World(name="room").floor(-6, -5, 6, 5).wall(-5, -4, 5, -4).wall(-5, 4, 5, 4).wall(-5, -4, -5, 4).wall(5, -4, 5, 4).box(2, 1, 0, 2.8, 2, 1.2)
     elif scene == "end":                                   # blank corridor that ends in a wall
@@ -23,7 +23,7 @@ def recording(scene: str, seconds: float = 20.0, speed: float = 0.8):
         w.wall(16.0, -1.3, 16.0, 1.3)
     else:
         w = corridor(scene)
-    return walk(w, seconds, speed=speed, seed=1)
+    return walk(w, seconds, speed=speed, seed=1, turn_rate=turn_rate)
 
 
 def track(run, legs=True, leg_error=(0.0, 0.0, 0.0), **settings) -> dict:
@@ -104,9 +104,10 @@ def test_a_robot_that_stands_still_stays_where_it_is():
 
 
 def with_hole(run, start: float, length: float, what: str = "both"):
-    """The recording with nothing between `start` and `start + length` seconds after its first scan."""
+    """The recording with nothing between `start` and `start + length` seconds after its first scan. `link`: without what would
+    have arrived meanwhile, so that the first scan afterwards began without IMU data."""
     a = run.scans[0].t0 + start
-    keep = [not (what != "imu" and s.t_end > a and s.t0 < a + length) for s in run.scans]
+    keep = [not (what != "imu" and s.t_end > a and (s.t_end if what == "link" else s.t0) < a + length) for s in run.scans]
     imu = run.imu if what == "scan" else run.imu[(run.imu[:, 0] < a) | (run.imu[:, 0] > a + length)]
     return replace(run, scans=[s for s, k in zip(run.scans, keep) if k], truth=[T for T, k in zip(run.truth, keep) if k], imu=imu)
 
@@ -116,6 +117,13 @@ def with_hole(run, start: float, length: float, what: str = "both"):
 def test_sensors_that_drop_out_for_a_moment_do_not_lose_the_robot(what, length):
     for start in (6.0, 6.25, 6.5, 6.75):              # other phases of the gait
         r = track(with_hole(recording("room", 12.0, 0.5), start, length, what), legs=False)
+        assert np.abs(r["error"][-10:]).max() < 0.05, (start, np.abs(r["error"][-10:]).max())
+
+
+def test_a_scan_that_began_in_the_hole_does_not_lose_the_robot():
+    """Its shape is unknown, so it must not settle the pose before the next one is searched with. The robot starts to turn meanwhile."""
+    for start in (2.07, 2.47):
+        r = track(with_hole(recording("room", 9.0, 0.5, 1.0), start, 1.6, "link"), legs=False)
         assert np.abs(r["error"][-10:]).max() < 0.05, (start, np.abs(r["error"][-10:]).max())
 
 

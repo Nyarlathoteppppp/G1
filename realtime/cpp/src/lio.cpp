@@ -666,6 +666,9 @@ LioResult Lio::process(double t0, double t_end, const float* xyz, const float* r
   const double pause = t1 - x_.t;
   propagate(t0 + cfg_.lidar_time_offset, t1, path, r.clipped_imu, r.imu_gap);
   r.distorted = blind_ > 0.3 * (t_end - t0);
+  // A scan of unknown shape can be followed from the one right before it. After a longer pause its fit would be a guess that
+  // looks certain, and the search with the next good scan would not reach far enough to correct it.
+  adrift_ = levelled_ && r.distorted && (adrift_ || pause > 1.5 * (t_end - t0));
   r.ms_propagate = ms_since(start);
 
   auto mark = Clock::now();
@@ -698,7 +701,7 @@ LioResult Lio::process(double t0, double t_end, const float* xyz, const float* r
   auto align = [&](const M18& P_start) {
     x_ = prior, weak = Weak(), registered = r.rejected = false;
     ignored.fill(false), banned.fill(false);
-    if (map_.size() == 0 || match_.size() < 50) return;
+    if (map_.size() == 0 || match_.size() < 50 || adrift_) return;
     const M18 Pinv = P_start.llt().solve(M18::Identity());
     const double sr2 = cfg_.range_noise * cfg_.range_noise, sb2 = cfg_.bearing_noise * cfg_.bearing_noise;
     const V3f origin = cfg_.T_imu_lidar.p.cast<float>();

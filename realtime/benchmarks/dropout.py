@@ -1,10 +1,12 @@
 """How the odometry gets through holes in the sensor data, measured on recordings.
 
-    python -I -m realtime.benchmarks.dropout run.bag spin.bag --offset 0.0087 [--what both|imu|scan] [--set imu_hold=0.1]
+    python -I -m realtime.benchmarks.dropout run.bag spin.bag --offset 0.0087 [--what both|imu|scan|link] [--set max_imu_hold=0.1]
 
 A piece of the recording is left out while the robot walks or turns. The pose some seconds later is compared with the
 one that the same run reaches without the hole, so no ground truth is needed. A run counts as recovered when both
-differ by less than 10 cm and 3 degrees three seconds after the hole.
+differ by less than 10 cm and 3 degrees three seconds after the hole. `both` leaves out every scan that touches the hole.
+`link` leaves out what would have arrived during it, as when the connection or the reading process is down: a scan
+arrives when it ends, so the first one afterwards began without IMU data.
 """
 from __future__ import annotations
 
@@ -43,7 +45,7 @@ def track(imu: np.ndarray, scans: list, cfg, start: float, stop: float, hole: tu
     for s in scans:
         if s.t0 < start or s.t_end > stop:
             continue
-        if hole and what != "imu" and s.t_end > hole[0] and s.t0 < hole[1]:
+        if hole and what != "imu" and s.t_end > hole[0] and (s.t_end if what == "link" else s.t0) < hole[1]:
             continue
         n = int(np.searchsorted(rows[:, 0], s.t_end + cfg.lidar_time_offset, "right")) + 1       # one sample more, for interpolation
         if n > k:
@@ -93,7 +95,7 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("bags", nargs="+")
     p.add_argument("--offset", type=float, default=0.0, help="LiDAR stamp to IMU stamp [s]")
-    p.add_argument("--what", choices=("both", "imu", "scan"), default="both")
+    p.add_argument("--what", choices=("both", "imu", "scan", "link"), default="both")
     p.add_argument("--holes", type=float, nargs="+", default=[0.1, 0.2, 0.4, 0.6, 1.0])
     p.add_argument("--every", type=float, default=3.0, help="distance between the holes of consecutive runs [s]")
     p.add_argument("--set", action="append", default=[], metavar="KEY=VALUE")
