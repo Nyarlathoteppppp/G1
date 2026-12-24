@@ -33,6 +33,7 @@ class Target:
     sigma: float = 0.0               # standard deviation of the position [m]
     score: float = 1.0
     label: str = ""
+    distance: float | None = None    # gap to keep, instead of `ResolveConfig.distance` [m]
 
     @property
     def center(self) -> np.ndarray:
@@ -100,7 +101,7 @@ def resolve(goal_id: int, targets: list[Target], start: np.ndarray, state: np.nd
 
 def _single(goal_id, t: Target, start, grid, state, esdf, origin, cell, travel, c: ResolveConfig, sight) -> Resolution:
     p = t.center
-    d = c.distance + min(t.radius, c.max_radius) + min(t.sigma, 0.5)
+    d = (c.distance if t.distance is None else t.distance) + min(t.radius, c.max_radius) + min(t.sigma, 0.5)
     near = _disc(p[:2], max(c.known_radius, 2 * t.sigma), state, origin, cell)
     known = float((state[near[1], near[0]] != UNKNOWN).mean()) if near is not None else 0.0
     if known < c.known_share:

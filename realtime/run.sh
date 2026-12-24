@@ -18,7 +18,8 @@ bash realtime/run.sh <command>
   bench <name> [options]    a module of realtime/benchmarks
   adapter [options]         robot adapter, read-only and in shadow mode unless told otherwise ($G1_DDS_PYTHON)
   probe [options]           read-only look at a robot, the first thing to run on a new one ($G1_DDS_PYTHON)
-  <anything else>           command of realtime.runtime.app: run, control, mapping, status, arm, disarm, goto, explore, ...
+  <anything else>           command of realtime.runtime.app: run, control, mapping, camera, status, arm, disarm, cancel, goto,
+                            explore, find, save, record, play, info; add -h for its options
 TEXT
 }
 

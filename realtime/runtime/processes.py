@@ -21,6 +21,7 @@ import sys
 import threading
 import time
 from dataclasses import dataclass
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -242,6 +243,7 @@ class MapView:
         self.lat, self.safety = owner.lat, SimpleNamespace(cfg=owner.cfg.safety)
 
     color, backend, grid, scan_count, cleared_voxels = (property(lambda s, n=n: getattr(s._o.map, n)) for n in ("color", "backend", "grid", "scan_count", "cleared_voxels"))
+    map = property(lambda s: s._o.map)
     local = property(lambda s: s._o.map.packet.local)
 
     @property
@@ -283,14 +285,18 @@ class MapView:
 
 
 class Mapping:
-    """`cameras`: camera index -> model. `view`: optional factory of a live view, called with an object that looks like the core."""
+    """`cameras`: camera index -> model. `view`: optional factory of a live view, called with an object that looks like the core.
+    `detector`: see `Semantics`, needed for `find`."""
 
     def __init__(self, config: CoreConfig, cameras: dict[int, CameraModel] | None = None, view=None, prefix: str = contract.PREFIX,
-                 stored: str | None = None, autosave: str | None = None, autosave_period: float = 60.0):
+                 stored: str | None = None, autosave: str | None = None, autosave_period: float = 60.0, detector=None):
         self.cfg = config
         self.lat = LatencyRecorder()
         self._left = self._left_behind(prefix)
         self.map = MapServer.load(config, stored, self.lat) if stored else MapServer(config, recorder=self.lat)
+        self.detector = detector
+        if detector is not None:
+            self.map.look_with(detector)
         self.autosave, self._next_save, self._saving = autosave, time.monotonic() + autosave_period, None
         self.autosave_period = autosave_period
         self.cameras = cameras or {}
@@ -316,8 +322,8 @@ class Mapping:
 
     def _first_packet(self, p: ScanPacket) -> None:
         g, self._left = self._left, None
-        if g is not None and g.session == p.session and g.localised:
-            self.map.resume(g, p)
+        if g is not None and g.session == p.session:
+            self.map.resume(g, time.monotonic())
             self.lat.count("resumed")
 
     def step(self) -> bool:
@@ -353,7 +359,7 @@ class Mapping:
         if self.view is not None and now >= self._next_view:
             self._next_view = now + 0.1
             self.view.update(now)
-        if self.autosave and now >= self._next_save and m.backend.localised and not (self._saving and self._saving.is_alive()):
+        if self.autosave and now >= self._next_save and self._may_overwrite() and not (self._saving and self._saving.is_alive()):
             self._next_save = now + self.autosave_period
             with self.lat.span("autosave_copy"):
                 write = m.storage(self.autosave)
@@ -361,14 +367,22 @@ class Mapping:
             self._saving.start()
         return busy
 
+    def _may_overwrite(self) -> bool:
+        """Not while the directory holds a map in which the robot has not been recognised."""
+        return all(s.path is None or s.path.resolve() != Path(self.autosave).resolve() for s in self.map.stored)
+
     def _request(self, q: dict) -> None:
         plan, what, answer = self.map.planner, q.get("do"), {"ok": True}
         try:
             if what == "goto":
+                if not self.map.joined:
+                    raise ValueError("the robot has not been recognised in the stored map yet, so coordinates mean nothing")
                 g = plan.go_to([float(q["x"]), float(q["y"])], None if q.get("yaw") is None else float(q["yaw"]), str(q.get("label", "")))
                 answer["goal"] = g.id
             elif what == "explore":
                 answer["goal"] = plan.explore(str(q.get("label", ""))).id
+            elif what == "find":
+                self.map.find(str(q["phrase"]), time.monotonic())
             elif what == "cancel":
                 plan.cancel()
             elif what == "save":
@@ -384,8 +398,13 @@ class Mapping:
     def status(self) -> dict:
         m = self.map
         pose = None if m.packet is None else [round(float(v), 3) for v in m.T_map_body()[:3, 3]]
-        return {"scans": m.scan_count, "keyframes": len(m.backend.keyframes), "voxels": len(m.color), "colored": m.color.colored(1),
-                "map_mb": round(m.nbytes / 1e6, 1), "localised": m.backend.localised, "position": pose, "mode": m.report.mode, "safety": m.report.safety,
+        seen = {} if m.semantics is None else {"things": len(m.things), "pictures": m.semantics.pictures, "answers": m.semantics.answers}
+        if self.detector is not None and hasattr(self.detector, "worker"):
+            seen["detector"] = self.detector.worker.status()
+        if m.search is not None:
+            seen["search"] = {**m.search.status(), "log": m.search.log}
+        return {**seen, "scans": m.scan_count, "keyframes": len(m.backend.keyframes), "voxels": len(m.color), "colored": m.color.colored(1),
+                "map_mb": round(m.nbytes / 1e6, 1), "localised": m.joined, "position": pose, "mode": m.report.mode, "safety": m.report.safety,
                 "route": 0 if m.planner.path is None else len(m.planner.path), "lost_scans": self.odom.channel.lost if self.odom.channel else 0,
                 "backlog": self.odom.channel.backlog() if self.odom.channel else 0}
 
@@ -399,5 +418,5 @@ class Mapping:
             self.view.close()
         if self._saving is not None:
             self._saving.join(20.0)
-        for c in (self.odom, self.report, *self.images.values(), self.guidance, self.inbox):
+        for c in (self.odom, self.report, *self.images.values(), self.guidance, self.inbox, *([self.detector] if hasattr(self.detector, "close") else [])):
             c.close()

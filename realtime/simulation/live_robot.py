@@ -30,11 +30,11 @@ from .world import SCENES
 
 
 class LiveRobot:
-    def __init__(self, scene: str, seed: int = 0, camera: str = "", camera_size: tuple = (320, 240), camera_rate: float = 5.0, mission: bool = True,
+    def __init__(self, scene: str, seed: int = 0, camera: str = "", camera_size: tuple = (320, 240), camera_rate: float = 5.0, mission: bool = True, find: str = "",
                  command_delay: float = 0.045, command_duration: float = 0.4, prefix: str = contract.PREFIX):
         self.world = SCENES[scene]()
         self.robot = G1Robot(self.world)
-        self.prefix, self.mission = prefix, mission
+        self.prefix, self.mission, self.find = prefix, mission, find
         self.delay, self.duration = command_delay, command_duration
         self.imu_ring, self.scan_ring = contract.ring(contract.IMU, True, prefix), contract.ring(contract.SCAN, True, prefix)
         self.robot_slot = contract.slot(contract.ROBOT, True, prefix=prefix)
@@ -170,7 +170,7 @@ class LiveRobot:
         """Gives the goal in map coordinates and arms once, and once more after every restart of the control process, as a
         person would have to."""
         session, mode, safety, arrived = None, None, None, None
-        next_arm, T_true_odom, T_map_odom = 0.0, None, None
+        next_arm, next_look, T_true_odom, T_map_odom = 0.0, 0.0, None, None
         while not self.stop.wait(0.005):
             now = time.monotonic()
             m = self.odom.read()
@@ -187,7 +187,7 @@ class LiveRobot:
             m = self.guidance.read()
             if m is not None:
                 g = Guidance.read(m[1])
-                if g.session == session and g.localised:
+                if g.session == session and (g.localised or self.find):
                     if T_map_odom is None:
                         T = T_true_odom @ inv(g.T_map_odom)
                         if self.T_true_map is None:
@@ -198,7 +198,10 @@ class LiveRobot:
                         self.goal_sent = False
                     T_map_odom = g.T_map_odom
             try:
-                if T_map_odom is not None and not self.goal_sent and self.world.goal is not None:
+                if T_map_odom is not None and not self.goal_sent and self.find:
+                    self.goal_sent = bool(ask("mapping", {"do": "find", "phrase": self.find}, 1.0, self.prefix).get("ok"))
+                    self.events.append((round(now - self.t0, 2), f"asked for {self.find}"))
+                elif T_map_odom is not None and not self.goal_sent and self.world.goal is not None:
                     g = self.world.goal
                     x, y = transform(inv(self.T_true_map), np.array([[g[0], g[1], 0.0]]))[0, :2]
                     yaw = None if g[2] is None else float(g[2] - yaw_of(self.T_true_map))
@@ -217,14 +220,24 @@ class LiveRobot:
                 if (r.mode, r.safety) != (mode, safety):
                     mode, safety = r.mode, r.safety
                     self.events.append((round(now - self.t0, 2), f"{mode} / {safety} {','.join(r.reasons)} {r.note}".strip()))
-                if mode in ("arrived", "failed") and arrived is None:
+                if self.find:                        # the walk may end long before the search
+                    if self.goal_sent and now > next_look and arrived is None:
+                        next_look = now + 0.5
+                        try:
+                            s = ask("mapping", {"do": "status"}, 1.0, self.prefix).get("search")
+                        except OSError:
+                            continue
+                        if s is not None and s["state"] in ("found", "unconfirmed", "not_found", "cancelled"):
+                            arrived = now
+                            self.final = {"mode": "arrived" if s["state"] == "found" else "failed", "time_s": round(now - self.t0, 1), "search": s}
+                elif mode in ("arrived", "failed") and arrived is None:
                     arrived = now
                     self.final = {"mode": mode, "time_s": round(now - self.t0, 1)}
             if arrived is not None and now - arrived > 1.0:
                 self.stop.set()
 
     def result(self) -> dict:
-        p, goal = self.robot.pose(), self.world.goal
+        p, goal = self.robot.pose(), next((i.center for i in self.world.items if i.label == self.find), None) if self.find else self.world.goal
         d = None if goal is None else float(np.linalg.norm(p[:2] - np.asarray(goal[:2], float)))
         e = np.array([x[1] for x in self.errors]) if self.errors else np.zeros(1)
         return {"scene": self.world.name, "success": bool(self.final and self.final["mode"] == "arrived" and not self.robot.collisions and not self.robot.fallen),
@@ -250,10 +263,11 @@ def main(argv=None) -> None:
     ap.add_argument("--camera", default="", help="forward, factory or a camera file")
     ap.add_argument("--duration", type=float, default=90.0)
     ap.add_argument("--no-mission", action="store_true", help="wait for goals and arming from the command line")
+    ap.add_argument("--find", default="", help="ask for this thing instead of giving the goal of the scene")
     ap.add_argument("--prefix", default=contract.PREFIX)
     ap.add_argument("--save", help="write the trace (.npz)")
     a = ap.parse_args(argv)
-    sim = LiveRobot(a.scene, a.seed, a.camera, mission=not a.no_mission, prefix=a.prefix)
+    sim = LiveRobot(a.scene, a.seed, a.camera, mission=not a.no_mission, find=a.find, prefix=a.prefix)
     for s in (signal.SIGTERM, signal.SIGINT):
         signal.signal(s, lambda *_: sim.stop.set())
     try:

@@ -23,11 +23,13 @@ def _of(part: str, name: str) -> property:
 
 
 class RealtimeCore:
-    def __init__(self, config: CoreConfig | None = None, backend: MapBackend | None = None, recorder: LatencyRecorder | None = None):
+    def __init__(self, config: CoreConfig | None = None, backend: MapBackend | None = None, recorder: LatencyRecorder | None = None,
+                 stored: str | None = None):
+        """`stored`: directory of a saved map to continue."""
         self.cfg = config or CoreConfig()
         self.lat = recorder or LatencyRecorder()
         self.front = FrontEnd(self.cfg, self.lat)
-        self.map = MapServer(self.cfg, backend, self.lat)
+        self.map = MapServer.load(self.cfg, stored, self.lat) if stored else MapServer(self.cfg, backend, self.lat)
         self.map.on_corrections = lambda c: self.apply_corrections(c)
         self._now = 0.0
 

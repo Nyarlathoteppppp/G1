@@ -146,11 +146,13 @@ class Room:
         self.state[max(j0, 0):j1, max(i0, 0):i1] = value
         return self
 
-    def plan(self, pose, goal, velocity=(0, 0, 0), **k):
+    def esdf(self):
         from scipy.ndimage import distance_transform_edt
 
-        esdf = (distance_transform_edt(self.state < 2) * self.cell).astype(np.float32)
-        g = _core.Grid(self.state, esdf, self.cell, self.origin)
+        return (distance_transform_edt(self.state < 2) * self.cell).astype(np.float32)
+
+    def plan(self, pose, goal, velocity=(0, 0, 0), **k):
+        g = _core.Grid(self.state, self.esdf(), self.cell, self.origin)
         f = _core.cost_to_go(g, np.array([goal], float), np.zeros(1, np.float32), _core.GridPlannerConfig())
         return _core.plan_local(g, np.array(pose, float), np.array(velocity, float), f, **k)
 
@@ -198,6 +200,42 @@ def test_waits_for_somebody_who_crosses():
     t = 0.12 * np.arange(1, len(p) + 1)
     gap = np.hypot(p[:, 0] - 1.2, p[:, 1] - (-1.2 + t)) - 0.25
     assert gap.min() > 0.25
+
+
+def walk(room, start, goal_yaw, seconds):
+    """A robot that does what the local navigator says, on the way to a goal in the middle of the room."""
+    from types import SimpleNamespace
+
+    from realtime.navigation.navigator import Goal, LocalNavigator, NavigatorConfig
+    from realtime.runtime.messages import Guidance, LocalView
+
+    nav, q, v, goal = LocalNavigator(NavigatorConfig()), np.array(start, float), np.zeros(3), Goal(1, np.zeros(2), goal_yaw)
+    view = LocalView(0.0, room.state, np.zeros(room.state.shape, np.float32), room.esdf(), room.origin, SimpleNamespace(cell=room.cell, moving_speed=0.35), [])
+    for k in range(int(10 * seconds)):
+        R = np.array([[np.cos(q[2]), -np.sin(q[2])], [np.sin(q[2]), np.cos(q[2])]])
+        T = np.eye(4)
+        T[:2, :2], T[:2, 3] = R, q[:2]
+        nav.accept(Guidance(0.1 * k, np.eye(4), goal, np.array([q[:2], [0.0, 0.0]])))
+        out = nav.step(0.1 * k, view, T, v, 0.15)
+        v = v + (out.command - v) * np.array([0.25, 0.25, 0.5])
+        q += 0.1 * np.array([*(R @ v[:2]), v[2]])
+    return out.mode.value, q
+
+
+@pytest.mark.parametrize("x,y", [(0.5, 0.2), (0.55, 0.2), (0.55, 0.25)])
+@pytest.mark.parametrize("start", [-1.0, 0.4])
+def test_last_turn_is_finished_when_there_is_room(x, y, start):
+    """The way to look at something may lead between two posts. The robot likes to keep away from them, but it has 0.16 m
+    or more on every side and is only at the goal when it faces the right way."""
+    mode, q = walk(Room().box(x, y, x + 0.1, y + 0.1).box(x, -y - 0.1, x + 0.1, -y), (0, 0, start), 0.0, 5.0)
+    assert mode == "arrived" and abs(q[2]) < 0.21
+
+
+@pytest.mark.parametrize("start", [(-0.42, 0.0, -1.5), (-0.55, 0.0, -0.9), (0.0, 0.45, 0.0), (0.45, 0.1, 0.0), (-1.2, 0.0, 0.0)])
+def test_goal_is_reached_before_the_last_turn(start):
+    """A robot that turns too early has to walk the rest sideways, which it does not like either."""
+    mode, q = walk(Room(), start, -1.5, 9.0)
+    assert mode == "arrived" and np.hypot(*q[:2]) < 0.32 and abs(q[2] + 1.5) < 0.21
 
 
 def test_drift_is_learned_and_removed():

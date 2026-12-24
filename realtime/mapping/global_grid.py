@@ -10,7 +10,7 @@ and other changes enter the map.
 from __future__ import annotations
 
 import zlib
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -79,10 +79,15 @@ class GlobalGrid:
     def recompose(self, poses: list[np.ndarray]) -> None:
         """Rebuilds the grid after the keyframe poses have changed."""
         self.state, self.ground, self._o = np.zeros((0, 0), np.uint8), np.zeros((0, 0), np.float32), np.zeros(2, int)
-        for k in sorted(self.patches):
+        for k, p in self.patches.items():        # oldest first, new observations win
             if k < len(poses):
-                self._stamp(self.patches[k], poses[k] @ self.patches[k].T_kf_odom)
+                self._stamp(p, poses[k] @ p.T_kf_odom)
         self.version += 1
+
+    def join(self, other: "GlobalGrid", shift: int, poses: list[np.ndarray]) -> None:
+        """Takes over the patches of an older map in the same frame, whose keyframe numbers have grown by `shift`."""
+        self.patches = {k + shift: replace(p, keyframe=k + shift) for k, p in other.patches.items()} | self.patches
+        self.recompose(poses)
 
     # ---- composition --------------------------------------------------------------------------
     def _grow(self, lo: np.ndarray, hi: np.ndarray) -> None:
@@ -161,7 +166,7 @@ class GlobalGrid:
     # ---- storage ------------------------------------------------------------------------------
     def arrays(self) -> dict[str, np.ndarray]:
         """All patches as plain arrays, for `np.savez`. The composed grid is rebuilt from them."""
-        ps = [self.patches[k] for k in sorted(self.patches)]
+        ps = list(self.patches.values())
         blobs = [b for p in ps for b in (p.state, p.height)]
         return {"keyframe": np.array([p.keyframe for p in ps], np.int64), "origin": np.array([p.origin for p in ps]).reshape(-1, 2),
                 "shape": np.array([p.shape for p in ps], np.int64).reshape(-1, 2), "center": np.array([p.center for p in ps]).reshape(-1, 2),

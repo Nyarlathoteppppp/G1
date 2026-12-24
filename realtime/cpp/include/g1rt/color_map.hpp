@@ -149,6 +149,10 @@ class ColorMap {
   // Restores voxels from an extract (map reuse).
   void load(const float* xyz, const float* rgb, const float* info, const int32_t* hits, const int32_t* views,
             const int32_t* owner, size_t n);
+  // Whether nothing solid lies on the line from `eye` to `p`. The last `stop_short` metres belong to the thing itself.
+  bool sees(const V3& eye, const V3& p, double stop_short, int min_hits) const { return first_solid(eye, p, stop_short, min_hits) < 0; }
+  // Distance from `eye` to the first occupied voxel on that line, -1 if there is none.
+  double first_solid(const V3& eye, const V3& p, double stop_short, int min_hits) const;
   // Drops blocks farther than `radius` from `center` and returns them for storage on disk.
   void evict(const V3& center, double radius, Extract& out);
 

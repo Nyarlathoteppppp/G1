@@ -11,6 +11,8 @@ from realtime.mapping.backend import BackendConfig
 from realtime.navigation.navigator import NavigatorConfig
 from realtime.safety.supervisor import SafetyConfig
 
+from .search import SearchConfig, SemanticsConfig
+
 
 @dataclass
 class CoreConfig:
@@ -21,6 +23,8 @@ class CoreConfig:
     navigator: NavigatorConfig = field(default_factory=NavigatorConfig)
     safety: SafetyConfig = field(default_factory=SafetyConfig)
     legs: LegConfig = field(default_factory=LegConfig)
+    semantics: SemanticsConfig = field(default_factory=SemanticsConfig)
+    search: SearchConfig = field(default_factory=SearchConfig)
     T_body_imu: np.ndarray = field(default_factory=lambda: np.eye(4))  # body: x forward, z up, origin on the vertical robot axis
     sensor_height: float = 1.24           # expected LiDAR IMU height above the ground, only a first guess [m]
     clear_static_map: bool = True         # remove voxels of the coloured map that rays have passed through

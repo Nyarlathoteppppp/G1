@@ -10,6 +10,7 @@ import pytest
 from realtime.config import g1
 from realtime.geometry import inv, make, rot, rotation_angle, transform, yaw_of
 from realtime.mapping.backend import BackendConfig, Keyframe, MapBackend
+from realtime.mapping.consistency import ConsistencyCheck
 from realtime.navigation.navigator import GlobalPlanner, NavigatorConfig
 from realtime.navigation.reanchor import StampedPath, reanchor
 from realtime.runtime import contract
@@ -19,38 +20,10 @@ from realtime.runtime.links import Inbox, Link, ask
 from realtime.runtime.map_server import MapServer
 from realtime.runtime.messages import Goal, Guidance, PoseHistory, Report, ScanPacket, pack, unpack
 from realtime.runtime.recorder import Player, Recorder, info, read
-from realtime.simulation.synthetic import walk
-from realtime.simulation.world import World
+
+from .conftest import feed
 
 PREFIX = f"test{os.getpid()}_"
-
-
-@pytest.fixture(scope="module")
-def run():
-    """A walk of 16 s through a room with some furniture, as packets of the control half."""
-    w = World(name="room")
-    w.floor(-4, -3, 14, 4).wall(-4, -3, 14, -3).wall(-4, 4, 14, 4).wall(-4, -3, -4, 4).wall(14, -3, 14, 4)
-    w.box(2, -2.2, 0, 3, -1.4, 1.1).box(6, 2.0, 0, 6.5, 3.2, 1.8).cylinder(9, -1.6, 0, 0.3, 1.5).box(11.5, 1.0, 0, 12.4, 1.8, 0.8)
-    data = walk(w, 16.0, speed=0.7, seed=3)
-    front, packets, k = FrontEnd(g1.core_config(), session=1.0), [], 0
-    for scan in data.scans:
-        j = np.searchsorted(data.imu[:, 0], scan.t_end + 0.012)
-        front.on_imu(data.imu[k:j])
-        k = j
-        packet = front.on_scan(scan)[1]
-        if packet is not None:
-            packets.append(packet)
-    truth = {round(s.t_end, 3): T for s, T in zip(data.scans, data.truth)}
-    assert len(packets) > 90
-    return data, packets, truth
-
-
-def feed(server, packets, start=0.0):
-    for k, p in enumerate(packets):
-        server.on_packet(p)
-        if k % 2 == 0:
-            server.background(start + p.t)
-    return server
 
 
 # ---- channels ---------------------------------------------------------------------------------------
@@ -182,6 +155,18 @@ def test_useless_predictions_are_refused():
     assert reanchor(StampedPath(10.0, path, np.eye(4)), 10.5, np.zeros(3), 0, far).reason == "invalid"
 
 
+def test_a_prediction_may_lead_out_of_a_tight_place():
+    """The robot stands closer to something than a path usually has to keep away."""
+    path = StampedPath(9.5, np.column_stack([np.linspace(0.1, 1.5, 15), np.zeros(15)]), np.eye(4), goal_id=1)
+
+    def ask(*clearance):
+        return reanchor(path, 10.0, np.zeros(2), 1, lambda p: np.interp(p[:, 0], *clearance))
+    assert len(ask([0.0, 0.5, 2.0], [0.24, 0.30, 0.60]).path) > 12
+    assert ask([0.0, 0.3, 2.0], [0.24, 0.15, 0.60]).reason == "blocked"      # it gets tighter first
+    r = ask([0.0, 2.0], [0.24, 0.24])
+    assert r.path is None or np.linalg.norm(r.path[-1]) < 0.55               # it has to be over soon
+
+
 # ---- mapping half -----------------------------------------------------------------------------------
 def test_images_are_fused_with_the_calibrated_clock(run, monkeypatch):
     m, seen = feed(MapServer(g1.core_config()), run[1][:20]), []
@@ -204,14 +189,24 @@ def test_map_is_the_same_through_a_buffer(run):
     np.testing.assert_array_equal(direct.grid.state, coded.grid.state)
 
 
+def known_cells(grid):
+    """Rows (x, y, state) of all known cells, independent of how far the array reaches."""
+    y, x = np.nonzero(grid.state)
+    o = np.round(grid.origin / grid.cell).astype(int)
+    return np.column_stack([x + o[0], y + o[1], grid.state[y, x]])
+
+
 def test_stored_map_is_continued_by_another_session(run, tmp_path):
     data, packets, truth = run
     first = feed(MapServer(g1.core_config()), packets)
     first.save(tmp_path / "map")
     second = MapServer.load(g1.core_config(), tmp_path / "map")
-    assert not second.backend.localised and second.guidance(0.0).goal is None
-    np.testing.assert_array_equal(first.grid.state, second.grid.state)
-    assert len(first.color.extract()["xyz"]) == len(second.color.extract()["xyz"])
+    stored = second.stored[0]
+    assert not second.joined and not second.guidance(0.0).localised and len(second.color) == 0
+    np.testing.assert_array_equal(first.grid.state, stored.grid.state)
+    assert len(first.color.extract()["xyz"]) == len(stored.color)
+    with pytest.raises(ValueError):
+        second.save(tmp_path / "map")                                        # the stored map would be lost
     # The same place again, but the odometry starts somewhere else and looks another way.
     D = make(rot("z", 1.1), [3.0, -7.0, 0.4])
     later = []
@@ -219,22 +214,72 @@ def test_stored_map_is_continued_by_another_session(run, tmp_path):
         track = p.trajectory.copy()
         track[:, 0] += 100
         later.append(ScanPacket(**{**p.__dict__, "t": p.t + 100, "session": 2.0, "T_odom_imu": D @ p.T_odom_imu, "trajectory": track}))
-    before, found = len(second.color.extract()["xyz"]), None
+    before, found, goal = len(stored.color), None, None
     for k, p in enumerate(later):
         second.on_packet(p)
+        if k == 1:                                                           # a task is possible before the robot knows where it is
+            goal = second.planner.go_to(transform(D, np.array([[2.0, 0.5, 0.0]]))[0, :2], 0.3)
         second.background(200.0 + k)
-        if found is None and not second.backend.localised:
-            assert len(second.color.extract()["xyz"]) == before          # nothing is written while the robot is lost
+        if found is None and not second.joined:
+            assert len(stored.color) == before and len(second.color) > 0     # the stored map is not touched meanwhile
         elif found is None:
             found = k
+            assert second.planner.goal.id == goal.id and second.planner.goal.yaw == pytest.approx(0.3 - 1.1, abs=0.03)
+            np.testing.assert_allclose(second.planner.goal.position, [2.0, 0.5], atol=0.1)      # the same place in the other frame
+            assert before < len(second.color) < 1.3 * before
+            assert (second.grid.state > 0).sum() > 0.95 * (first.grid.state > 0).sum()
     # The room looks almost the same after half a turn (90 % of the points agree), so it must not answer at once.
     assert found is not None and found < 45
     E = inv(second.backend.T_map_odom @ D)
     assert np.linalg.norm(transform(E, later[found].T_odom_imu[None, :3, 3])[0] - later[found].T_odom_imu[:3, 3]) < 0.1 and rotation_angle(E[:3, :3]) < 0.02
     ids = {e[0] for e in second.backend.edges} | {e[1] for e in second.backend.edges}
-    n = len(second.backend.keyframes)
-    if n > len(first.backend.keyframes):
-        assert ids == set(range(n)) and any(e[0] < len(first.backend.keyframes) <= e[1] for e in second.backend.edges)      # one connected graph
+    frames = second.backend.keyframes
+    assert ids == set(range(len(frames))) == {k.id for k in frames}
+    assert any(frames[e[0]].session != frames[e[1]].session for e in second.backend.edges)        # one connected graph
+    # The union can be stored and is found again as a whole.
+    second.save(tmp_path / "both")
+    third = MapServer.load(g1.core_config(), tmp_path / "both").stored[0]
+    np.testing.assert_array_equal(known_cells(second.grid), known_cells(third.grid))
+    assert len(third.color) == len(second.color) and third.backend._fixed == second.backend._fixed > 0
+
+
+def test_a_wrong_place_contradicts_the_map(run):
+    """Half a turn away the scan still fits, but it shows walls where the map knows free ground, and the reverse."""
+    m = feed(MapServer(g1.core_config()), run[1])
+    check, k = ConsistencyCheck(m.grid, m.color), m.backend.keyframes[-1]
+    cloud, ground = k.points(), float(k.T_map_imu[2, 3] + run[1][-1].ground_offset)
+    right = check(k.T_map_imu, cloud, ground)
+    assert right.ok and right.conflict < 0.02 * right.common and right.common > 5
+    for turn, shift in ((np.pi, 0.0), (0.0, 1.5), (np.pi / 2, 0.0)):
+        T = make(rot("z", turn), [shift, 0, 0]) @ k.T_map_imu
+        assert not check(T, cloud, ground).ok
+
+
+def test_joined_maps_keep_the_frame_of_the_stored_one():
+    """Three keyframes of a stored map and two new ones, tied with an error. A loop closure must bend the new part."""
+    pts = np.random.default_rng(0).uniform(-3, 3, (300, 3)).astype(np.float32)
+
+    def walk(xs, y):
+        b = MapBackend()
+        for t, x in enumerate(xs):
+            b.add_scan(float(t), make(None, [x, y, 0]), pts)
+        return b
+    old, new = walk(np.arange(0, 3.6, 0.6), 0.0), walk(np.arange(0, 2.5, 0.6), 0.0)
+    n_old = len(old.keyframes)
+    with pytest.raises(ValueError):
+        new.join(old)                                                        # a keyframe is still open
+    new.close_keyframe(9.0)
+    new.move(make(rot("z", 0.2), [0.0, 1.0, 0.0]))
+    m = len(new.keyframes)
+    assert new.join(old) == m and [k.id for k in new.keyframes] == list(range(m + n_old))
+    assert {k.session for k in new.keyframes[:m]}.isdisjoint(k.session for k in new.keyframes[m:])
+    before = [k.T_map_imu.copy() for k in new.keyframes]
+    seen = inv(before[m]) @ before[0]
+    new.edges.append((m, 0, make(None, [0.0, 0.15, 0.0]) @ seen, 0.002, 0.05, True))
+    new.optimize()
+    np.testing.assert_allclose(new.keyframes[m].T_map_imu, before[m], atol=1e-9)
+    assert np.linalg.norm(new.keyframes[0].T_map_imu[:3, 3] - before[0][:3, 3]) > 0.05
+    np.testing.assert_allclose(new.T_map_odom @ new.keyframes[m - 1].T_odom_imu, new.keyframes[m - 1].T_map_imu, atol=1e-9)
 
 
 def test_a_robot_that_was_blind_for_too_long_starts_a_new_odometry_frame(run):
@@ -257,7 +302,8 @@ def test_a_robot_that_was_blind_for_too_long_starts_a_new_odometry_frame(run):
             voxels = len(server.color)
             server.on_packet(packet)
             if sessions and packet.session != sessions[-1]:
-                assert not server.backend.localised and len(server.color) == voxels > 1000      # the map is kept, but nothing is added
+                assert not server.joined and len(server.stored[0].color) == voxels > 1000       # the map is kept, but nothing is added
+                assert len(server.color) < voxels and server.planner.goal is None
             sessions.append(packet.session)
     assert len(set(sessions)) == 2 and sessions[-1] == pytest.approx(8.5, abs=0.5) and waiting > 5
     assert front.lat.events("odometry_restarted") == 1
@@ -279,8 +325,8 @@ def test_restarted_mapping_process_takes_over(run):
     m.background(1e3)
     left = Guidance.read(m.guidance(1e3).buffer())
     n = MapServer(g1.core_config())
-    n.resume(left, packets[50])
-    assert n.backend.localised and n.planner.goal.id == goal.id
+    n.resume(left, 1e3)
+    assert n.joined and n.planner.goal.id == goal.id
     feed(n, packets[50:70], 1e3)
     np.testing.assert_allclose(n.backend.T_map_odom, left.T_map_odom, atol=1e-9)
     assert n.planner.path is not None and n.planner.go_to((0, 0)).id > goal.id

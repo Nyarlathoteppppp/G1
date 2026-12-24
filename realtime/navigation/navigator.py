@@ -91,11 +91,12 @@ class GlobalPlanner:
         self._visited: list[np.ndarray] = []
         self._empty_since: float | None = None
 
-    def go_to(self, position, yaw: float | None = None, label: str = "") -> Goal:
-        return self._set(Goal(self._next(), np.asarray(position, float)[:2], yaw, label))
+    def go_to(self, position, yaw: float | None = None, label: str = "", again: bool = False) -> Goal:
+        """`again`: part of a longer task that remembers which frontiers have been tried."""
+        return self._set(Goal(self._next(), np.asarray(position, float)[:2], yaw, label), again)
 
-    def explore(self, label: str = "") -> Goal:
-        return self._set(Goal(self._next(), None, None, label))
+    def explore(self, label: str = "", again: bool = False) -> Goal:
+        return self._set(Goal(self._next(), None, None, label), again)
 
     def resolve(self, goal_id: int, position, yaw: float | None = None) -> bool:
         """Turns a running search into a metric goal. Late answers for an older goal are ignored."""
@@ -129,9 +130,9 @@ class GlobalPlanner:
         self._count += 1
         return self._count
 
-    def _set(self, g: Goal | None) -> Goal | None:
+    def _set(self, g: Goal | None, again: bool = False) -> Goal | None:
         self.goal, self.path, self.exhausted, self._last = g, None, False, -np.inf
-        self._frontier, self._visited, self._empty_since, self.frontiers = None, [], None, []
+        self._frontier, self._visited, self._empty_since, self.frontiers = None, self._visited if again else [], None, []
         return g
 
     def update(self, now: float, grid: GlobalGrid, local: LocalView, T_odom_imu: np.ndarray, T_map_odom: np.ndarray, start: np.ndarray,
@@ -178,10 +179,14 @@ class GlobalPlanner:
             self._frontier = None
         return True
 
+    def open_frontiers(self, g: _core.Grid, start: np.ndarray) -> list:
+        """Borders of the unknown that have not been tried yet."""
+        self.frontiers = _core.find_frontiers(g, start, self.cfg.grid, self.cfg.frontier_min_cells)
+        return [f for f in self.frontiers if all(np.linalg.norm(f.point - v) > 0.8 for v in self._visited)]
+
     def _choose_frontier(self, g, start, grid) -> np.ndarray | None:
         c = self.cfg
-        self.frontiers = _core.find_frontiers(g, start, c.grid, c.frontier_min_cells)
-        fs = [f for f in self.frontiers if all(np.linalg.norm(f.point - v) > 0.8 for v in self._visited)]
+        fs = self.open_frontiers(g, start)
         if self._frontier is not None and np.linalg.norm(self._frontier - start) < 0.7:
             self._visited.append(self._frontier)
             self._frontier = None
@@ -235,6 +240,8 @@ class LocalNavigator:
         self.cfg = c = config
         c.local.max_vx, c.local.max_wz = c.max_speed, c.max_yaw_rate
         self._away = _variant(c.local, w_clearance=4.0, w_lateral=0.2, w_backward=0.2, comfortable=0.6)
+        # With the usual weights the wish for more room balances the last third of a radian of a turn, and the robot stands still.
+        self._turn = _variant(c.local, w_clearance=0.2, w_heading=3.0)
         self.drift = DriftObserver(lag=c.local.lag_v)
         self.guidance: Guidance | None = None
         self.goal: Goal | None = None
@@ -327,7 +334,7 @@ class LocalNavigator:
                     self.mode = out.mode = Mode.ARRIVED
                     return out
                 out.note = "final turn"
-                return self._supervise(now, out, plan(c.local, limit=0.0, distance=0.0, heading=goal_yaw), pose[2], near)
+                return self._supervise(now, out, plan(self._turn, limit=0.0, distance=0.0, heading=goal_yaw), pose[2], near)
 
         if route is None or len(route) < 2:
             out.note = "no global path"
@@ -350,7 +357,7 @@ class LocalNavigator:
         c.local.w_reference = 0.6 * out.prior.weight
         limit = c.max_speed if goal_distance > 1.0 else min(c.max_speed, max(c.final_speed, 0.6 * goal_distance))
         limit = min(limit, self._blind_limit(local.blind, pose))
-        moves = plan(c.local, field_, out.prior.path, limit, goal_distance, goal_yaw)
+        moves = plan(c.local, field_, out.prior.path, limit)         # the heading of the goal has to wait until the robot is there
 
         # Distance to go at the robot; the smallest value nearby, because the robot itself may stand in an inflated cell.
         r = int(0.3 / cell)
@@ -458,6 +465,8 @@ class Navigator:
 
 def remaining_path(path: np.ndarray, p: np.ndarray, max_offset: float = 0.8) -> np.ndarray | None:
     """Part of a polyline that still lies ahead, starting at p; None when p has left the polyline."""
+    if len(path) == 1:                           # the goal is where the robot stood when the route was planned
+        path = np.vstack([path, path])
     a, d = path[:-1], np.diff(path, axis=0)
     u = np.clip(((p - a) * d).sum(1) / np.maximum((d ** 2).sum(1), 1e-9), 0, 1)
     dist = np.linalg.norm(a + u[:, None] * d - p, axis=1)

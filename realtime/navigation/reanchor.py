@@ -39,6 +39,7 @@ class ReanchorConfig:
     max_offset: float = 0.45         # robot must still be this close to the path [m]
     min_remaining: float = 0.35      # path left in front of the robot [m]
     clearance: float = 0.28          # required distance of the remaining path to obstacles [m]
+    escape_length: float = 0.5       # on this first part it only has to stay as clear as the robot is now [m]
 
 
 @dataclass
@@ -75,8 +76,12 @@ def reanchor(pred: StampedPath | None, now: float, position: np.ndarray, goal_id
         return Reanchored(None, 0.0, "consumed")
     seg = np.concatenate([np.linspace(rest[i], rest[i + 1], 6)[1:] for i in range(len(rest) - 1)])
     clear = np.asarray(clearance_at(seg))
-    if (clear < cfg.clearance).any():
-        n = int(np.argmax(clear < cfg.clearance))
+    # A robot that already stands in a tight place may follow a path out of it, as long as it does not get tighter.
+    here = float(np.asarray(clearance_at(q[None]))[0])
+    near = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(np.vstack([q, seg]), axis=0), axis=1))][1:] < cfg.escape_length
+    tight = clear < np.where(near, min(cfg.clearance, here - 0.02), cfg.clearance)
+    if tight.any():
+        n = int(np.argmax(tight))
         if n < 6:  # blocked right away
             return Reanchored(None, 0.0, "blocked")
         rest = np.vstack([q, seg[: n - 2]])

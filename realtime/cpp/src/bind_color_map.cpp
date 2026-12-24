@@ -204,6 +204,23 @@ void bind_color_map(py::module_& m) {
              s.load(xyz.data(), rgb.data(), info.data(), hits.data(), views.data(), owner.data(), n);
            },
            py::arg("xyz"), py::arg("rgb"), py::arg("info"), py::arg("hits"), py::arg("views"), py::arg("owner"))
+      .def("sees", &ColorMap::sees, py::arg("eye"), py::arg("point"), py::arg("stop_short") = 0.35, py::arg("min_hits") = 2,
+           "Whether nothing solid lies between the two points; the last stop_short metres are not checked")
+      .def("first_solid",
+           [](const ColorMap& s, const V3& eye, CArray<float> xyz, double stop_short, int min_hits) {
+             check_xyz(xyz, "points");
+             const py::ssize_t n = xyz.shape(0);
+             py::array_t<float> out(n);
+             const float* p = xyz.data();
+             float* o = out.mutable_data();
+             {
+               py::gil_scoped_release nogil;
+               for (py::ssize_t i = 0; i < n; ++i) o[i] = float(s.first_solid(eye, V3(p[3 * i], p[3 * i + 1], p[3 * i + 2]), stop_short, min_hits));
+             }
+             return out;
+           },
+           py::arg("eye"), py::arg("points"), py::arg("stop_short") = 0.35, py::arg("min_hits") = 2,
+           "Distance from eye to the first occupied voxel on the way to every point, -1 where the line is free")
       .def("evict",
            [](ColorMap& s, const V3& c, double r) {
              ColorMap::Extract e;

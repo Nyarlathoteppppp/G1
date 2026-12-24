@@ -25,8 +25,11 @@ bash realtime/run.sh status  --prefix sim_
 bash realtime/run.sh arm     --prefix sim_          # 打开安全门；仿真通道与真机通道互相隔离
 bash realtime/run.sh goto 3.0 1.5 --prefix sim_     # 地图坐标，米
 bash realtime/run.sh explore --prefix sim_          # 没有目标，自主探索
+bash realtime/run.sh find extinguisher --prefix sim_    # 按名字找东西，启动时要加 --detector，见下
 bash realtime/run.sh save maps/office --prefix sim_
 ```
+
+按名字找东西需要一个检测器进程。仿真里可以用 `--detector color`（按颜色识别仿真物体，不需要权重），真实图像用 OWLv2：`--detector <权重目录> --detector-python <装有 PyTorch 与 Transformers 的解释器>`。`sim office --detector color --find extinguisher` 会直接执行整个找物任务。
 
 故障注入：`--inject stop:mapping:12:9` 让建图进程在第 12 秒卡死 9 秒，`--inject kill:control:15` 杀掉控制进程。
 
@@ -36,7 +39,7 @@ bash realtime/run.sh save maps/office --prefix sim_
 bash realtime/run.sh run --viewer --record logs/walk1          # 真机传感器由适配进程提供
 bash realtime/run.sh info logs/walk1                           # 频率、间断、延迟
 bash realtime/run.sh run --replay logs/walk1 --viewer          # 同样的代码重新处理
-bash realtime/run.sh run --map maps/office --viewer            # 载入旧地图，自动重定位后继续
+bash realtime/run.sh run --map maps/office --viewer            # 载入旧地图；认出后自动合并，之前也能工作
 ```
 
 公开数据集（下载方法见 [datasets.md](../docs/realtime/datasets.md)）：`run.sh bench lio_grandtour`、`lio_bag`、`long_run`、`fusion_ablation` 等，`run.sh bench` 列出全部。
@@ -60,12 +63,12 @@ bash realtime/run.sh run --viewer --camera front.toml                   # 有相
 | 目录 | 内容 |
 | --- | --- |
 | `cpp/` | C++ 核心：里程计 `lio.cpp`、局部地图 `local_map.cpp`、彩色地图 `color_map.cpp`、子图配准与位姿图 `pose_graph.cpp`、规划 `planner.cpp`、仿真光线投射 |
-| `runtime/` | 进程、共享内存通道、消息、录制、主程序；`core.py` 是同一套逻辑的单进程同步版，供测试和回放 |
-| `localization/`、`mapping/` | 腿部里程计；关键帧、回环、重定位、全局可通行图 |
+| `runtime/` | 进程、共享内存通道、消息、录制、主程序；`stored.py` 旧地图识别与合并，`search.py` 找物任务；`core.py` 是同一套逻辑的单进程同步版，供测试和回放 |
+| `localization/`、`mapping/` | 腿部里程计；关键帧、回环、重定位、反证、全局可通行图 |
 | `navigation/`、`safety/` | 全局与局部规划、过期预测重锚定；安全门 |
 | `calibration/`、`synchronization/` | 相机外参与时间在线标定、关节运动学；时钟换算 |
 | `g1_adapter/` | 唯一接触机器人的代码：DDS 收发、运动许可、只读探测、模拟机器人 |
-| `vision/`、`semantic_memory/` | LingBot-Navi 局部规划器与全局模型接入；空间记忆、目标定位 |
+| `vision/`、`semantic_memory/` | LingBot-Navi 局部规划器与全局模型、开放词表检测器；空间记忆、物体地图、相机覆盖、目标定位 |
 | `visualization/` | 浏览器三维界面 |
 | `simulation/` | MuJoCo G1、雷达与相机模型、行人、故障 |
 | `benchmarks/`、`tests/` | 基准与单元测试 |
@@ -83,7 +86,7 @@ core.on_imu(rows)                       # (N, 7)：时间、角速度 rad/s、�
 core.on_scan(LidarScan(t0, t_end, xyz, rel_time))      # rel_time：每个点相对 t0 的秒数
 core.offer_image(0, camera_model, bgr, t)              # 可选
 core.background(now)                    # 每 0.2 s 一次：回环、全局规划
-core.nav.go_to([3.0, 1.5])
+core.nav.go_to([3.0, 1.5])              # 或 core.map.look_with(detector) 之后 core.map.find("fire extinguisher", now)
 core.plan(now); out = core.guard(now)   # 局部规划、安全门；out.command = vx, vy, wz
 points = core.color.extract()           # xyz、颜色、观测次数
 ```

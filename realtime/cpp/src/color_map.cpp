@@ -556,6 +556,21 @@ void ColorMap::extract_block(uint64_t key, Extract& e, int min_hits) const {
     if (v.hits >= min_hits) append(b, o, v, e);
 }
 
+double ColorMap::first_solid(const V3& eye, const V3& p, double stop_short, int min_hits) const {
+  const V3 d = p - eye;
+  const double n = d.norm(), inv = 1.0 / cfg_.voxel;
+  for (double s = 0.2; s < n - stop_short; s += 0.7 * cfg_.voxel) {
+    const V3 q = (eye + d * (s / n)) * inv;
+    const int x = ifloor(q.x()), y = ifloor(q.y()), z = ifloor(q.z());
+    const int id = index_.find(pack_key(x >> 3, y >> 3, z >> 3));
+    if (id < 0) continue;
+    const Block& b = blocks_[size_t(id)];
+    const uint16_t slot = b.index[size_t(((x & 7) << 6) | ((y & 7) << 3) | (z & 7))];
+    if (slot && b.v[size_t(slot - 1)].hits >= min_hits) return s;
+  }
+  return -1;
+}
+
 void ColorMap::load(const float* xyz, const float* rgb, const float* info, const int32_t* hits, const int32_t* views,
                     const int32_t* owner, size_t n) {
   ++version_;

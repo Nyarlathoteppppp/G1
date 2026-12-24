@@ -16,6 +16,8 @@ import numpy as np
 from realtime import _core
 from realtime.geometry import inv, rotation_angle, transform, yaw_of
 
+from .consistency import Consistency, ConsistencyCheck
+
 _CLOUD_SCALE = 0.004  # keyframe clouds are stored as int16 with this resolution [m]
 
 
@@ -83,6 +85,8 @@ class RelocResult:
     inlier_ratio: float
     runner_up: float
     candidates: int
+    refused: int = 0                    # good matches that contradict the map, see `consistency.py`
+    place: Consistency | None = None    # of the pose above
 
 
 class MapBackend:
@@ -90,15 +94,14 @@ class MapBackend:
         self.cfg = config or BackendConfig()
         self.keyframes: list[Keyframe] = []
         self.edges: list[tuple] = []
-        self.session = 0
-        self._loops_tried = 0
+        self.session = 0                  # number of the running session among the keyframes
         self._parts: list[np.ndarray] = []
         self._part_poses: list[np.ndarray] = []
         self._last_T: np.ndarray | None = None
         self._travel = 0.0
         self._T_map_odom = np.eye(4)
-        self._session_start = 0           # first keyframe of the running session
-        self._localised = True            # False: running session is not yet tied to the stored map
+        self._newest: int | None = None   # last keyframe of the running session
+        self._fixed = 0                   # keyframe that stays in its place when the graph is optimised
         self._reference_bev = None
         self._relative = (None, np.zeros(0))
 
@@ -111,10 +114,6 @@ class MapBackend:
     def current_id(self) -> int:
         """Keyframe id that owns points observed now (the keyframe being accumulated)."""
         return len(self.keyframes)
-
-    @property
-    def localised(self) -> bool:
-        return self._localised
 
     # ---- input --------------------------------------------------------------------------------
     def add_scan(self, t: float, T_odom_imu: np.ndarray, points_imu: np.ndarray, drift: float = 0.0) -> Keyframe | None:
@@ -135,9 +134,12 @@ class MapBackend:
             if len(self._parts) > 40:  # standing still: keep the freshest scans only
                 del self._parts[1:21], self._part_poses[1:21]
             return None
-        return self._close_keyframe(t, drift)
+        return self.close_keyframe(t, drift)
 
-    def _close_keyframe(self, t: float, drift: float = 0.0) -> Keyframe:
+    def close_keyframe(self, t: float, drift: float = 0.0) -> Keyframe | None:
+        """Makes a keyframe of the scans collected since the last one. None if there are none."""
+        if not self._part_poses:
+            return None
         T = self._part_poses[-1]
         Ti = inv(T)
         cloud = np.concatenate([transform(Ti @ P, p) for P, p in zip(self._part_poses, self._parts)])
@@ -145,24 +147,25 @@ class MapBackend:
         cloud = cloud[np.abs(cloud).max(1) < 32000 * _CLOUD_SCALE]
         kf = Keyframe(len(self.keyframes), t, T.copy(), self._T_map_odom @ T, np.round(cloud / _CLOUD_SCALE).astype(np.int16),
                       self._travel, self.session)
-        if self.keyframes and self.keyframes[-1].session == self.session:
-            prev = self.keyframes[-1]
+        if self._newest is not None:
+            prev = self.keyframes[self._newest]
             step = max(1.0, (kf.travel - prev.travel) / self.cfg.keyframe_distance)
             self.edges.append((prev.id, kf.id, inv(prev.T_odom_imu) @ T, self.cfg.odom_sigma_rot * step ** 0.5,
                                float(np.hypot(self.cfg.odom_sigma_pos * step ** 0.5, drift)), False))
-        elif self.keyframes and self._localised:
+        elif self.keyframes:
             self._tie(kf)
         self.keyframes.append(kf)
+        self._newest = kf.id
         self._parts, self._part_poses = [], []
         return kf
 
     def _tie(self, kf: Keyframe) -> None:
-        """Connects the first keyframe of a session with the nearest stored one, or the graph would fall apart."""
+        """Connects a keyframe with the nearest one of another session, or the graph would fall apart."""
         o = min((k for k in self.keyframes if k.session != kf.session), key=lambda o: np.linalg.norm(o.T_map_imu[:3, 3] - kf.T_map_imu[:3, 3]))
         self.edges.append((o.id, kf.id, inv(o.T_map_imu) @ kf.T_map_imu, 0.01, 0.05, False))
 
     # ---- loop closure -------------------------------------------------------------------------
-    def _submap(self, ids, exclude_session_after: float | None = None) -> _core.Submap:
+    def _submap(self, ids) -> _core.Submap:
         s = _core.Submap()
         for i in ids:
             s.add(self.keyframes[i].points(), self.keyframes[i].T_map_imu)
@@ -179,7 +182,7 @@ class MapBackend:
     def detect_loop(self, kf: Keyframe) -> LoopResult | None:
         """Matches a keyframe against the closest old place. Expensive (tens of ms), call from the back-end thread."""
         c = self.cfg
-        if not self._localised or kf.id % c.loop_every:
+        if kf.id % c.loop_every:
             return None
         p = kf.T_map_imu[:3, 3]
         best, best_d = None, np.inf
@@ -193,8 +196,8 @@ class MapBackend:
                 best, best_d = o, d
         if best is None:
             return None
-        ids = [i for i in range(max(0, best.id - c.loop_neighbours), min(kf.id, best.id + c.loop_neighbours + 1))
-               if self.keyframes[i].session != kf.session or kf.travel - self.keyframes[i].travel > c.loop_min_travel * 0.5]
+        near = self.keyframes[max(0, best.id - c.loop_neighbours):min(kf.id, best.id + c.loop_neighbours + 1)]
+        ids = [o.id for o in near if o.session == best.session and (o.session != kf.session or kf.travel - o.travel > c.loop_min_travel * 0.5)]
         a = _core.AlignConfig()
         a.gate_initial = 0.8
         r = self._submap(ids).align(self._source(kf), kf.T_map_imu, a)
@@ -210,14 +213,15 @@ class MapBackend:
         """Optimises all keyframes. Returns T_new * inv(T_old) per keyframe plus one entry for the open keyframe, or None when
         nothing would move by `min_correction`. Moving the map takes a second and merges neighbouring voxels, and a robot that
         walks back along a corridor closes a loop every few metres. The edges stay, so nothing is lost for the next time."""
-        old = [k.T_map_imu for k in self.keyframes]
-        poses, _ = _core.optimize_pose_graph(old, self.edges, self.cfg.gravity_sigma)
+        old, n, f = [k.T_map_imu for k in self.keyframes], len(self.keyframes), self._fixed
+        poses, _ = _core.optimize_pose_graph(old[f:] + old[:f], [((i - f) % n, (j - f) % n, *e) for i, j, *e in self.edges], self.cfg.gravity_sigma)
+        poses = list(poses[n - f:]) + list(poses[:n - f])       # the first one does not move
         if max(np.linalg.norm(n[:3, 3] - o[:3, 3]) + self.cfg.correction_lever * rotation_angle(n[:3, :3] @ o[:3, :3].T) for n, o in zip(poses, old)) < self.cfg.min_correction:
             return None
         for k, T in zip(self.keyframes, poses):
             k.T_map_imu = T
         out = [n @ inv(o) for n, o in zip(poses, old)]
-        last = self.keyframes[-1]
+        last = self.keyframes[self._newest]
         before = self._T_map_odom
         self._T_map_odom = last.T_map_imu @ inv(last.T_odom_imu)
         out.append(self._T_map_odom @ inv(before))
@@ -233,7 +237,7 @@ class MapBackend:
             for i, j, T, _, sigma, loop in self.edges:
                 way = 0.0 if loop else float(np.linalg.norm(T[:3, 3]))
                 near[i].append((j, sigma ** 2, way)), near[j].append((i, sigma ** 2, way))
-            out, queue = np.full(len(near), np.inf), [(0.0, 0.0, len(near) - 1)] if near else []
+            out, queue = np.full(len(near), np.inf), [(0.0, 0.0, len(near) - 1 if self._newest is None else self._newest)] if near else []
             while queue:
                 var, way, i = heapq.heappop(queue)
                 if np.isfinite(out[i]):
@@ -286,16 +290,17 @@ class MapBackend:
         occ = (hist >= 3).astype(np.float32)
         return maximum_filter(occ, 3) * 0.6 + occ * 0.4, lo, np.array(grounds)
 
-    def relocalize(self, cloud_imu: np.ndarray, T_odom_imu: np.ndarray, ids=None) -> RelocResult:
+    def relocalize(self, cloud_imu: np.ndarray, T_odom_imu: np.ndarray, ids=None, check: ConsistencyCheck | None = None) -> RelocResult:
         """Finds the pose of a gravity-aligned local cloud in the stored map without an initial guess.
 
         Roll and pitch come from the odometry. Position and yaw are searched exhaustively by correlating
-        the bird's-eye view of upright structure, then verified by 3D registration.
+        the bird's-eye view of upright structure, then verified by 3D registration. `check` throws out the poses at which
+        the scan contradicts the map. Without it a robot outside the mapped area is often "found" at a wrong place.
         """
         from scipy import fft
 
         c = self.cfg
-        ids = list(range(self._session_start)) if ids is None else list(ids)
+        ids = list(range(len(self.keyframes))) if ids is None else list(ids)
         if not ids:
             return RelocResult(False, np.eye(4), 0.0, 0.0, 0)
         if self._reference_bev is None or self._reference_bev[0] != tuple(ids):
@@ -336,11 +341,21 @@ class MapBackend:
             cs, sn = np.cos(yaw), np.sin(yaw)
             T0[:3, :3] = np.array([[cs, -sn, 0], [sn, cs, 0], [0, 0, 1]]) @ L[:3, :3]
             T0[:3, 3] = [p[0], p[1], z]
-            near = [i for i in ids if np.linalg.norm(self.keyframes[i].T_map_imu[:2, 3] - p) < 6.0] or ids
-            near = near[:: max(1, len(near) // 14)]
-            r = self._submap(near).align(cloud_imu, T0)
+            r = self.register(cloud_imu, T0, ids)
             found.append((r.inlier_ratio if r.converged else 0.0, r))
         found.sort(key=lambda f: -f[0])
+        refused, place = 0, None
+        if check is not None:
+            kept = []
+            for s, r in found:
+                if s < c.reloc_inlier:
+                    break
+                k = check(r.T, cloud_imu, self.ground_at(r.T[:2, 3]))
+                kept += [(s, r, k)] if k.ok else []
+            refused = sum(s >= c.reloc_inlier for s, _ in found) - len(kept)
+            if not kept:
+                return RelocResult(False, found[0][1].T, found[0][0], 0.0, len(cand), refused)
+            found, place = [(s, r) for s, r, _ in kept] + [f for f in found if f[0] < c.reloc_inlier], kept[0][2]
         best = found[0]
         second = 0.0
         for s, r in found[1:]:
@@ -349,42 +364,53 @@ class MapBackend:
                 second = s
                 break
         ok = best[0] >= c.reloc_inlier and best[0] - second >= c.reloc_margin
-        return RelocResult(ok, best[1].T, best[0], second, len(cand))
+        return RelocResult(ok, best[1].T, best[0], second, len(cand), refused, place)
 
-    # ---- sessions -----------------------------------------------------------------------------
-    def start_session(self) -> None:
-        """Begins a new run on top of the stored keyframes. The pose in the map is unknown until `anchor`."""
-        self.session += 1
-        self._session_start = len(self.keyframes)
-        self._localised = self._session_start == 0
-        self._last_T, self._parts, self._part_poses = None, [], []
-        self._T_map_odom = np.eye(4)
+    def register(self, cloud_imu: np.ndarray, T0: np.ndarray, ids=None):
+        """Matches a cloud with the keyframes around a supposed pose."""
+        ids = range(len(self.keyframes)) if ids is None else ids
+        near = [i for i in ids if np.linalg.norm(self.keyframes[i].T_map_imu[:2, 3] - T0[:2, 3]) < 6.0] or list(ids)
+        return self._submap(near[:: max(1, len(near) // 14)]).align(cloud_imu, T0)
 
+    def ground_at(self, xy: np.ndarray) -> float:
+        """Height of the ground in the map at the nearest keyframe that `relocalize` has searched [m]."""
+        g = self._reference_bev[3]
+        return float(g[int(np.argmin(np.linalg.norm(g[:, :2] - xy, axis=1))), 2])
+
+    # ---- several maps -------------------------------------------------------------------------
     def recent_cloud(self, seconds: float = 2.0) -> tuple[np.ndarray, np.ndarray] | None:
         """Cloud accumulated for the open keyframe plus the previous one, in the current IMU frame."""
         if not self._part_poses:
             return None
         T = self._part_poses[-1]
         parts = [transform(inv(T) @ P, p) for P, p in zip(self._part_poses, self._parts)]
-        if len(self.keyframes) > self._session_start:
-            k = self.keyframes[-1]
+        if self._newest is not None:
+            k = self.keyframes[self._newest]
             parts.append(transform(inv(T) @ k.T_odom_imu, k.points()))
         return _core.voxel_filter(np.concatenate(parts), self.cfg.cloud_leaf), T
 
-    def anchor(self, T_map_imu: np.ndarray, T_odom_imu: np.ndarray) -> list[np.ndarray]:
-        """Ties the running session to the stored map. Returns corrections like `optimize`."""
-        before = self._T_map_odom
-        self._T_map_odom = T_map_imu @ inv(T_odom_imu)
-        C = self._T_map_odom @ inv(before)
-        out = [np.eye(4)] * self._session_start
-        for k in self.keyframes[self._session_start:]:
-            k.T_map_imu = C @ k.T_map_imu
-            out.append(C)
-        out.append(C)
-        self._localised = True
-        if self._session_start and len(self.keyframes) > self._session_start:
-            self._tie(self.keyframes[self._session_start])
-        return out
+    def move(self, T: np.ndarray) -> list[np.ndarray]:
+        """Expresses the whole map in another frame. Returns corrections like `optimize`."""
+        for k in self.keyframes:
+            k.T_map_imu = T @ k.T_map_imu
+        self._T_map_odom, self._reference_bev = T @ self._T_map_odom, None
+        return [T] * (len(self.keyframes) + 1)
+
+    def join(self, other: "MapBackend") -> int:
+        """Takes over the keyframes of another map in the same frame, which must not be used any more. The own ones keep their
+        numbers; the one being collected must have been closed. The other map stays where it is when the graph is optimised.
+        Returns what was added to its numbers."""
+        if self._part_poses:
+            raise ValueError("close the open keyframe first, its number would be given away")
+        n, later = len(self.keyframes), 1 + max([self.session] + [k.session for k in self.keyframes])
+        for k in other.keyframes:
+            k.id, k.session = k.id + n, k.session + later
+        self.keyframes += other.keyframes
+        self.edges += [(i + n, j + n, *e) for i, j, *e in other.edges]
+        self._fixed, self._reference_bev = n + other._fixed, None
+        if self._newest is not None:
+            self._tie(self.keyframes[self._newest])
+        return n
 
     # ---- storage ------------------------------------------------------------------------------
     def save(self, path: str | Path) -> None:
@@ -395,7 +421,7 @@ class MapBackend:
         path, ks = Path(path), list(self.keyframes)
         poses = [k.T_map_imu.copy() for k in ks]
         edges = [[i, j, np.asarray(T).ravel().tolist(), r, p, b] for i, j, T, r, p, b in self.edges]
-        graph = json.dumps({"version": 1, "session": self.session, "edges": edges})
+        graph = json.dumps({"version": 1, "session": self.session, "fixed": self._fixed, "edges": edges})
 
         def write() -> None:
             path.mkdir(parents=True, exist_ok=True)
@@ -411,6 +437,7 @@ class MapBackend:
 
     @classmethod
     def load(cls, path: str | Path, config: BackendConfig | None = None) -> "MapBackend":
+        """The stored keyframes. To go on from there, `join` them to the backend of the running session."""
         path = Path(path)
         b = cls(config)
         with np.load(path / "keyframes.npz", allow_pickle=False) as d:
@@ -421,10 +448,7 @@ class MapBackend:
                                             float(d["travel"][i]), int(d["session"][i])))
         g = json.loads((path / "graph.json").read_text())
         b.edges = [(i, j, np.array(T).reshape(4, 4), r, p, bool(w)) for i, j, T, r, p, w in g["edges"]]
-        b.session = int(g["session"])
-        if b.keyframes:
-            b._travel = b.keyframes[-1].travel
-        b.start_session()
+        b._fixed = int(g.get("fixed", 0))
         return b
 
     def bytes(self) -> int:

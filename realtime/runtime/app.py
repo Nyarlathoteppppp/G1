@@ -6,6 +6,7 @@
     python -I -m realtime.runtime.app run --camera front.toml --viewer --record LOG  # the same with a live camera
     python -I -m realtime.runtime.app camera front.toml --create                     # describe the connected camera in a file
     python -I -m realtime.runtime.app goto 3.0 1.5        # map coordinates [m]
+    python -I -m realtime.runtime.app find "fire extinguisher"    # needs `run --camera ... --detector WEIGHTS`
     python -I -m realtime.runtime.app arm | disarm | cancel | explore [label] | save DIR | status
     python -I -m realtime.runtime.app record LOG | info LOG
 
@@ -93,13 +94,29 @@ def mapping(a: argparse.Namespace) -> int:
 
         view = lambda core: LiveView(core, a.host, a.port, source=a.source)
     cameras = {i: named_camera(name, a.camera_size) for i, name in enumerate(a.camera)}
-    m = Mapping(g1.core_config(), cameras, view, a.prefix, a.map, a.autosave, a.autosave_period)
+    detector = None
+    if a.detector:
+        from realtime.vision.open_vocabulary import RemoteDetector
+
+        if not cameras:
+            raise SystemExit("--detector needs a --camera")
+        python = a.detector_python or sys.executable
+        if a.detector == "color":            # stand-in for the simulation
+            detector = RemoteDetector({}, python, "realtime.simulation.detector:ColorModel")
+        else:
+            detector = RemoteDetector({"weights": str(Path(a.detector).resolve()), "threads": a.detector_threads}, python, threads=a.detector_threads)
+    m = Mapping(g1.core_config(), cameras, view, a.prefix, a.map, a.autosave, a.autosave_period, detector)
     if m.view is not None:
         print("viewer:", m.view.url, flush=True)
     try:
         m.run(stop)
         if a.save:
-            m.map.save(a.save)
+            try:
+                m.map.save(a.save)
+            except ValueError as e:          # the map to continue, and the robot never came to a place it knows
+                beside = str(Path(a.save).resolve()) + "_new"
+                m.map.save(beside)
+                print(f"{e}; the new map is in {beside}", flush=True)
         _write(a.log, "mapping", {"status": m.status(), **m.lat.summary()})
     finally:
         m.close()
@@ -192,7 +209,8 @@ def run(a: argparse.Namespace) -> int:
     me = "realtime.runtime.app"
     mapping_args = [me, "mapping", *common, "--host", a.host, "--port", str(a.port)]
     for flag, value in (("--map", a.map), ("--save", a.save), ("--autosave", a.autosave), ("--autosave-period", str(a.autosave_period)), *(("--camera", c) for c in a.camera),
-                        ("--source", f"仿真 {a.sim}" if a.sim else f"回放 {Path(a.replay).name}" if a.replay else "G1")):
+                        ("--source", f"仿真 {a.sim}" if a.sim else f"回放 {Path(a.replay).name}" if a.replay else "G1"),
+                        ("--detector", a.detector), ("--detector-python", a.detector_python), ("--detector-threads", str(a.detector_threads))):
         mapping_args += [flag, value] if value else []
     mapping_args += ["--camera-size", *map(str, (320, 240) if a.sim else a.camera_size)] + (["--viewer"] if a.viewer else [])
     children = [Child("control", [me, "control", *common] + (["--no-robot-state"] if a.no_robot_state else [])
@@ -207,6 +225,7 @@ def run(a: argparse.Namespace) -> int:
     if a.sim:
         sim = ["realtime.simulation.live_robot", a.sim, "--seed", str(a.seed), "--duration", str(a.duration), "--prefix", a.prefix]
         sim += (["--camera", a.camera[0]] if a.camera else []) + (["--no-mission"] if a.no_mission else []) + (["--save", str(Path(a.log, "trace.npz"))] if a.log else [])
+        sim += ["--find", a.find] if a.find else []
         children.append(Child("robot", sim, restart=False, nice=-5))
     else:
         for i, name in enumerate(a.camera if not a.replay else ()):
@@ -253,6 +272,8 @@ def request(a: argparse.Namespace) -> int:
         m.update(x=a.x, y=a.y, yaw=a.yaw)
     elif a.command == "explore":
         m["label"] = a.label
+    elif a.command == "find":
+        m["phrase"] = a.phrase
     elif a.command == "save":
         m["path"] = str(Path(a.path).resolve())
     try:
@@ -294,6 +315,9 @@ def main(argv=None) -> int:
         p.add_argument("--save", help="store the map in this directory at the end")
         p.add_argument("--autosave", help="store the map in this directory regularly; used again if the mapping process crashes")
         p.add_argument("--autosave-period", type=float, default=60.0)
+        p.add_argument("--detector", help="directory of the OWLv2 weights, makes `find` possible; `color` is a stand-in for the simulation")
+        p.add_argument("--detector-python", help="interpreter with PyTorch and Transformers")
+        p.add_argument("--detector-threads", type=int, default=2)
     m.add_argument("--source", default="")
     v = add("camera", "camera process only, or --create")
     v.add_argument("file", help="camera file, see realtime/sensors/camera_file.py")
@@ -313,10 +337,12 @@ def main(argv=None) -> int:
     r.add_argument("--inject", action="append", default=[], metavar="KIND:PROCESS:TIME[:DURATION]",
                    help="fault test: stop (for DURATION seconds) or kill the process control, mapping or robot")
     r.add_argument("--no-mission", action="store_true", help="goals and arming come from the command line")
+    r.add_argument("--find", metavar="PHRASE", help="the simulated operator asks for this thing instead of the goal of the scene")
     add("arm", "open the safety gate"), add("disarm", "close it"), add("cancel", "drop the goal"), add("status", "print the state of both processes")
     g = add("goto", "walk to a point of the map")
     g.add_argument("x", type=float), g.add_argument("y", type=float), g.add_argument("yaw", type=float, nargs="?")
     add("explore", "search without a goal").add_argument("label", nargs="?", default="")
+    add("find", "look for a thing and walk to it").add_argument("phrase", help="short English noun phrase")
     add("save", "store the map").add_argument("path")
     c = add("record", "record sensors and decisions")
     c.add_argument("path"), c.add_argument("--with-odometry", action="store_true")

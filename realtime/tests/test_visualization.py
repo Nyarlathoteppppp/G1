@@ -160,9 +160,10 @@ def test_trajectory_follows_a_loop_closure():
         tr.add(backend, np.array([v, 0, -0.8]))
     n = len(backend.keyframes)
     assert n >= 2 and np.allclose(tr.xyz, np.column_stack([x, 0 * x, 0 * x - 0.8]))
-    backend.anchor(make(rot("z", np.pi / 2), [1.0, 0, 0]) @ make(None, [x[-1], 0, 0]), make(None, [x[-1], 0, 0]))
+    backend.move(make(rot("z", np.pi / 2), [1.0, 0, 0]))
     assert tr.add(backend, np.array([x[-1], 0, -0.8]))
     assert np.allclose(tr.xyz, np.column_stack([0 * x + 1, x, 0 * x - 0.8]))
+    assert tr.add(MapBackend(), np.zeros(3)) and len(tr.xyz) == 1               # another map, the old keyframes are gone
 
 
 def test_late_client_gets_the_complete_map(core, view):

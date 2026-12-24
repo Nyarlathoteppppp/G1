@@ -6,24 +6,30 @@ half has registered, in the order they were made, and answers with `guidance`.
 from __future__ import annotations
 
 import secrets
+import time
 from pathlib import Path
 
 import numpy as np
 
 from realtime import _core
-from realtime.geometry import inv, rotation_angle, transform
+from realtime.geometry import inv, transform
 from realtime.mapping.backend import MapBackend
 from realtime.mapping.global_grid import GlobalGrid
 from realtime.navigation.navigator import GlobalPlanner
+from realtime.semantic_memory.objects import ObjectMap
 from realtime.sensors.camera_utils import camera_motion, core_camera
 from realtime.sensors.types import CameraModel
 
 from .config import CoreConfig
 from .latency import LatencyRecorder
 from .messages import Guidance, PoseHistory, Report, ScanPacket
+from .search import ObjectSearch, Semantics
+from .stored import COLOR, StoredMap, map_writer
 
 
 class MapServer:
+    """The running map can always be used. `stored` holds the maps in which the robot has not been recognised yet."""
+
     def __init__(self, config: CoreConfig, backend: MapBackend | None = None, recorder: LatencyRecorder | None = None):
         self.cfg = config
         self.lat = recorder or LatencyRecorder()
@@ -32,6 +38,9 @@ class MapServer:
         self.grid = GlobalGrid()
         self.planner = GlobalPlanner(self.cfg.navigator)
         self.poses = PoseHistory(30.0)                # of the IMU in the odometry frame, for images and late answers of models
+        self.things = ObjectMap()                     # what the detector has seen, searchable by words
+        self.semantics: Semantics | None = None       # only with a detector, see `look_with`
+        self.search: ObjectSearch | None = None       # running or last task "go to the X"
         self.packet: ScanPacket | None = None         # newest scan
         self.report = Report(0.0)                     # newest news from the control half
         self.scan_count = 0                           # scans written into the map
@@ -41,9 +50,9 @@ class MapServer:
         self._keyframe_variance = 0.0
         self._last_color: dict[int, float] = {}
         self._images: dict[int, tuple] = {}
-        self._held: list = []                         # grid patches made before the robot knew where it is in the stored map
-        self._guess: np.ndarray | None = None         # last answer of the relocalisation, waits for a second one that agrees
-        self._next_search = -np.inf
+        self.stored: list[StoredMap] = []
+        self.frame = secrets.token_hex(8)             # name of the map frame, see `StoredMap`
+        self._turn, self._next_search = 0, -np.inf
 
     # ---- input --------------------------------------------------------------------------------
     def on_packet(self, p: ScanPacket):
@@ -59,21 +68,26 @@ class MapServer:
             self.scan_count += 1
             with self.lat.span("map_insert"):
                 T_mo = self.backend.T_map_odom
-                if self.backend.localised:
-                    static = np.delete(p.points, p.moving, 0) if len(p.moving) else p.points
-                    self.color.insert(transform(T_mo @ p.T_odom_imu, static), min(self.backend.current_id, 65535), self.scan_count)
-                    if self.cfg.clear_static_map and len(p.cleared):
-                        self._clear(p.cleared, T_mo)
-                drift = float(np.sqrt(max(0.0, p.sigma ** 2 - self._keyframe_variance)))
-                keyframe = self.backend.add_scan(p.t, p.T_odom_imu, p.points, drift)
-                if keyframe is not None:
-                    self._keyframe, self._keyframe_variance = keyframe, p.sigma ** 2
-                    self._held.append(self.grid.make_patch(keyframe.id, p.local, p.T_odom_imu))
-                if self.backend.localised:
-                    for patch in self._held:
-                        self.grid.add(patch, self.backend.keyframes[patch.keyframe].T_map_imu)
-                    self._held.clear()
+                static = np.delete(p.points, p.moving, 0) if len(p.moving) else p.points
+                self.color.insert(transform(T_mo @ p.T_odom_imu, static), min(self.backend.current_id, 65535), self.scan_count)
+                if self.cfg.clear_static_map and len(p.cleared):
+                    self._clear(p.cleared, T_mo)
+                keyframe = self._add_patch(self.backend.add_scan(p.t, p.T_odom_imu, p.points, self._drift()))
+        if self.semantics is not None:
+            with self.lat.span("semantic_scan"):
+                self.semantics.on_scan(p)
         self._fuse_pending()
+        return keyframe
+
+    def _drift(self) -> float:
+        """Position error since the last keyframe that the odometry knows it cannot see [m]."""
+        return float(np.sqrt(max(0.0, self.packet.sigma ** 2 - self._keyframe_variance)))
+
+    def _add_patch(self, keyframe):
+        if keyframe is not None:
+            p = self.packet
+            self._keyframe, self._keyframe_variance = keyframe, p.sigma ** 2
+            self.grid.add(self.grid.make_patch(keyframe.id, p.local, p.T_odom_imu), keyframe.T_map_imu)
         return keyframe
 
     def _clear(self, cells: np.ndarray, T_mo: np.ndarray) -> None:
@@ -109,10 +123,13 @@ class MapServer:
         if m is None:
             self.lat.count("image_without_pose")
             return None
-        if not self.packet.trusted or not self.backend.localised:
+        if not self.packet.trusted:
             return None
         self._last_color[camera_id] = t
         T, w, v, _ = m
+        if self.semantics is not None:
+            with self.lat.span("semantic_view"):
+                self.semantics.on_image(cam, image, t + cam.time_offset, T, w)
         with self.lat.span("color_fusion"):
             return self.color.integrate(image, core_camera(cam), self.backend.T_map_odom @ T, w, v, exposure, cam.readout_time, brightness, camera_id)
 
@@ -120,9 +137,8 @@ class MapServer:
     def background(self, now: float) -> dict:
         """Loop closure and global planning. Call it a few times per second, then publish `guidance`."""
         info = {}
-        if not self.backend.localised:
-            self._find_robot(now)
-            return info
+        if self.stored:
+            self._recognise(now)
         kf = self._keyframe
         if kf is not None and kf is not self._checked:
             self._checked = kf
@@ -137,6 +153,11 @@ class MapServer:
                         with self.lat.span("loop_apply"):
                             self.on_corrections(corrections)
         p = self.packet
+        if self.semantics is not None and p is not None:
+            with self.lat.span("semantic_step"):
+                self.semantics.step(now)
+                if self.search is not None:
+                    self.search.step(now)
         if self.planner.goal is not None and p is not None:
             with self.lat.span("global_plan"):
                 self.planner.update(now, self.grid, p.local, p.T_odom_imu, self.backend.T_map_odom, self.T_map_body()[:2, 3], self.report)
@@ -146,84 +167,139 @@ class MapServer:
         self.color.reanchor(corrections)
         poses = [k.T_map_imu for k in self.backend.keyframes]
         self.grid.recompose(poses)
+        self.things.reanchor(corrections)
+        if self.packet is not None:                   # the last correction belongs to the place where the robot is
+            poses = poses + [self.backend.T_map_odom @ self.packet.T_odom_imu]
         before = np.array([(inv(c) @ T)[:2, 3] for c, T in zip(corrections, poses)])
-        self.planner.follow(lambda p: corrections[int(np.argmin(np.linalg.norm(before - p[:2], axis=1)))])
+
+        def shift(p):
+            return corrections[int(np.argmin(np.linalg.norm(before - p[:2], axis=1)))]
+        self.planner.follow(shift)
+        if self.search is not None:
+            self.search.move(shift)
+
+    # ---- things -------------------------------------------------------------------------------
+    def look_with(self, detector, config=None) -> None:
+        """Starts filling the object map. `detector`: see `Semantics`."""
+        self.semantics = Semantics(self, detector, config or self.cfg.semantics)
+
+    def find(self, phrase: str, now: float, config=None) -> ObjectSearch:
+        """Goes to a thing given by a short English noun phrase, exploring when it is not known yet."""
+        if self.semantics is None:
+            raise ValueError("no detector is running")
+        if not phrase.strip():
+            raise ValueError("empty phrase")
+        self.search = ObjectSearch(self.semantics, phrase.strip(), now, config or self.cfg.search)
+        return self.search
 
     # ---- sessions and storage -----------------------------------------------------------------
     def new_session(self) -> None:
-        """The odometry has started anew. The map stays, but the robot has to be found in it before it is used."""
-        self.backend.start_session()
+        """The odometry has started anew. The map so far is put aside until the robot is recognised in it."""
+        if self.backend.keyframes:
+            self.stored.append(StoredMap(self.color, self.backend, self.grid, self.things, self.frame))
+        self.frame = secrets.token_hex(8)
+        self.color, self.backend, self.grid, self.things = _core.ColorMap(self.cfg.color), MapBackend(self.cfg.backend), GlobalGrid(), ObjectMap()
         self.planner.cancel()
         self.poses.clear()
-        self._images.clear(), self._held.clear()
-        self.packet = self._keyframe = self._checked = self._guess = None
+        self._images.clear()
+        self.packet = self._keyframe = self._checked = None
         self._keyframe_variance = 0.0
+        for s in self.stored:
+            s.forget()
+        if self.semantics is not None:
+            self.semantics.clear()
 
-    def _find_robot(self, now: float) -> None:
-        """Ties the new session to the stored map once two searches with different scans agree."""
+    @property
+    def joined(self) -> bool:
+        """Whether coordinates of the stored maps have a meaning for the robot."""
+        return not self.stored
+
+    def _recognise(self, now: float) -> None:
         c = self.backend.recent_cloud()
         if now < self._next_search or c is None:
             return
-        self._next_search = now + 1.5
-        cloud, T_odom_imu = c
-        with self.lat.span("relocalise"):
-            r = self.backend.relocalize(cloud, T_odom_imu)
-        self.lat.count("relocalise_found" if r.ok else "relocalise_no_match")
-        if not r.ok:
-            self._guess = None
-            return
-        T, last = r.T_map_imu @ inv(T_odom_imu), self._guess
-        self._guess = T
-        if last is not None:
-            d = inv(last @ T_odom_imu) @ r.T_map_imu
-            if np.linalg.norm(d[:3, 3]) < 0.3 and rotation_angle(d[:3, :3]) < 0.05:
-                self.backend.anchor(r.T_map_imu, T_odom_imu)     # nothing of this session is in the map yet, so nothing has to move
-                self._guess = None
+        self._turn += 1
+        s = self.stored[self._turn % len(self.stored)]
+        start = time.perf_counter()
+        with self.lat.span("recognise"):
+            T = s.look(now, c[0], self.backend.T_map_odom @ c[1])
+        self._next_search = now + max(1.0, 3 * (time.perf_counter() - start))
+        if T is not None:
+            with self.lat.span("join"):
+                self.join(s, T)
 
-    def resume(self, g: Guidance, p: ScanPacket) -> None:
-        """Takes over from a mapping process that has died: same odometry, so its map frame and its goal still hold."""
-        T_map_imu = g.T_map_odom @ p.T_odom_imu
-        self.backend.anchor(T_map_imu, p.T_odom_imu)
+    def join(self, s: StoredMap, T: np.ndarray) -> None:
+        """The running map moves by T into the frame of a stored one, like after a loop closure, and takes over its content."""
+        self.stored.remove(s)
+        self.frame = s.frame
+        if self.packet is not None:
+            self._add_patch(self.backend.close_keyframe(self.packet.t, self._drift()))
+        newest = len(self.backend.keyframes) - 1
+        self.on_corrections(self.backend.move(T))
+        n, c = self.backend.join(s.backend), s.color.extract()
+        self.color.load(*(c[k] for k in COLOR[:-1]), c["owner"] + n)
+        self.grid.join(s.grid, n, [k.T_map_imu for k in self.backend.keyframes])
+        self.things.join(s.things, n)
+        if self.semantics is not None:
+            self.semantics.move(T, newest)
+        for o in self.stored:
+            o.forget()
+        self.lat.count("recognised")
+
+    def resume(self, g: Guidance, now: float) -> None:
+        """Takes over from a mapping process that has died: same odometry, so its map frame and its task still hold."""
+        same = [s for s in self.stored if s.frame == g.frame]        # its last autosave, or the map it had been started with
+        if same:
+            self.join(same[0], g.T_map_odom)
+        else:
+            self.backend.move(g.T_map_odom)
+            self.frame = g.frame
         self.planner.take_over(g.goal)
+        if g.phrase and self.semantics is not None:
+            self.find(g.phrase, now)
 
     def save(self, path: str | Path) -> None:
         self.storage(path)()
 
     def storage(self, path: str | Path):
-        """Copies the map and returns a function that writes it to a directory, which may run in another thread. Files are
-        replaced one by one; `stamp` tells whether they belong together."""
-        path, stamp = Path(path), np.array(secrets.token_hex(8))
-        write_graph = self.backend.storage(path)
-        c, grid, n = self.color.extract(), self.grid.arrays(), len(self.backend.keyframes)
+        """Copies the map and returns a function that writes it to a directory, see `map_writer`. Maps that were put aside in
+        this run are written next to it, once, because they do not change any more."""
+        path = Path(path)
+        if any(s.path is not None and s.path.resolve() == path.resolve() for s in self.stored):
+            raise ValueError(f"{path} holds a map in which the robot has not been recognised yet, it would be lost")
+        jobs, others = [], []
+        for s in self.stored:
+            others.append(s.path or path / f"aside_{s.frame}")
+            if s.path is None and others[-1] not in s.copies:
+                jobs.append((s, others[-1], map_writer(others[-1], s.color, s.backend, s.grid, s.things, s.frame)))
+        last = map_writer(path, self.color, self.backend, self.grid, self.things, self.frame, others)
 
         def write() -> None:
-            write_graph()
-            for name, arrays in (("grid", grid), ("color", {k: c[k] for k in ("xyz", "rgb", "info", "hits", "views", "owner")})):
-                tmp = path / f"{name}.tmp.npz"
-                np.savez_compressed(tmp, stamp=stamp, keyframes=n, **arrays)
-                tmp.replace(path / f"{name}.npz")
+            for s, where, job in jobs:
+                job()
+                s.copies.add(where)
+            last()
         return write
 
     @classmethod
     def load(cls, config: CoreConfig, path: str | Path, recorder: LatencyRecorder | None = None) -> "MapServer":
-        """Continues a stored map. The robot is not localised in it until its first scans have been matched."""
-        path = Path(path)
-        m = cls(config, MapBackend.load(path, config.backend), recorder)
-        with np.load(path / "grid.npz", allow_pickle=False) as g, np.load(path / "color.npz", allow_pickle=False) as c:
-            if g["stamp"] != c["stamp"] or int(g["keyframes"]) != len(m.backend.keyframes):
-                raise ValueError(f"{path} is a mixture of two saved maps")
-            m.grid = GlobalGrid.from_arrays(g, [k.T_map_imu for k in m.backend.keyframes])
-            m.color.load(*(np.ascontiguousarray(c[k]) for k in ("xyz", "rgb", "info", "hits", "views", "owner")))
+        """Starts with an empty map and the stored one beside it, see `stored.py`."""
+        m = cls(config, recorder=recorder)
+        m.stored = StoredMap.load(path, config.color, config.backend)
         return m
+
+    def ground(self) -> float:
+        """Height of the ground under the robot in the map [m]."""
+        return float((self.backend.T_map_odom @ self.packet.T_odom_imu)[2, 3] + self.packet.ground_offset)
 
     def T_map_body(self) -> np.ndarray:
         """Body pose in the map at the newest scan, not levelled."""
         return self.backend.T_map_odom @ self.packet.T_odom_imu @ self.packet.T_imu_body
 
     def guidance(self, now: float) -> Guidance:
-        p, g, known = self.packet, self.planner, self.backend.localised
-        return Guidance(now, self.backend.T_map_odom.copy(), g.goal if known else None, g.path if known else None, g.exhausted,
-                        0.0 if p is None else p.session, known, 0.0 if p is None else p.t, self.goal_sigma() if known else 0.0)
+        p, g = self.packet, self.planner
+        return Guidance(now, self.backend.T_map_odom.copy(), g.goal, g.path, g.exhausted, 0.0 if p is None else p.session, self.joined,
+                        0.0 if p is None else p.t, self.goal_sigma(), self.frame, "" if self.search is None or self.search.done else self.search.phrase)
 
     def goal_sigma(self) -> float:
         """Uncertainty of the goal relative to the robot [m]. A goal that was seen long ago is off by the drift since then."""

@@ -128,6 +128,7 @@ class Trajectory:
         self._map = np.zeros((capacity, 3), np.float32)
         self.n = 0
         self._T = np.eye(4)
+        self._backend = None
 
     @property
     def xyz(self) -> np.ndarray:
@@ -136,6 +137,8 @@ class Trajectory:
 
     def add(self, backend, p_odom: np.ndarray) -> bool:
         """Returns whether the trajectory has changed."""
+        if backend is not self._backend:             # another map: the old keyframes are gone
+            self._backend, self.n = backend, 0
         T_mo, frames = backend.T_map_odom, backend.keyframes
         moved = not np.array_equal(self._T, T_mo)
         if moved:
@@ -399,6 +402,11 @@ class LiveView:
             s["ended"] = True
         if core.nav.goal is not None and core.nav.goal.label:
             s["goal"] = core.nav.goal.label
+        server = getattr(core, "map", None)
+        if server is not None:
+            s["localised"] = server.joined
+            if server.search is not None:
+                s["search"] = server.search.status()
         if nav is not None:
             finite = lambda v: round(float(v), 3) if np.isfinite(v) else None         # JSON has no NaN
             s.update(command=[finite(v) for v in nav.command], observation_age=finite(nav.observation_age), note=nav.note)

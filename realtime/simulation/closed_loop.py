@@ -72,12 +72,14 @@ class RunConfig:
     self_hits: bool = False                # cast rays against the robot mesh too (slow)
     faults: tuple = ()
     explore: bool = False
+    find: str = ""                         # name of a thing to go to; needs a camera and a detector
     progress: bool = False
 
 
 class ClosedLoop:
     def __init__(self, world: World, run: RunConfig | None = None, core: RealtimeCore | None = None, config: CoreConfig | None = None,
-                 predictor=None, detector=None):
+                 predictor=None, detector=None, T_true_map: np.ndarray | None = None):
+        """`T_true_map`: where the frame of a stored map lies in the world, needed when `core` continues one."""
         self.world, self.run_cfg = world, run or RunConfig()
         r = self.run_cfg
         self.rng = np.random.default_rng(r.seed)
@@ -92,6 +94,8 @@ class ClosedLoop:
         if r.camera:
             self.camera = SimCamera(named_camera(r.camera, r.camera_size), np.random.default_rng(r.seed + 3))
         self.predictor, self.detector = predictor, detector
+        if detector is not None:
+            self.core.map.look_with(detector.attach(self))
         self._queue: list = []
         self._order = itertools.count()
         self._imu_out: list = []
@@ -100,7 +104,9 @@ class ClosedLoop:
         self.timeline: list = []
         self.min_clearance = np.inf
         self.min_walker = np.inf
-        self.T_true_map: np.ndarray | None = None
+        self._T_true_stored, self.T_true_odom = T_true_map, None
+        self._task_given = False
+        self.search_config = None              # of `RunConfig.find`
         self._session = self.core.front.session
         self.path_length = 0.0
         self.wall = 0.0
@@ -173,8 +179,10 @@ class ClosedLoop:
         out = self.core.on_scan(scan)
         if out is None:
             return
-        if out.lio.levelled and self.T_true_map is None:
-            self.T_true_map = self._true_pose(out.t) @ inv(np.asarray(out.lio.T_world_imu))
+        if out.lio.levelled and self.T_true_odom is None:
+            self.T_true_odom = self._true_pose(out.t) @ inv(np.asarray(out.lio.T_world_imu))
+        if self.T_true_odom is not None and not self._task_given and (self.core.map.joined or self.run_cfg.explore or self.run_cfg.find):
+            self._task_given = True
             self._map_aligned()
         if out.lio.levelled and self.core.front.session == self._session:
             self.odom.append((out.t, np.asarray(out.lio.T_world_imu), self._true_pose(out.t), self.core.backend.T_map_odom.copy()))
@@ -187,7 +195,9 @@ class ClosedLoop:
 
     def _map_aligned(self) -> None:
         """The map frame is fixed now: hand over the task."""
-        if self.run_cfg.explore:
+        if self.run_cfg.find:
+            self.core.map.find(self.run_cfg.find, self.robot.t, self.search_config)
+        elif self.run_cfg.explore:
             self.core.nav.explore(self.world.target)
         elif self.world.goal is not None:
             self.core.nav.go_to(self.to_map(self.world.goal[:2]), None if self.world.goal[2] is None else self.world.goal[2] - yaw_of(self.T_true_map))
@@ -201,8 +211,6 @@ class ClosedLoop:
     def _on_image(self, t: float, image: np.ndarray) -> None:
         self._flush_imu()
         self.core.offer_image(0, self.camera.model, image, t)
-        if self.detector is not None:
-            self.detector.on_image(self, t, image)
 
     def _background(self) -> None:
         self.core.background(self.robot.t)
@@ -221,7 +229,7 @@ class ClosedLoop:
         if self.run_cfg.auto_arm and t >= self.run_cfg.auto_arm and self.core.safety.state is State.READY:
             self.core.safety.arm(t)
             self.run_cfg.auto_arm = 0.0
-        elif self.run_cfg.rearm and self.core.safety.state in (State.LATCHED, State.READY) and self.core.backend.localised and not self.run_cfg.auto_arm:
+        elif self.run_cfg.rearm and self.core.safety.state in (State.LATCHED, State.READY) and self.core.map.joined and not self.run_cfg.auto_arm:
             if self.core.safety.arm(t) and self.core.nav.goal is None:
                 self._map_aligned()
         s = self.core.guard(t, estop=self.fault("estop") is not None, remote_active=self.fault("takeover") is not None)
@@ -281,7 +289,7 @@ class ClosedLoop:
                                    nav.time_to_collision if nav else 0.0, nav.observation_age if nav else 0.0))
                 if self.robot.fallen:
                     break
-                if self.core.nav.mode in (Mode.ARRIVED, Mode.FAILED) and end_after is None:
+                if end_after is None and (self.search.done if self.search is not None else self.core.nav.mode in (Mode.ARRIVED, Mode.FAILED)):
                     end_after = t + 1.0
                 if end_after is not None and t > end_after:
                     break
@@ -291,14 +299,23 @@ class ClosedLoop:
         self.wall = time.perf_counter() - start
         return self.report()
 
+    search = property(lambda self: self.core.map.search)
+
+    @property
+    def T_true_map(self) -> np.ndarray | None:
+        """Where the frame of the running map lies in the world. It becomes the frame of the stored map when both are joined."""
+        if not self.core.map.joined:
+            return self.T_true_odom if self.core.front.session == self._session else None      # another odometry frame, not measured
+        return self.T_true_odom if self._T_true_stored is None else self._T_true_stored
+
     # ---- evaluation ---------------------------------------------------------------------------
     def odometry_error(self) -> dict:
         if len(self.odom) < 2:
             return {}
         e, a = [], []
         for _, T, G, _ in self.odom:
-            D = inv(G) @ self.T_true_map @ T
-            e.append(np.linalg.norm((self.T_true_map @ T)[:3, 3] - G[:3, 3]))
+            D = inv(G) @ self.T_true_odom @ T
+            e.append(np.linalg.norm((self.T_true_odom @ T)[:3, 3] - G[:3, 3]))
             a.append(np.arccos(np.clip((np.trace(D[:3, :3]) - 1) / 2, -1, 1)))
         e, a = np.array(e), np.degrees(a)
         return {"rmse_cm": round(float(np.sqrt((e ** 2).mean()) * 100), 2), "sigma_final_cm": round(self.core.last_scan.lio.position_sigma * 100, 1), "max_cm": round(float(e.max() * 100), 2),
@@ -308,7 +325,7 @@ class ClosedLoop:
     def map_error(self) -> float | None:
         """Error of the position in the map at the end [cm]."""
         p, b = self.core.map.packet, self.core.backend
-        if p is None or not b.localised or self.T_true_map is None:
+        if p is None or self.T_true_map is None:
             return None
         return round(float(np.linalg.norm((self.T_true_map @ b.T_map_odom @ p.T_odom_imu)[:3, 3] - self._true_pose(p.t)[:3, 3])) * 100, 1)
 
@@ -320,7 +337,16 @@ class ClosedLoop:
         tr = np.array(self.trace) if self.trace else np.zeros((1, 13))
         ages = tr[tr[:, 12] > 0, 12]
         ok = mode is Mode.ARRIVED and not self.robot.fallen and not self.robot.collisions and (d is None or self.run_cfg.explore or d < 0.6)
-        return {
+        found = {}
+        if self.search is not None:
+            s, items = self.search, [i for i in self.world.items if i.label == self.world.target]
+            at = None if s.target is None else transform(self.T_true_map, s.target.position[None])[0]
+            miss = None if at is None or not items else min(float(np.linalg.norm(at - np.asarray(i.center))) for i in items)
+            gap = min((float(np.linalg.norm(p[:2] - np.asarray(i.center[:2]))) for i in items), default=None)
+            ok = s.state.value == "found" and miss is not None and miss < 0.5 and not self.robot.fallen and not self.robot.collisions
+            found = {"search": s.status() | {"error_m": None if miss is None else round(miss, 3), "robot_to_thing_m": None if gap is None else round(gap, 2),
+                                             "duration_s": None if s.ended is None else round(s.ended - s.started, 1), "log": s.log}}
+        return found | {
             "scene": self.world.name, "seed": self.run_cfg.seed, "success": bool(ok), "mode": mode.value, "safety": self.core.safety.state.value,
             "time_s": round(self.robot.t, 1), "path_m": round(self.path_length, 2), "goal_distance_m": None if d is None else round(d, 3),
             "collisions": self.robot.contacts[:6], "fallen": self.robot.fallen,
