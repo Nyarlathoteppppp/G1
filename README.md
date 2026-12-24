@@ -1,108 +1,142 @@
-中文 | [English](README.en.md) | [方法推导](docs/method.md) | [命令索引](fusion/README.md) | [现场手册](fusion/docs/现场手册.md)
+中文 | [English](README.en.md) | [系统架构](ARCHITECTURE.md) | [实测数据](BENCHMARKS.md) | [真机部署](docs/realtime/deployment.md) | [离线融合](docs/offline-fusion.md)
 
-# LingBot-Map 2.0 × 宇树 G1 雷达建图
+# 宇树 G1 实时建图与自主导航
 
-**把手机画面里的展品标到 G1 的激光雷达地图上。** 蚂蚁灵波（Robbyant）的 [LingBot-Map 2.0](https://github.com/Robbyant/lingbot-map-v2) 从视频估计相机位姿和每个像素的深度。在画面和雷达点云中手动选出相同的固定地标，程序就能把视觉重建对齐到以米为单位的雷达地图。
+**机器人边走边把激光雷达和相机合成一张彩色三维地图，在没去过的地方自己找路、找东西。** 不用提前扫图、贴标记，也不用人工选对应点。定位和避障只靠雷达、IMU 和腿部关节，4 核 x86 CPU 就能实时跑，不需要 GPU。
 
-[换场地操作手册](fusion/docs/跨场地融合.md) · [配置模板](examples/site.json) · [融合主程序](fusion/fieldkit.py) · [两份点云配准](fusion/cloud_pair.py) · [CPU 适配](map2/port/cpu_infer.py) · [源码包](https://github.com/Nyarlathoteppppp/G1/archive/refs/heads/main.zip)
+> **研究还在进行，没有在真机上运行过。** 下面的结果来自公开的真实录制和仿真，每一项都写明来源。真机接口默认只记录指令、不下发。
 
-![办公室移动雷达底图的完整俯视投影，青绿和橙色分别是长片组和短片提供的多视角颜色，灰蓝色是其余实测点](docs/images/office-coverage.png)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/realtime/map-growth-still.webp">
+  <img src="docs/images/realtime/map-growth.webp" width="100%" alt="动图：彩色三维地图随着机器人行走逐渐铺满汽车博物馆的展厅，青色线是走过的路线，右下角是机器人当时拍到的画面">
+</picture>
 
-**办公室移动扫描的全部 2,048,386 个雷达点都保留在图里。** 青绿是 5 段视频组成的长片组，橙色是另拍的 68 帧短片，灰蓝是缺少可靠照片颜色的点。两组共 1,237 帧，去重后有 **486,630 个点**可查回照片和复核帧。23.8% 是已着色点占比，不能换算成可通行面积。[实测条件和分组统计](fusion/results/README.md)
+**这是真实录制，按时间先后逐帧处理。** 四足机器人带着与 G1 同型号、同样倒装的 MID-360 雷达，在汽车博物馆里走了约 160 米。青线是系统自己算出的路线，白点是机器人，右下角是它当时拍到的画面。体素边长 3 厘米，系统默认是 5 厘米。画面在建图后渲染。
 
-## 换一个展厅怎样复用
+## 现在做到了什么
 
-| 手头有什么 | 从哪里开始 |
-| --- | --- |
-| 一张雷达图和一个视觉 PLY | [选对应点，求米制变换](fusion/docs/点云配准.md)，核对两份模型是否对齐 |
-| 雷达图、逐帧照片和 Map2 预测 | [按模板建项目](fusion/docs/跨场地融合.md)，逐段配准后输出带照片来源的完整 `fused.ply` |
-| 同一张底图上又补拍了视频 | [合并已配准片段](fusion/sitefusion/merge.py)，更新颜色与[覆盖图](fusion/sitefusion/overview.py) |
-| 只有雷达录制和手机视频 | [从建图与抽帧开始](fusion/docs/现场手册.md) |
+| 能力 | 结果 | 数据来源 |
+| --- | --- | --- |
+| 只用雷达和 IMU 定位 | 六段路线，误差 1.1–9.1 厘米 | 真实录制，四足机器人 |
+| 走远再回来 | 走 426 米后偏了 1.3 米，认出旧地方后剩 0.9 厘米 | 真实录制，G1 |
+| 传感器断了再接上 | 断 2 秒，68 处全部接上 | 真实录制，G1 |
+| 相机自动标定 | 走 20 秒，不用标定板，与数据集标定差 0.06–0.11° | 真实录制，四足机器人 |
+| 没有地图时走到指定坐标 | 35 个新起点全部到达，没有碰撞 | 仿真办公室 |
+| 按名字找东西 | 在没去过的办公室找灭火器，10 次找到 9 次 | 仿真，模拟检测器 |
+| 从雷达看到，到放行指令 | 中位 90 毫秒，99% 在 150 毫秒以内 | 仿真，4 核 CPU |
 
-换地图只改场地配置，重新选择能在两边认出的固定地标。每段视频独立估计尺度、方向和位置，不要求所有区域一次拍完。不同楼层或底图版本分别处理。仓库提供[两种可运行的测试布局](fusion/demo/surveys.py)，无需设备或模型权重。
+测试条件、失败的次数和复现命令都在[实测数据](BENCHMARKS.md)里。
 
-## 展厅导览怎么用
+## 雷达给形状，相机给颜色
 
-以“东区展柜”为例，导览团队需要确定两个不同的位置。
+![左上：机器人拍到的红色赛车照片。左下：同一视角的雷达点云，只有形状。右：同一视角的彩色地图，车号 6、轮辐和墙上的胶片图案都在正确的位置](docs/images/realtime/fusion.zh.webp)
 
-1. **展品在哪里？** 从已配准的视频中选两个不同视角，分别点选同一块铭牌的中心。人工复核后把名称和表面坐标导出到 `poi.json`。之后可以用“东区展柜”[按区域和名称查询](fusion/sitefusion/poi.py)，也支持别名。
-2. **机器人站在哪里？** 在展柜前实测一处讲解站位，按地标 ID 写入 `stands.json`。用 [A*](fusion/planner.py) 在雷达栅格上检查起点到站位之间有没有路。
+照片里的车号、轮辐和墙上的胶片图案，在地图里都落在正确的位置，而这张照片**没有参与融合**。整段录制留出 334 张这样的照片，与地图对比的峰值信噪比是 23.8 dB。
 
-这个流程用于现场部署前的标注和路线检查。地标由人确认，路径只做离线试算，程序不向 G1 下发运动指令。
+形状只来自雷达。颜色按拍照那一刻的机器人位姿直接投影上去，被挡住的部分不上色，多次看到的颜色取一致的部分。整个过程不用神经网络，也不需要逐帧配准。[做法](ARCHITECTURE.md#53-彩色地图cppsrccolor_mapcpp)
 
-## 用办公室样本复算配准
+### 相机装歪了，走一段就能自己改正
 
-![宇树 G1 单站青色雷达点云、LingBot-Map 2.0 彩色视觉点与同一视角配准叠加，含绿色手机轨迹、蓝色拟合地标与橙色留出核验地标](docs/images/office-registration.png)
+![左：相机转歪 2 度后直接融合，车号有重影，轮胎颜色抹到墙上。右：系统自己标定后再融合，车号和轮辐恢复清晰](docs/images/realtime/calibration.zh.webp)
 
-**单站扫描与短片 02。** 这是另一次采集的小型公开样本，和首页移动底图分开计算。 左上是 G1 单站扫描的青色雷达点，左下是手机重建的彩色点，右侧是两层点云对齐后的结果。绿线是模型估计的手机轨迹。蓝色 1–3 号点和地面约束用于配准，橙色 4–6 号点只用于检验误差。
+左图故意把相机转歪 2°，车号出现重影，轮胎的颜色抹到了墙上。右图先用 20 秒行走数据自动标定，剩余误差 0.13°。留出照片的峰值信噪比从 22.1 dB 回到 25.1 dB，直接用数据集的标定是 25.2 dB。运行中也会一直检查相机有没有被碰歪，默认只报警。[标定方法与适用条件](docs/realtime/calibration.md)
 
-[公开样本](examples/office.npz)包含 339,454 个雷达点、145,000 个视觉点和 68 帧手机轨迹。用[六组对应点](examples/landmarks.json)即可复算配准，无需机器人、GPU 或模型权重。首次用 Bash 和 [uv](https://docs.astral.sh/uv/) 联网准备 Python 3.12 依赖。
+## 没有地图，也能找路、找东西
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/realtime/closed-loop-still.webp">
+  <img src="docs/images/realtime/closed-loop.webp" width="100%" alt="动图：仿真中的 G1 在自己逐步建成的彩色地图里走动，查看各个房间，最后走到灭火器前确认">
+</picture>
+
+**仿真里的 G1 第一次走进这间办公室，任务是找灭火器。** 它一边建图，一边去看还没拍到过的墙面，163 秒后走到灭火器前确认，位置误差 0.1 米，途中没有碰撞。青线是走过的路，白线是当前路线，橙圈是目标。约 15 倍速，墙体只画下半截。
+
+- **办公室**，有门洞和家具。35 个从没用过的起点全部到达，没有碰撞，路程中位 11 米。
+- **有人走动**。三个行人来回走，其中两个从不让路。23 个起点全部到达，这些起点调试时用过。换新起点后出现过一次接触，是行人走进了已经站住的机器人。
+- **脚前的矮物**。头部雷达看不到脚前约 0.9 米以内的地面。在脚前放 8–20 厘米高的东西再起步，只用雷达时 10 次全部碰到，加上原厂深度相机后 10 次全部绕开。
+
+## 从看到障碍到发出指令，要多久
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/realtime/latency.zh.dark.svg">
+  <img src="docs/images/realtime/latency.zh.light.svg" width="100%" alt="延迟图。里程计中位 2.5 毫秒，局部规划 12，局部地图 18，雷达帧结束到地图可用 42，雷达帧结束到指令放行 90；最后一项 P95 为 138，P99 为 150，最大 190 毫秒">
+</picture>
+
+仿真机器人加真实的多进程程序，按墙钟计时，4 核 x86 CPU，三次各约 50 秒，每格取最差的一次。雷达每 100 毫秒出一帧，两帧之间沿用上一帧的结果，所以最后一行有一半左右是等待。Orin NX 上还没有测过。
+
+## 大模型答得慢，也不耽误走路
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/realtime/model-delay.zh.dark.svg">
+  <img src="docs/images/realtime/model-delay.zh.light.svg" width="100%" alt="折线图。答案晚到 0.2、0.7、1.2 秒时，只作参考的用法 10 次都无接触到达；其余四种用法在 1.2 秒时降到 8、4、0、0 次">
+</picture>
+
+蚂蚁灵波的 [LingBot-Navi](https://github.com/Robbyant/lingbot-navi) 能从图像预测接下来的路线。它的局部规划器在本机 CPU 上一步要 0.9 秒以上，而且给它的路线被堵住时，56% 的预测仍然撞过去。所以这里比较了五种用法。**只有把它的答案当参考、由雷达规划器决定怎么走，才在晚到 1.2 秒时仍然全部到达。**
+
+图中是仿真办公室，没有行人，每种情况 10 次，用知道路线的理想预测器代替模型，起点与调试时相同。系统默认只显示模型建议的路线，不影响行走。灵波公开的权重里哪些能用在 G1 上、还缺什么，见[适配分析](docs/realtime/lingbot-analysis.md)。
+
+## 传感器断了，再接上
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/realtime/dropout.zh.dark.svg">
+  <img src="docs/images/realtime/dropout.zh.light.svg" width="100%" alt="断流 0.2、0.6、1.0、2.0 秒时，修复前接上 61、11、6、4 处，现在都是 68 处，共 68 处">
+</picture>
+
+在真实的 G1 录制里选 68 个位置，把雷达和 IMU 同时切断，恢复 3 秒后与没有断流的结果相差不到 10 厘米和 3° 才算接上。断得更久就不再猜位置，机器人停下，等认出旧地图后由操作员重新放行。
+
+## 系统怎么分工
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/realtime/overview.zh.dark.svg">
+  <img src="docs/images/realtime/overview.zh.light.svg" width="100%" alt="结构图。雷达、IMU、关节数据进入定位与避障进程，指令经适配层送往 G1；相机进入建图进程，建图进程提供路线；远程 GPU 上的模型可选">
+</picture>
+
+不撞人、不摔倒只依赖雷达、IMU 和关节状态。相机坏了，只是地图不再上色。建图进程卡死，机器人沿已有路线再走最多 5 秒后停下。远程模型断线，行走不受影响。急停、人工接管、指令超时、定位失效和通信中断各有保护，逐条列在[架构说明](ARCHITECTURE.md#7-失效行为)里。
+
+## 在自己的电脑上跑
+
+不需要机器人，也不需要 GPU。准备好 Linux、[uv](https://docs.astral.sh/uv/)、CMake、Ninja、C++17 编译器和 Eigen（Ubuntu 上是 `apt install cmake ninja-build g++ libeigen3-dev`）。
 
 ```bash
 git clone https://github.com/Nyarlathoteppppp/G1.git
-cd G1/fusion
-bash run.sh setup
-bash run.sh example
+cd G1
+bash realtime/run.sh setup         # Python 3.12 环境
+bash realtime/run.sh build         # C++ 核心
+bash realtime/run.sh sim-assets    # 宇树公开的 G1 模型与行走策略，仅仿真用
+bash realtime/run.sh sim office --detector color --find extinguisher
 ```
 
-若已下载 ZIP，解压后在仓库根目录执行 `cd fusion`，再运行最后两条命令。
+用浏览器打开 `http://127.0.0.1:8765`，就能看到地图随机器人行走长出来。更多场景、录制回放和公开数据集的用法见 [realtime/README.md](realtime/README.md)。
 
-[示例程序](fusion/example.py) 将结果写入 `fusion/field/example/`。用 `transform.json` 查看坐标变换，用 `residuals.csv` 核对每个点的偏差。`clouds.npz` 保留两套点云和轨迹，`visual_in_lidar.ply` 是转换到雷达坐标系的彩色视觉点。
+## 没装相机时：用手机视频给雷达图上色
 
-<details>
-<summary>展开本地三维查看器的操作与截图</summary>
+![办公室雷达底图的俯视图，青绿和橙色是找到照片颜色的点，灰蓝色是其余的点](docs/images/office-coverage.png)
 
-在 `fusion/` 运行 `bash run.sh demo`，用浏览器打开生成的 `field/office.html`。切换“雷达”“视频”和“叠合”，点选橙色 6 号标记，对照视觉估计与雷达实测的落点。
+只有 G1 的雷达录制和手机视频，也能事后合成彩色地图。[LingBot-Map 2.0](https://github.com/Robbyant/lingbot-map-v2) 从视频估计相机位姿和深度，人工选几个共同地标，就能对齐到以米为单位的雷达图。上图是办公室实测的 2,048,386 个雷达点，其中 23.8% 找到了可以复核的照片颜色。[操作步骤与公开样本](docs/offline-fusion.md)
 
-![可选本地查看器界面截图，展示公开单站样本点云叠加与留出地标误差明细](docs/images/office-viewer.png)
+## 还没做到的
 
-</details>
+- **没有上过真机**，也没有在 Orin NX 或 GPU 上测过速度。仿真的 IMU 噪声比真机小，行人也不像真人。[实机核实清单](docs/realtime/deployment.md#11-实机核实清单)
+- **玻璃和镜面**会让雷达穿透或看到虚像，目前只能靠人标出禁行区。
+- **细绳和栏杆**容易漏看。真实数据里，5 毫米粗的围栏绳在 2–2.5 米处只有 27% 的帧被当成障碍。
+- **空白长走廊**里沿走廊方向会漂。系统会上报误差并减速，太大就停下。
+- **两间摆设完全相同的房间**分不出来，可能认错地图。
 
-4、5 号点的三维偏差为 **2.28 cm、1.86 cm**。6 号点已超出拟合地标的范围，雷达只采到 6 个立边回波，偏差达到 **14.49 cm**。三个核验点的三维 RMSE 为 **8.54 cm**，仅代表这排隔断附近的对齐效果。[查看计算过程](examples/METHOD.md)
+## 文档
 
-## 用自己的视频和雷达数据建图
+| 想了解 | 看这里 |
+| --- | --- |
+| 为什么这样设计，各部分怎么配合 | [系统架构](ARCHITECTURE.md) |
+| 每个数字的条件、表格和复现命令 | [实测数据](BENCHMARKS.md) |
+| 灵波导航模型能做什么、不能做什么 | [LingBot 适配分析](docs/realtime/lingbot-analysis.md) |
+| 接传感器、标定相机 | [标定手册](docs/realtime/calibration.md) |
+| G1 运动接口和安全限制 | [G1 适配层](docs/realtime/g1-adapter.md) |
+| 上真机的步骤 | [部署手册](docs/realtime/deployment.md) |
+| 选电脑、相机和网络 | [硬件与资源预算](docs/realtime/hardware.md) |
+| 下载测试用的公开数据 | [公开数据集](docs/realtime/datasets.md) |
+| 原有离线系统的问题分析 | [审查报告](SYSTEM_AUDIT.md) |
 
-两次采集可以分开进行。拍摄时要保留双方都能看清的固定结构，例如门框和墙角。分段拍摄时，建议在上一段结尾和下一段开头拍到同一批地标。
+每天的实验记录、失败的尝试和接下来的计划在[研究分支](https://github.com/Nyarlathoteppppp/G1/tree/claude/g1-realtime-navigation)。
 
-1. [从 G1 点云和 IMU 录制建图](fusion/lidar/README.md)，输出米制雷达底图 `mobile.npy` 和观测支持记录 `support.npy`。
-2. 对连续横屏视频运行 [`prepare` 和 `infer`](fusion/pipeline.py)。LingBot-Map 2.0 逐帧输出相机位姿、内参、深度和置信度。
-3. [选择共同地标](fusion/alignment/README.md)，用未参与拟合的点核验误差。已经有逐帧结果时，直接从下面的 `init` 开始。[模板](examples/site.json)中的路径要改成当前场地文件的位置。
+## 许可与署名
 
-```bash
-# 在 fusion/ 目录完成 setup 后运行
-D=field/hall_a_v1
-bash run.sh site init "$D/project.json" --out "$D/jobs"
-# 用 alignment/picker.html 给每段的 alignment.json 选点，保存回原目录
-bash run.sh site fuse "$D/jobs" --out "$D/result"
-bash run.sh -m sitefusion.overview "$D/result/merged" --out "$D/coverage.png"
-```
-
-先看 `report.json` 的排除原因和 `merged/fusion.json` 的分段贡献。对长片内部的漂移，可试[多段联合优化与复测](fusion/multiclip/README.md)。在[本地工作台](fusion/workbench.py)复核地标后，再导出名称和坐标。
-
-**需要多少算力？** 本项目为官方公开的 Base Streaming 权重做了[非官方 Mac CPU 适配](map2/port/README.md)。用 Apple M1 Pro 16 GB、6 个 CPU 线程、FP32 处理 13.43 秒办公室视频抽出的 68 帧（512×288），推理耗时约 **7 分 39 秒**。这是离线处理时间，公开基础版不含 GCR。[完整实验记录](map2/README.md)
-
-[现场采集清单](fusion/docs/现场手册.md) · [逐步命令](fusion/README.md) · [算法推导](docs/method.md) · [测试入口](fusion/run.sh)（在 `fusion/` 运行 `bash run.sh test`，另需 FFmpeg 和 ffprobe）
-
-<details>
-<summary>按模块查看源码和文档</summary>
-
-- **跨场地复用**。[fusion/fieldkit.py](fusion/fieldkit.py)、[fusion/cloud_pair.py](fusion/cloud_pair.py)、[fusion/sitefusion/merge.py](fusion/sitefusion/merge.py)、[fusion/sitefusion/overview.py](fusion/sitefusion/overview.py)、[fusion/tests/test_fieldkit.py](fusion/tests/test_fieldkit.py)
-- **公开样本与方法推导**。[fusion/example.py](fusion/example.py)、[fusion/alignment/floor.py](fusion/alignment/floor.py)、[examples/METHOD.md](examples/METHOD.md)、[docs/method.md](docs/method.md)
-- **移动雷达与视觉推理**。[fusion/lidar/capture.py](fusion/lidar/capture.py)、[fusion/lidar/estimate.py](fusion/lidar/estimate.py)、[fusion/lidar/surfel.cpp](fusion/lidar/surfel.cpp)、[fusion/lidar/map.py](fusion/lidar/map.py)、[map2/port/cpu_infer.py](map2/port/cpu_infer.py)、[map2/port/verify_cache.py](map2/port/verify_cache.py)
-- **配准、多片与跨片检查**。[fusion/pipeline.py](fusion/pipeline.py)、[fusion/alignment/align.py](fusion/alignment/align.py)、[fusion/crosscheck.py](fusion/crosscheck.py)、[fusion/multiclip/prepare.py](fusion/multiclip/prepare.py)、[fusion/multiclip/solve.py](fusion/multiclip/solve.py)、[fusion/multiclip/evaluate.py](fusion/multiclip/evaluate.py)、[fusion/multiclip/apply.py](fusion/multiclip/apply.py)
-- **着色、工作台与可选辅助**。[fusion/workbench.py](fusion/workbench.py)、[fusion/sitefusion/paint.py](fusion/sitefusion/paint.py)、[fusion/sitefusion/geometry.py](fusion/sitefusion/geometry.py)、[fusion/sitefusion/poi.py](fusion/sitefusion/poi.py)、[fusion/docs/api.md](fusion/docs/api.md)、[fusion/deepseek_labels.py](fusion/deepseek_labels.py)（默认仅本机裁剪预览不发图，见 [fusion/docs/DeepSeek.md](fusion/docs/DeepSeek.md)）
-- **栅格试算、局部回放、查看器与归档**。[fusion/edge_plan.py](fusion/edge_plan.py)、[fusion/planner.py](fusion/planner.py)、[fusion/edge_replay.py](fusion/edge_replay.py)、[fusion/demo/build.py](fusion/demo/build.py)、[fusion/docs/局部权重.md](fusion/docs/局部权重.md)、[fusion/edge_kit/README.md](fusion/edge_kit/README.md)、[docs/early-experiments.md](docs/early-experiments.md)
-
-</details>
-
-## 实测范围
-
-以下实验使用移动雷达底图，与上面的单站示例分开评估。完整条件和 CSV 见[实测报告](fusion/results/README.md)。
-
-- **短片 02** 的 68 帧中有 50 帧通过筛选，52,848 个雷达点获得照片颜色。4 个近地面核验点的三维 RMSE 为 6.07 cm，高处和远端仍需核验。
-- **长片组 03** 共 5 段、1,169 帧。经场地专用优化，预留视角的视觉点到最近雷达体素中心的中位距离从主段的 3.05 cm 增至低重叠末段的 44.69 cm。末段需要补拍。这个指标衡量表面吻合度，无法推断机器人定位精度。
-- **离线路线试算**在 5 cm 栅格上假设机器人半径为 30 cm。保留实测障碍时 A* 没找到路。只有在模拟清场后才得到 3.55 m 候选路线。[LingBot-Navi 的局部规划器](fusion/docs/局部权重.md)仅在 Mac 上做过开环回放，尚未在 G1 或 Jetson 上验证避障与到站。
-
-## 许可
-
-本仓库自研代码采用 [Apache-2.0](LICENSE)。[NOTICE](NOTICE) 列明授权范围，办公室样本、上游模型与第三方代码均不在其中。LingBot-Map 2.0 的上游自研代码和基础权重采用 [CC BY-NC 4.0](https://github.com/Robbyant/lingbot-map-v2/blob/main/LICENSE.txt)，使用可选的 [LingBot-Navi](fusion/docs/局部权重.md) 还需遵守其上游条款。仓库不提供原始视频、完整雷达录制或模型权重。
+自研代码采用 [Apache-2.0](LICENSE)，范围见 [NOTICE](NOTICE)。博物馆的图片由 [GrandTour](https://grand-tour.leggedrobotics.com/) 数据集（Frey、Tuna 等，苏黎世联邦理工学院，[arXiv:2602.18164](https://arxiv.org/abs/2602.18164)）的雷达和相机数据处理后渲染，沿用 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。仿真里的 G1 模型来自宇树公开的 [unitree_rl_gym](https://github.com/unitreerobotics/unitree_rl_gym)，BSD-3-Clause。LingBot-Map 2.0 和 LingBot-Navi 各有自己的许可。仓库不提供模型权重、原始视频和完整雷达录制。

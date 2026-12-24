@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 30 844 422" width="844" height="422" role="img" aria-label="Structure: a process for localisation and avoidance, one for mapping, the adapter, and optional remote models" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC',Helvetica,Arial,sans-serif"><title>Structure: a process for localisation and avoidance, one for mapping, the adapter, and optional remote models</title><defs><marker id="soft" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0.5 0.8 7 4 0.5 7.2z" fill="#9198a1"/></marker><marker id="accent" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0.5 0.8 7 4 0.5 7.2z" fill="#2bb5a3"/></marker><marker id="camera" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0.5 0.8 7 4 0.5 7.2z" fill="#e07a3c"/></marker></defs>
+<rect x="196" y="34" width="424" height="132" rx="10" fill="#12302f" stroke="#2bb5a3" stroke-width="1"/>
+<text x="212" y="58" font-size="15" fill="#f0f6fc" font-weight="600">Localisation and avoidance</text>
+<text x="604" y="58" font-size="12.5" fill="#9198a1" text-anchor="end">runs on if the others stall</text>
+<rect x="196" y="260" width="424" height="132" rx="10" fill="#151b23" stroke="#3d444d" stroke-width="1"/>
+<text x="212" y="284" font-size="15" fill="#f0f6fc" font-weight="600">Mapping</text>
+<text x="604" y="284" font-size="12.5" fill="#9198a1" text-anchor="end">restarts from its stored map</text>
+<rect x="0" y="40" width="138" height="40" rx="6" fill="#0d1117" stroke="#3d444d" stroke-width="1"/>
+<text x="12" y="57" font-size="13.5" fill="#f0f6fc">MID-360 LiDAR</text>
+<text x="12" y="73" font-size="12" fill="#9198a1">10 Hz</text>
+<line x1="138" y1="60" x2="160" y2="60" stroke="#9198a1" stroke-width="1.5" stroke-linecap="round"/>
+<rect x="0" y="88" width="138" height="40" rx="6" fill="#0d1117" stroke="#3d444d" stroke-width="1"/>
+<text x="12" y="105" font-size="13.5" fill="#f0f6fc">Built-in IMU</text>
+<text x="12" y="121" font-size="12" fill="#9198a1">200 Hz</text>
+<line x1="138" y1="108" x2="160" y2="108" stroke="#9198a1" stroke-width="1.5" stroke-linecap="round"/>
+<rect x="0" y="136" width="138" height="40" rx="6" fill="#0d1117" stroke="#3d444d" stroke-width="1"/>
+<text x="12" y="153" font-size="13.5" fill="#f0f6fc">Leg joints</text>
+<text x="12" y="169" font-size="12" fill="#9198a1">leg odometry</text>
+<line x1="138" y1="156" x2="160" y2="156" stroke="#9198a1" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M160 60V156" fill="none" stroke="#9198a1" stroke-width="1.5" stroke-linejoin="round"/>
+<line x1="160" y1="104" x2="194" y2="104" stroke="#9198a1" stroke-width="1.5" stroke-linecap="butt" marker-end="url(#soft)"/>
+<rect x="0" y="308" width="138" height="40" rx="6" fill="#33231a" stroke="#e07a3c" stroke-width="1"/>
+<text x="12" y="325" font-size="13.5" fill="#f0f6fc">Colour camera</text>
+<text x="12" y="341" font-size="12" fill="#9198a1">calibrates itself</text>
+<line x1="138" y1="328" x2="194" y2="328" stroke="#e07a3c" stroke-width="1.5" stroke-linecap="butt" marker-end="url(#camera)"/>
+<rect x="212.0" y="78" width="91" height="72" rx="6" fill="#0d1117" stroke="#3d444d" stroke-width="1"/>
+<text x="257.5" y="101.0" font-size="13.5" fill="#f0f6fc" text-anchor="middle">LiDAR-IMU</text>
+<text x="257.5" y="119.0" font-size="13.5" fill="#f0f6fc" text-anchor="middle">odometry</text>
+<text x="257.5" y="137.0" font-size="12.5" fill="#9198a1" text-anchor="middle">2.5 ms</text>
+<rect x="312.6" y="78" width="91" height="72" rx="6" fill="#0d1117" stroke="#3d444d" stroke-width="1"/>
+<text x="358.1" y="101.0" font-size="13.5" fill="#f0f6fc" text-anchor="middle">Rolling</text>
+<text x="358.1" y="119.0" font-size="13.5" fill="#f0f6fc" text-anchor="middle">local map</text>
+<text x="358.1" y="137.0" font-size="12.5" fill="#9198a1" text-anchor="middle">18 ms</text>
+<rect x="413.2" y="78" width="91" height="72" rx="6" fill="#0d1117" stroke="#3d444d" stroke-width="1"/>
+<text x="458.7" y="101.0" font-size="13.5" fill="#f0f6fc" text-anchor="middle">Local</text>
+<text x="458.7" y="119.0" font-size="13.5" fill="#f0f6fc" text-anchor="middle">planner</text>
+<text x="458.7" y="137.0" font-size="12.5" fill="#9198a1" text-anchor="middle">10 Hz</text>
+<rect x="513.8" y="78" width="91" height="72" rx="6" fill="#0d1117" stroke="#3d444d" stroke-width="1"/>
+<text x="559.3" y="101.0" font-size="13.5" fill="#f0f6fc" text-anchor="middle">Safety</text>
+<text x="559.3" y="119.0" font-size="13.5" fill="#f0f6fc" text-anchor="middle">gate</text>
+<text x="559.3" y="137.0" font-size="12.5" fill="#9198a1" text-anchor="middle">50 Hz</text>
+<rect x="212" y="304" width="124" height="72" rx="6" fill="#0d1117" stroke="#3d444d" stroke-width="1"/>
+<text x="274.0" y="336.0" font-size="13.5" fill="#f0f6fc" text-anchor="middle">Coloured map</text>
+<text x="274.0" y="354.0" font-size="12.5" fill="#9198a1" text-anchor="middle">drops what moved</text>
+<rect x="346" y="304" width="124" height="72" rx="6" fill="#0d1117" stroke="#3d444d" stroke-width="1"/>
+<text x="408.0" y="336.0" font-size="13.5" fill="#f0f6fc" text-anchor="middle">Loops, finding</text>
+<text x="408.0" y="354.0" font-size="13.5" fill="#f0f6fc" text-anchor="middle">itself again</text>
+<rect x="480" y="304" width="124" height="72" rx="6" fill="#0d1117" stroke="#3d444d" stroke-width="1"/>
+<text x="542.0" y="336.0" font-size="13.5" fill="#f0f6fc" text-anchor="middle">Routes, exploring,</text>
+<text x="542.0" y="354.0" font-size="13.5" fill="#f0f6fc" text-anchor="middle">finding by name</text>
+<path d="M300 166V258" fill="none" stroke="#9198a1" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#soft)"/>
+<text x="310" y="205" font-size="13" fill="#9198a1">Undistorted scans</text>
+<text x="310" y="223" font-size="13" fill="#9198a1">with poses</text>
+<path d="M542 260V168" fill="none" stroke="#9198a1" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#soft)"/>
+<text x="532" y="205" font-size="13" fill="#9198a1" text-anchor="end">Route,</text>
+<text x="532" y="223" font-size="13" fill="#9198a1" text-anchor="end">stop if 5 s old</text>
+<rect x="672" y="34" width="168" height="132" rx="10" fill="#12302f" stroke="#2bb5a3" stroke-width="1"/>
+<text x="688" y="58" font-size="15" fill="#f0f6fc" font-weight="600">Adapter</text>
+<text x="688" y="84" font-size="12.5" fill="#9198a1">only this one can send</text>
+<text x="688" y="104" font-size="12.5" fill="#9198a1">records only by default</text>
+<text x="688" y="124" font-size="12.5" fill="#9198a1">silence stops the robot</text>
+<text x="688" y="152" font-size="12.5" fill="#9198a1">E-stop always works</text>
+<line x1="620" y1="104" x2="670" y2="104" stroke="#2bb5a3" stroke-width="2" stroke-linecap="butt" marker-end="url(#accent)"/>
+<path d="M756 166V206" fill="none" stroke="#9198a1" stroke-width="1.5" stroke-dasharray="5 4" stroke-linejoin="round" marker-end="url(#soft)"/>
+<text x="756" y="226" font-size="13.5" fill="#f0f6fc" text-anchor="middle">G1 locomotion service</text>
+<text x="756" y="244" font-size="12.5" fill="#9198a1" text-anchor="middle">not tried on a robot yet</text>
+<rect x="672" y="282" width="168" height="110" rx="10" fill="#0d1117" stroke="#3d444d" stroke-width="1" stroke-dasharray="5 4"/>
+<text x="688" y="306" font-size="13.5" fill="#f0f6fc" font-weight="600">Optional: remote GPU</text>
+<text x="688" y="330" font-size="12.5" fill="#9198a1">OWLv2 detector</text>
+<text x="688" y="350" font-size="12.5" fill="#9198a1">LingBot local planner</text>
+<text x="688" y="370" font-size="12.5" fill="#9198a1">walking never waits</text>
+<line x1="672" y1="338" x2="622" y2="338" stroke="#9198a1" stroke-width="1.5" stroke-dasharray="5 4" stroke-linecap="butt" marker-end="url(#soft)"/>
+<text x="0" y="430" font-size="12.5" fill="#9198a1">Solid: always on the robot. Dashed: optional models, and the one step that has not been tried on a real robot.</text>
+</svg>

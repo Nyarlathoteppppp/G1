@@ -1,0 +1,8 @@
+# Real recordings of a G1 (HR2-KILO: run, spin, short_corridor), LiDAR and IMU cut at the same time, 68 places for every length.
+# recovered: 3 s after the hole the pose differs from the run without a hole by less than 10 cm and 3 degrees.
+# Source: BENCHMARKS.md section 1, benchmarks/dropout.py
+hole_s,places,recovered_before,recovered_now
+0.2,68,61,68
+0.6,68,11,68
+1.0,68,6,68
+2.0,68,4,68

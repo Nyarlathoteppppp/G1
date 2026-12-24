@@ -5,7 +5,7 @@
 
 ## GrandTour（四足，MID-360 倒装，毫米级真值）
 
-ETH RSL 发布，MIT 许可，免登录。每个任务是一组按传感器分开的 tar，解开后是 zarr v2。
+ETH RSL 发布，免登录。官网写明 CC BY-SA 4.0，Hugging Face 页面标的是 MIT；两处不一致，本仓库按更严的 CC BY-SA 4.0 处理：由它生成的图片都署名，并沿用同一许可（见 [NOTICE](../../NOTICE)）。引用：Frey、Tuna 等，*GrandTour: A Legged Robotics Dataset in the Wild for Multi-Modal Perception and State Estimation*，arXiv:2602.18164。每个任务是一组按传感器分开的 tar，解开后是 zarr v2。
 
 ```bash
 base=https://huggingface.co/datasets/leggedrobotics/grand_tour_dataset/resolve/main

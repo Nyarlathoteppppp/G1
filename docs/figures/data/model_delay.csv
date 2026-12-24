@@ -1,0 +1,8 @@
+# Simulated office, lock step, 10 starts, an ideal predictor that knows the route. Arrivals without any contact out of 10.
+# The starts were also used while tuning the LiDAR planner. Source: BENCHMARKS.md section 8, benchmarks/model_delay.py
+usage,delay_0.2s,delay_0.7s,delay_1.2s
+hint,10,10,10
+reanchor,10,9,8
+arrival,7,9,4
+hold,8,7,0
+reanchor_stop,5,6,0
