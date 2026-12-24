@@ -5,7 +5,8 @@
     python -I -m realtime.benchmarks.semantic_objects detect $W --weights OWLV2 # needs PyTorch and Transformers
     python -I -m realtime.benchmarks.semantic_objects score $W                  # against the hand-marked boxes
 
-Same images, same LiDAR depth, same loop corrections in the same order, same truth as for the LingBot-Navi global model.
+Same recording, LiDAR depth, loop corrections and truth as for the LingBot-Navi global model, but all views of the recording;
+the memory of that model was built from about half of them.
 """
 from __future__ import annotations
 
@@ -60,12 +61,12 @@ def _write(store: Path, parts: dict, net) -> None:
 def build(a, config=None):
     """The object map after the recording, as the robot would have built it."""
     from realtime.geometry import make
-    from realtime.semantic_memory.depth import R_FLU_RDF, PatchDepth
+    from realtime.semantic_memory.depth import R_FLU_RDF, PatchDepth, Sight
     from realtime.semantic_memory.objects import ObjectMap, places_in_map
     from realtime.vision.open_vocabulary import Detections
 
     out = Path(a.work)
-    v, c, o = np.load(out / "views.npz"), np.load(out / "corrections.npz"), np.load(out / "owlv2.npz")
+    v, points, c, o = (np.load(out / f"{k}.npz") for k in ("views", "points", "corrections", "owlv2"))
     corrections = [c[k] for k in sorted(c.files)]
     m, done, ms = ObjectMap(config), 0, []
     K = np.array([[320.0, 0, 319.5], [0, 320.0, 239.5], [0, 0, 1]])       # `ViewConfig`: 640 x 480, 90 degrees
@@ -75,11 +76,12 @@ def build(a, config=None):
         for k in range(done, int(v["events"][i])):
             m.reanchor(corrections[k])
         done = int(v["events"][i])
-        d = PatchDepth(v["depth"][i], v["points"][i], np.zeros((15, 20)), v["spread"][i], v["valid"][i])
+        view = Sight(v["T_map_flu"][i] @ make(R_FLU_RDF), K, 32, np.ones((15, 20), bool), v["depth"][i])
+        d = PatchDepth(v["depth"][i], v["points"][i], np.zeros((15, 20)), v["spread"][i], v["valid"][i], pixels=view.pixels(points[f"v{i}"]), seen=points[f"v{i}"], focal=K[0, 0])
         f = Detections.unpack(o[f"v{i}"])
         t0 = time.perf_counter()
-        ids = m.add(float(v["t"][i]), f, places_in_map(f, d, 32, cfg=m.cfg), int(v["keyframe"][i]))
-        m.note_missing(ids, d, 32, K, v["T_map_flu"][i] @ make(R_FLU_RDF))
+        ids = m.add(float(v["t"][i]), f, places_in_map(f, d, cfg=m.cfg, eye=view.T_map_view[:3, 3]), int(v["keyframe"][i]))
+        m.note_missing(ids, view, f)
         ms.append(1e3 * (time.perf_counter() - t0))
     for k in range(done, len(corrections)):
         m.reanchor(corrections[k])

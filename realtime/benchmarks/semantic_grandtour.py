@@ -74,7 +74,7 @@ def make_views(a) -> None:
     cam, stamps, imu = mission.camera(a.camera), mission.image_stamps(a.camera), mission.imu()
     window = PointWindow(seconds=max(WINDOWS) + a.after + 0.2, max_scans=80)
     k = i = 0
-    pending, last_T, rows, coverage, t_depth, t_render = [], None, [], [], [], []
+    pending, last_T, rows, coverage, t_depth, t_render, seen = [], None, [], [], [], [], {}
 
     def finish(frame: int, now: float) -> None:
         t = float(stamps[frame])
@@ -92,6 +92,7 @@ def make_views(a) -> None:
         n = len(rows)
         cv2.imwrite(str(out / "views" / f"{n:04d}.png"), view.image)
         T_mo = core.backend.T_map_odom
+        seen[f"v{n}"] = transform(T_mo, d.seen).astype(np.float32)
         rows.append(dict(t=t, frame=frame, keyframe=core.backend.current_id, events=len(corrections), T_map_flu=T_mo @ view.T_ref_flu,
                          points=transform(T_mo, d.points.reshape(-1, 3).astype(float)).reshape(d.points.shape), depth=d.depth, valid=d.valid,
                          spread=d.spread, omega=np.linalg.norm(m[1])))
@@ -126,6 +127,7 @@ def make_views(a) -> None:
     np.savez(out / "map.npz", state=state, esdf=esdf, origin=origin, cell=core.grid.cell, cloud=cloud, ground=core.grid.ground, end_pose=pose,
              start_xy=np.array([k.T_map_imu[:3, 3] for k in core.backend.keyframes]))
     np.savez(out / "views.npz", **{key: np.array([r[key] for r in rows]) for key in rows[0]}, coverage=np.array(coverage))
+    np.savez(out / "points.npz", **seen)                   # all LiDAR points in each view, some hundred MB
     np.savez(out / "corrections.npz", **{f"c{n:03d}": c for n, c in enumerate(corrections)})
     c = np.array(coverage)
     report = dict(views=len(rows), scans=core.scan_count, keyframes=len(core.backend.keyframes), loops=len(corrections),
