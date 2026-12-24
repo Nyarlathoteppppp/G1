@@ -148,7 +148,7 @@ class Hand:
 
 def test_only_the_sensor_that_saw_a_thing_may_deny_it():
     """Stereo does not see a thin post, so its rays to the floor behind it prove nothing about what the LiDAR has seen."""
-    h = Hand().step(np.vstack([FLOOR, POST]), times=5)
+    h = Hand().step(np.vstack([FLOOR, POST[:20]]), times=5)          # low enough for rays through every part of it
     assert h.state(0.9, 0.0) == OBSTACLE
     assert h.step(FAR, FLOOR, times=20).state(0.9, 0.0) == OBSTACLE
     h = Hand().step(FLOOR, times=5).step(FAR, np.vstack([FLOOR, POST[:20]]), times=5)
@@ -201,6 +201,24 @@ def test_phantoms_where_the_lidar_looks_through_are_ignored():
     assert len(h.local.near_index) > 0.9 * len(FLOOR)
     h.step(FLOOR, np.vstack([FLOOR, phantom]), times=2)
     assert h.state(1.5, 0.0) == FREE                             # evidence of the LiDAR outlasts a scan without rays there
+    h.step(FAR, np.vstack([FLOOR, phantom]), times=6)            # but not for long
+    assert h.state(1.5, 0.0) == OBSTACLE
+    assert h.step(np.vstack([FLOOR, wall])).state(1.5, 0.0) == FREE      # and one look through it is enough
+
+
+def test_somebody_who_walks_past_the_feet_leaves_no_wall():
+    """The LiDAR sees the body and the wall behind it, the camera only the legs, which are too low for the LiDAR."""
+    a = np.linspace(0, 2 * np.pi, 24, endpoint=False)
+    tube = lambda r, z: np.array([[0.9 + r * np.cos(b), r * np.sin(b), h] for b in a for h in z])
+    body, legs = tube(0.2, np.arange(0.65, 1.3, 0.05)), tube(0.12, np.arange(0.06, 0.4, 0.02))
+    wall = np.stack(np.meshgrid([3.0], np.arange(-2, 2, 0.02), np.arange(-0.8, 1.6, 0.03)), -1).reshape(-1, 3)
+    h = Hand().step(FLOOR, FLOOR, times=3)
+    for y in np.arange(-1.6, 0.85, 0.1):                         # 1 m/s
+        here = np.array([0.0, y, 0.0])
+        h.step(np.vstack([wall[abs(0.3 * wall[:, 1] - y) > 0.25], body + here]), legs + here)
+        if y > 0.05:                                             # known as a walking person by now
+            assert max(k.velocity[1] for k in h.local.tracks) > 0.7
+            assert h.state(0.9, y - 0.4) == FREE, y
 
 
 # ---- the control half with a depth camera ------------------------------------------------------------------
