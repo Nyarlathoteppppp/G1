@@ -123,7 +123,8 @@ class CameraMonitor:
                     self._cv.notify()
 
     def offer_image(self, k: int, cam: CameraModel, image: np.ndarray, t: float) -> CameraModel:
-        """Returns the model to use for this image: `cam`, or what has been adopted since. The image must not be changed afterwards."""
+        """Returns the model to use for this image: `cam`, or what has been adopted since; another `cam` object begins anew. The
+        image must not be changed afterwards."""
         with self._cv:
             c = self._cameras.get(k)
             if c is None or c.given is not cam:
@@ -150,10 +151,10 @@ class CameraMonitor:
             (rot, s_rot), (shift, s_shift) = _size(d[:3], s.sigma[:3]), _size(d[3:6], s.sigma[3:6])
             deviation, sigma = ({"deg": round(float(np.degrees(a)), 2), "cm": round(100 * b, 1), "ms": round(1e3 * float(x), 1)}
                                 for a, b, x in ((rot, shift, d[6]), (s_rot, s_shift, s.sigma[6])))
-            out |= {"deviation": deviation, "sigma": sigma, "found": c.found, "for_s": round(c.t - c.since, 1) if c.found else None,
+            out |= {"deviation": deviation, "sigma": sigma, "finding": c.found, "for_s": round(c.t - c.since, 1) if c.found else None,
                     "warning": c.warned, "reasons": list(s.reasons), "age_s": round(now - c.t, 1)}
-        return out | {"changes_s_ago": [round(now - t, 1) for t in list(c.changes)], "keyframes": c.keyframes, "replaced": c.replaced, "cpu_s": round(c.cpu, 1), "adopted": list(c.adopted),
-                      "problem": c.problem}
+        return out | {"changes_s_ago": [round(now - t, 1) for t in list(c.changes)], "keyframes": c.keyframes, "replaced": c.replaced,
+                      "cpu_s": round(c.cpu, 1), "adopted": list(c.adopted), "problem": c.problem}
 
     # ---- work ---------------------------------------------------------------------------------
     def start(self) -> "CameraMonitor":
@@ -256,7 +257,7 @@ class CameraMonitor:
             self._say(f"camera {k} ({c.use.name}): " + ("the images do not fit the LiDAR points at all (large knock, clock step or dirty lens)" if found == "lost" else
                       f"mounting or clock differ from the calibration in use by {np.degrees(rot):.1f} deg, {100 * np.linalg.norm(d[3:6]):.1f} cm, {1e3 * d[6]:+.0f} ms"))
         if tracker.lost and c.t - c.begun >= cfg.patience:
-            c.tracker = None                         # it does not find back from there; a new one starts with coarse images, which bear more
+            c.tracker = None                         # it does not find back from there; the coarse images of a new start bear a larger error
 
     # ---- adoption -----------------------------------------------------------------------------
     def _may_adopt(self, c: _Watched) -> bool:
@@ -285,8 +286,8 @@ class CameraMonitor:
         if k in self.files:
             try:
                 file = str(self._store(Path(self.files[k]), cam, change))
-            except (OSError, ValueError) as e:
-                c.problem = f"the adopted calibration could not be written: {e}"
+            except Exception as e:
+                c.problem = f"the adopted calibration could not be written: {type(e).__name__}: {e}"
         c.adopted.append({"t": round(c.t, 2), "change": change, "file": file})
         self._say(f"camera {k} ({cam.name}): calibration changed by {change}" + (f", written to {file}" if file else ""))
 
@@ -300,5 +301,9 @@ class CameraMonitor:
                 break
             except FileExistsError:
                 pass
-        save_camera(path, cam, source, f"adopted while running, {change} from {original.name}")
+        try:
+            save_camera(path, cam, source, f"adopted while running, {change} from {original.name}")
+        except Exception:
+            path.unlink()
+            raise
         return path

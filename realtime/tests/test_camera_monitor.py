@@ -175,12 +175,13 @@ def test_adoption_waits_for_a_stop_and_never_overwrites_a_file(tmp_path, monkeyp
     text = original.read_text()
     monkeypatch.setattr("realtime.runtime.camera_monitor.time.strftime", lambda form: "now")
     walk = Walk()
-    rig, watching = (Rig(MonitorConfig(adopt=a, adopt_after=5.0), walk, {0: str(original)}) for a in (True, False))
-    for r in (rig, watching):
+    rig, watching, no_file = (Rig(MonitorConfig(adopt=a, adopt_after=5.0), walk, {0: str(f)}) for a, f in ((True, original), (False, original), (True, tmp_path / "gone.toml")))
+    for r in (rig, watching, no_file):
         r.feed(STOP - 25, STOP)
         assert all(u is CAMERA for u in r.used) and len(r.said) == 1 and r.monitor.status()["0"]["warning"]
         r.feed(STOP, STOP + 4)
     assert watching.used[-1] is CAMERA and len(watching.said) == 1 and not watching.monitor.status()["0"]["adopted"]
+    assert no_file.used[-1] is not CAMERA and "could not be written" in no_file.monitor.status()["0"]["problem"]
     s, new = rig.monitor.status()["0"], rig.used[-1]
     assert json.dumps(s) and len(s["adopted"]) == 1 and s["adopted"][0]["file"] == str(tmp_path / "front_now_1.toml") and not s["warning"]
     d = new.T_imu_cam[:3, 3] - CAMERA.T_imu_cam[:3, 3]
