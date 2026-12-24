@@ -216,6 +216,18 @@ def test_tracker_withdraws_converged_when_images_stop_supporting_it(room):
     assert health[13.5] is Health.CONVERGED and health[16.0] is Health.TRACKING and health[20.0] is Health.SUSPECT
 
 
+def test_a_plain_surface_is_no_mismatch(room):
+    """Images without contrast resemble each other as little as unrelated ones do, because both differ by noise alone."""
+    traj, limit = Trajectory(), TrackerConfig().max_mismatch
+    for contrast, error, fits in ((1.0, 0.0, True), (1.0, 5.0, False), (0.1, 0.0, True)):
+        pc, x = PairCalibrator(CAMERA, traj, CONFIG), TRUE.plus(np.r_[np.radians([error] * 3), np.zeros(5)])
+        for t, im, cloud in views(room, traj, np.arange(4, 8, 0.5), gain=False):
+            noise = np.random.default_rng(int(10 * t)).normal(0, 1.5, im.shape)
+            pc.add(np.clip(120 + contrast * (im - 120.0) + noise, 0, 255).astype(np.uint8), t, cloud)
+        pc.link(x, 1)
+        assert (np.median([s.mismatch for s in pc.sums(x, 1)]) < limit) == fits, (contrast, error)
+
+
 def test_unobservable_directions_return_to_the_start_value():
     prior = np.r_[np.full(3, 0.035), np.full(4, 0.04), 0.0]
     d = np.array([0.01, 0, 0, 0.005, 0.03, 0, 0.004, 0])

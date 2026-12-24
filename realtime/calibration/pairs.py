@@ -73,7 +73,7 @@ class PairSums:
     noise: np.ndarray  # what gradient noise alone could contribute to H (one standard deviation)
     count: int
     rms: float
-    mismatch: float    # rms relative to what two unrelated image patches would give: 1 = the views do not match at all
+    mismatch: float    # rms beyond the noise relative to two unrelated image patches: 1 = the views do not match at all
 
 
 def spread(x: np.ndarray) -> float:
@@ -294,7 +294,10 @@ class PairCalibrator:
         W = w[:, None]
         H, own = (Ja * W).T @ Jb, (Ja * W).T @ Ja + (Jb * W).T @ Jb
         noise = 0.5 * own * np.sqrt(self.cfg.points_per_sample / len(r))
-        return PairSums(i, j, 0.5 * (H + H.T), 0.5 * (Ja + Jb).T @ (w * r), noise, len(r), sigma, sigma / max(unrelated, 1e-6))
+        # Without the share of the noise: on a plain floor both spreads consist of nothing else, which is no mismatch.
+        n2 = self.cfg.min_sigma ** 2
+        mismatch = np.sqrt((sigma ** 2 - n2) / max(unrelated ** 2 - n2, n2))
+        return PairSums(i, j, 0.5 * (H + H.T), 0.5 * (Ja + Jb).T @ (w * r), noise, len(r), sigma, float(mismatch))
 
     def prepare(self, calib: CameraCalibration, level: int) -> None:
         for i in range(len(self.keyframes)):
