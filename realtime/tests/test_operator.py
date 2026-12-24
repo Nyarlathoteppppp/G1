@@ -1,4 +1,5 @@
 """What an operator or another program asks for: too late, at a bad moment, or without sense. No simulation."""
+import json
 import os
 import signal
 import subprocess
@@ -59,6 +60,15 @@ def test_goals_without_sense_are_refused(run, mapping, x, y, yaw):
     m._request({"do": "goto", "x": 2.0, "y": 0.5})
     m._request({"do": "goto", "x": x, "y": y, "yaw": yaw})
     assert [a["ok"] for a in m.answers] == [True, False] and m.map.planner.goal.id == 1
+
+
+def test_status_fits_into_one_message_after_a_long_search(run, mapping):
+    m = mapping()
+    feed(m.map, run[1][:5])
+    m.map.look_with(SimpleNamespace(busy=True, poll=lambda: None))
+    m.map.find("cup", 0.0).log.extend((float(i), "looking at 3.2 m of surface from (1.00, 2.00), 0.31 m/s, 80% seen") for i in range(5000))
+    m._request({"do": "status"})
+    assert m.answers[-1]["search"]["log"][-1][0] == 4999.0 and len(json.dumps(m.answers[-1], ensure_ascii=False).encode()) < 16000
 
 
 @pytest.mark.parametrize("cancelled", [False, True])

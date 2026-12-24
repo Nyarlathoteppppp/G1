@@ -15,8 +15,9 @@ from realtime.runtime.messages import Guidance, Report, ScanPacket
 from realtime.runtime.search import SearchConfig, SearchState, Seen
 from realtime.runtime.stored import StoredMap
 from realtime.semantic_memory.coverage import CoverageConfig, Looked, in_picture, next_view, surfaces
-from realtime.semantic_memory.depth import PatchDepth, View
+from realtime.semantic_memory.depth import PatchDepth, Place, Sight, View, patch_depth
 from realtime.semantic_memory.objects import Located, ObjectMap, locate
+from realtime.sensors.camera_file import named_camera
 from realtime.simulation.detector import SimDetector, word_vector
 from realtime.simulation.world import SCENES
 from realtime.vision.open_vocabulary import EMBED, Detections, RemoteDetector
@@ -27,16 +28,32 @@ K = np.array([[160.0, 0, 159.5], [0, 160.0, 119.5], [0, 0, 1]])
 R_WORLD_CAM = np.array([[0.0, 0, 1], [-1, 0, 0], [0, -1, 0]])      # looks along x
 
 
+def like(name, cos) -> np.ndarray:
+    """The vector of something that resembles a thing with this name."""
+    a, b = word_vector(name).astype(float), word_vector("something else").astype(float)
+    b -= a * (a @ b)
+    return (cos * a + np.sqrt(1 - cos ** 2) * b / np.linalg.norm(b)).astype(np.float32)
+
+
+def sight(p, depth, turn=0.0) -> Sight:
+    """Of a picture that was taken 1 m before the place `p`, or that shows something beside it, with this distance everywhere."""
+    T = make(rot("z", turn) @ R_WORLD_CAM, np.asarray(p, float) - [1.0, 0, 0])
+    return Sight(T, K, 16, np.ones((15, 20), bool), np.full((15, 20), depth, float))
+
+
 def found(*names, boxes=None) -> Detections:
     n = len(names)
-    return Detections(np.zeros((n, 4)) if boxes is None else np.array(boxes, float), np.full(n, 0.5), np.array([word_vector(k) for k in names]).reshape(n, EMBED),
+    return Detections(np.zeros((n, 4)) if boxes is None else np.array(boxes, float), np.full(n, 0.5), np.array([word_vector(k) if isinstance(k, str) else k for k in names]).reshape(n, EMBED),
                       np.full(n, SimDetector.shift), np.full(n, SimDetector.scale))
 
 
 def patches(depth) -> PatchDepth:
-    """What the LiDAR says behind the patches of a picture, 15 x 20 of 16 px."""
+    """What the LiDAR says in a picture of 15 x 20 patches of 16 px, one point in each of them."""
     depth = np.broadcast_to(depth, (15, 20)).copy()
-    return PatchDepth(depth=depth, points=np.dstack([depth, 0 * depth, 0 * depth]), count=0 * depth + 9, spread=0 * depth, valid=np.isfinite(depth))
+    v, u = (np.mgrid[:15, :20] + 0.5) * 16
+    ok = np.isfinite(depth)
+    points = np.dstack([depth, 0 * depth, 0 * depth])
+    return PatchDepth(depth=depth, points=points, count=0 * depth + 9, spread=0 * depth, valid=ok, pixels=np.column_stack([u[ok], v[ok], depth[ok]]), seen=points[ok], focal=160.0)
 
 
 def at(x, y, z=0.5, size=0.3, distance=2.0) -> Located:
@@ -63,31 +80,79 @@ def test_the_nearest_surface_in_a_box_is_the_thing():
     depth = np.full((15, 20), 6.0)
     depth[6:9, 8:11] = 2.0
     box = np.array([110.0, 80, 190, 160])
-    p = locate(patches(depth), box, 16)
+    p = locate(patches(depth), box)
     assert p.distance == 2.0 and p.center[0] == 2.0
     depth[:] = 6.0
-    depth[7, 9] = 2.0                                              # a single near patch is not the thing
-    assert locate(patches(depth), box, 16).distance == 6.0
-    assert locate(patches(np.nan), box, 16) is None
+    depth[7, 9] = 2.0                                              # a single near point is not the thing
+    assert locate(patches(depth), box).distance == 6.0
+    assert locate(patches(np.nan), box) is None
+
+
+def test_the_edge_of_a_door_is_not_the_thing_behind_it():
+    """A thing 5 m away is as small in the picture as a patch, and right beside it begins the frame of the door."""
+    rng, f = np.random.default_rng(1), K[0, 0]
+    def surface(u0, u1, v0, v1, z, n):
+        u, v = rng.uniform(u0, u1, n), rng.uniform(v0, v1, n)
+        return np.column_stack([(u - K[0, 2]) * z / f, (v - K[1, 2]) * z / f, np.full(n, z)]) @ R_WORLD_CAM.T
+    points = np.vstack([surface(120, 171, 40, 200, 1.8, 2000), surface(171, 181, 98, 126, 5.4, 60), surface(150, 240, 40, 200, 7.0, 3000)])
+    view = View(np.zeros((240, 320, 3), np.uint8), K, make(R_WORLD_CAM), np.ones((15, 20), bool), 16)
+    p = locate(patch_depth(points, view), np.array([170.0, 97, 182, 127]))
+    assert p.distance == pytest.approx(5.4) and p.center[0] == pytest.approx(5.4) and p.size < 1.0
 
 
 def test_a_thing_that_is_gone_is_marked_and_stays():
     m, T = ObjectMap(), make(R_WORLD_CAM)
     i = int(m.add(0.0, found("chair"), [at(2, 0, 0, distance=3.0)], 0)[0])
-    free, behind, hidden = patches(5.0), patches(2.3), patches(1.0)
+    free, behind, hidden = (Sight(T, K, 16, np.ones((15, 20), bool), np.full((15, 20), d)) for d in (5.0, 2.3, 1.0))
     none = np.zeros(0, np.int64)
     for d in (behind, hidden) * 5:                                 # a wall right behind it proves nothing, nor does something in front
-        m.note_missing(none, d, 16, K, T)
+        m.note_missing(none, d, found())
     assert not m.missing.any()
     for _ in range(3):
-        m.note_missing(none, free, 16, K, T)
+        m.note_missing(none, free, found())
     assert m.missing.all() and not m.query(word_vector("chair"), missing=False) and m.query(word_vector("chair"))[0].index == i
-    m.note_missing(np.array([i]), free, 16, K, T)                  # there it is again
+    m.note_missing(np.array([i]), free, found())                          # there it is again
     assert not m.missing.any()
     m.far[:] = 2.2                                                 # it has never been seen from this far away
     for _ in range(5):
-        m.note_missing(none, free, 16, K, T)
+        m.note_missing(none, free, found())
     assert not m.missing.any()
+
+
+def test_a_thing_that_is_recognised_without_a_distance_is_not_missing():
+    """The rays pass a thin or dark thing, and end on the wall behind it. But the detector sees it."""
+    T, none = make(R_WORLD_CAM), np.zeros(1, np.int64)
+    for name, box, missing in (("chair", (150, 110, 170, 130), False), ("chair", (20, 110, 60, 130), True), ("lamp", (150, 110, 170, 130), True)):
+        m = ObjectMap()
+        m.add(0.0, found("chair"), [at(3.0, 0.0, 0.0, distance=6.0)], 0)
+        for _ in range(4):
+            m.note_missing(none, Sight(T, K, 16, np.ones((15, 20), bool), np.full((15, 20), 6.0)), found(name, boxes=[box]))
+        assert m.missing[0] == missing
+
+
+def test_a_thing_knows_from_which_side_it_was_seen(tmp_path):
+    m = ObjectMap()
+    seen = lambda x: Located(np.array([2.0, 0, 0.5]), 0.3, 2.0, np.array([x, 0.0, 1.2]))
+    m.add(0.0, found("cup"), [seen(0.0)], 0), m.add(1.0, found("cup"), [seen(0.5)], 0)
+    np.testing.assert_allclose(m.side, [[-1.0, 0.0]], atol=1e-6)
+    m.save(tmp_path / "things.npz")
+    m.reanchor([make(rot("z", np.pi / 2))])
+    np.testing.assert_allclose(m.side, [[0.0, -1.0]], atol=1e-6)
+    m.add(2.0, found("cup"), [at(0.0, 2.0)], 0)                    # nobody knows from where
+    assert np.linalg.norm(m.side) == pytest.approx(1.0)
+    for x in (4.0, 4.0):                                           # and from the other side
+        m.add(3.0, found("cup"), [Located(np.array([0.0, 2.0, 0.5]), 0.3, 2.0, np.array([0.0, x, 1.2]))], 0)
+    assert np.linalg.norm(m.side) < 0.5
+    with np.load(tmp_path / "things.npz", allow_pickle=False) as f:
+        old = {k: v for k, v in f.items() if k != "side"}
+    assert not ObjectMap.from_arrays(old).side.any()               # stored by an earlier version
+
+
+def test_two_things_of_a_stored_map_stay_two():
+    old, new = ObjectMap(), ObjectMap()
+    old.add(1.0, found("chair", "chair"), [at(2, 0), at(2.4, 0)], 0)
+    new.join(old, 1)
+    assert len(new) == 2 and new.views.tolist() == [1, 1]
 
 
 def test_things_move_with_their_keyframe_and_into_another_map(tmp_path):
@@ -285,14 +350,15 @@ class Task:
         m.things.looked.add(surfaces(state, origin, m.grid.cell), 0, self.t)          # the camera has seen all there is
         m.semantics.texts["cup"] = word_vector("cup")
 
-    def go(self, seconds, mode="goto", see=None):
-        """`see`: (name, position) of what every picture shows, or an empty list."""
+    def go(self, seconds, mode="goto", see=None, view=None, boxes=None):
+        """`see`: (name, position) of what every picture shows, or an empty list. `view`: what the pictures could show."""
         end = self.t + seconds
         while self.t < end and not self.s.done:
             self.t += 0.5
             self.m.report = Report(self.t, self.m.planner.goal.id if self.m.planner.goal else 0, mode)
             if see is not None:
-                self.m.semantics.seen.append(Seen(self.t - 0.1, np.array([p for _, p in see], float).reshape(-1, 3), found(*[n for n, _ in see])))
+                ids = np.array([next((int(i) for i, q in zip(self.m.things.id, self.m.things.position) if np.linalg.norm(q - p) < 0.3), 0) for _, p in see], int)
+                self.m.semantics.seen.append(Seen(self.t - 0.1, np.array([p for _, p in see], float).reshape(-1, 3), found(*[n for n, _ in see], boxes=boxes), view or sight(CUP, 1.0), ids))
             self.m.background(self.t)
         return self.s.state
 
@@ -318,10 +384,95 @@ def test_a_wrong_thing_is_ruled_out_and_remembered(run):
     again = Task(run, [("cup", CUP, 3)])
     again.m.things.refused.add((1, "cup"))
     assert again.go(1.0) in (SearchState.EXPLORING, SearchState.SCANNING)          # not the first place to go any more
-    gone = Task(run, [("cup", CUP, 3)])
-    gone.go(1.0), gone.go(1.0, "arrived")
-    gone.go(4.0, "arrived", [])
-    assert not len(gone.m.things) and "gone" in gone.s.ruled_out[0][2]
+
+
+@pytest.mark.parametrize("view, outcome", [(sight(CUP, 5.0, turn=np.pi), "seen from elsewhere"), (sight(CUP, 0.6), "seen from elsewhere"), (sight(CUP, 5.0), "gone"),
+                                           (sight(CUP, 1.0), "refused"), (sight(CUP, np.nan), "refused")],
+                         ids=["not in the picture", "somebody stands before it", "the rays go through", "something else is there", "no distance"])
+def test_only_pictures_that_could_show_a_thing_count_against_it(run, view, outcome):
+    k = Task(run, [("cup", CUP, 3)])
+    k.go(1.0), k.go(1.0, "arrived")
+    first = k.m.planner.goal.position
+    k.go(4.0, "arrived", [], view)
+    if outcome != "seen from elsewhere":
+        assert outcome in k.s.ruled_out[0][2] or outcome == "refused"
+        assert len(k.m.things) == (outcome == "refused") and k.m.things.refused == ({(1, "cup")} if outcome == "refused" else set())
+        return
+    assert k.s.state is SearchState.CHECKING                                       # it may come into view yet
+    k.m.planner.open_frontiers, k.s.started = lambda *a: [], -np.inf
+    k.go(24.0, "arrived", [], view)
+    assert len(k.m.things) == 1 and not k.m.things.refused and not k.s.ruled_out
+    k.m.planner.exhausted = True
+    k.go(1.0)
+    assert k.s.state is SearchState.APPROACHING and np.linalg.norm(k.m.planner.goal.position - first) > 0.7
+
+
+@pytest.mark.parametrize("box, confirmed", [((150, 105, 170, 135), True), ((20, 105, 60, 135), False)], ids=["where it should be", "beside it"])
+def test_a_thing_without_a_distance_is_recognised_by_its_direction(run, box, confirmed):
+    """Black things and glass give the LiDAR nothing, and neither does what hangs higher than it sees."""
+    k = Task(run, [("cup", CUP, 3)])
+    k.go(1.0), k.go(1.0, "arrived")
+    k.go(3.0, "arrived", [("cup", (np.nan,) * 3)], sight(CUP, np.nan), [box])
+    assert (k.s.state is SearchState.FOUND) is confirmed
+
+
+def test_what_the_check_has_found_out_is_kept(run):
+    k = Task(run, [("cup", CUP, 3)])
+    k.m.things.refused.add((1, "cup"))                                             # an earlier check was wrong
+    k.m.planner.open_frontiers, k.s.started = lambda *a: [], -np.inf
+    k.go(1.0)
+    k.m.planner.exhausted = True
+    k.go(1.0), k.go(1.0, "arrived")
+    assert k.go(3.0, "arrived", [("cup", CUP)]) is SearchState.FOUND and not k.m.things.refused
+
+
+def test_the_thing_beside_the_candidate_is_reported_under_its_own_place(run):
+    """From afar the vase was taken for the cup. From close by the detector sees which one of the two it is."""
+    beside = tuple(np.add(CUP, (0.0, 0.55, 0.0)))
+    k = Task(run, [(like("cup", 0.7), CUP, 3)])
+    k.go(1.0), k.go(1.0, "arrived")
+    k.m.things.add(k.t, found("cup"), [at(*beside)], 0)
+    assert k.s.target.index == 1 and k.go(3.0, "arrived", [("vase", CUP), ("cup", beside)]) is SearchState.FOUND
+    assert k.s.target.index == 2 and np.linalg.norm(np.array(k.s.status()["candidate"]) - beside) < 0.02
+
+
+def test_a_doubtful_thing_does_not_come_before_what_is_unexplored(run):
+    """The robot has gone to where it hoped to see the right thing better, and still cannot get to it."""
+    k = Task(run, [("cup", (9.0, 4.9, 0.0), 4), (like("cup", 0.53), CUP, 3)])       # the first one is beyond the mapped ground
+    assert k.go(1.0) is SearchState.LOOKING and k.s.target.index == 1
+    k.go(0.5, "arrived")
+    assert k.s.target is None or k.s.target.index == 1
+    for _ in range(12):                                                              # but it comes to an end, also for a thing seen once
+        k.m.planner.open_frontiers, k.s.started, k.m.planner.exhausted = lambda *a: [], -np.inf, True
+        k.go(1.5), k.go(1.0, "arrived"), k.go(4.0, "arrived", [])
+    assert k.s.state is SearchState.UNCONFIRMED and k.s.status()["score"] > 0.5
+
+
+def test_a_doubtful_thing_is_neither_found_nor_refused(run):
+    """Some right things score below the limit even from close by. The operator is told where the best one is."""
+    k = Task(run, [(like("cup", 0.53), CUP, 3)])
+    k.m.planner.open_frontiers, k.s.started = lambda *a: [], -np.inf
+    k.go(1.0)
+    k.m.planner.exhausted = True
+    k.go(1.0)
+    assert k.s.state is SearchState.APPROACHING
+    k.go(1.0, "arrived"), k.go(4.0, "arrived", [(like("cup", 0.54), CUP)], sight(CUP, 1.0))
+    k.m.planner.exhausted = True
+    k.go(5.0)
+    assert k.s.state is SearchState.UNCONFIRMED and not k.m.things.refused
+    s = k.s.status()
+    assert 0.12 < s["score"] < 0.25 and np.linalg.norm(np.array(s["candidate"]) - CUP) < 0.1
+
+
+def test_a_place_that_was_wrong_is_looked_at_once_more_in_the_end(run):
+    """What was ruled out may have been the thing beside it. But not again and again: a wrong thing can get a new number."""
+    for before, state in ((1, SearchState.APPROACHING), (2, SearchState.NOT_FOUND)):
+        k = Task(run, [("cup", CUP, 3)])
+        k.m.planner.open_frontiers, k.s.started = lambda *a: [], -np.inf
+        k.s.ruled_out += [(90 + i, np.add(CUP, [0.3, 0, 0]), "wrong") for i in range(before)]
+        assert k.go(1.0) is SearchState.EXPLORING
+        k.m.planner.exhausted = True
+        assert k.go(1.0) is state
 
 
 def test_what_cannot_be_reached_gets_a_second_chance(run):
@@ -336,14 +487,17 @@ def test_what_cannot_be_reached_gets_a_second_chance(run):
     k.go(1.0, "failed")
     k.m.planner.exhausted = True
     k.go(30.0, "failed")
-    assert k.s.state is SearchState.NOT_FOUND and k.s.ruled_out
+    assert k.s.state is SearchState.UNCONFIRMED and k.s.ruled_out and k.s.status()["candidate"] is not None       # nobody has checked it
 
 
 def test_a_search_ends_when_it_cannot_go_on(run):
-    k = Task(run, [("cup", CUP, 3)], silent_time=5.0)
-    k.go(1.0)
-    assert k.go(4.0, "arrived") is SearchState.CHECKING                             # it waits for a detector that starts again
-    assert k.go(3.0, "arrived") is SearchState.UNCONFIRMED
+    for confirmed in (False, True):                                                  # also after the first picture
+        k = Task(run, [("cup", CUP, 3)], silent_time=40.0)
+        k.go(1.0), k.go(1.0, "arrived")
+        if confirmed:
+            k.go(0.5, "arrived", [("cup", CUP)], sight(CUP, 1.0))
+        assert k.go(37.0, "arrived") is SearchState.CHECKING and not k.s.ruled_out  # it waits for a detector that starts again
+        assert k.go(5.0, "arrived") is SearchState.UNCONFIRMED and k.s.status()["candidate"] is not None
     k = Task(run, [("cup", CUP, 3)])
     k.go(1.0)
     k.m.planner.go_to((1.0, 0.0))                                                    # another order
@@ -363,7 +517,61 @@ def test_surfaces_without_a_picture_are_looked_at(run):
     assert 0.3 < g.yaw < 2.9 and g.position[1] < 3.5 and k.s._view.gain > 1.5
     n = len(looked)
     k.go(1.0, "arrived", [])
-    assert len(looked) > n                                                           # a surface that gets no picture is not tried for ever
+    assert k.s.state is SearchState.EXPLORING and len(looked) == n                   # not tried for ever, but nobody has seen it
+
+
+def test_things_above_and_below_are_looked_at_from_further_away(run):
+    away = {}
+    for height in (0.0, 1.2, 1.9):
+        k = Task(run)
+        k.m.semantics.floor_angle, k.m.semantics.ceiling_angle = 0.6, 0.25           # as a camera that looks 10 degrees down
+        p = np.array([8.0, 3.9, k.m.ground() + height])
+        k.m.things.add(k.t, found("cup"), [at(*p)], 0), k.m.things.add(k.t, found("cup"), [at(*p)], 0)
+        assert k.go(1.0) is SearchState.APPROACHING
+        away[height] = np.linalg.norm(k.m.planner.goal.position - p[:2])
+    assert away[1.2] < 1.4 < 1.8 < away[0.0] < 2.8 < 3.3 < away[1.9] < 4.8
+
+
+def test_a_large_unknown_area_costs_nothing(run, monkeypatch):
+    """Twice a second the ways to all places are computed. Over ground that nobody knows they lead nowhere."""
+    k, most = Task(run), []
+    flood = _core.cost_to_go
+
+    def counted(grid, *a):
+        out = flood(grid, *a)
+        most.append(np.isfinite(out).mean())
+        return out
+    k.m.things.looked._set(np.zeros((0, 2)), np.zeros(0, np.int32), np.zeros(0))
+    k.m.grid.snapshot(include=[(60.0, 0.0)])
+    monkeypatch.setattr(_core, "cost_to_go", counted)
+    assert k.go(1.0) is SearchState.SCANNING
+    known = (k.m.grid.state > 0).mean()
+    assert most and max(most) < 1.2 * known < 0.3
+
+
+def test_a_picture_knows_what_it_could_have_shown(run):
+    m, answers = MapServer(g1.core_config()), []
+    cam = named_camera("forward", (320, 240))
+    detector = SimpleNamespace(busy=False, submit=lambda image, t, phrases: answers.append((t, found("cup", boxes=[(300, 200, 340, 260)]), {})) or True,
+                               poll=lambda: answers.pop() if answers else None)
+    m.look_with(detector)
+    feed(m, run[1][:-8])
+    p, picture = run[1][-9], np.full((240, 320, 3), 90, np.uint8)
+    answers.clear()
+    m.on_image(1, cam, picture, p.t, force=True)                                     # only the first camera looks where the robot goes
+    assert not answers
+    m.semantics._last = None
+    m.on_image(0, cam, picture, p.t, force=True)
+    assert len(answers) == 1
+    pictures = len(m.semantics.seen)
+    feed(m, run[1][-8:])
+    s = m.semantics.seen[-1].sight
+    x = (m.backend.T_map_odom @ p.T_odom_imu)[0, 3]
+    assert len(m.semantics.seen) == pictures + 1 and 7.0 < x < 10.0
+    places = np.array([[14.0, 0.0, 0.0], [12.0, 0.0, 0.0], [16.0, 0.0, 0.0], [x - 2, 0.0, 0.0]])       # the wall, before it, behind it, behind the robot
+    assert [s.at(q[None], np.array([0.3]))[0] for q in places] == [Place.OPEN, Place.EMPTY, Place.HIDDEN, Place.OUTSIDE]
+    k = m.things.get(1)
+    assert k is not None and m.things.side[k][0] < -0.9 and m.semantics.ceiling_angle < 0.6 < m.semantics.floor_angle
 
 
 # ---- detector in its own process ----------------------------------------------------------------------

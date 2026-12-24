@@ -354,6 +354,44 @@ def test_table_needs_the_3d_sight_line_and_a_wall_stays_blocked():
     assert not resolve(1, [cup], [1.0, 1.0], s, e, o, c, sight=PointSight(box)).ok
 
 
+@pytest.mark.parametrize("table", [False, True])
+@pytest.mark.parametrize("side", [(1.0, 0.0), (0.17, 0.98)], ids=["from the front", "along the wall"])
+def test_a_thing_at_a_wall_is_looked_at_from_its_own_side(side, table):
+    """The other room is nearer and known as well. From there the robot would take pictures of the wall."""
+    s, _, o, c = room()
+    if table:
+        s[30:50, 102:118] = 2                                             # 0.8 x 1.0 m, the thing lies on it
+    e = np.maximum(0, (_core.distance_transform((s >= 2).astype(np.uint8)) - 0.5) * 0.05).astype(np.float32)
+    x, y = np.meshgrid(np.arange(5.1, 5.9, 0.04), np.arange(1.5, 2.5, 0.04))
+    solid = np.concatenate([wall(5.0, 0.0, 4.4, 0, 2.0)] + [np.column_stack([x.ravel(), y.ravel(), np.full(x.size, 0.72)])] * table)
+    p = np.array([5.2, 2.0, 0.85])
+    assert resolve(1, [Target(p)], [3.0, 2.0], s, e, o, c, sight=PointSight(solid)).position[0] < 4.9
+    r = resolve(1, [Target(p, side=np.array(side))], [3.0, 2.0], s, e, o, c, sight=PointSight(solid))
+    assert r.ok and r.position[0] > 5.1
+
+
+def test_a_near_place_is_better_than_none():
+    s, _, o, c = room()
+    s[:, 60:] = 2                                                        # 3 m wide
+    e = np.maximum(0, (_core.distance_transform((s >= 2).astype(np.uint8)) - 0.5) * 0.05).astype(np.float32)
+    t = Target(np.array([2.8, 0.3, 1.9]), distance=8.0)
+    r = resolve(1, [t], [1.0, 3.0], s, e, o, c)
+    assert r.ok and 0.8 < np.linalg.norm(r.position - t.points[:2]) < 6.5
+    again = resolve(1, [Target(t.points, distance=8.0, tried=[r.position])], [1.0, 3.0], s, e, o, c)
+    assert again.ok and np.linalg.norm(again.position - r.position) > 0.7
+
+
+def test_known_ground_is_preferred_to_unknown():
+    s, e, o, c = room(door=False)
+    s[100:, 20:60], s[:100, 40:44] = 0, 2                                # a wall at 2 m, the way around it leads through the unknown ...
+    s[2:12, 40:44] = 1                                                   # ... or through a door further away
+    e = np.maximum(0, (_core.distance_transform((s >= 2).astype(np.uint8)) - 0.5) * 0.05).astype(np.float32)
+    assert resolve(1, [Target(np.array([3.5, 4.0, 0.5]))], [1.0, 4.0], s, e, o, c).ok
+    s[2:12, 40:44] = 2                                                   # the door is closed: then through the unknown
+    e = np.maximum(0, (_core.distance_transform((s >= 2).astype(np.uint8)) - 0.5) * 0.05).astype(np.float32)
+    assert resolve(1, [Target(np.array([3.5, 4.0, 0.5]))], [1.0, 4.0], s, e, o, c).ok
+
+
 def test_best_of_several_targets():
     g = room()
     near, far = Target(np.array([2.5, 2.0, 0.5]), score=0.5), Target(np.array([6.0, 4.0, 0.5]), score=0.5)

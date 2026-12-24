@@ -497,27 +497,3 @@ def path_cost(path: np.ndarray, state: np.ndarray, esdf: np.ndarray, origin, cel
         return float("inf")
     k = 1 + c.clearance_weight * np.square(np.clip((c.comfortable - d) / (c.comfortable - c.inscribed), 0, 2))
     return float(np.sum(np.where(st == 0, k * c.unknown_cost, k)) * cell)
-
-
-def standoff_poses(grid: _core.Grid, state: np.ndarray, esdf: np.ndarray, origin, cell: float, target: np.ndarray, start: np.ndarray,
-                   distance: float = 0.9, clearance: float = 0.40, n: int = 24) -> list[tuple[np.ndarray, float, float]]:
-    """Standing positions around an object: free, reachable, with a line of sight, facing the object.
-    Returns (position, yaw, cost) sorted by cost."""
-    field_ = _core.cost_to_go(grid, np.asarray(start, float).reshape(1, 2), np.zeros(1, np.float32))
-    out = []
-    for r in (distance, distance + 0.3, distance - 0.25, distance + 0.6):
-        for a in np.arange(n) * 2 * np.pi / n:
-            p = target[:2] + r * np.array([np.cos(a), np.sin(a)])
-            x, y = np.floor((p - origin) / cell).astype(int)
-            if not (0 <= x < state.shape[1] and 0 <= y < state.shape[0]) or state[y, x] != FREE or esdf[y, x] < clearance or not np.isfinite(field_[y, x]):
-                continue
-            # The object itself is an obstacle, so the sight line is only checked up to its surface.
-            s = np.linspace(0, 1, max(4, int(r / cell)))[:, None]
-            q = np.floor((p + (target[:2] - p) * s * max(0.0, 1 - 0.35 / r) - origin) / cell).astype(int)
-            q = q[(q[:, 0] >= 0) & (q[:, 1] >= 0) & (q[:, 0] < state.shape[1]) & (q[:, 1] < state.shape[0])]
-            if (state[q[:, 1], q[:, 0]] == OBSTACLE).any():
-                continue
-            out.append((p, float(np.arctan2(target[1] - p[1], target[0] - p[0])), float(field_[y, x]) + 1.5 * abs(r - distance)))
-        if out:
-            break
-    return sorted(out, key=lambda o: o[2])

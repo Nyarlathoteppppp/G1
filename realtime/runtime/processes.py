@@ -482,7 +482,7 @@ class Mapping:
         if self.detector is not None and hasattr(self.detector, "worker"):
             seen["detector"] = self.detector.worker.status()
         if m.search is not None:
-            seen["search"] = {**m.search.status(), "log": m.search.log}
+            seen["search"] = {**m.search.status(), "log": m.search.log[-50:]}
         return {**seen, "scans": m.scan_count, "keyframes": len(m.backend.keyframes), "voxels": len(m.color), "colored": m.color.colored(1),
                 "map_mb": round(m.nbytes / 1e6, 1), "localised": m.joined, "position": pose, "mode": m.report.mode, "safety": m.report.safety,
                 "waiting_maps": len(m.stored), "autosave": {"age": None if self._saved is None else round(time.monotonic() - self._saved, 1), "error": self._save_error}

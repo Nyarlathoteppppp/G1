@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections import deque
 from dataclasses import dataclass, field
+from enum import IntEnum
 
 import numpy as np
 
@@ -71,10 +72,63 @@ class PatchDepth:
     valid: np.ndarray
     projected: int = 0
     hidden: int = 0
+    pixels: np.ndarray = field(default_factory=lambda: np.zeros((0, 3), np.float32))         # all points in the picture, hidden or not: u, v [px] and depth
+    seen: np.ndarray = field(default_factory=lambda: np.zeros((0, 3), np.float32))           # and where they are in the reference frame
+    focal: float = 320.0             # of the picture [px]
 
     @property
     def coverage(self) -> float:
         return float(self.valid.mean())
+
+
+class Place(IntEnum):
+    """What a picture says about a place in the map."""
+    OUTSIDE = 0                      # it is not in the picture
+    HIDDEN = 1                       # something nearer covers it
+    EMPTY = 2                        # the rays of the LiDAR go on behind it: nothing is there
+    OPEN = 3                         # it is in sight, and there is something or no ray has gone there
+
+
+@dataclass
+class Sight:
+    """What is left of a picture when only the question matters whether it could have shown a thing."""
+
+    T_map_view: np.ndarray           # optical axes, z forward
+    K: np.ndarray
+    patch: int
+    valid: np.ndarray                # (rows, cols) patches backed by real pixels
+    depth: np.ndarray                # (rows, cols) distance along the optical axis, NaN without a measurement [m]
+
+    def pixels(self, p: np.ndarray) -> np.ndarray:
+        """(N, 3): u, v [px] and distance along the optical axis of map points. Behind the camera u and v mean nothing."""
+        q = transform(inv(self.T_map_view), p)
+        z = np.maximum(q[:, 2], 1e-3)
+        return np.column_stack([self.K[0, 0] * q[:, 0] / z + self.K[0, 2] + 0.5, self.K[1, 1] * q[:, 1] / z + self.K[1, 2] + 0.5, q[:, 2]])
+
+    def inside(self, p: np.ndarray, boxes: np.ndarray, margin: float = 0.3) -> np.ndarray:
+        """(N, M) which boxes [px] contain the places `p` (N, 3), give or take `margin` [m]."""
+        px = self.pixels(p)
+        z = np.maximum(px[:, 2], 0.3)[:, None, None]
+        wide = margin * self.K[0, 0] / z
+        return (px[:, 2] > 0.3)[:, None] & ((boxes[None, :, :2] - wide < px[:, None, :2]) & (boxes[None, :, 2:] + wide > px[:, None, :2])).all(2)
+
+    def at(self, p: np.ndarray, size: np.ndarray, nearest: float = 0.3) -> np.ndarray:
+        """(N,) `Place` for things with centres `p` (N, 3) and diameters `size` (N,) [m]."""
+        out, (rows, cols), px = np.full(len(p), Place.OUTSIDE), self.valid.shape, self.pixels(p)
+        j, i = (np.floor(px[:, k] / self.patch) for k in (0, 1))
+        for k in np.flatnonzero((px[:, 2] > nearest) & (i >= 0) & (j >= 0) & (i < rows) & (j < cols)):
+            a, b, z, r = int(i[k]), int(j[k]), px[k, 2], 0.5 * size[k]
+            if not self.valid[a, b]:
+                continue
+            d = self.depth[max(0, a - 1):a + 2, max(0, b - 1):b + 2]
+            d = d[np.isfinite(d)]
+            if len(d) >= 3 and np.mean(d < z - r - 0.2) > 0.5:
+                out[k] = Place.HIDDEN
+            elif len(d) >= 5 and d.min() > z + r + max(0.4, 0.1 * z):        # a wall right behind it proves nothing
+                out[k] = Place.EMPTY
+            else:
+                out[k] = Place.OPEN
+        return out
 
 
 def level_rotation(R_ref_cam: np.ndarray, mode: str) -> np.ndarray:
@@ -124,7 +178,7 @@ def patch_depth(points_ref: np.ndarray, view: View, cfg: PatchDepthConfig | None
     h, w = view.image.shape[:2]
     rows, cols = h // view.patch, w // view.patch
     out = PatchDepth(np.full((rows, cols), np.nan, np.float32), np.full((rows, cols, 3), np.nan, np.float32),
-                     np.zeros((rows, cols), int), np.full((rows, cols), np.nan, np.float32), np.zeros((rows, cols), bool))
+                     np.zeros((rows, cols), int), np.full((rows, cols), np.nan, np.float32), np.zeros((rows, cols), bool), focal=float(view.K[0, 0]))
     p = transform(inv(view.T_ref_view), np.asarray(points_ref, np.float32))
     z = p[:, 2]
     near = np.flatnonzero((z > c.min_depth) & (z < c.max_depth))
@@ -137,6 +191,7 @@ def patch_depth(points_ref: np.ndarray, view: View, cfg: PatchDepthConfig | None
     if not len(near):
         return out
     out.projected = len(near)
+    out.pixels, out.seen = np.column_stack([u, v, z]).astype(np.float32), np.asarray(points_ref, np.float32)[near]
 
     # Splatted z-buffer: a point hides what lies behind the disc of its spacing.
     s = c.zbuffer_px

@@ -12,11 +12,11 @@ from pathlib import Path
 
 import numpy as np
 
-from realtime.geometry import inv, transform
+from realtime.geometry import transform
 from realtime.vision.open_vocabulary import EMBED, Detections, text_score
 
 from .coverage import Looked
-from .depth import PatchDepth
+from .depth import PatchDepth, Place, Sight
 
 
 @dataclass
@@ -26,8 +26,10 @@ class ObjectConfig:
     max_size: float = 6.0            # larger things are walls, floors or whole rooms [m]
     max_distance: float = 10.0       # detections further away are not located well enough [m]
     max_objects: int = 5000          # the one that has not been seen for the longest time goes first
-    front_share: float = 0.25        # the nearest surface that fills this share of a box is the object
+    front_share: float = 0.4         # the nearest surface with this share of the points in a box is the object
     front_gap: float = 0.5           # and this much free space separates it from what is behind [m]
+    min_points: int = 3              # a box with fewer LiDAR points has no place
+    projection_error: float = 0.03   # of a point in the picture, across the ray [m]
     missing_after: int = 3           # so many pictures with a free line through a thing ...
     missing_share: float = 0.33      # ... and this many per picture that has shown it: it is probably not there any more
     missing_range: float = 0.8       # part of the distance from which it has been seen; further away nobody expects to see it
@@ -38,6 +40,7 @@ class Located:
     center: np.ndarray               # (3,)
     size: float                      # diameter of the points [m]
     distance: float                  # from the camera [m]
+    eye: np.ndarray | None = None    # (3,) where the camera was
 
 
 @dataclass
@@ -50,28 +53,26 @@ class Match:
     last_seen: float
 
 
-def locate(d: PatchDepth, box: np.ndarray, patch: int, cfg: ObjectConfig = ObjectConfig()) -> Located | None:
-    """Position of what a box shows. The box also contains background, which is further away than the thing itself."""
-    x0, y0, x1, y1 = box
-    mx, my = 0.1 * (x1 - x0), 0.1 * (y1 - y0)
-    rows, cols = d.depth.shape
-    u, v = (np.arange(cols) + 0.5) * patch, (np.arange(rows) + 0.5) * patch
-    inside = ((v >= y0 + my) & (v <= y1 - my))[:, None] & ((u >= x0 + mx) & (u <= x1 - mx))[None, :]
-    if not inside.any():             # smaller than a patch
-        i, j = int(np.clip((y0 + y1) / 2 / patch, 0, rows - 1)), int(np.clip((x0 + x1) / 2 / patch, 0, cols - 1))
-        inside[i, j] = True
-    use = inside & d.valid
-    if not use.any():
+def locate(d: PatchDepth, box: np.ndarray, cfg: ObjectConfig = ObjectConfig()) -> Located | None:
+    """Position of what a box shows, from the LiDAR points that project into it. Behind the thing there is background, and beside
+    a small box often something near: the edge of the door through which the thing is seen."""
+    lo, hi, px = np.asarray(box[:2], float), np.asarray(box[2:], float), d.pixels
+    edge = 0.1 * (hi - lo)
+    for error in (cfg.projection_error, 0.0):            # near points have to be further inside than far ones
+        m = edge + (error * d.focal / px[:, 2])[:, None]
+        k = np.flatnonzero(((px[:, :2] >= lo + m) & (px[:, :2] <= hi - m)).all(1))
+        if len(k) >= cfg.min_points:
+            break
+    else:
         return None
-    z, p = d.depth[use], d.points[use]
-    order = np.argsort(z)
-    z, p = z[order], p[order]
-    cuts = np.flatnonzero(np.diff(z) > np.maximum(cfg.front_gap, 0.1 * z[:-1])) + 1
-    groups = np.split(np.arange(len(z)), cuts)
-    g = next((g for g in groups if len(g) >= cfg.front_share * len(z)), max(groups, key=len))
-    center = np.median(p[g], axis=0)
-    size = 2 * float(np.percentile(np.linalg.norm(p[g] - center, axis=1), 80))
-    return Located(center, size, float(np.median(z[g])))
+    k = k[np.argsort(px[k, 2])]
+    z = px[k, 2]
+    group = np.concatenate([[0], np.cumsum(np.diff(z) > np.maximum(cfg.front_gap, 0.1 * z[:-1]))])
+    share = np.bincount(group) / len(k)
+    g = next((g for g, s in enumerate(share) if s >= cfg.front_share), int(share.argmax()))
+    z, p = z[group == g], d.seen[k[group == g]]
+    center = np.median(p, axis=0)
+    return Located(center, 2 * float(np.percentile(np.linalg.norm(p - center, axis=1), 80)), float(np.median(z)))
 
 
 class ObjectMap:
@@ -79,7 +80,8 @@ class ObjectMap:
 
     FIELDS = {"id": ((), np.int64), "position": ((3,), np.float64), "size": ((), np.float32), "vector": ((EMBED,), np.float32), "shift": ((), np.float32),
               "scale": ((), np.float32), "objectness": ((), np.float32), "weight": ((), np.float32), "views": ((), np.int32), "misses": ((), np.int32), "far": ((), np.float32), "owner": ((), np.int32),
-              "first_seen": ((), np.float64), "last_seen": ((), np.float64)}
+              "first_seen": ((), np.float64), "last_seen": ((), np.float64),
+              "side": ((2,), np.float32)}        # mean horizontal direction to the cameras; short when it has been seen from all around
 
     def __init__(self, config: ObjectConfig | None = None):
         self.cfg = config or ObjectConfig()
@@ -104,11 +106,13 @@ class ObjectMap:
             if p is None or p.size > c.max_size or p.distance > c.max_distance:
                 continue
             w, v = 1.0 / max(1.0, p.distance), found.vectors[i]
+            side = np.zeros(2) if p.eye is None else p.eye[:2] - p.center[:2]
+            side = side / max(1e-6, float(np.linalg.norm(side)))
             k = self._same(p, v, taken)
             if k is None:
                 k = self._new()
                 self.position[k], self.size[k], self.vector[k], self.shift[k], self.scale[k] = p.center, p.size, v, found.shift[i], found.scale[i]
-                self.weight[k], self.first_seen[k] = w, t
+                self.weight[k], self.first_seen[k], self.side[k] = w, t, side
             else:
                 a = w / (self.weight[k] + w)
                 self.position[k] += a * (p.center - self.position[k])
@@ -116,6 +120,7 @@ class ObjectMap:
                 self.vector[k] += a * (v - self.vector[k])
                 self.shift[k] += a * (found.shift[i] - self.shift[k])
                 self.scale[k] += a * (found.scale[i] - self.scale[k])
+                self.side[k] += a * (side - self.side[k]) if side.any() else 0.0
                 self.weight[k] = min(self.weight[k] + w, 10.0)       # keeps following slow changes
             self.views[k] += 1
             self.far[k] = max(self.far[k], p.distance)
@@ -126,23 +131,18 @@ class ObjectMap:
             self._keep(np.sort(np.argsort(-self.last_seen, kind="stable")[:c.max_objects]))
         return out
 
-    def note_missing(self, seen: np.ndarray, d: PatchDepth, patch: int, K: np.ndarray, T_map_view: np.ndarray) -> None:
+    def note_missing(self, seen: np.ndarray, picture: Sight, found: Detections) -> None:
         """Counts the pictures in which a thing should be and is not: rays pass through its place, and the detector does not
         report it. It has been carried away, or it was put at a wrong place from afar. It stays in the map, because a thin
-        thing can hide between two rays. `seen`: the answer of `add`. `T_map_view`: optical axes, z forward."""
-        rows, cols = d.depth.shape
-        q = transform(inv(T_map_view), self.position)
-        z = np.maximum(q[:, 2], 1e-3)
-        i, j = np.floor((K[1, 1] * q[:, 1] / z + K[1, 2] + 0.5) / patch), np.floor((K[0, 0] * q[:, 0] / z + K[0, 2] + 0.5) / patch)
-        ok = (q[:, 2] > 0.8) & (z < self.cfg.missing_range * self.far) & (i >= 1) & (j >= 1) & (i < rows - 1) & (j < cols - 1)
+        thing can hide between two rays. `seen`: the answer of `add` for `found`."""
         known = np.isin(self.id, seen[seen > 0])
         self.misses[known] = 0
-        for k in np.flatnonzero(ok & ~known):
-            a, b = int(i[k]), int(j[k])
-            around = d.depth[a - 1:a + 2, b - 1:b + 2]
-            around = around[np.isfinite(around)]
-            if len(around) >= 5 and around.min() > z[k] + 0.5 * self.size[k] + max(0.4, 0.1 * z[k]):
-                self.misses[k] += 1
+        distance = np.linalg.norm(self.position - picture.T_map_view[:3, 3], axis=1)
+        k = np.flatnonzero(~known & (distance < self.cfg.missing_range * self.far))
+        k = k[picture.at(self.position[k], self.size[k], 0.8) == Place.EMPTY]
+        # A thin or dark thing is recognised but gets no distance, or that of the wall behind it.
+        alike = self.vector[k] @ found.vectors.T >= self.cfg.merge_similarity * np.maximum(np.linalg.norm(self.vector[k], axis=1), 1e-6)[:, None]
+        self.misses[k[~(alike & picture.inside(self.position[k], found.boxes)).any(1)]] += 1
 
     @property
     def missing(self) -> np.ndarray:
@@ -201,13 +201,14 @@ class ObjectMap:
             return
         T = C[np.clip(self.owner, 0, len(C) - 1)]
         self.position = np.einsum("nij,nj->ni", T[:, :3, :3], self.position) + T[:, :3, 3]
+        self.side = np.einsum("nij,nj->ni", T[:, :2, :2], self.side).astype(np.float32)
 
     def join(self, other: "ObjectMap", shift: int) -> None:
         """Takes over the things of an older map in the same frame, whose keyframe numbers have grown by `shift`. Clocks of
         different sessions cannot be compared, so the time of these things is 0."""
-        new = {}
+        new, taken = {}, set()                               # two things of one map are not the same
         for i in range(len(other)):
-            k = self._same(Located(other.position[i], float(other.size[i]), 1.0), other.vector[i], set())
+            k = self._same(Located(other.position[i], float(other.size[i]), 1.0), other.vector[i], taken)
             if k is None:
                 k = self._new()
                 for f in self.FIELDS:
@@ -216,6 +217,7 @@ class ObjectMap:
                 self.owner[k] += shift
             else:
                 self.views[k], self.far[k], self.first_seen[k] = self.views[k] + other.views[i], max(self.far[k], other.far[i]), 0.0
+            taken.add(int(k))
             new[int(other.id[i])] = int(self.id[k])
         self.refused |= {(new[i], q) for i, q in other.refused if i in new}
         self.looked.join(other.looked, shift)
@@ -232,7 +234,7 @@ class ObjectMap:
     def from_arrays(cls, a, config: ObjectConfig | None = None) -> "ObjectMap":
         m = cls(config)
         for k, (shape, kind) in cls.FIELDS.items():
-            v = np.asarray(a[k], kind)
+            v = np.asarray(a[k], kind) if k != "side" or k in a else np.zeros((len(a["id"]), *shape), kind)      # new in this version
             if v.shape[1:] != shape or len(v) != len(a["id"]):
                 raise ValueError(f"object map: bad field {k} {v.shape}")
             setattr(m, k, v.copy())
@@ -242,11 +244,12 @@ class ObjectMap:
         return m
 
 
-def places_in_map(found: Detections, d: PatchDepth, patch: int, T_map_ref: np.ndarray | None = None, cfg: ObjectConfig = ObjectConfig()) -> list[Located | None]:
-    """Locates all detections of one image; `T_map_ref` moves them from the frame of the points to the map."""
-    out = [locate(d, b, patch, cfg) for b in found.boxes]
-    if T_map_ref is not None:
-        for p in out:
-            if p is not None:
-                p.center = transform(T_map_ref, p.center[None])[0]
+def places_in_map(found: Detections, d: PatchDepth, T_map_ref: np.ndarray | None = None, cfg: ObjectConfig = ObjectConfig(),
+                  eye: np.ndarray | None = None) -> list[Located | None]:
+    """Locates all detections of one image; `T_map_ref` moves them from the frame of the points to the map. `eye`: where the
+    camera was, in the map."""
+    out = [locate(d, b, cfg) for b in found.boxes]
+    for p in out:
+        if p is not None:
+            p.center, p.eye = p.center if T_map_ref is None else transform(T_map_ref, p.center[None])[0], eye
     return out

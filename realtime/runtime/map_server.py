@@ -8,6 +8,7 @@ from __future__ import annotations
 import secrets
 import sys
 import time
+from collections import deque
 from concurrent.futures import Future
 from copy import copy
 from pathlib import Path
@@ -66,7 +67,7 @@ class MapServer:
         self._keyframe = self._checked = None
         self._keyframe_variance = 0.0
         self._last_color: dict[int, float] = {}
-        self._images: dict[int, tuple] = {}
+        self._images: dict[int, deque] = {}
         self.stored: list[StoredMap] = []
         self.frame = self.home = secrets.token_hex(8)
         self.submit = at_once                         # searches of a large map take seconds; a real process gives them to a thread
@@ -120,20 +121,28 @@ class MapServer:
         self.cleared_voxels += self.color.erase_cells(cells, c, max(0, self.scan_count - 5))
 
     def offer_image(self, camera_id: int, cam: CameraModel, image: np.ndarray, t: float, **kw) -> None:
-        """Keeps the newest image per camera until a scan that covers its exposure time has arrived. `t`: stamp of the image."""
-        if t - self._last_color.get(camera_id, -np.inf) < self.cfg.color_period:
+        """Keeps an image until a scan that covers its exposure has arrived, however late the scans are. `t`: stamp of the image."""
+        waiting = self._images.setdefault(camera_id, deque())
+        if waiting and t < waiting[-1][2]:            # one of the two stamps is wrong
+            waiting.clear()
+        last = waiting[-1][2] if waiting else self._last_color.get(camera_id, -np.inf)
+        if 0 <= t - last < self.cfg.color_period:
             return
-        if camera_id in self._images:
-            self.lat.count("image_replaced")
-        self._images[camera_id] = (cam, image, t, kw)
+        if len(waiting) == 8:                         # no scan for seconds
+            self.lat.count("image_dropped")
+            return
+        waiting.append((cam, image, t, kw))
         self._fuse_pending()
 
     def _fuse_pending(self) -> None:
         if self.packet is None:
             return
-        for k, (cam, image, t, kw) in list(self._images.items()):
-            if t + cam.time_offset <= self.packet.t:
-                del self._images[k]
+        for k, waiting in self._images.items():
+            ready = None
+            while waiting and waiting[0][2] + waiting[0][0].time_offset <= self.packet.t:
+                ready = waiting.popleft()
+            if ready is not None:                     # after a pause only the newest one
+                cam, image, t, kw = ready
                 self.on_image(k, cam, image, t, **kw)
 
     def on_image(self, camera_id: int, cam: CameraModel, image: np.ndarray, t: float, exposure: float = 0.0, brightness: float = 0.0, force: bool = False):
@@ -148,7 +157,7 @@ class MapServer:
             return None
         self._last_color[camera_id] = t
         T, w, v, _ = m
-        if self.semantics is not None:
+        if self.semantics is not None and camera_id == 0:        # the search turns this one to where it wants to look
             with self.lat.span("semantic_view"):
                 self.semantics.on_image(cam, image, t + cam.time_offset, T, w)
         with self.lat.span("color_fusion"):
@@ -196,8 +205,9 @@ class MapServer:
         def shift(p):
             return corrections[int(np.argmin(np.linalg.norm(before - p[:2], axis=1)))]
         self.planner.follow(shift)
-        if self.search is not None:
-            self.search.move(shift)
+        for part in (self.semantics, self.search):
+            if part is not None:
+                part.move(shift)
 
     def cancel(self, now: float) -> None:
         """Drops the goal, and the search that may just be about to set one."""
@@ -296,7 +306,7 @@ class MapServer:
         self.grid.join(s.grid, n, [k.T_map_imu for k in self.backend.keyframes])
         self.things.join(s.things, n)
         if self.semantics is not None:
-            self.semantics.move(I if known else T, newest)
+            self.semantics.limit(newest)
         self.lat.count("recognised")
 
     def resume(self, g: Guidance, now: float) -> None:

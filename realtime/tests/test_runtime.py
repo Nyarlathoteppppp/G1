@@ -213,6 +213,29 @@ def test_images_are_fused_with_the_calibrated_clock(run, monkeypatch):
     assert seen == [pytest.approx(t + 0.01)]
 
 
+@pytest.mark.parametrize("rate", [15.0, 30.0])
+@pytest.mark.parametrize("lag", [0.05, 0.3, 1.5])
+def test_late_scans_do_not_starve_the_pictures(run, monkeypatch, lag, rate):
+    """A picture waits for the scan that covers it. When scans come later than the next picture, one picture has to be kept."""
+    m, used = MapServer(g1.core_config()), []
+    monkeypatch.setattr(m, "on_image", lambda k, cam, image, t, **kw: used.append(t) or m._last_color.__setitem__(k, t))
+    packets, cam, image = run[1][:80], g1.forward_camera(64, 48), np.zeros((48, 64, 3), np.uint8)
+    events = [(p.t + lag, 0, p) for p in packets] + [(t + 0.04, 1, t) for t in np.arange(packets[0].t, packets[-1].t, 1 / rate)]
+    for _, kind, x in sorted(events, key=lambda e: e[:2]):
+        m.on_packet(x) if kind == 0 else m.offer_image(0, cam, image, float(x))
+    rate_used = len(used) / (packets[-1].t - packets[0].t)
+    assert 2.0 < rate_used < 2.6 and (np.diff(used) >= m.cfg.color_period - 1e-6).all()
+
+
+def test_a_camera_clock_that_is_set_back_does_not_block_the_pictures(run, monkeypatch):
+    m, used = feed(MapServer(g1.core_config()), run[1][:20]), []
+    monkeypatch.setattr(m, "on_image", lambda k, cam, image, t, **kw: used.append(t))
+    cam, image, t = g1.forward_camera(64, 48), np.zeros((48, 64, 3), np.uint8), run[1][19].t
+    m.offer_image(0, cam, image, t + 1e6)                                        # a wrong stamp
+    m.offer_image(0, cam, image, t - 0.01)
+    assert used == [t - 0.01]
+
+
 def test_map_is_the_same_through_a_buffer(run):
     direct, coded = MapServer(g1.core_config()), MapServer(g1.core_config())
     feed(direct, run[1][:60])

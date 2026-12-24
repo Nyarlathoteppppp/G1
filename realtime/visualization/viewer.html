@@ -119,7 +119,7 @@ const BLUE = [0.2, 0.55, 0.93, 1], ORANGE = [0.906, 0.4, 0.141, 1], AQUA = [0, 0
 // ---- text -------------------------------------------------------------------------------------
 const MODE = {idle: '无任务', goto: '前往目标', explore: '搜索目标', arrived: '已到达', waiting: '等待通行', recovery: '脱困中', failed: '任务失败'};
 const SEARCH = {asking: '等待识别模型', exploring: '边探索边找', scanning: '转向还没看过的地方', looking: '去看得更清楚的位置', approaching: '走向候选', checking: '近处确认', found: '已找到',
-  unconfirmed: '已到候选旁，识别模型没有回答', not_found: '没有找到', cancelled: '已取消'};
+  unconfirmed: '没能确认', not_found: '没有找到', cancelled: '已取消'};
 const SAFETY = {
   init: ['等待传感器', 'soft', 'ring'], ready: ['就绪，未授权运动', 'soft', 'ring'], active: ['允许运动', 'good', 'disc'],
   hold: ['暂停，条件恢复后继续', 'warn', 'tri'], latched: ['已锁定，需人工解除', 'crit', 'square']};
@@ -503,7 +503,7 @@ function showStatus() {
   $('safety').innerHTML = `<svg viewBox="0 0 14 14" aria-hidden="true">${ICON[icon]}</svg><span>${text}</span>`;
   const why = s.reasons.map(r => REASON[r] || r);
   const q = s.search;
-  if (q) why.unshift(`寻找“${q.phrase}”：${SEARCH[q.state] || q.state}` + (q.ruled_out ? `，已排除 ${q.ruled_out} 处` : ''));
+  if (q) why.unshift(`寻找“${q.phrase}”：${SEARCH[q.state] || q.state}` + (q.state === 'unconfirmed' && q.candidate ? `，最像的在 (${q.candidate[0]}, ${q.candidate[1]})，得分 ${q.score}` : '') + (q.ruled_out ? `，已排除 ${q.ruled_out} 处` : ''));
   else if (s.goal) why.unshift('目标：' + s.goal);
   if (s.localised === false) why.push('还没有在旧地图里认出位置');
   $('why').textContent = why.join('，');
