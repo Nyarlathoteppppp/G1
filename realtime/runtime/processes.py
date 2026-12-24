@@ -7,8 +7,8 @@
 
 Control: 4 threads with one job each. `sensors` feeds the IMU and the joint angles, `scan` runs the odometry and the
 local map, `plan` the local planner, `guard` the safety gate at a fixed rate. No thread waits for another process.
-Mapping: one thread; whatever takes long there delays only the map and the route. A second one of low priority checks the
-mounting of the cameras, see `camera_monitor.py`.
+Mapping: one thread; whatever takes long there delays only the map and the route. A second one checks the mounting of the
+cameras, see `camera_monitor.py`.
 
 When control stops writing commands, the adapter sends zero and the robot's own command timeout stops it. When mapping
 stops, the robot follows the known route for `guidance_timeout`, avoids obstacles meanwhile and then stands still. A

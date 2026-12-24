@@ -1,8 +1,8 @@
 """Watches whether the cameras still sit and stamp as their calibration says, while the robot walks.
 
-The mapping loop hands over scans and images and goes on; a thread of low priority feeds one `CameraTracker` per camera
-with them (docs/realtime/calibration.md, section 4). Everything is in the odometry frame, because loop closures move the map
-frame, and points of moving objects are left out.
+The mapping loop hands over scans and images and goes on; a background thread feeds one `CameraTracker` per camera with them
+(docs/realtime/calibration.md, section 4). Everything is in the odometry frame, because loop closures move the map frame, and
+points of moving objects are left out.
 
 By default this only watches: `status` tells how far a camera seems to be from the calibration in use, and one warning is
 printed per incident. With `adopt` the estimate replaces the calibration for later images, see `MonitorConfig`.
@@ -12,7 +12,6 @@ ground, so it is neither estimated nor changed.
 """
 from __future__ import annotations
 
-import os
 import threading
 import time
 from collections import deque
@@ -48,7 +47,6 @@ class MonitorConfig:
     leaf: float = 0.03               # of that cloud [m]
     max_width: int = 960             # larger images are scaled down [pixel]
     min_move: tuple = (0.03, 0.026)  # the camera has to move this much between two keyframes [m, rad]
-    nice: int = 10                   # of the thread
 
 
 def make_tracker(cam: CameraModel, poses: PoseHistory, up: np.ndarray) -> CameraTracker:
@@ -171,10 +169,8 @@ class CameraMonitor:
             self.thread.join(timeout)
 
     def _work(self) -> None:
-        try:
-            os.setpriority(os.PRIO_PROCESS, threading.get_native_id(), self.cfg.nice)     # on Linux of this thread alone
-        except OSError:
-            pass
+        """Keeps the priority of the mapping process, which is below the one of control. If it were lower, other programs would
+        push it aside while it holds the interpreter lock, and the mapping loop would wait with it."""
         while not self._stop:
             if not self.step():
                 with self._cv:
