@@ -56,7 +56,11 @@ class Link:
 
 
 class Inbox:
-    """Requests of an operator or of another program, as JSON datagrams on a Unix socket only this user can open."""
+    """Requests of an operator or of another program, as JSON datagrams on a Unix socket only this user can open.
+
+    A request that `ask` has given up on is not carried out later, when nobody expects the robot to move any more."""
+
+    STOPPING = ("cancel", "disarm")                  # except these: to stop is never too late
 
     def __init__(self, name: str, prefix: str = PREFIX):
         self.path = f"/dev/shm/{prefix}{name}.sock"
@@ -81,9 +85,10 @@ class Inbox:
                 return out
             try:
                 m = json.loads(data)
-            except ValueError:
+                late = time.monotonic() > float(m.pop("until", np.inf))
+            except (ValueError, TypeError, AttributeError):
                 continue
-            if isinstance(m, dict):
+            if not late or m.get("do") in self.STOPPING:
                 m["_sender"] = sender
                 out.append(m)
 
@@ -109,6 +114,7 @@ def ask(name: str, message: dict, timeout: float = 2.0, prefix: str = PREFIX) ->
         s.bind(own)
         try:
             s.settimeout(timeout)
+            message = {**message, "until": time.monotonic() + timeout}         # one clock for all processes of a computer
             s.sendto(json.dumps(message, ensure_ascii=False).encode(), f"/dev/shm/{prefix}{name}.sock")
             return json.loads(s.recv(65536))
         finally:

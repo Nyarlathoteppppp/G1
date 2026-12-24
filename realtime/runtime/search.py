@@ -440,6 +440,9 @@ class ObjectSearch:
         if not self._choose(now, self.cfg.accept):
             self._explore(now)
 
+    def cancel(self, now: float) -> None:
+        self._end(now, SearchState.CANCELLED)
+
     def _end(self, now: float, state: SearchState) -> None:
         self.state, self.ended = state, now
         self.sem.phrases, self.sem.eager = [], False

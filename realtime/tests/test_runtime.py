@@ -181,7 +181,10 @@ def test_useless_predictions_are_refused():
     assert reanchor(good, 10.5, np.full(3, np.nan), 0, far).reason == "invalid"
     path = path.copy()
     path[4, 1] = np.nan
-    assert reanchor(StampedPath(10.0, path, np.eye(4)), 10.5, np.zeros(3), 0, far).reason == "invalid"
+    for bad in (path, path[:0], np.array([[1.0, 0.0], [1e200, 0.0]])):
+        assert reanchor(StampedPath(10.0, bad, np.eye(4)), 10.5, np.zeros(3), 0, far).reason == "invalid"
+    for doubt in (np.nan, np.inf):
+        assert reanchor(StampedPath(10.0, good.points_body, np.eye(4), confidence=doubt), 10.5, np.zeros(3), 0, far).reason == "invalid"
 
 
 def test_a_prediction_may_lead_out_of_a_tight_place():
@@ -192,6 +195,7 @@ def test_a_prediction_may_lead_out_of_a_tight_place():
         return reanchor(path, 10.0, np.zeros(2), 1, lambda p: np.interp(p[:, 0], *clearance))
     assert len(ask([0.0, 0.5, 2.0], [0.24, 0.30, 0.60]).path) > 12
     assert ask([0.0, 0.3, 2.0], [0.24, 0.15, 0.60]).reason == "blocked"      # it gets tighter first
+    assert ask([0.0, 0.3, 0.4, 2.0], [0.0, 0.0, 0.6, 0.6]).reason == "blocked"       # a cell under the robot is taken for a wall
     r = ask([0.0, 2.0], [0.24, 0.24])
     assert r.path is None or np.linalg.norm(r.path[-1]) < 0.55               # it has to be over soon
 

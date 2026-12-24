@@ -131,7 +131,7 @@ class GlobalPlanner:
         return self._count
 
     def _set(self, g: Goal | None, again: bool = False) -> Goal | None:
-        self.goal, self.path, self.exhausted, self._last = g, None, False, -np.inf
+        self.goal, self.path, self.exhausted, self._last, self._seen = g, None, False, -np.inf, None
         self._frontier, self._visited, self._empty_since, self.frontiers = None, self._visited if again else [], None, []
         return g
 
@@ -143,11 +143,12 @@ class GlobalPlanner:
         if report.goal_id == self.goal.id:
             if report.mode in (Mode.ARRIVED, Mode.FAILED):
                 return False
-            if (report.replan, report.give_up) != self._seen:
-                if report.give_up != self._seen[1] and self._frontier is not None:
+            before, self._seen = self._seen, (report.replan, report.give_up)
+            if before is not None and self._seen != before:
+                if report.give_up != before[1] and self._frontier is not None:
                     self._visited.append(self._frontier)
                     self._frontier = None
-                self._seen, self._last = (report.replan, report.give_up), -np.inf
+                self._last = -np.inf
         if now - self._last < self.cfg.replan_period:
             return False
         self._last = now

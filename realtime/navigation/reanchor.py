@@ -54,8 +54,8 @@ def reanchor(pred: StampedPath | None, now: float, position: np.ndarray, goal_id
     """Checks a prediction against the present. `clearance_at(points)` returns obstacle distances in metres."""
     if pred is None:
         return Reanchored(None, 0.0, "none")
-    age = now - pred.t_obs
-    if not (age > -0.1 and np.isfinite(pred.points_odom).all() and np.isfinite(pred.T_odom_body).all() and np.isfinite(position).all()):
+    age, sizes = now - pred.t_obs, np.abs(np.r_[np.ravel(pred.points_odom), np.ravel(pred.T_odom_body), np.ravel(position), pred.confidence])
+    if not (age > -0.1 and len(pred.points_odom) and (sizes < 1e6).all()):       # False for nan, too
         return Reanchored(None, 0.0, "invalid")      # a model may return anything, and an image from the future has a wrong stamp
     if age > cfg.max_age:
         return Reanchored(None, 0.0, "expired")
@@ -79,7 +79,7 @@ def reanchor(pred: StampedPath | None, now: float, position: np.ndarray, goal_id
     # A robot that already stands in a tight place may follow a path out of it, as long as it does not get tighter.
     here = float(np.asarray(clearance_at(q[None]))[0])
     near = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(np.vstack([q, seg]), axis=0), axis=1))][1:] < cfg.escape_length
-    tight = clear < np.where(near, min(cfg.clearance, here - 0.02), cfg.clearance)
+    tight = clear < np.where(near, np.clip(here - 0.02, 0.03, cfg.clearance), cfg.clearance)       # 0: inside of something
     if tight.any():
         n = int(np.argmax(tight))
         if n < 6:  # blocked right away

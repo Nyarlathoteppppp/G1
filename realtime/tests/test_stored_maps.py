@@ -5,6 +5,7 @@ import subprocess
 import sys
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -111,6 +112,85 @@ def test_a_robot_that_has_not_walked_yet_keeps_its_frame(run):
     assert not m.backend.keyframes
     quick(again(run[1][3:6], D2, 2.0), m)
     assert [s.frame for s in m.stored] == [first] and len(m.stored[0].backend.keyframes) == 1 and not m.joined
+
+
+# ---- searching takes seconds in a large map ----------------------------------------------------------------
+class Slow:
+    """Stands for a stored map in which a search takes as long as the test wants."""
+
+    def __init__(self, answer, frame="x"):
+        self.frame, self.answer, self.library, self.go, self.forgotten, self.looks = frame, answer, None, threading.Event(), 0, 0
+
+    def look(self, now, cloud, T):
+        self.looks += 1
+        assert self.go.wait(10.0)
+        if isinstance(self.answer, Exception):
+            raise self.answer
+        return self.answer
+
+    def forget(self):
+        self.forgotten += 1
+
+
+@pytest.fixture
+def searching(run):
+    """A server that searches in another thread, and has just begun to."""
+    m, pool, joined = quick(run[1][:30]), ThreadPoolExecutor(1), []
+    m.submit, m.join = pool.submit, lambda s, T: joined.append((s, T)) or m.stored.remove(s)
+    yield m, joined
+    pool.shutdown()
+
+
+def finish(m, s, now):
+    s.go.set()
+    m.submit(lambda: None).result()                                         # the search has ended
+    m.background(now)
+
+
+def test_the_map_grows_while_an_old_one_is_searched(run, searching):
+    m, joined = searching
+    m.stored = [Slow(D2)]
+    start = time.monotonic()
+    for k in range(5):
+        m.background(100.0 + k)
+        m.on_packet(run[1][30 + k])
+    assert time.monotonic() - start < 5.0 and m.stored[0].looks == 1 and not joined
+    s = m.stored[0]
+    finish(m, s, 110.0)
+    assert joined[0][0] is s and not m.stored
+
+
+def test_a_loop_closure_during_a_search_changes_nothing(searching):
+    """A robot that goes about in its own map closes loops all the time. A search that takes longer must come to an end, too."""
+    m, joined = searching
+    m.stored = [Slow(D2)]
+    s, shift = m.stored[0], make(rot("z", 0.02), [0.2, 0.0, 0.0])
+    m.background(100.0)
+    m.on_corrections(m.backend.move(shift))
+    finish(m, s, 101.0)
+    np.testing.assert_allclose(joined[0][1], D2 @ inv(shift), atol=1e-12)            # the same place in the room
+
+
+def test_the_answer_for_another_odometry_is_dropped(run, searching):
+    m, joined = searching
+    m.stored = [Slow(D2)]
+    s = m.stored[0]
+    m.background(100.0)
+    quick(again(run[1][31:45], np.eye(4), 2.0), m)
+    assert not s.forgotten                                                  # not while the other thread works with it
+    finish(m, s, 101.0)
+    assert not joined and s.forgotten and s in m.stored
+
+
+def test_a_map_that_cannot_be_searched_is_left_alone(run, searching, capfd):
+    m, joined = searching
+    bad, good = Slow(RuntimeError("nobody has thought of this")), Slow(D2, "y")
+    m.stored = [bad, good]
+    good.go.set()
+    for k in range(6):
+        m.background(100.0 + 2 * k)
+        finish(m, bad, 101.0 + 2 * k)
+    assert bad.looks == 1 and [s for s, _ in joined] == [good] and m.stored == [bad] and "nobody has thought of this" in capfd.readouterr().err
 
 
 # ---- the directory ----------------------------------------------------------------------------------------

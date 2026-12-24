@@ -6,7 +6,9 @@ half has registered, in the order they were made, and answers with `guidance`.
 from __future__ import annotations
 
 import secrets
+import sys
 import time
+from concurrent.futures import Future
 from copy import copy
 from pathlib import Path
 
@@ -27,6 +29,16 @@ from .messages import Guidance, PoseHistory, Report, ScanPacket
 from .map_files import read_index, write_index
 from .search import ObjectSearch, Semantics
 from .stored import COLOR, StoredMap, load_maps
+
+
+def at_once(f, *args) -> Future:
+    """Like `Executor.submit`, but the caller waits."""
+    out = Future()
+    try:
+        out.set_result(f(*args))
+    except Exception as e:
+        out.set_exception(e)
+    return out
 
 
 class MapServer:
@@ -57,7 +69,10 @@ class MapServer:
         self._images: dict[int, tuple] = {}
         self.stored: list[StoredMap] = []
         self.frame = self.home = secrets.token_hex(8)
+        self.submit = at_once                         # searches of a large map take seconds; a real process gives them to a thread
         self._turn, self._next_search = 0, -np.inf
+        self._looking: tuple | None = None            # stored map, running map, begin and answer of the search
+        self._unusable: list[StoredMap] = []
 
     # ---- input --------------------------------------------------------------------------------
     def on_packet(self, p: ScanPacket):
@@ -184,6 +199,12 @@ class MapServer:
         if self.search is not None:
             self.search.move(shift)
 
+    def cancel(self, now: float) -> None:
+        """Drops the goal, and the search that may just be about to set one."""
+        self.planner.cancel()
+        if self.search is not None and not self.search.done:
+            self.search.cancel(now)
+
     # ---- things -------------------------------------------------------------------------------
     def look_with(self, detector, config=None) -> None:
         """Starts filling the object map. `detector`: see `Semantics`."""
@@ -207,13 +228,14 @@ class MapServer:
             self.stored.append(StoredMap(self.color, self.backend, self.grid, self.things, self.frame))
         self._name_frame(secrets.token_hex(8))
         self.color, self.backend, self.grid, self.things = _core.ColorMap(self.cfg.color), MapBackend(self.cfg.backend), GlobalGrid(), ObjectMap()
-        self.planner.cancel()
+        self.cancel(self.packet.t)
         self.poses.clear()
         self._images.clear()
         self.packet = self._keyframe = self._checked = None
         self._keyframe_variance = 0.0
         for s in self.stored:
-            s.forget()
+            if self._looking is None or s is not self._looking[0]:        # another thread may be working with that one
+                s.forget()
         if self.semantics is not None:
             self.semantics.clear()
 
@@ -229,18 +251,33 @@ class MapServer:
         return all(s.frame != self.home for s in self.stored)
 
     def _recognise(self, now: float) -> None:
-        c = self.backend.recent_cloud()
-        if now < self._next_search or c is None or not self.packet.trusted:
+        """Looks for the robot in the stored maps, one after the other."""
+        if self._looking is None:
+            c, maps = self.backend.recent_cloud(), [s for s in self.stored if s not in self._unusable]
+            if now < self._next_search or c is None or not maps or not self.packet.trusted:
+                return
+            self._turn += 1
+            s = maps[self._turn % len(maps)]
+            self._looking = s, self.backend, now, self.submit(self._look, s, now, *c)
+        s, running, began, answer = self._looking
+        if not answer.done():
             return
-        self._turn += 1
-        s = self.stored[self._turn % len(self.stored)]
-        start = time.perf_counter()
-        with self.lat.span("recognise"):
-            T = s.look(now, c[0], self.backend.T_map_odom @ c[1])
-        self._next_search = now + max(1.0, 3 * (time.perf_counter() - start))
-        if T is not None:
+        self._looking, self._next_search = None, max(began + 1.0, now + 2 * (now - began))
+        try:
+            T = answer.result()
+        except Exception as e:                        # the work goes on without this map
+            print(f"the map with the frame {s.frame} cannot be searched: {e!r}", file=sys.stderr, flush=True)
+            self._unusable.append(s)
+            return
+        if running is not self.backend:
+            s.forget()                                # meanwhile the odometry has started anew
+        elif T is not None:
             with self.lat.span("join"):
-                self.join(s, T)
+                self.join(s, T @ inv(self.backend.T_map_odom))
+
+    def _look(self, s: StoredMap, now: float, cloud: np.ndarray, T_odom_imu: np.ndarray) -> np.ndarray | None:
+        with self.lat.span("recognise"):
+            return s.look(now, cloud, T_odom_imu)
 
     def join(self, s: StoredMap, T: np.ndarray) -> None:
         """Makes one map of the running one and a stored one. `T`: pose of the running map in the stored one. The stored one is
@@ -253,8 +290,6 @@ class MapServer:
         if not known:
             self.frame = s.frame
             self.on_corrections(self.backend.move(T))
-            for o in self.stored:
-                o.forget()
         c = s.hand_over(inv(T) if known else I)
         n = self.backend.join(s.backend, hold=known)
         self.color.load(*(c[k] for k in COLOR[:-1]), c["owner"] + n)

@@ -58,7 +58,7 @@ class StoredMap:
         self.forget()
 
     def forget(self) -> None:
-        self.T: np.ndarray | None = None             # supposed pose of the running map in this one
+        self.T: np.ndarray | None = None             # supposed pose of the odometry frame, which no loop closure bends, in this one
         self.confirmed = False                       # a second search has given the same answer
         self.evidence: list[tuple[np.ndarray, Consistency]] = []
         self._failed: tuple[float, np.ndarray] | None = None
@@ -68,37 +68,37 @@ class StoredMap:
         """Part of the structure that contradicts the supposed pose, over all places."""
         return sum(k.conflict for _, k in self.evidence) / max(0.5, sum(k.common for _, k in self.evidence))
 
-    def look(self, now: float, cloud: np.ndarray, T_run_imu: np.ndarray) -> np.ndarray | None:
-        """Compares the newest scans with the map. Returns the pose of the running map in this one as soon as it is certain."""
-        c, p = self.cfg, T_run_imu[:3, 3].copy()
+    def look(self, now: float, cloud: np.ndarray, T_odom_imu: np.ndarray) -> np.ndarray | None:
+        """Compares the newest scans with the map. Returns the pose of the odometry frame in this one as soon as it is certain."""
+        c, p = self.cfg, T_odom_imu[:3, 3].copy()
         if self._check is None:
             self._check = ConsistencyCheck(self.grid, self.color)
         if not self.confirmed:
             if self._failed is not None and np.linalg.norm(p - self._failed[1]) < c.retry_distance and now - self._failed[0] < c.retry_time:
                 return None
             self.searches += 1
-            r = self.backend.relocalize(cloud, T_run_imu, check=self._check)
+            r = self.backend.relocalize(cloud, T_odom_imu, check=self._check)
             self.refused += r.refused
             if not r.ok:
                 self.forget()
                 self._failed = (now, p)
                 return None
-            T, last = r.T_map_imu @ inv(T_run_imu), self.T
-            d = None if last is None else inv(last @ T_run_imu) @ r.T_map_imu
+            T, last = r.T_map_imu @ inv(T_odom_imu), self.T
+            d = None if last is None else inv(last @ T_odom_imu) @ r.T_map_imu
             self.confirmed = d is not None and np.linalg.norm(d[:3, 3]) < c.agree_distance and rotation_angle(d[:3, :3]) < c.agree_angle
             self.T, self.evidence = T, [(p, r.place)]
             sure = self.confirmed and r.place.common >= c.at_once_common and self.share <= c.at_once
             return T if sure else None
         if min(np.linalg.norm(p - q) for q, _ in self.evidence) < c.spacing:
             return None
-        T0 = self.T @ T_run_imu
+        T0 = self.T @ T_odom_imu
         r = self.backend.register(cloud, T0)
         d = inv(T0) @ r.T
         fits = r.converged and r.inlier_ratio >= self.backend.cfg.reloc_inlier and np.linalg.norm(d[:3, 3]) < 0.5 and rotation_angle(d[:3, :3]) < 0.1
         T = r.T if fits else T0
         k = self._check(T, cloud, self.backend.ground_at(T[:2, 3]))
         if fits or not k.ok:                         # otherwise this place is simply not in the stored map
-            self.T = T @ inv(T_run_imu)
+            self.T = T @ inv(T_odom_imu)
             self.evidence.append((p, k))
         if len(self.evidence) >= 2 and self.share > c.share:
             self.forget()

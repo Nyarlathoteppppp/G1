@@ -21,7 +21,8 @@ import sys
 import threading
 import time
 from collections import deque
-from dataclasses import dataclass
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, replace
 from types import SimpleNamespace
 
 import numpy as np
@@ -304,12 +305,16 @@ class Mapping:
     `detector`: see `Semantics`, needed for `find`. `stored`: directory of maps to go on with. `resume`: the autosave of a mapping
     process of this run that has died, used instead of it."""
 
+    FARTHEST = 300.0                                    # distance of a goal [m]; the planner needs a grid that reaches it
+
     def __init__(self, config: CoreConfig, cameras: dict[int, CameraModel] | None = None, view=None, prefix: str = contract.PREFIX,
                  stored: str | None = None, autosave: str | None = None, autosave_period: float = 60.0, detector=None, resume: str | None = None):
         self.cfg = config
         self.lat = LatencyRecorder()
         self._left = self._left_behind(prefix)
         self.map = self._first_map(stored, resume)
+        self._searcher = ThreadPoolExecutor(1, "recognise")
+        self.map.submit = self._searcher.submit
         self.detector = detector
         if detector is not None:
             self.map.look_with(detector)
@@ -437,18 +442,24 @@ class Mapping:
     def _request(self, q: dict) -> None:
         plan, what, answer = self.map.planner, q.get("do"), {"ok": True}
         try:
+            if what in ("goto", "explore", "find") and self.map.packet is None:
+                raise ValueError("no scan has arrived yet")
             if what == "goto":
                 if not self.map.joined and not q.get("here"):
                     raise ValueError("the robot has not been recognised in the stored map yet, so its coordinates mean nothing; "
                                      "with --here they are those of the map that is shown now")
-                g = plan.go_to([float(q["x"]), float(q["y"])], None if q.get("yaw") is None else float(q["yaw"]), str(q.get("label", "")))
-                answer["goal"] = g.id
+                p, yaw = np.array([float(q["x"]), float(q["y"])]), None if q.get("yaw") is None else float(q["yaw"])
+                if not np.isfinite([*p, yaw or 0.0]).all() or np.linalg.norm(p - self.map.T_map_body()[:2, 3]) > self.FARTHEST:
+                    raise ValueError(f"a goal has finite coordinates and is at most {self.FARTHEST:.0f} m away")
+                answer["goal"] = plan.go_to(p, yaw, str(q.get("label", ""))).id
             elif what == "explore":
                 answer["goal"] = plan.explore(str(q.get("label", ""))).id
             elif what == "find":
                 self.map.find(str(q["phrase"]), time.monotonic())
             elif what == "cancel":
-                plan.cancel()
+                if self._left is not None:              # the task of a dead process, not taken over yet
+                    self._left = replace(self._left, goal=None, phrase="")
+                self.map.cancel(time.monotonic())
             elif what == "save":
                 self._store(q["path"], request=q)
                 return                                  # `_write_next` will answer
@@ -484,6 +495,7 @@ class Mapping:
         """`failed`: by an error. Then the last guidance stays, so that the next process can take over task and map frame."""
         if self.view is not None:
             self.view.close()
+        self._searcher.shutdown(wait=False, cancel_futures=True)
         if not failed:
             self._write_all()
         self.guidance.close(leave=failed)

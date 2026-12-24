@@ -31,7 +31,9 @@ from .world import SCENES
 
 class LiveRobot:
     def __init__(self, scene: str, seed: int = 0, camera: str = "", camera_size: tuple = (320, 240), camera_rate: float = 5.0, mission: bool = True, find: str = "",
-                 depth: bool = False, command_delay: float = 0.045, command_duration: float = 0.4, prefix: str = contract.PREFIX):
+                 depth: bool = False, command_delay: float = 0.045, command_duration: float = 0.4, prefix: str = "sim_"):
+        if prefix == contract.PREFIX:
+            raise ValueError("a simulation must not use the channels of the real robot")       # it replaces the sensors and arms by itself
         self.world = SCENES[scene]()
         self.robot = G1Robot(self.world)
         self.prefix, self.mission, self.find = prefix, mission, find
@@ -251,8 +253,12 @@ class LiveRobot:
     def result(self) -> dict:
         p, goal = self.robot.pose(), next((i.center for i in self.world.items if i.label == self.find), None) if self.find else self.world.goal
         d = None if goal is None else float(np.linalg.norm(p[:2] - np.asarray(goal[:2], float)))
+        good = self.final is not None and self.final["mode"] == "arrived" and not self.robot.collisions and not self.robot.fallen
+        if good and self.find:                       # the search is content, but is it the right thing?
+            at = transform(self.T_true_map, np.array([self.final["search"]["candidate"]], float))[0]
+            good = any(i.label == self.find and np.linalg.norm(at - np.asarray(i.center)) < 0.5 for i in self.world.items)
         e = np.array([x[1] for x in self.errors]) if self.errors else np.zeros(1)
-        return {"scene": self.world.name, "success": bool(self.final and self.final["mode"] == "arrived" and not self.robot.collisions and not self.robot.fallen),
+        return {"scene": self.world.name, "success": bool(good),
                 **(self.final or {"mode": "timeout", "time_s": round(self.robot.t, 1)}), "goal_distance_m": None if d is None else round(d, 3),
                 "collisions": self.robot.contacts[:6], "fallen": self.robot.fallen, "min_clearance_m": round(float(self.min_clearance), 3),
                 "min_pedestrian_gap_m": None if np.isinf(self.min_walker) else round(float(self.min_walker), 3),
@@ -277,7 +283,7 @@ def main(argv=None) -> None:
     ap.add_argument("--duration", type=float, default=90.0)
     ap.add_argument("--no-mission", action="store_true", help="wait for goals and arming from the command line")
     ap.add_argument("--find", default="", help="ask for this thing instead of giving the goal of the scene")
-    ap.add_argument("--prefix", default=contract.PREFIX)
+    ap.add_argument("--prefix", default="sim_")
     ap.add_argument("--save", help="write the trace (.npz)")
     a = ap.parse_args(argv)
     sim = LiveRobot(a.scene, a.seed, a.camera, mission=not a.no_mission, find=a.find, depth=a.depth, prefix=a.prefix)
