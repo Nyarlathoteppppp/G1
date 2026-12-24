@@ -30,6 +30,7 @@ from realtime.runtime.map_server import MapServer
 from realtime.runtime.messages import Guidance
 from realtime.safety.supervisor import State
 from realtime.sensors.camera_file import named_camera
+from realtime.synchronization.clock import ClockEstimator
 
 from .robot import G1Robot
 from .sensors import ImuModel, Mid360, PoseHistory, SimCamera, SimDepth, mounted_off
@@ -59,7 +60,7 @@ FAULTS = {
     "legs_stuck": "the joint angles stay as they were, while their stamps go on",
     "camera_loss": "no images",
     "depth_loss": "no pictures of the depth camera",
-    "camera_clock": "the stamps of the images are off by `value` [s]",
+    "camera_clock": "the clock of the camera is off by `value` [s]; the stamps are converted like in `sensors/camera.py`",
     "slow_perception": "odometry and local map take `value` [s] longer",
     "plan_loss": "the local planner hangs",
     "control_restart": "the control half dies, a new one begins to work at the end",
@@ -146,6 +147,8 @@ class ClosedLoop:
         self._left: Guidance | None = None     # by a mapping half that has died
         self._stored: tempfile.TemporaryDirectory | None = None
         self._state_t, self._legs = 0.0, self.robot.leg_angles()
+        m, s = r.latency.camera                # stamps are exact as long as nothing is wrong with the clock
+        self._camera_clock = ClockEstimator(30.0, min_transport=max(0.2 * m, m - 3 * s)) if any(f.kind == "camera_clock" for f in r.faults) else None
         self.trace: list = []
         self.gate: list = []                   # every round of the safety gate: time, state, reasons, released command
         self.executed: list = []               # every change of the command that the robot follows: time, command
@@ -313,6 +316,8 @@ class ClosedLoop:
 
     def _on_image(self, t: float, image: np.ndarray) -> None:
         self._flush_imu()
+        if self._camera_clock is not None:
+            t = self._camera_clock.update(t, self.robot.t)
         if self._mapping():
             self.core.offer_image(0, self.camera.model, image, t)
 

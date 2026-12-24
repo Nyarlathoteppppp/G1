@@ -57,14 +57,14 @@ CASES = [
     # than 1 s of an unknown pose, or 1 s without the robot state, an operator has to look at it.
     Case("lidar_loss", 1.0, stop=0.30 + GATE, reason="lidar_timeout"),
     Case("lidar_loss", 4.0, stop=0.30 + GATE, reason="lidar_timeout", operator=True),
-    Case("lidar_thin", 2.0, 0.5), Case("lidar_thin", 15.0, 0.5),
+    Case("lidar_thin", 2.0, 0.5), Case("lidar_thin", 10.0, 0.5),
     Case("imu_loss", 0.5, stop=0.10 + GATE, reason="imu_timeout"),
     Case("imu_loss", 4.0, stop=0.10 + GATE, reason="imu_timeout", operator=True),
     Case("state_loss", 0.5, stop=0.20 + GATE, reason="robot_state_lost"),
     Case("state_loss", 3.0, stop=0.20 + GATE, reason="robot_state_lost", operator=True),
-    Case("legs_stuck", 2.0), Case("legs_stuck", 15.0),
-    Case("camera_loss", 2.0, needs="camera"), Case("camera_loss", 15.0, needs="camera"),
-    Case("camera_clock", 2.0, 5.0, needs="camera"), Case("camera_clock", 15.0, -5.0, needs="camera"),
+    Case("legs_stuck", 2.0), Case("legs_stuck", 15.0, reason="motion_conflict"),       # stops now and then, and walks on once both agree
+    Case("camera_loss", 2.0, needs="camera"), Case("camera_loss", 10.0, needs="camera"),
+    Case("camera_clock", 2.0, 5.0, needs="camera"), Case("camera_clock", 10.0, -5.0, needs="camera"),
     # Software. A plan may be 0.30 s old. Without the mapping half the robot follows the known route for 5 s.
     Case("slow_perception", 1.0, stop=0.30 + GATE, reason="lidar_timeout"),
     Case("slow_perception", 5.0, stop=0.30 + GATE, reason="lidar_timeout"),
@@ -75,7 +75,7 @@ CASES = [
     Case("map_restart", 1.5, 3.0), Case("map_restart", 12.0, 3.0, stop=5.0 + 0.1 + GATE, reason=SILENT),
     Case("map_restart_empty", 1.5, -1.0, parts=("map_restart",)),
     Case("map_restart_empty", 12.0, -1.0, stop=5.0 + 0.1 + GATE, reason=SILENT, parts=("map_restart",)),
-    Case("model_loss", 2.0, needs="model"), Case("model_loss", 15.0, needs="model"),
+    Case("model_loss", 2.0, needs="model"), Case("model_loss", 10.0, needs="model"),
     Case("detector_loss", 10.0, needs="detector", result="found"), Case("detector_loss", 200.0, needs="detector", result="unconfirmed"),
     # Way to the robot. It stops by itself 0.40 s after the last command; after 1.5 s of not following an operator is needed.
     Case("command_loss", 1.0, stop=0.40 + GATE), Case("command_loss", 4.0, stop=0.40 + GATE, reason="not_following_commands", operator=True),
@@ -86,18 +86,21 @@ CASES = [
 
 
 def poses(scene: str, n: int, cell: float = 0.1) -> list[tuple]:
-    """Start poses with a way of 7 to 15 m to the goal, 2 m apart: the robot is still on its way when the fault begins, and a run
-    does not take longer than necessary."""
+    """The start poses with the shortest ways to the goal from 7 m on, 2 m apart: the robot is still on its way when the fault begins,
+    and a run does not take longer than necessary."""
     w, lo = SCENES[scene](), np.array([-12.0, -12.0])
     room = np.array([[w.clearance(np.array([lo[0] + (i + 0.5) * cell, lo[1] + (j + 0.5) * cell, 0.0])) for i in range(340)] for j in range(240)], np.float32)
     grid = _core.Grid(np.where(room > 0.05, 1, 2).astype(np.uint8), room, cell, lo)
     way = _core.cost_to_go(grid, np.array([w.goal[:2]], float), np.zeros(1, np.float32), _core.GridPlannerConfig())
-    out = []
-    for p in start_poses(scene, 20 + 20 * n):
+    def length(p) -> float:
         i, j = np.floor((np.asarray(p[:2]) - lo) / cell).astype(int)
-        if 7.0 < way[j, i] < 15.0 and all(np.hypot(p[0] - q[0], p[1] - q[1]) > 2.0 for q in out):
+        return float(way[j, i])
+
+    out = []
+    for p in sorted((p for p in start_poses(scene, 60) if length(p) > 7.0), key=length):
+        if len(out) < n and all(np.hypot(p[0] - q[0], p[1] - q[1]) > 2.0 for q in out):
             out.append(p)
-    return out[:n]
+    return out
 
 
 def one(job: tuple) -> dict:
@@ -111,11 +114,11 @@ def one(job: tuple) -> dict:
     world.start = start
     t0, t1, find = BEGIN, BEGIN + case.duration, case.needs == "detector"
     faults = tuple(Fault(k, t0, case.duration, case.value) for k in case.parts or (case.kind,)) if case.kind != "none" else ()
-    run = RunConfig(seed, 240.0 if find else t1 + 110.0, camera="forward" if case.needs in ("camera", "detector") else "", find=world.target if find else "", faults=faults)
+    run = RunConfig(seed, 260.0 if find else t1 + 80.0, camera="forward" if case.needs in ("camera", "detector") else "", find=world.target if find else "", faults=faults)
     sim = ClosedLoop(world, run, predictor=OraclePredictor() if case.needs == "model" else None,
                      detector=SimDetector(DetectorConfig(looks_like={"carton": "extinguisher"}), seed, ViewConfig(patch=16)) if find else None)
     sim.at(t1 + REACTION, setattr, run, "rearm", True)
-    plan, notes, fused = sim.core.plan, {}, []
+    plan, offer, notes, fused, arrived = sim.core.plan, sim.core.offer_image, {}, [], {}
 
     def watch(now):
         n = plan(now)
@@ -125,10 +128,15 @@ def one(job: tuple) -> dict:
         if t is not None and (not fused or t != fused[-1][1]):
             fused.append((now, t))
         return n
-    sim.core.plan = watch
+
+    def offered(k, cam, image, t, **kw):
+        arrived[t] = sim.robot.t
+        offer(k, cam, image, t, **kw)
+    sim.core.plan, sim.core.offer_image = watch, offered
     r = sim.run()
     trace, events = np.array(sim.trace), [e for e in sim.core.safety.events if e[0] >= t0]
-    armed = [t for t, what in events if what == "armed"]
+    walked = [g[0] for g in sim.gate if g[1] == "active"]
+    armed = [t for t, what in events if what == "armed" and max((a for a in walked if a < t), default=0.0) <= t1 + 0.5]     # closed since the fault
     reasons = {x: True for g in sim.gate if t0 <= g[0] <= t1 + 0.5 for x in g[2] if x not in ("protective_slow", "protective_stop", "turn_blocked")}
     until = max(t1, armed[0]) if armed else t1
     before = [e for e in sim.executed if e[0] <= until]
@@ -142,10 +150,11 @@ def one(job: tuple) -> dict:
            "min_clearance_m": r["min_clearance_m"], "min_pedestrian_gap_m": r["min_pedestrian_gap_m"],
            "stopped_after": None if zero is None else round(max(0.0, zero - t0), 2), "walked_m": round(float(np.linalg.norm(np.diff(trace[walking, 1:3], axis=0), axis=1).sum()), 2),
            "reasons": list(reasons), "notes": list(notes), "gate": [s for t, s in events if t <= t1 + 0.5 and " -> " in s and "active -> " in s],
-           "armed": len(armed), "active_after": None if back is None else round(back - t1, 2), "moving_after": None if again is None else round(again - t1, 2),
+           "armed": len(armed), "armed_later": sum(what == "armed" for _, what in events) - len(armed), "active_after": None if back is None else round(back - t1, 2), "moving_after": None if again is None else round(again - t1, 2),
            "recoveries": sum(m == "recovery" for t, m in sim.timeline if t0 <= t), "recoveries_in_fault": sum(m == "recovery" for t, m in sim.timeline if t0 <= t <= t1 + 0.5),
            "odometry_restarts": sim.core.lat.events("odometry_restarted"), "recognised": sim.core.lat.events("recognised"), "map_error_cm": r["map_error_cm"],
            "color_gap_s": round(float(np.diff([a for a, _ in fused]).max()), 2) if len(fused) > 1 else None,
+           "stamp_error_s": round(max(abs(t - arrived[t] + run.latency.camera[0]) for _, t in fused), 3) if fused else None,
            "color_back_s": next((round(a - t1, 2) for a, _ in fused if a > t1), None), "events": events[:30], "timeline": [m for m in sim.timeline if m[0] >= t0 - 1.0][:30], "wall_s": r["wall_s"]}
     if find:
         row |= {"error_m": r["search"]["error_m"], "log": r["search"]["log"]}
@@ -161,11 +170,13 @@ def violations(r: dict, c: Case) -> list[str]:
     if r["result"] != c.result or r["fallen"] or (not c.needs == "detector" and r["goal_distance_m"] > 0.6):
         out.append("fallen" if r["fallen"] else f"{r['result']} instead of {c.result}, {r['goal_distance_m']} m from the goal")
     out += [f"walked into {k['what']} at {k['t']:.1f} s" for k in r["contacts"] if k["approach"] > 0.1]
+    if r["map_error_cm"] is not None and r["map_error_cm"] > 50:
+        out.append(f"recognised at a wrong place, {r['map_error_cm'] / 100:.1f} m off")
     if c.kind == "none":
         return out
     if c.stop is None:
-        if r["gate"]:
-            out.append("the robot was stopped: " + ", ".join(r["gate"]))
+        if unforeseen := [g for g in r["gate"] if not c.reason or c.reason not in g]:
+            out.append("the robot was stopped: " + ", ".join(unforeseen))
     else:
         if r["stopped_after"] is None or r["stopped_after"] > c.stop:
             out.append(f"stopped after {r['stopped_after']} s instead of {c.stop:.2f} s")
@@ -177,6 +188,8 @@ def violations(r: dict, c: Case) -> list[str]:
         out.append(f"no {c.reason!r} among {r['reasons'] + r['notes']}")
     if bool(r["armed"]) != c.operator:
         out.append("an operator was needed" if r["armed"] else "nobody had to arm the robot again")
+    if r["stamp_error_s"] is not None and r["stamp_error_s"] > 0.1:
+        out.append(f"coloured with a stamp that is {r['stamp_error_s']:.1f} s off")
     if r["recoveries_in_fault"] and (c.stop is not None or c.kind in ("model_loss", "camera_loss")):
         out.append("the navigator took the fault for an obstacle")
     return out

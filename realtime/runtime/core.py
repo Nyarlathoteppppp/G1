@@ -28,7 +28,7 @@ class RealtimeCore:
         """`stored`: directory of a saved map to continue."""
         self.cfg = config or CoreConfig()
         self.lat = recorder or LatencyRecorder()
-        self.front = FrontEnd(self.cfg, self.lat)
+        self.front = FrontEnd(self.cfg, self.lat, session=1.0)        # 0 is that of a mapping half without a scan
         self.map = MapServer.load(self.cfg, stored, self.lat) if stored else MapServer(self.cfg, backend, self.lat)
         self.map.on_corrections = lambda c: self.apply_corrections(c)
         self._now = 0.0
