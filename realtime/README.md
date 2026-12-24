@@ -56,7 +56,7 @@ bash realtime/run.sh camera front.toml --create                         # 读出
 bash realtime/run.sh run --viewer --camera front.toml                   # 有相机文件时自动启动相机进程
 ```
 
-相机描述文件的格式见 `sensors/camera_file.py`；普通 USB 相机把 `[source]` 的 `driver` 写成 `v4l2`。没有相机也能定位、避障，只是地图没有颜色。
+相机描述文件的格式见 `sensors/camera_file.py`；普通 USB 相机把 `[source]` 的 `driver` 写成 `v4l2`。没有相机也能定位、避障，只是地图没有颜色，而且看不到脚前约 0.8 m 以内的矮物；原厂 D435i 的深度可以补上，见 [deployment.md](../docs/realtime/deployment.md) 第 4 节，仿真里加 `--depth`。
 
 ## 目录
 
@@ -64,7 +64,7 @@ bash realtime/run.sh run --viewer --camera front.toml                   # 有相
 | --- | --- |
 | `cpp/` | C++ 核心：里程计 `lio.cpp`、局部地图 `local_map.cpp`、彩色地图 `color_map.cpp`、子图配准与位姿图 `pose_graph.cpp`、规划 `planner.cpp`、仿真光线投射 |
 | `runtime/` | 进程、共享内存通道、消息、录制、主程序；`stored.py` 旧地图识别与合并，`search.py` 找物任务；`core.py` 是同一套逻辑的单进程同步版，供测试和回放 |
-| `localization/`、`mapping/` | 腿部里程计；关键帧、回环、重定位、反证、全局可通行图 |
+| `localization/`、`mapping/` | 腿部里程计；关键帧、回环、重定位、反证、全局可通行图；`near_field.py` 深度相机与雷达地面的在线对齐 |
 | `navigation/`、`safety/` | 全局与局部规划、过期预测重锚定；安全门 |
 | `calibration/`、`synchronization/` | 相机外参与时间在线标定、关节运动学；时钟换算 |
 | `g1_adapter/` | 唯一接触机器人的代码：DDS 收发、运动许可、只读探测、模拟机器人 |

@@ -180,6 +180,24 @@
 
 绳索在 1.5 m 处约三成的帧被当成可走，**仅靠雷达不够安全**，须加前视深度相机或标注禁行区。
 
+**加上看脚前的深度相机**（原理见 `ARCHITECTURE.md` 第 5.2 节）
+
+| 试验 | 只用雷达 | 加深度相机 | 来源 |
+| --- | --- | --- | --- |
+| 开机时脚前 0.42–0.52 m 处有 8–20 cm 高的东西，10 个种子 | 到达 1，碰到 9，其中摔倒 5 | **到达 10，碰到 0** | 仿真，锁步 |
+| 开机时前方 0.55–0.85 m 处地面断开，深 0.3 m，10 个种子 | 到达 10，无跌落 | 到达 10，无跌落 | 仿真，锁步 |
+
+第一行的物体特意放在雷达的盲区里，说明的是“这个盲区存在而且补上了”，不是一般场景的成功率。第二行没有差别，因为断口一直延伸到雷达看得见的地方。
+
+| 真实 RealSense 深度图与 MID-360（公开数据 GrandTour，四足，6 段 × 约 200 帧，每段从零开始对齐） | 结果 |
+| --- | --- |
+| 只有相机判为障碍的格子（5 cm），到雷达看见过的东西的距离 | 共 514 个：≤ 7 cm 495 个，7–15 cm 13 个，更远 6 个 |
+| 六段各自估出的安装差 | 横滚 1.08–1.19°，俯仰 0–0.19°，高度 5–8 mm |
+| 人为再加 1.5°、1.2°、20 mm（3 段），估计值的变化 | 1.46–1.54°、1.15–1.31°、19.8–20.8 mm；上一行的距离分布不变 |
+| 耗时 P50 / P95：深度图化成点；并入局部地图 | 1.9 / 2.6 ms；0.9 / 1.2 ms（机器最空的一段；其余各段受别的任务影响，P50 到 2.8 与 1.0 ms） |
+
+仿真里注入 0.3–3.6° 的安装倾角，估计误差中位 0.02°、最大 0.05°，高度最大差 2.5 mm（20 次）。
+
 ## 6. 仿真闭环
 
 没有先验地图。锁步仿真，延迟按设定值显式加入，与机器负载无关。行人从不避让。
@@ -347,7 +365,8 @@ bash realtime/run.sh bench calibration_grandtour <mission>
 bash realtime/run.sh bench camera_mount office --mount factory --mount 15:87
 bash realtime/run.sh bench dds_loop office --dds-python "$G1_DDS_PYTHON" --rearm --fault takeover:12:1.5 --log DIR
 bash realtime/run.sh bench walked_ground <bag>                 # 第 5 节
-bash realtime/run.sh bench closed_loop_batch office --runs 12  # 第 6 节
+bash realtime/run.sh bench near_field --runs 10                # 第 5 节，脚前的矮物与落差
+bash realtime/run.sh bench closed_loop_batch office --runs 12  # 第 6 节；--depth 加深度相机
 bash realtime/run.sh sim office                                # 第 7 节，墙钟多进程
 bash realtime/run.sh bench relocalisation make WORK && bash realtime/run.sh bench relocalisation score WORK   # 第 4 节，仿真部分
 bash realtime/run.sh bench lingbot_local latency <mission>     # 第 8 节，需要权重
