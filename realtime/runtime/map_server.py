@@ -220,11 +220,12 @@ class MapServer:
         if self.search is not None and not self.search.done:
             self.search.cancel(now)
 
-    def watch_cameras(self, adopt: bool = False, files: dict[int, str] | None = None):
-        """Starts checking the mounting and the clock of the cameras. The caller either starts a thread for it or calls `step`."""
+    def watch_cameras(self, adopt: bool = False, files: dict[int, str] | None = None, **kw):
+        """Checks the mounting and the clock of the cameras from now on, see `CameraMonitor`, which is returned. The caller either
+        starts its thread or calls its `step`."""
         from .camera_monitor import CameraMonitor, MonitorConfig
 
-        self.monitor = CameraMonitor(self.poses, MonitorConfig(adopt=adopt), files, self.lat)
+        self.monitor = CameraMonitor(self.poses, MonitorConfig(adopt=adopt), files, self.lat, **kw)
         return self.monitor
 
     # ---- things -------------------------------------------------------------------------------

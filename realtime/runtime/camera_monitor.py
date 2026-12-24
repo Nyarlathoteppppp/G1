@@ -59,8 +59,9 @@ def make_tracker(cam: CameraModel, poses: PoseHistory, up: np.ndarray) -> Camera
 class _Watched:
     """One camera. The mapping loop fills `waiting` and `job`, the rest belongs to the thread."""
 
-    def __init__(self, use: CameraModel, adopted: list | None = None):
-        self.use = use                           # what the map uses for new images
+    def __init__(self, given: CameraModel, use: CameraModel | None = None, adopted: list | None = None):
+        self.given = given                       # what the owner believes
+        self.use = use or given                  # what the map uses for new images
         self.adopted = adopted or []
         self.waiting: deque = deque(maxlen=4)    # images whose later scans have not arrived
         self.job: tuple | None = None            # newest image with all its scans
@@ -122,7 +123,9 @@ class CameraMonitor:
     def offer_image(self, k: int, cam: CameraModel, image: np.ndarray, t: float) -> CameraModel:
         """Returns the model to use for this image: `cam`, or what has been adopted since. The image must not be changed afterwards."""
         with self._cv:
-            c = self._cameras.get(k) or self._cameras.setdefault(k, _Watched(cam))
+            c = self._cameras.get(k)
+            if c is None or c.given is not cam:
+                c = self._cameras[k] = _Watched(cam)
             if t - c.taken >= self.period - 1e-6:
                 c.taken = t
                 c.waiting.append((image, t))
@@ -132,14 +135,14 @@ class CameraMonitor:
         """The odometry frame has changed: every estimate starts anew, what has been adopted stays in use."""
         with self._cv:
             self._scans.clear()
-            self._cameras = {k: _Watched(c.use, c.adopted) for k, c in self._cameras.items()}
+            self._cameras = {k: _Watched(c.given, c.use, c.adopted) for k, c in self._cameras.items()}
 
     def status(self) -> dict:
         return {str(k): self._describe(c) for k, c in list(self._cameras.items())}
 
     def _describe(self, c: _Watched) -> dict:
         s, now = c.status, self._newest
-        out = {"name": c.use.name, "state": Health.COLLECTING.value if s is None else s.health.value}
+        out = {"name": c.use.name, "state": "failed" if c.tracker is None and c.problem else Health.COLLECTING.value if s is None else s.health.value}
         if s is not None:
             d = s.calibration.minus(CameraCalibration.of(c.use))
             (rot, s_rot), (shift, s_shift) = _size(d[:3], s.sigma[:3]), _size(d[3:6], s.sigma[3:6])
