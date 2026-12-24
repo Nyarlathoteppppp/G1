@@ -208,6 +208,29 @@ def test_a_tracker_that_is_lost_starts_anew_and_the_alarm_stays_until_it_knows_b
     assert not rig.monitor.status()["0"]["warning"] and len(rig.said) == 1 and len(rig.stubs) == 2
 
 
+def test_an_estimate_that_has_not_settled_raises_no_alarm():
+    rig = Rig(settled=False)
+    rig.feed(0, 15)
+    assert not rig.said and rig.monitor.status()["0"]["finding"] is None
+    rig.stubs[0].settled = True
+    rig.feed(15, 22)
+    assert len(rig.said) == 1 and rig.monitor.status()["0"]["warning"]
+
+
+def test_an_estimate_that_hovers_around_the_limit_is_reported_once():
+    limit, factors = MonitorConfig().max_rotation, []
+
+    def hover(t):
+        factors.append(0.8 if factors and factors[-1] > 1 else 1.1)
+        rig.stubs[0].error = np.r_[factors[-1] * limit, np.zeros(7)]
+    rig = Rig(act=hover, vague=0.1)
+    rig.feed(0, 20)
+    assert len(rig.said) == 1 and rig.monitor.status()["0"]["warning"] and min(factors) < 1 < max(factors)
+    rig.stubs[0].act = lambda t: setattr(rig.stubs[0], "error", np.zeros(8))
+    rig.feed(20, 22)
+    assert rig.monitor.status()["0"]["finding"] is None
+
+
 def test_a_failing_tracker_is_reported_and_the_map_goes_on(run):
     _, packets, _ = run
 

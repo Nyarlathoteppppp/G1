@@ -173,7 +173,10 @@ def one(job: tuple) -> dict:
     return row
 
 
-def summary(rows: list[dict]) -> list[dict]:
+def summary(rows: list[dict], longest: float = 120.0) -> list[dict]:
+    """`arrived` is without any contact, `reached_goal` with or without. In `time_s_p50_all` a run that failed counts as the
+    `longest` one, otherwise a usage that gives up in the difficult cases would look faster. A contact is the robot's doing if
+    it moved towards the person during the last half second, see `G1Robot`."""
     out = []
     def kind(r):
         return r["scene"], r["model"], r["delay"], USAGES.index(r["usage"]), r["lookahead"] or 0.0
@@ -184,9 +187,11 @@ def summary(rows: list[dict]) -> list[dict]:
         def of(name, f, rows_=g):
             v = [r[name] for r in rows_ if r[name] is not None]
             return round(float(f(v)), 3) if v else None
-        out.append({"scene": key[0], "model": key[1], "delay": key[2], "usage": USAGES[key[3]], "lookahead": key[4], "runs": len(g), "arrived": len(ok),
-                    "contact_runs": sum(bool(r["collisions"]) for r in g), "fallen": sum(r["fallen"] for r in g), "out_of_time": sum(r["mode"] == "goto" and not r["fallen"] for r in g),
-                    "time_s_p50": of("time_s", np.median, ok), "min_clearance_p50": of("min_clearance_m", np.median),
+        into = [k["approach"] > 0.1 for r in g for k in r["collisions"]]
+        out.append({"scene": key[0], "model": key[1], "delay": key[2], "usage": USAGES[key[3]], "lookahead": key[4], "runs": len(g), "arrived": len(ok), "reached_goal": sum(r["mode"] == "arrived" for r in g),
+                    "contact_runs": sum(bool(r["collisions"]) for r in g), "robot_walked_into": sum(into), "walked_into_robot": len(into) - sum(into), "fallen": sum(r["fallen"] for r in g), "out_of_time": sum(r["mode"] not in ("arrived", "failed") and not r["fallen"] for r in g),
+                    "time_s_p50": of("time_s", np.median, ok), "time_s_p50_all": round(float(np.median([r["time_s"] if r["success"] else longest for r in g])), 3),
+                    "min_clearance_p50": of("min_clearance_m", np.median),
                     "min_clearance_min": of("min_clearance_m", min), "pedestrian_gap_min": of("min_pedestrian_gap_m", min), "off_route_m": of("off_route_mean_m", np.mean),
                     "turn_rms": of("turn_rms", np.mean), "gate_cut": of("gate_cut", np.mean), "usable": of("usable", np.mean)})
     return out
@@ -230,7 +235,7 @@ def main(argv=None) -> None:
                     with open(a.log, "a") as f:
                         f.write(json.dumps(r, ensure_ascii=False) + "\n")
     print("summary")
-    for s in summary(rows):
+    for s in summary(rows, a.max_time):
         print(json.dumps(s, ensure_ascii=False))
 
 

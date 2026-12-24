@@ -13,7 +13,7 @@ def test_a_failed_run_counts_as_the_longest_one():
         return r | changes
     into, by = ({"t": 9.0, "until": 9.5, "what": "walker_1", "approach": v, "speed": 0.4} for v in (0.3, -0.2))
     s, = summary([row(0), row(1, time_s=30.0, success=False, collisions=[into]), row(2, time_s=14.0, success=False, mode="goto", fallen=True, collisions=[by, by]),
-                  row(3, time_s=120.0, success=False, mode="goto", goal_distance_m=3.0)], longest=120.0)
+                  row(3, time_s=120.0, success=False, mode="waiting", goal_distance_m=3.0)], longest=120.0)
     assert (s["runs"], s["arrived"], s["reached_goal"], s["fallen"], s["out_of_time"]) == (4, 1, 2, 1, 1)
     assert s["time_s_p50"] == 20.0 and s["time_s_p50_all"] == 120.0            # 20, 120, 120, 120
     assert (s["contact_runs"], s["robot_walked_into"], s["walked_into_robot"]) == (2, 1, 2)

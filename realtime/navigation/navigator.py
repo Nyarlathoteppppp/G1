@@ -282,8 +282,8 @@ class LocalNavigator:
         safety gate really passed on. `free`: False while no command can move the robot, whatever it says."""
         c = self.cfg
         velocity = np.asarray(velocity, float)
-        if released is not None:
-            self.drift.update(now, np.asarray(released, float), velocity)
+        if released is not None:                 # what nobody carries out says nothing about how the robot follows
+            self.drift.update(now, np.asarray(released, float) if free else np.zeros(3), velocity)
         out = NavOutput(np.zeros(3), self.mode, observation_age=observation_age)
         if self.goal is None or self.mode in (Mode.IDLE, Mode.ARRIVED, Mode.FAILED):
             return out
