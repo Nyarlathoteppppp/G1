@@ -1,6 +1,9 @@
 """Every kind of fault has the effect that it promises, and the robot does what ARCHITECTURE.md says about it. Simulation only.
 
 Two short runs of the closed loop with one fault after the other. What the long ones lead to is in `benchmarks/fault_matrix.py`."""
+import time
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 
@@ -147,6 +150,16 @@ def test_images_with_a_wrong_stamp_or_none():
     eyes._due = 0.0
     sim.run_cfg.faults = [Fault("detector_loss", 0.0, 100.0)]
     assert eyes.poll() is None and not eyes.busy
+
+
+def test_the_load_of_the_machine_does_not_change_the_run():
+    """The search for a known place is repeated less often when it takes long. In the simulation it takes no time."""
+    m = ClosedLoop(room(), RunConfig()).core.map
+    m.backend = SimpleNamespace(recent_cloud=lambda: (np.zeros((9, 3)), np.eye(4)), T_map_odom=np.eye(4))
+    m.stored = [SimpleNamespace(look=lambda *a: time.sleep(0.4))]
+    m.packet = SimpleNamespace(trusted=True)
+    m._recognise(5.0)
+    assert m._next_search == 6.0
 
 
 def test_a_fault_that_cannot_act_is_refused():
