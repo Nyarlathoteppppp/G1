@@ -11,6 +11,7 @@
 
 namespace g1rt {
 namespace {
+constexpr float kSole = 0.05f;  // returns on people start this high above the floor [m]
 constexpr float kInf = std::numeric_limits<float>::infinity();
 using Clock = std::chrono::steady_clock;
 double ms_since(Clock::time_point t) { return std::chrono::duration<double, std::milli>(Clock::now() - t).count(); }
@@ -266,13 +267,14 @@ LocalMapStats LocalMap::update(double t, const float* xyz, size_t n, const V3& o
     }
   }
 
-  // Returns on objects that are already tracked as moving do not become instant obstacles, otherwise the
-  // robot would see a wall wherever a person has been during the last moments. The planner gets the track.
+  // Somebody who walks is in the list of tracks and must not leave a wall behind. Not only the seeds count, because a
+  // place that no ray has passed yet is not known to be free, and not only what is above the ankles: shoes are higher than
+  // a step. The robot gets the track instead.
   static thread_local std::vector<uint8_t> on_track;
   on_track.assign(n, 0);
   for (const V3& k : walking(t))
-    for (int32_t i : dyn_index_)
-      if (std::hypot(xyz[3 * i] - k.x(), xyz[3 * i + 1] - k.y()) < k.z()) on_track[size_t(i)] = 1;
+    for (size_t i = 0; i < n; ++i)
+      if (hits[i] >= 0 && xyz[3 * i + 2] > float(foot.z()) + kSole && std::hypot(xyz[3 * i] - k.x(), xyz[3 * i + 1] - k.y()) < k.z()) on_track[i] = 1;
 
   // Fresh returns block at once; the flag expires early when they are not confirmed.
   auto expire = [&](const std::vector<uint32_t>& list, float hold, float below) {
@@ -291,15 +293,14 @@ LocalMapStats LocalMap::update(double t, const float* xyz, size_t n, const V3& o
     if (hits[i] < 0) continue;
     const size_t k = size_t(hits[i]), q = k / kLevels;
     const uint64_t bit = 1ull << (k % kLevels);
+    if (on_track[i] && !(occupied_[q] & bit)) continue;
     const float z = xyz[3 * i + 2] - std::floor(xyz[3 * i + 2] * inv_) * cell;
     const int c = std::min<int>(count_[k], 50);
     zmean_[k] += (z - zmean_[k]) / float(c + 1);
     if (count_[k] < 255) ++count_[k];
     if (last_hit_[k] != now) recent_[k] = uint16_t(float(recent_[k]) * std::exp((last_hit_[k] - now) / float(cfg_.evidence_time)));
-    if (!on_track[i]) {
-      recent_[k] = uint16_t(std::min(int(recent_[k]) + int(kReturn), 65000));
-      if (recent_[k] >= fresh_need) fresh_[q] |= bit;
-    }
+    recent_[k] = uint16_t(std::min(int(recent_[k]) + int(kReturn), 65000));
+    if (recent_[k] >= fresh_need) fresh_[q] |= bit;
     if (last_hit_[k] != now) {  // evidence counts once per scan
       odds_[k] = std::min(cfg_.hi, odds_[k] + (odds_[k] < cfg_.confident_free * 0.5f ? cfg_.hit_in_free : cfg_.hit));
       last_hit_[k] = now;
@@ -329,7 +330,7 @@ LocalMapStats LocalMap::update(double t, const float* xyz, size_t n, const V3& o
   find_blind_edges(t, xyz, n, origin, foot);
   st.ms_esdf = ms_since(mark);
   mark = Clock::now();
-  track(t, xyz, n, origin);
+  track(t, xyz, n, origin, foot);
   st.tracks = int(tracks_.size());
   st.ms_tracks = ms_since(mark);
   st.ms_total = ms_since(start);
@@ -354,8 +355,7 @@ void LocalMap::add_near(double t, const float* xyz, size_t n, const V3& lens) {
     // Somebody who walks is in the list of tracks and must not leave a wall behind.
     bool walks = false;
     for (const Track& k : tracks_)
-      walks |= k.hits >= cfg_.confirm_hits && k.v.norm() >= cfg_.moving_speed &&
-               (Eigen::Vector2d(p[0], p[1]) - k.p - k.v * (t - k.t)).norm() < k.radius + 0.25;
+      walks |= moves(k) && (Eigen::Vector2d(p[0], p[1]) - k.p - k.v * (t - k.t)).norm() < k.radius + 0.25;
     if (!walks) hits[i] = int32_t(q * kLevels + level(z));
   }
   for (size_t i = 0; i < n; ++i) {
@@ -596,10 +596,39 @@ std::vector<float> LocalMap::unknown_distance() const {
   return out;
 }
 
+bool LocalMap::moves(const Track& k) const { return k.hits >= cfg_.confirm_hits && k.v.norm() >= cfg_.moving_speed; }
+
+// Until somebody is known to walk, the returns count as a thing. Where nothing comes back from behind, no ray would ever
+// take that away again. Where there is nothing above the knees it may be something low: people step over that, and the
+// robot may be too close to see it once more.
+void LocalMap::vacate(const Eigen::Vector2d& a, const Eigen::Vector2d& b, double radius, double floor) {
+  const Eigen::Vector2d d = b - a;
+  const double square = std::max(d.squaredNorm(), 1e-9);
+  auto band = [&](double low, double high) {
+    uint64_t bits = 0;
+    for (int z = std::max(ifloor((floor + low) * inv_), bz_); z <= std::min(ifloor((floor + high) * inv_), bz_ + kLevels - 1); ++z) bits |= level_bit(z);
+    return bits;
+  };
+  const uint64_t body = band(0.5, 2.2), all = band(kSole, 2.2);
+  for (int y = ifloor((std::min(a.y(), b.y()) - radius) * inv_); y <= ifloor((std::max(a.y(), b.y()) + radius) * inv_); ++y)
+    for (int x = ifloor((std::min(a.x(), b.x()) - radius) * inv_); x <= ifloor((std::max(a.x(), b.x()) + radius) * inv_); ++x) {
+      if (!inside(x, y, bz_)) continue;
+      const Eigen::Vector2d q = (Eigen::Vector2d(x, y).array() + 0.5) * cfg_.cell;
+      if ((q - a - std::clamp((q - a).dot(d) / square, 0.0, 1.0) * d).norm() > radius) continue;
+      const size_t c = column(x, y);
+      const uint64_t left = known_[c] & body ? known_[c] & all : 0;
+      for (uint64_t r = left; r; r &= r - 1) {
+        const int l = __builtin_ctzll(r);
+        cleared_.push_back(x), cleared_.push_back(y), cleared_.push_back(bz_ + ((l - bz_) & (kLevels - 1)));
+      }
+      clear_levels(c, left);
+    }
+}
+
 std::vector<V3> LocalMap::walking(double t) const {
   std::vector<V3> out;
   for (const Track& k : tracks_) {
-    if (k.hits < cfg_.confirm_hits || k.v.norm() < cfg_.moving_speed) continue;
+    if (!moves(k)) continue;
     const Eigen::Vector2d p = k.p + k.v * (t - k.t);
     out.emplace_back(p.x(), p.y(), k.radius + 0.25);
   }
@@ -665,7 +694,7 @@ void LocalMap::find_blind_edges(double t, const float* xyz, size_t n, const V3& 
     }
 }
 
-void LocalMap::track(double t, const float* xyz, size_t n, const V3& origin) {
+void LocalMap::track(double t, const float* xyz, size_t n, const V3& origin, const V3& foot) {
   // Clusters of moving returns on a coarse 2D grid.
   struct Cluster {
     std::vector<int32_t> cells;
@@ -823,7 +852,7 @@ void LocalMap::track(double t, const float* xyz, size_t n, const V3& origin) {
     Track k;
     k.id = next_id_++;
     k.t = k.first_seen = t;
-    k.p = c.centre;
+    k.p = k.stood = c.centre;
     k.v.setZero();
     k.P.setZero();
     k.P.topLeftCorner<2, 2>() = Eigen::Matrix2d::Identity() * r2;
@@ -832,6 +861,12 @@ void LocalMap::track(double t, const float* xyz, size_t n, const V3& origin) {
     k.z_min = c.z0, k.z_max = c.z1;
     k.hits = 1;
     tracks_.push_back(k);
+  }
+  for (Track& k : tracks_) {
+    const bool walks = moves(k);
+    if (walks && !k.walks) vacate(k.stood - 0.3 * k.v.normalized(), k.p, k.radius + 0.1, foot.z());
+    if (!walks && k.walks) k.stood = k.p;
+    k.walks = walks;
   }
   tracks_.erase(std::remove_if(tracks_.begin(), tracks_.end(),
                                [&](const Track& k) {

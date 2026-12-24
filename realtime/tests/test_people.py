@@ -103,6 +103,43 @@ def test_the_shadow_of_somebody_who_walks_by_is_no_blind_corner():
     assert np.mean(np.array(edges) > 0) < 0.05
 
 
+def obstacles(local) -> np.ndarray:
+    iy, ix = np.nonzero(np.asarray(local.state) == 2)
+    return np.column_stack([ix, iy]) * local.config.cell + np.asarray(local.grid_origin) + 0.5 * local.config.cell
+
+
+@pytest.mark.parametrize("route, loop", [([(2.5, -3.5), (2.5, 3.5)], False), ([(4.5, 0.6), (1.2, 0.6)], True)])
+def test_somebody_who_walks_leaves_no_obstacles_behind(route, loop):
+    """The hall is open behind them: no ray comes back from there, so what they left would stay for good."""
+    left = []
+    for t, local, p, v in watch(hall(Walker(route, speed=1.0, start=1.0, loop=loop)), 7.5):
+        q = obstacles(local)
+        q = q[np.abs(q[:, 1]) < 4.5]
+        if t > 2.2 and np.linalg.norm(v[0]) > 0:
+            left.append((np.linalg.norm(q - p[0], axis=1) > 0.6).sum())
+    assert np.mean(np.array(left) > 0) < 0.1 and max(left) < 12
+
+
+def test_somebody_who_stops_is_an_obstacle():
+    for t, local, p, v in watch(hall(Walker([(2.5, -2.0), (2.5, 0.5)], speed=1.0, start=1.0)), 4.6):
+        pass
+    assert (np.linalg.norm(obstacles(local) - p[0], axis=1) < 0.3).sum() > 5
+    assert not [k for k in local.tracks if np.linalg.norm(k.velocity) > 0.3]
+
+
+def test_things_beside_and_under_somebody_who_walks_stay():
+    """A table is half a metre beside the way. Something low lies in the way, the robot might be too close by now to see it again."""
+    w = hall(Walker([(2.2, -3.5), (2.2, 3.5)], speed=1.0, start=1.5))
+    w.box(2.7, -0.6, 0.0, 3.2, 0.6, 0.8).box(2.05, 1.4, 0.0, 2.35, 1.7, 0.3)
+    table, low = [], []
+    for t, local, *_ in watch(w, 7.0):
+        if t > 1.4:
+            q = obstacles(local)
+            table.append(((q[:, 0] > 2.65) & (q[:, 0] < 2.85) & (np.abs(q[:, 1]) < 0.65)).sum())
+            low.append(((np.abs(q[:, 0] - 2.2) < 0.2) & (np.abs(q[:, 1] - 1.55) < 0.2)).sum())
+    assert min(table) > 0.6 * table[0] > 5 and min(low) > 0.5 * low[0] > 3
+
+
 # ---- planning ---------------------------------------------------------------------------------------
 def test_speed_beside_a_hidden_place_leaves_time_to_stop():
     n = LocalNavigator(NavigatorConfig())

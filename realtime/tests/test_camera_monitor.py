@@ -139,9 +139,11 @@ def test_the_mapping_loop_never_waits_and_the_memory_stays_bounded():
     entered, gate = threading.Event(), threading.Event()
     rig = Rig(act=lambda t: entered.set() or gate.wait(30))
     rig.monitor.start()
-    loop = threading.Thread(target=rig.feed, args=(0, 20, False), daemon=True)
+    rig.feed(0, 3, False)
+    assert entered.wait(10)
+    loop = threading.Thread(target=rig.feed, args=(3, 20, False), daemon=True)
     loop.start(), loop.join(20)
-    assert not loop.is_alive() and entered.is_set() and not gate.is_set()      # 20 s of data while the tracker hangs in its first call
+    assert not loop.is_alive() and not gate.is_set()                           # 17 s of data while the tracker hangs in its first call
     c = rig.monitor._cameras[0]
     assert len(rig.monitor._scans) < 25 and len(c.waiting) <= 3 and c.replaced > 25 and len(rig.stubs[0].stamps) == 1
     for t in np.arange(20, 50, 0.5):                                           # the LiDAR has stopped, the camera has not

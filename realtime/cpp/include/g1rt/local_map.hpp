@@ -81,6 +81,8 @@ struct Track {
   double radius = 0.3, z_min = 0, z_max = 0;
   int hits = 0;
   double first_seen = 0;
+  bool walks = false;            // known to be somebody who moves
+  Eigen::Vector2d stood;         // where it was seen first, or stopped last
 };
 
 struct LocalMapStats {
@@ -157,7 +159,9 @@ class LocalMap {
   void walk(const V3f& o, const V3f& p, float margin, float limit, F&& visit) const;
   void add_near(double t, const float* xyz, size_t n, const V3& lens);
   void analyse_ground(double t, const V3& foot);
-  void track(double t, const float* xyz, size_t n, const V3& origin);
+  void track(double t, const float* xyz, size_t n, const V3& origin, const V3& foot);
+  bool moves(const Track& k) const;
+  void vacate(const Eigen::Vector2d& a, const Eigen::Vector2d& b, double radius, double floor);
   void distances();
   void find_blind_edges(double t, const float* xyz, size_t n, const V3& origin, const V3& foot);
   std::vector<V3> walking(double t) const;  // position and reach of everybody who is known to move about
