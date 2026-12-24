@@ -1,0 +1,8 @@
+# Simulated office with a forward camera, wall clock, real processes, 4 x86 cores without a GPU, three runs of 50 s, the worst of the three in every cell.
+# Source: BENCHMARKS.md section 7, benchmarks via `run.sh sim office`
+stage,p50_ms,p95_ms,p99_ms,max_ms
+odometry,2.5,3.9,5.4,10.8
+local_plan,12.2,16.7,22.0,39.2
+local_map,18.0,26.4,30.8,43.1
+scan_to_map,42.1,56.4,63.6,105
+observation_age,90,138,150,190

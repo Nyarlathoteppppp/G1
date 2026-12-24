@@ -1,0 +1,815 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>G1 实时地图</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  --field: #2f3b43;            /* 3D viewport: mid tone, so white walls and dark floors both stand out */
+  --panel: #e9eef0; --ink: #14212a; --soft: #4d5f69; --rule: #c3cdd2; --press: #d5dee2;
+  --blue: #338ced; --orange: #e76624; --aqua: #00a888;
+  --good: #0a7d1c; --warn: #8a5a00; --crit: #b3222a;
+  font: 14px/1.45 "PingFang SC", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", "WenQuanYi Micro Hei", system-ui, sans-serif;
+  color: var(--ink);
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: var(--field); }
+body { display: grid; grid-template: "view rail" 100dvh / minmax(0, 1fr) 316px; }
+.view { grid-area: view; position: relative; min-height: 0; }
+canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+#gl { cursor: grab; outline-offset: -3px; }
+#gl.drag { cursor: grabbing; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.rail { grid-area: rail; background: var(--panel); overflow: auto; overscroll-behavior: contain; padding-bottom: env(safe-area-inset-bottom); }
+section { padding: 12px 16px; border-bottom: 1px solid var(--rule); }
+h2 { font-size: 13px; font-weight: 600; margin: 0 0 6px; color: var(--soft); }
+.num { font-variant-numeric: tabular-nums; }
+
+.mode { font-size: 26px; line-height: 1.2; font-weight: 600; }
+.safety { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-weight: 600; }
+.safety svg { width: 14px; height: 14px; flex: none; }
+.head.old .mode, .head.old .safety { color: var(--soft) !important; font-weight: 400; }
+.head.old .safety::before { content: "最后收到："; }
+.why, .source { color: var(--soft); font-size: 13px; }
+.source { margin-top: 6px; overflow-wrap: anywhere; }
+
+.age { display: flex; align-items: baseline; justify-content: space-between; }
+.age output { font-size: 20px; font-weight: 600; }
+#strip { height: 56px; }
+.axis { display: flex; justify-content: space-between; font-size: 12px; color: var(--soft); }
+
+.layer { display: flex; align-items: center; gap: 8px; min-height: 30px; cursor: pointer; }
+.layer input { width: 16px; height: 16px; margin: 0; accent-color: var(--ink); flex: none; }
+.layer .key { width: 22px; height: 12px; flex: none; }
+.layer select { margin-left: auto; }
+select, button { font: inherit; color: inherit; background: none; border: 1px solid var(--rule); border-radius: 4px; padding: 3px 8px; cursor: pointer; }
+
+dl { display: grid; grid-template-columns: auto auto; gap: 2px 12px; margin: 0; }
+dt { color: var(--soft); } dd { margin: 0; text-align: right; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { font-weight: 400; color: var(--soft); text-align: right; padding: 0 0 2px; }
+td { text-align: right; padding: 2px 0 2px 8px; }
+th:first-child, td:first-child { text-align: left; padding-left: 0; }
+
+.tools { position: absolute; left: 12px; bottom: 12px; display: flex; flex-wrap: wrap; gap: 8px; max-width: calc(100% - 24px); }
+.tools > * { background: var(--panel); border-radius: 6px; min-height: 36px; display: flex; align-items: center; }
+.seg button { border: 0; border-radius: 0; padding: 7px 14px; }
+.seg button:first-child { border-radius: 6px 0 0 6px; } .seg button:last-child { border-radius: 0 6px 6px 0; }
+.seg button[aria-pressed=true] { background: var(--ink); color: var(--panel); }
+.cut { gap: 8px; padding: 0 12px; } .cut input { width: 110px; accent-color: var(--ink); } .cut output { min-width: 4.2em; }
+/* Not fully opaque on purpose: Chromium with software rendering cuts the wrong edge of a canvas behind an opaque strip. */
+.banner { opacity: .98; position: absolute; inset: 0 0 auto; padding: 10px 16px; font-weight: 600; background: var(--crit); color: #fff; }
+.banner.calm { background: var(--panel); color: var(--ink); }
+[hidden] { display: none !important; }
+
+@media (max-width: 760px) {
+  body { grid-template: "view" 56dvh "rail" minmax(0, 1fr) / minmax(0, 1fr); }
+  section { padding: 10px 14px; }
+  .mode { font-size: 20px; }
+  .head { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: baseline; }
+  .head .why, .head .source { grid-column: 1 / -1; }
+  .layers { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; } .layers h2 { grid-column: 1 / -1; }
+  .layer { min-height: 40px; } .layer.wide { grid-column: 1 / -1; }
+  .tools { left: 8px; bottom: 8px; } .cut input { width: 84px; }
+}
+</style>
+</head>
+<body>
+<main class="view">
+  <canvas id="gl" tabindex="0" aria-label="三维地图。拖动旋转，右键或双指平移，滚轮或双指缩放，方向键旋转，加减号缩放"></canvas>
+  <div class="banner calm" id="banner" role="status">正在连接</div>
+  <div class="tools">
+    <div class="seg" role="group" aria-label="视角">
+      <button data-cam="follow" aria-pressed="true">跟随</button><button data-cam="top" aria-pressed="false">俯视</button><button data-cam="free" aria-pressed="false">自由</button>
+    </div>
+    <label class="cut">高度上限 <input id="cut" type="range" min="0.2" max="5" step="0.1" value="2"><output id="cutText" class="num"></output></label>
+  </div>
+</main>
+<aside class="rail">
+  <section class="head" id="head">
+    <div class="mode" id="mode">等待数据</div>
+    <div class="safety" id="safety"></div>
+    <div class="why" id="why"></div>
+    <div class="why" id="adapter"></div>
+    <div class="why" id="near"></div>
+    <div class="why" id="model"></div>
+    <div class="source" id="source"></div>
+  </section>
+  <section>
+    <div class="age"><h2>数据年龄</h2><output id="age" class="num">无</output></div>
+    <canvas id="strip" aria-label="最近 60 秒的数据年龄"></canvas>
+    <div class="axis num"><span>60 秒前</span><span id="stripText"></span><span>现在</span></div>
+  </section>
+  <section class="layers" id="layers"><h2>图层</h2></section>
+  <section><h2>地图与传输</h2><dl id="counts" class="num"></dl></section>
+  <section>
+    <h2>各阶段耗时，毫秒</h2>
+    <table class="num"><thead><tr><th>最近 2000 次</th><th>P50</th><th>P95</th><th>最大</th></tr></thead><tbody id="stages"></tbody></table>
+  </section>
+</aside>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const VERSION = 1, STALE = 1.0, CHUNK_BLOCKS = 8, POINT_BUDGET = 3e6;
+const T = {HELLO: 1, BLOCKS: 2, DELETE: 3, POSE: 4, TRAJECTORY: 5, LOCAL: 6, GLOBAL: 7, SCENE: 8, STATUS: 9};
+const FIELD = [0x2f / 255, 0x3b / 255, 0x43 / 255];
+const BLUE = [0.2, 0.55, 0.93, 1], ORANGE = [0.906, 0.4, 0.141, 1], AQUA = [0, 0.72, 0.58, 1], PALE = [0.91, 0.94, 0.95, 1];
+
+// ---- text -------------------------------------------------------------------------------------
+const MODE = {idle: '无任务', goto: '前往目标', explore: '搜索目标', arrived: '已到达', waiting: '等待通行', recovery: '脱困中', failed: '任务失败'};
+const SEARCH = {asking: '等待识别模型', exploring: '边探索边找', scanning: '转向还没看过的地方', looking: '去看得更清楚的位置', approaching: '走向候选', checking: '近处确认', found: '已找到',
+  unconfirmed: '没能确认', not_found: '没有找到', cancelled: '已取消'};
+const SAFETY = {
+  init: ['等待传感器', 'soft', 'ring'], ready: ['就绪，未授权运动', 'soft', 'ring'], active: ['允许运动', 'good', 'disc'],
+  hold: ['暂停，条件恢复后继续', 'warn', 'tri'], latched: ['已锁定，需人工解除', 'crit', 'square']};
+const REASON = {
+  estop: '急停', manual_takeover: '人工接管', robot_state_lost: '机器人状态中断', tilt: '倾斜过大', lidar_timeout: '雷达超时', imu_timeout: 'IMU 超时',
+  controller_not_walking: '步态控制器未就绪', localisation: '定位不可靠', command_stale: '指令过期', command_invalid: '指令无效',
+  protective_stop: '障碍过近，停止', protective_slow: '障碍较近，减速', not_following_commands: '机器人未跟随指令', commands_refused: '适配层没有放行指令', adapter_restarted: '适配进程重新启动过', turn_blocked: '转身空间不足',
+  motion_conflict: '雷达与腿部里程计矛盾', localisation_degraded: '定位变差，限速'};
+const ADAPTER = {
+  no_live_flag: '启动时未允许运动', no_confirmation: '未设置确认口令', robot_not_registered: '机器人未登记', wrong_robot_variant: '机型与登记不符',
+  supervisor_not_active: '安全层未允许', no_command: '没有收到指令', command_stale: '指令过期', command_invalid: '指令无效', robot_state_stale: '机器人状态过旧',
+  not_walking: '机器人不在行走状态', fsm_unknown: '机器人状态未知', remote_offline: '遥控器离线', remote_active: '遥控器正在使用', estop: '急停',
+  start_latched: '启动后需重新解锁', takeover_latched: '接管后需重新解锁', estop_latched: '急停后需重新解锁', lidar_imu_clock_mismatch: '雷达与 IMU 时钟不一致',
+  imu_unit: 'IMU 单位异常', rpc_failing: '运动接口无应答', rpc_stuck: '运动接口卡住'};
+const SUGGESTION = {
+  ok: '建议可用', expired: '建议已过期', other_goal: '建议属于上一个任务', off_path: '机器人已偏离建议的路径', blocked: '建议的路径不通', consumed: '建议的路径已走完',
+  invalid: '建议无效'};
+const STAGE = {
+  lio: '雷达惯性定位', local_map: '局部地图', map_insert: '地图写入', color_fusion: '图像着色', local_plan: '局部规划', safety: '安全检查', global_plan: '全局规划',
+  loop_detect: '回环检测', loop_apply: '回环修正', live_view: '可视化提取'};
+const ICON = {
+  ring: '<circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="2"/>', disc: '<circle cx="7" cy="7" r="6" fill="currentColor"/>',
+  tri: '<path d="M7 1 13.5 13H.5Z" fill="currentColor"/>', square: '<path d="M1 1h12v12H1z" fill="currentColor"/>'};
+
+// ---- layers -----------------------------------------------------------------------------------
+const line = (c, dash) => `<svg class="key" viewBox="0 0 22 12"><path d="M1 6h20" stroke="${c}" stroke-width="3" ${dash ? 'stroke-dasharray="5 3"' : ''}/></svg>`;
+const box = (...c) => `<svg class="key" viewBox="0 0 22 12">${c.map((f, i) => `<rect x="${i * 22 / c.length}" width="${22 / c.length}" height="12" fill="${f}"/>`).join('')}</svg>`;
+const LAYERS = [
+  ['color', '彩色地图', box('#9a5b3c', '#c9b88e', '#4f7a55', '#48688f'), true],
+  ['bare', '未着色点', box('#56707f', '#8fa5b1', '#dfe9ee'), true],
+  ['local', '局部通行图', box('#7fb3a8', '#0c1418', '#dc3c3d'), false],
+  ['global', '全局通行图', box('#7fb3a8', '#0c1418'), false],
+  ['tracks', '动态目标', line('#e76624'), true],
+  ['global_path', '全局路径', line('#338ced'), true],
+  ['local_path', '局部轨迹', line('#00a888'), true],
+  ['model_path', '模型建议的路径', line('#00a888', true), true],
+  ['trajectory', '行走轨迹', line('#7d8f99'), true],
+  ['goal', '目标与候选', '<svg class="key" viewBox="0 0 22 12"><path d="M11 1 16 6 11 11 6 6Z" fill="none" stroke="#338ced" stroke-width="2"/></svg>', true],
+  ['edl', '轮廓增强', box('#14212a'), true]];
+const show = {bareMode: 'height'};
+for (const [id, name, key, on] of LAYERS) {
+  show[id] = on;
+  const l = document.createElement('label');
+  l.className = 'layer' + (id === 'bare' ? ' wide' : '');
+  l.id = 'layer_' + id;
+  l.innerHTML = `<input type="checkbox" ${on ? 'checked' : ''}>${key}<span>${name}</span>`;
+  l.firstChild.onchange = e => { show[id] = e.target.checked; redraw(); };
+  if (id === 'bare') {
+    const s = document.createElement('select');
+    s.setAttribute('aria-label', '未着色点的显示方式');
+    s.innerHTML = '<option value="height">按高度</option><option value="gray">灰色</option>';
+    s.onchange = () => { show.bareMode = s.value; redraw(); };
+    l.append(s);
+  }
+  if (id === 'local') l.title = '可通行、障碍、落差';
+  if (id === 'global') l.title = '可通行、障碍';
+  $('layers').append(l);
+}
+
+// ---- state ------------------------------------------------------------------------------------
+let hello = null, pose = null, status = null, connected = false, lastPose = 0, everConnected = false;
+let clock = 0, delay = 0;     // performance.now() - host clock [s]; time from the update on the robot to the arrival of the pose [s]
+let scene = null, trajectory = new Float32Array(0), blockSize = 0.4, voxel = 0.05, foot = 0;
+const chunks = new Map(), dirtyChunks = new Set(), ages = [];
+let received = 0, rate = 0, rateMark = [performance.now(), 0], points = 0;
+let needFrame = true, queued = false;
+function redraw() { needFrame = true; if (!queued) { queued = true; requestAnimationFrame(frame); } }
+
+// ---- WebGL ------------------------------------------------------------------------------------
+const canvas = $('gl');
+const gl = canvas.getContext('webgl2', {antialias: false, alpha: false, powerPreference: 'high-performance'});
+if (!gl) { $('banner').textContent = '浏览器不支持 WebGL2，无法显示三维地图'; throw new Error('WebGL2 is required'); }
+
+function program(vs, fs) {
+  const p = gl.createProgram();
+  for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, '#version 300 es\nprecision highp float; precision highp int;\n' + src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    gl.attachShader(p, s);
+  }
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const u = {};
+  for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) - 1; i >= 0; i--) {
+    const n = gl.getActiveUniform(p, i).name;
+    u[n] = gl.getUniformLocation(p, n);
+  }
+  return {p, u};
+}
+
+const pointProgram = program(`
+layout(location=0) in vec3 mm; layout(location=1) in vec4 color;
+uniform mat4 mvp; uniform vec3 origin; uniform float size, cut, foot, height; uniform bvec2 visible;
+out vec3 c;
+void main() {
+  vec3 p = origin + mm * 0.001;
+  bool seen = color.a > 0.0;
+  if (p.z > cut || !(seen ? visible.x : visible.y)) { gl_Position = vec4(2, 2, 2, 1); gl_PointSize = 1.0; return; }
+  float h = clamp((p.z - foot + 0.2) / 2.8, 0.0, 1.0);
+  c = seen ? color.rgb : mix(vec3(.337,.439,.498), vec3(.875,.914,.933), height > .5 ? h : .45);
+  gl_Position = mvp * vec4(p, 1);
+  gl_PointSize = clamp(size / gl_Position.w, 1.5, 48.0);
+}`, `in vec3 c; out vec4 o; void main() { o = vec4(c, 1); }`);
+
+const composite = program(`
+void main() { gl_Position = vec4(vec2(gl_VertexID % 2, gl_VertexID / 2) * 4.0 - 1.0, 0, 1); }`, `
+uniform sampler2D color, depth; uniform vec2 range; uniform vec3 field; uniform float strength, radius, gray;
+out vec4 o;
+float dist(ivec2 p) {
+  float d = texelFetch(depth, clamp(p, ivec2(0), textureSize(depth, 0) - 1), 0).r;
+  return log2(range.x * range.y / (range.y - d * (range.y - range.x)));
+}
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy);
+  float d = texelFetch(depth, p, 0).r;
+  vec3 c = field;
+  if (d < 1.0) {
+    c = texelFetch(color, p, 0).rgb;
+    if (strength > 0.0) {
+      float z = dist(p), s = 0.0; int r = int(radius);
+      const ivec2 n[8] = ivec2[](ivec2(1,0), ivec2(-1,0), ivec2(0,1), ivec2(0,-1), ivec2(1,1), ivec2(-1,1), ivec2(1,-1), ivec2(-1,-1));
+      for (int i = 0; i < 8; i++) s += min(max(0.0, z - dist(p + n[i] * r) - 0.004), 0.12);
+      c *= exp(-s * strength);
+    }
+  }
+  c = mix(c, vec3(dot(c, vec3(.3,.59,.11))) * .75, gray);
+  o = vec4(c, 1);
+  gl_FragDepth = d;
+}`);
+
+const lineProgram = program(`
+layout(location=0) in vec3 a; layout(location=1) in vec3 b; layout(location=2) in vec4 color; layout(location=3) in float width;
+uniform mat4 mvp; uniform vec2 screen;
+out vec4 c; out float side; out float w;
+void main() {
+  vec4 p = mvp * vec4(a, 1), q = mvp * vec4(b, 1);
+  const float near = 0.05;
+  if (p.w < near && q.w < near) { gl_Position = vec4(2, 2, 2, 1); return; }
+  if (p.w < near) p = mix(p, q, (near - p.w) / (q.w - p.w));
+  if (q.w < near) q = mix(q, p, (near - q.w) / (p.w - q.w));
+  vec2 s = (q.xy / q.w - p.xy / p.w) * screen;
+  s = length(s) > 1e-4 ? normalize(s) : vec2(1, 0);
+  w = width * 0.5 + 1.0;
+  float end = float(gl_VertexID & 1);
+  side = float(gl_VertexID >> 1) * 2.0 - 1.0;
+  vec4 v = end > 0.5 ? q : p;
+  v.xy += (vec2(-s.y, s.x) * side * w + s * (end * 2.0 - 1.0) * width * 0.35) / screen * 2.0 * v.w;
+  v.z -= 0.0004 * v.w;
+  gl_Position = v; c = color; side *= w;
+}`, `in vec4 c; in float side; in float w; uniform float alpha; out vec4 o;
+void main() { o = vec4(c.rgb, c.a * alpha * clamp(w - abs(side), 0.0, 1.0)); }`);
+
+const solidProgram = program(`
+layout(location=0) in vec3 a; layout(location=1) in vec3 n; layout(location=2) in vec3 color;
+uniform mat4 mvp; uniform vec4 pose;
+out vec3 c;
+void main() {
+  float k = cos(pose.w), s = sin(pose.w);
+  mat3 R = mat3(k, s, 0, -s, k, 0, 0, 0, 1);
+  gl_Position = mvp * vec4(R * a + pose.xyz, 1);
+  c = color * (0.62 + 0.38 * max(0.0, dot(R * n, normalize(vec3(.4, -.3, .85)))));
+}`, `in vec3 c; uniform float gray; out vec4 o; void main() { o = vec4(mix(c, vec3(dot(c, vec3(.33))), gray), 1); }`);
+
+// One quad per grid cell, lifted to the measured ground height. The global map is flat and uses a single quad.
+const cellProgram = program(`
+uniform mat4 mvp; uniform vec4 place; uniform vec2 base; uniform ivec2 dim; uniform bool flat_;
+uniform highp usampler2D state; uniform highp isampler2D ground;
+flat out uint s; out vec2 uv;
+void main() {
+  ivec2 q = ivec2(int[6](0,1,0,1,1,0)[gl_VertexID % 6], int[6](0,0,1,0,1,1)[gl_VertexID % 6]), cell = ivec2(0);
+  float z = base.x; s = 1u;
+  if (flat_) { uv = vec2(q * dim); q *= dim; }
+  else {
+    int i = gl_VertexID / 6;
+    cell = ivec2(i % dim.x, i / dim.x);
+    s = texelFetch(state, cell, 0).r;
+    if (s == 0u) { gl_Position = vec4(2, 2, 2, 1); return; }
+    int g = texelFetch(ground, cell, 0).r;
+    if (g > -32768) z += float(g) * 0.001;
+  }
+  vec2 l = vec2(cell + q) * place.w;
+  float k = cos(place.z), n = sin(place.z);
+  gl_Position = mvp * vec4(place.xy + vec2(k * l.x - n * l.y, n * l.x + k * l.y), z + base.y, 1);
+}`, `
+flat in uint s; in vec2 uv; uniform bool flat_; uniform ivec2 dim; uniform highp usampler2D state; uniform float gray; out vec4 o;
+void main() {
+  uint v = flat_ ? texelFetch(state, min(ivec2(uv), dim - 1), 0).r : s;
+  if (v == 0u) discard;
+  o = v == 1u ? vec4(.42, .78, .70, .30) : v == 2u ? vec4(.03, .06, .08, .82) : vec4(.86, .235, .24, .85);
+  o.rgb = mix(o.rgb, vec3(dot(o.rgb, vec3(.33))), gray);
+}`);
+
+const emptyVao = gl.createVertexArray();
+let target = null;
+function resizeTarget(w, h) {
+  if (target && target.w === w && target.h === h) return;
+  if (target) { gl.deleteTexture(target.color); gl.deleteTexture(target.depth); gl.deleteFramebuffer(target.fbo); }
+  const tex = (internal, format, type) => {
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, internal, w, h, 0, format, type, null);
+    nearest();
+    return t;
+  };
+  target = {w, h, color: tex(gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE), depth: tex(gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT), fbo: gl.createFramebuffer()};
+  gl.bindFramebuffer(gl.FRAMEBUFFER, target.fbo);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, target.color, 0);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, target.depth, 0);
+}
+function nearest() {
+  for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
+  for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+}
+
+// ---- map chunks -------------------------------------------------------------------------------
+// 8 x 8 x 8 map blocks share one vertex buffer. The points are written in a scattered order, so that any prefix
+// of the buffer is an even subset: the level of detail is just the number of points that are drawn.
+function chunkOf(x, y, z) {
+  const c = [x, y, z].map(v => Math.floor(v / CHUNK_BLOCKS)), key = c.join();
+  let k = chunks.get(key);
+  if (!k) {
+    const edge = blockSize * CHUNK_BLOCKS;
+    k = {key, origin: c.map(v => v * edge), center: c.map(v => (v + .5) * edge), blocks: new Map(), n: 0, vao: null, vbo: null};
+    chunks.set(key, k);
+  }
+  return k;
+}
+const localKey = (x, y, z) => (x & 7) * 64 + (y & 7) * 8 + (z & 7);
+function setBlock(x, y, z, xyz, rgba) {
+  const k = chunkOf(x, y, z), id = localKey(x, y, z), old = k.blocks.get(id);
+  points += rgba.length / 4 - (old ? old.rgba.length / 4 : 0);
+  k.blocks.set(id, {xyz, rgba});
+  dirtyChunks.add(k);
+}
+function deleteBlock(x, y, z) {
+  const k = chunks.get([x, y, z].map(v => Math.floor(v / CHUNK_BLOCKS)).join()), id = localKey(x, y, z), old = k && k.blocks.get(id);
+  if (!old) return;
+  points -= old.rgba.length / 4;
+  k.blocks.delete(id);
+  dirtyChunks.add(k);
+}
+function clearMap() {
+  for (const k of chunks.values()) dropBuffers(k);
+  chunks.clear(); dirtyChunks.clear(); points = 0;
+}
+function dropBuffers(k) { if (k.vbo) { gl.deleteBuffer(k.vbo); gl.deleteVertexArray(k.vao); k.vbo = k.vao = null; } }
+const gcd = (a, b) => b ? gcd(b, a % b) : a;
+function buildChunk(k) {
+  let n = 0;
+  for (const b of k.blocks.values()) n += b.rgba.length / 4;
+  k.n = n;
+  if (!n) { dropBuffers(k); chunks.delete(k.key); return; }
+  const mm = new Int16Array(n * 6), col = new Uint8Array(mm.buffer);
+  let step = Math.max(1, Math.round(n * 0.6180339887)), at = 0;
+  while (gcd(step, n) > 1) step++;
+  step %= n;
+  const edge = Math.round(blockSize * 1000);
+  for (const [id, b] of k.blocks) {
+    const ox = (id >> 6) * edge, oy = (id >> 3 & 7) * edge, oz = (id & 7) * edge, m = b.rgba.length / 4;
+    for (let i = 0; i < m; i++) {
+      const j = at * 6, c = at * 12 + 8;
+      mm[j] = b.xyz[3 * i] + ox; mm[j + 1] = b.xyz[3 * i + 1] + oy; mm[j + 2] = b.xyz[3 * i + 2] + oz;
+      col[c] = b.rgba[4 * i]; col[c + 1] = b.rgba[4 * i + 1]; col[c + 2] = b.rgba[4 * i + 2]; col[c + 3] = b.rgba[4 * i + 3];
+      at += step; if (at >= n) at -= n;
+    }
+  }
+  if (!k.vbo) {
+    k.vbo = gl.createBuffer(); k.vao = gl.createVertexArray();
+    gl.bindVertexArray(k.vao); gl.bindBuffer(gl.ARRAY_BUFFER, k.vbo);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.SHORT, false, 12, 0);
+    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, true, 12, 8);
+  } else gl.bindBuffer(gl.ARRAY_BUFFER, k.vbo);
+  gl.bufferData(gl.ARRAY_BUFFER, mm, gl.DYNAMIC_DRAW);
+  gl.bindVertexArray(null);
+}
+function buildDirty(budget) {
+  if (!dirtyChunks.size) return;
+  const end = performance.now() + budget, p = pose || cam.target;
+  const list = [...dirtyChunks].sort((a, b) => dist2(a.center, p) - dist2(b.center, p));
+  for (const k of list) { dirtyChunks.delete(k); buildChunk(k); if (performance.now() > end) break; }
+  if (dirtyChunks.size) redraw();
+}
+const dist2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+
+// ---- grids ------------------------------------------------------------------------------------
+const grids = {local: null, global: null};
+async function setGrid(name, buf, seq) {
+  const f = new Float32Array(buf, 16, 5), u = new Uint32Array(buf, 36, 3), w = u[0], h = u[1];
+  const place = [f[0], f[1], f[2], f[3]], base = f[4], ground = u[2], session = hello;
+  if (!w || !h) return;
+  const stream = new Blob([new Uint8Array(buf, 48)]).stream().pipeThrough(new DecompressionStream('deflate'));
+  const raw = await new Response(stream).arrayBuffer();
+  let g = grids[name];
+  if (hello !== session || (g && g.seq > seq)) return;
+  if (!g) g = grids[name] = {state: gl.createTexture(), ground: gl.createTexture()};
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  gl.bindTexture(gl.TEXTURE_2D, g.state);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8UI, w, h, 0, gl.RED_INTEGER, gl.UNSIGNED_BYTE, new Uint8Array(raw, 0, w * h));
+  nearest();
+  gl.bindTexture(gl.TEXTURE_2D, g.ground);
+  if (ground) gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16I, w, h, 0, gl.RED_INTEGER, gl.SHORT, new Int16Array(raw.slice(w * h)));
+  else gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16I, 1, 1, 0, gl.RED_INTEGER, gl.SHORT, new Int16Array(1));
+  nearest();
+  Object.assign(g, {w, h, place, base, seq});
+  redraw();
+}
+
+// ---- messages ---------------------------------------------------------------------------------
+function onMessage(buf) {
+  const v = new DataView(buf);
+  if (v.getUint8(0) !== 71 || v.getUint8(1) !== 49 || v.getUint8(2) !== VERSION) throw new Error('unknown protocol');
+  const type = v.getUint8(3), seq = v.getUint32(4, true);
+  received += buf.byteLength;
+  if (type === T.BLOCKS) {
+    const n = v.getUint32(16, true), t = new Int32Array(buf, 20, 4 * n);
+    let total = 0;
+    for (let i = 0; i < n; i++) total += t[4 * i + 3];
+    const a = 20 + 16 * n, c = a + 6 * total + (6 * total & 2);
+    const xyz = new Int16Array(buf, a, 3 * total), rgba = new Uint8Array(buf, c, 4 * total);
+    for (let i = 0, k = 0; i < n; i++) {
+      const m = t[4 * i + 3];
+      setBlock(t[4 * i], t[4 * i + 1], t[4 * i + 2], xyz.slice(3 * k, 3 * (k + m)), rgba.slice(4 * k, 4 * (k + m)));
+      k += m;
+    }
+  } else if (type === T.DELETE) {
+    const t = new Int32Array(buf, 20);
+    for (let i = 0; i < t.length; i += 3) deleteBlock(t[i], t[i + 1], t[i + 2]);
+  } else if (type === T.POSE) {
+    pose = new Float32Array(buf, 16, 8); lastPose = performance.now(); foot = pose[2];
+    // Both clocks run at the same rate; the fastest message seen so far defines the offset.
+    const host = v.getFloat64(48, true);
+    clock = Math.min(clock, lastPose / 1000 - host); delay = lastPose / 1000 - host - clock;
+    ages.push([lastPose, pose[7] + delay]);
+    while (ages.length && ages[0][0] < lastPose - 62e3) ages.shift();
+  } else if (type === T.TRAJECTORY) trajectory = new Float32Array(buf, 16);
+  else if (type === T.LOCAL) setGrid('local', buf, seq);
+  else if (type === T.GLOBAL) setGrid('global', buf, seq);
+  else if (type === T.SCENE) {
+    let a = 16; scene = {};
+    for (const [name, w] of [['global_path', 3], ['local_path', 3], ['model_path', 3], ['frontiers', 3], ['goal', 3], ['tracks', 8]]) {
+      const n = v.getUint32(a, true); scene[name] = new Float32Array(buf, a + 4, n * w); a += 4 + 4 * n * w;
+    }
+  } else if (type === T.STATUS || type === T.HELLO) {
+    const d = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 16)));
+    if (type === T.STATUS) { status = d; showStatus(); }
+    else {
+      // The server sends the complete map after this message, also after a reconnect.
+      clearMap(); trajectory = new Float32Array(0); scene = null; status = null;
+      for (const g of Object.values(grids)) if (g) { gl.deleteTexture(g.state); gl.deleteTexture(g.ground); }
+      grids.local = grids.global = null;
+      if (!hello || hello.session !== d.session) { pose = null; ages.length = 0; }     // another run: its map has another origin
+      clock = performance.now() / 1000 - d.clock;
+      hello = d; robot = figure(d.robot === 'g1'); voxel = d.voxel; blockSize = d.block;
+      $('source').textContent = d.source ? '数据来源：' + d.source : '';
+    }
+  }
+  redraw();
+  return seq;
+}
+
+let retry = 500;
+function connect() {
+  const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+  ws.binaryType = 'arraybuffer';
+  ws.onopen = () => { connected = everConnected = true; retry = 500; };
+  ws.onmessage = e => { const seq = onMessage(e.data); ws.send(new Uint32Array([seq])); };
+  ws.onclose = () => { connected = false; setTimeout(connect, retry); retry = Math.min(retry * 1.6, 4000); };
+}
+
+// ---- panel ------------------------------------------------------------------------------------
+const seconds = s => s < 10 ? s.toFixed(1) : Math.round(s).toString();
+const count = n => n >= 1e4 ? (n / 1e4).toFixed(n >= 1e6 ? 0 : 1) + ' 万' : String(n);
+const bytes = b => b >= 1e6 ? (b / 1e6).toFixed(1) + ' MB' : (b / 1e3).toFixed(0) + ' kB';
+// Age as reported by the robot plus the time on the way. Poses arrive every 100 ms; only a longer gap counts as ageing.
+const GAP = 0.5;
+const aged = (reported, gap) => reported + (gap > GAP ? gap : 0);
+const ageNow = () => pose ? aged(pose[7] + delay, (performance.now() - lastPose) / 1000) : Infinity;
+const ended = () => !!(status && status.ended);
+function showStatus() {
+  const s = status;
+  $('mode').textContent = MODE[s.mode] || s.mode;
+  const [text, tone, icon] = SAFETY[s.safety] || ['安全层未运行', 'soft', 'ring'];
+  $('safety').style.color = `var(--${tone})`;
+  $('safety').innerHTML = `<svg viewBox="0 0 14 14" aria-hidden="true">${ICON[icon]}</svg><span>${text}</span>`;
+  const why = s.reasons.map(r => REASON[r] || r);
+  const q = s.search;
+  if (q) why.unshift(`寻找“${q.phrase}”：${SEARCH[q.state] || q.state}` + (q.state !== 'unconfirmed' ? '' : q.candidate ? `，最像的在 (${q.candidate[0]}, ${q.candidate[1]})，得分 ${q.score}` : q.looked_at === undefined ? '' : `，已知的表面看过 ${Math.round(100 * q.looked_at)}%`) + (q.ruled_out ? `，已排除 ${q.ruled_out} 处` : ''));
+  else if (s.goal) why.unshift('目标：' + s.goal);
+  if (s.localised === false) why.push('还没有在旧地图里认出位置');
+  $('why').textContent = why.join('，');
+  const a = s.adapter;      // absent in simulations and replays
+  $('adapter').textContent = !a ? '' : (a.shadow ? '指令只记录，不下发：' : '指令正在下发') + (a.reasons || []).map(r => ADAPTER[r] || r).join('，');
+  const n = s.near;         // absent without a depth camera
+  $('near').textContent = !n ? '' : '近处深度相机' + {silent: '没有数据，脚前的矮物看不到', waiting: '：正在与雷达的地面比对，还没有使用',
+    misaligned: `与雷达的地面相差 ${n.tilt_deg}°、${n.lift_mm} mm，没有使用，请检查安装`}[n.state];
+  if (n && n.state === 'aligned') $('near').textContent = '';
+  $('layer_model_path').hidden = !s.model;
+  $('model').textContent = !s.model ? '' : '学习规划器：' + (SUGGESTION[s.model.reason] || s.model.reason) + (s.model.followed ? '' : '，只比较，不采用');
+  const rows = [['点数', count(s.points)], ['已着色', s.points ? Math.round(100 * s.colored / s.points) + '%' : '0%'], ['关键帧', s.keyframes],
+    ['待发送的地图块', s.backlog], ['接收', bytes(rate) + '/s'], ['累计接收', bytes(received)], ['查看者', s.clients], ['画面', fps ? Math.round(fps) + ' 帧/秒' : '空闲']];
+  if (s.observation_age) rows.push(['指令生效时的数据年龄', Math.round(s.observation_age * 1000) + ' ms']);
+  $('counts').innerHTML = rows.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
+  const f = x => x >= 100 ? x.toFixed(0) : x.toFixed(1);
+  const names = [...Object.keys(STAGE).filter(k => s.latency[k]), ...Object.keys(s.latency).filter(k => !STAGE[k])];
+  const body = $('stages');
+  body.replaceChildren(...names.map(k => {
+    const tr = document.createElement('tr');
+    for (const t of [STAGE[k] || k, ...s.latency[k].slice(0, 3).map(f)]) tr.append(Object.assign(document.createElement('td'), {textContent: t}));
+    return tr;
+  }));
+}
+let wasStale = false;
+function tick() {
+  const now = performance.now(), age = ageNow(), stale = everConnected && pose && age > STALE && !ended();
+  if (now - rateMark[0] > 900) { rate = (received - rateMark[1]) / (now - rateMark[0]) * 1000; rateMark = [now, received]; }
+  let text = '';
+  if (ended()) text = connected ? '回放已结束，显示的是最终地图' : '回放已结束，服务已关闭，显示的是最后收到的地图';
+  else if (!connected) text = pose ? `连接已断开，数据已过期 ${seconds(age)} 秒，正在重新连接` : '正在连接';
+  else if (!pose) text = '已连接，等待定位';
+  else if (stale) text = `数据已过期 ${seconds(age)} 秒`;
+  else if (status && status.errors) text = '可视化程序出错，部分内容可能没有更新，见机器人端日志';
+  $('banner').hidden = !text; $('banner').textContent = text;
+  $('banner').classList.toggle('calm', ended() || !pose);
+  $('head').classList.toggle('old', !!pose && !ended() && (!connected || age > STALE));
+  const old = !!stale || (!connected && !!pose && !ended());
+  if (old !== wasStale) { wasStale = old; redraw(); }
+  $('age').textContent = !pose ? '无' : ended() ? '已结束' : age < 1 ? Math.round(age * 1000) + ' ms' : seconds(age) + ' s';
+  $('age').style.color = old ? 'var(--crit)' : '';
+  drawStrip(now, age);
+}
+// Highest age per half second. The scale ends at twice the time after which the safety layer stops the robot.
+let hover = null;
+function drawStrip(now, age) {
+  const c = $('strip'), r = Math.min(devicePixelRatio || 1, 2), w = c.clientWidth, h = c.clientHeight, x = c.getContext('2d');
+  if (c.width !== Math.round(w * r) || c.height !== Math.round(h * r)) { c.width = Math.round(w * r); c.height = Math.round(h * r); }
+  x.setTransform(r, 0, 0, r, 0, 0); x.clearRect(0, 0, w, h);
+  const limit = (hello && hello.lidar_timeout) || 0.3, top = 2 * limit, n = 120, bin = new Float32Array(n), y = v => h - 1 - (h - 2) * Math.min(v / top, 1);
+  for (let i = 0; i < ages.length; i++) {
+    const [t, a] = ages[i], next = i + 1 < ages.length ? ages[i + 1][0] : now, gap = (next - t) / 1000;
+    for (let k = Math.max(0, Math.floor((now - next) / 500)), e = Math.min(n - 1, Math.floor((now - t) / 500)); k <= e; k++) {
+      const v = gap > GAP ? a + Math.min(gap, Math.max(0, now - k * 500 - t) / 1000) : a;
+      bin[n - 1 - k] = Math.max(bin[n - 1 - k], v);
+    }
+  }
+  const s = getComputedStyle(document.documentElement), ink = s.getPropertyValue('--soft'), crit = s.getPropertyValue('--crit');
+  if (!ended()) for (let i = 0; i < n; i++) if (bin[i] > 0) { x.fillStyle = bin[i] > limit ? crit : ink; x.fillRect(i * w / n, y(bin[i]), w / n - 0.7, h - y(bin[i])); }
+  x.strokeStyle = crit; x.setLineDash([4, 3]); x.beginPath(); x.moveTo(0, y(limit)); x.lineTo(w, y(limit)); x.stroke(); x.setLineDash([]);
+  x.strokeStyle = s.getPropertyValue('--rule'); x.beginPath(); x.moveTo(0, h - .5); x.lineTo(w, h - .5); x.stroke();
+  const i = hover === null ? -1 : Math.floor(hover / w * n);
+  $('stripText').textContent = i >= 0 && i < n && bin[i] ? `${Math.round((n - i) / 2)} 秒前 ${Math.round(bin[i] * 1000)} ms` : `虚线：雷达超时 ${Math.round(limit * 1000)} ms`;
+}
+$('strip').onpointermove = e => { hover = e.offsetX; };
+$('strip').onpointerleave = () => { hover = null; };
+
+// ---- camera -----------------------------------------------------------------------------------
+const cam = {mode: 'follow', follow: true, target: [0, 0, 0], az: -2.4, el: 1.0, d: 10};
+const cut = $('cut');
+function showCut() { $('cutText').textContent = cut.value >= 5 ? '不限' : (+cut.value).toFixed(1) + ' m'; redraw(); }
+cut.oninput = showCut;
+function setMode(m) {
+  if (m === 'top' && cam.mode !== 'top') { cam.az = -Math.PI / 2; cam.el = Math.PI / 2 - 1e-3; }
+  if (m === 'follow' && cam.mode === 'top') { cam.az = -2.4; cam.el = 1.0; }
+  cam.mode = m; cam.follow = m !== 'free';
+  for (const b of document.querySelectorAll('[data-cam]')) b.setAttribute('aria-pressed', b.dataset.cam === m);
+  redraw();
+}
+for (const b of document.querySelectorAll('[data-cam]')) b.onclick = () => setMode(b.dataset.cam);
+const pointers = new Map();
+let slide = [0, 0];                  // movement of two fingers together [px]
+function rotate(dx, dy) {
+  if (cam.mode === 'top') return pan(dx, dy);
+  cam.az -= dx * 0.006; cam.el = Math.min(Math.PI / 2 - 1e-3, Math.max(-0.3, cam.el + dy * 0.005)); redraw();
+}
+function pan(dx, dy) {
+  if (cam.mode === 'follow') setMode('free');
+  cam.follow = false;           // the top view stays a top view, its button centres the robot again
+  const k = cam.d * 1.1 / canvas.clientHeight, s = Math.sin(cam.az), c = Math.cos(cam.az), f = dy / Math.max(0.35, Math.sin(cam.el));
+  cam.target[0] += (s * dx - c * f) * k; cam.target[1] += (-c * dx - s * f) * k; redraw();
+}
+function zoom(f) { cam.d = Math.min(200, Math.max(1, cam.d * f)); redraw(); }
+canvas.onpointerdown = e => { canvas.setPointerCapture(e.pointerId); pointers.set(e.pointerId, [e.clientX, e.clientY]); slide = [0, 0]; canvas.classList.add('drag'); };
+canvas.onpointerup = canvas.onpointercancel = e => { pointers.delete(e.pointerId); if (!pointers.size) canvas.classList.remove('drag'); };
+canvas.onpointermove = e => {
+  const p = pointers.get(e.pointerId);
+  if (!p) return;
+  const q = [e.clientX, e.clientY], dx = q[0] - p[0], dy = q[1] - p[1];
+  if (pointers.size === 2) {
+    const o = [...pointers.entries()].find(x => x[0] !== e.pointerId)[1];
+    zoom(Math.hypot(p[0] - o[0], p[1] - o[1]) / Math.max(1, Math.hypot(q[0] - o[0], q[1] - o[1])));
+    // Pinching moves the fingers against each other. It must not end the follow mode, moving both fingers does.
+    slide = [slide[0] + dx / 2, slide[1] + dy / 2];
+    if (!cam.follow || Math.hypot(...slide) > 30) pan(dx / 2, dy / 2);
+  } else if (e.buttons & 6 || e.shiftKey) pan(dx, dy);
+  else rotate(dx, dy);
+  pointers.set(e.pointerId, q);
+};
+canvas.oncontextmenu = e => e.preventDefault();
+canvas.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(e.deltaY * (e.deltaMode ? 0.03 : 0.001))); }, {passive: false});
+canvas.onkeydown = e => {
+  const f = {ArrowLeft: () => rotate(-25, 0), ArrowRight: () => rotate(25, 0), ArrowUp: () => rotate(0, 25), ArrowDown: () => rotate(0, -25),
+    '+': () => zoom(0.85), '=': () => zoom(0.85), '-': () => zoom(1.18)}[e.key];
+  if (f) { e.preventDefault(); f(); }
+};
+
+function viewProjection(aspect) {
+  const ce = Math.cos(cam.el), se = Math.sin(cam.el), ca = Math.cos(cam.az), sa = Math.sin(cam.az), t = cam.target;
+  const back = [ce * ca, ce * sa, se], right = [-sa, ca, 0], up = [-se * ca, -se * sa, ce];
+  const eye = t.map((v, i) => v + cam.d * back[i]);
+  const near = Math.max(0.05, cam.d * 0.02), far = cam.d + 250, f = 1 / Math.tan(0.44), fx = f / Math.max(aspect, 0.01) * Math.min(1, Math.max(aspect, 0.75));
+  const fy = fx * aspect, A = (far + near) / (near - far), B = 2 * far * near / (near - far), dot = a => -(a[0] * eye[0] + a[1] * eye[1] + a[2] * eye[2]);
+  const r = [...right, dot(right)], u = [...up, dot(up)], b = [...back, dot(back)], m = new Float32Array(16);
+  for (let i = 0; i < 4; i++) { m[4 * i] = fx * r[i]; m[4 * i + 1] = fy * u[i]; m[4 * i + 2] = A * b[i] + (i === 3 ? B : 0); m[4 * i + 3] = -b[i]; }
+  return {m, eye, near, far, fy, fx};
+}
+
+// ---- overlays ---------------------------------------------------------------------------------
+function polyline(out, p, w, color, width, lift, dash) {
+  let piece = 0;
+  for (let i = w; i + 2 < p.length; i += w) {
+    const at = u => [0, 1, 2].map(k => p[i - w + k] + u * (p[i + k] - p[i - w + k]) + (k === 2 ? lift : 0));
+    const n = dash ? Math.max(1, Math.round(Math.hypot(p[i] - p[i - w], p[i + 1] - p[i + 1 - w]) / dash)) : 1;
+    for (let k = 0; k < n; k++) if (!dash || piece++ % 2 === 0) out.push(...at(k / n), ...at((k + 1) / n), ...color, width);
+  }
+}
+function circle(out, x, y, z, r, color, width) {
+  const n = 28, p = [];
+  for (let i = 0; i <= n; i++) p.push(x + r * Math.cos(i / n * 2 * Math.PI), y + r * Math.sin(i / n * 2 * Math.PI), z);
+  polyline(out, p, 3, color, width, 0);
+}
+function overlays() {
+  const o = [], dpr = canvas.width / canvas.clientWidth;
+  const grid = [0.8, 0.88, 0.92, 0.10], cx = Math.round(cam.target[0]), cy = Math.round(cam.target[1]), step = cam.d > 60 ? 10 : cam.d > 25 ? 5 : 1, R = 14 * step;
+  const gx = Math.round(cx / step) * step, gy = Math.round(cy / step) * step;
+  for (let i = -R; i <= R; i += step) o.push(gx + i, gy - R, foot, gx + i, gy + R, foot, ...grid, dpr, gx - R, gy + i, foot, gx + R, gy + i, foot, ...grid, dpr);
+  if (show.trajectory) {
+    polyline(o, trajectory, 3, PALE, 2.5 * dpr, 0.04);
+    const e = trajectory.length - 3;       // the trajectory is sent less often than the pose
+    if (pose && e >= 0) o.push(trajectory[e], trajectory[e + 1], trajectory[e + 2] + 0.04, pose[0], pose[1], pose[2] + 0.04, ...PALE, 2.5 * dpr);
+  }
+  if (scene) {
+    if (show.global_path) polyline(o, scene.global_path, 3, BLUE, 4 * dpr, 0.06);
+    if (show.local_path) polyline(o, scene.local_path, 3, AQUA, 5 * dpr, 0.10);
+    if (show.model_path) polyline(o, scene.model_path, 3, AQUA, 5 * dpr, 0.14, 0.12);
+    if (show.goal) {
+      const mark = (p, r, h, color) => { for (let i = 0; i < 4; i++) for (const [z0, z1, s0, s1] of [[h - r, h, 0, r], [h + r, h, 0, r]]) {
+        const a = i * Math.PI / 2;
+        o.push(p[0] + s0 * Math.cos(a), p[1] + s0 * Math.sin(a), p[2] + z0, p[0] + s1 * Math.cos(a), p[1] + s1 * Math.sin(a), p[2] + z1, ...color, 2.5 * dpr);
+      } };
+      for (let i = 0; i < scene.goal.length; i += 3) {
+        const p = scene.goal.subarray(i, i + 3);
+        o.push(p[0], p[1], p[2], p[0], p[1], p[2] + 1.3, ...BLUE, 3 * dpr); mark(p, 0.22, 1.52, BLUE); circle(o, p[0], p[1], p[2] + 0.05, 0.3, BLUE, 3 * dpr);
+      }
+      for (let i = 0; i < scene.frontiers.length; i += 3) mark(scene.frontiers.subarray(i, i + 3), 0.16, 0.3, PALE);
+    }
+    if (show.tracks) for (let i = 0; i < scene.tracks.length; i += 8) {
+      const [x, y, z, vx, vy, r, h] = scene.tracks.subarray(i, i + 8), v = Math.hypot(vx, vy);
+      for (const q of [0.05, h]) circle(o, x, y, z + q, r, ORANGE, 2 * dpr);
+      for (let k = 0; k < 4; k++) o.push(x + r * Math.cos(k * 1.5708), y + r * Math.sin(k * 1.5708), z, x + r * Math.cos(k * 1.5708), y + r * Math.sin(k * 1.5708), z + h, ...ORANGE, 2 * dpr);
+      if (v > 0.1) {   // where it will be in one second
+        const ex = x + vx, ey = y + vy, a = Math.atan2(vy, vx);
+        o.push(x, y, z + 0.08, ex, ey, z + 0.08, ...ORANGE, 4 * dpr);
+        for (const s of [2.6, -2.6]) o.push(ex, ey, z + 0.08, ex + 0.22 * Math.cos(a + s), ey + 0.22 * Math.sin(a + s), z + 0.08, ...ORANGE, 4 * dpr);
+      }
+    }
+  }
+  return new Float32Array(o);
+}
+const lineVao = gl.createVertexArray(), lineVbo = gl.createBuffer();
+gl.bindVertexArray(lineVao); gl.bindBuffer(gl.ARRAY_BUFFER, lineVbo);
+[[0, 3, 0], [1, 3, 12], [2, 4, 24], [3, 1, 40]].forEach(([i, n, o]) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 44, o); gl.vertexAttribDivisor(i, 1); });
+
+// The robot: a simple figure of the G1's size (1.3 m) or of a quadruped, with a wedge on the floor that shows the heading.
+const figure = biped => {
+  const v = [], light = [0.94, 0.95, 0.96], dark = [0.16, 0.2, 0.23];
+  const tri = (a, b, c, col) => {
+    const u = b.map((x, i) => x - a[i]), w = c.map((x, i) => x - a[i]), n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+    const l = Math.hypot(...n); for (const p of [a, b, c]) v.push(...p, ...n.map(x => x / l), ...col);
+  };
+  const block = (cx, cy, z0, z1, x0, y0, x1, y1, col) => {
+    const r = [[1, 1], [-1, 1], [-1, -1], [1, -1]], a = r.map(s => [cx + s[0] * x0, cy + s[1] * y0, z0]), b = r.map(s => [cx + s[0] * x1, cy + s[1] * y1, z1]);
+    for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; tri(a[i], a[j], b[j], col); tri(a[i], b[j], b[i], col); }
+    tri(b[0], b[1], b[2], col); tri(b[0], b[2], b[3], col);
+  };
+  if (!biped) {
+    for (const x of [-.32, .32]) for (const s of [-.2, .2]) block(x, s, 0, .5, .03, .03, .05, .04, dark);
+    block(0, 0, .45, .7, .42, .14, .4, .12, light); block(.1, 0, .7, .85, .16, .12, .14, .1, dark);
+  } else for (const s of [-1, 1]) {
+    block(0, s * .1, .05, .68, .05, .045, .07, .06, dark); block(.04, s * .1, 0, .05, .1, .045, .09, .04, light); block(0, s * .22, .6, 1.02, .04, .035, .05, .045, light);
+  }
+  if (biped) {
+    block(0, 0, .66, .8, .08, .12, .09, .13, dark); block(0, 0, .8, 1.08, .08, .11, .1, .17, light); block(.01, 0, 1.1, 1.3, .07, .06, .08, .07, dark);
+  }
+  const x = biped ? .34 : .6;
+  tri([x, -.2, .03], [x + .28, 0, .03], [x, .2, .03], light);
+  const vao = gl.createVertexArray(), b = gl.createBuffer();
+  gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
+  for (const [i, o] of [[0, 0], [1, 12], [2, 24]]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 3, gl.FLOAT, false, 36, o); }
+  return {vao, n: v.length / 9};
+};
+let robot = figure(true);
+
+// ---- frame ------------------------------------------------------------------------------------
+let fps = 0, lastFrame = 0, quality = 1, drawn = 0;
+function frame(now) {
+  queued = false;
+  if (!needFrame) return;
+  needFrame = false;
+  // Consecutive frames only: a pause means that there was nothing to draw.
+  const dt = now - lastFrame; lastFrame = now;
+  if (dt < 400) { fps = fps ? fps * 0.9 + 100 / dt : 1000 / dt; if (dt > 45) quality = Math.max(0.15, quality * 0.96); else if (dt < 22) quality = Math.min(1, quality * 1.02); } else fps = 0;
+  if (pose && cam.follow) {
+    const g = [pose[0], pose[1], pose[2] + (cam.mode === 'top' ? 0 : 0.6)], far = dist2(g, cam.target) > 9;
+    const k = far ? 1 : 1 - Math.exp(-Math.min(dt, 100) / 180);
+    cam.target = cam.target.map((v, i) => v + k * (g[i] - v));
+    if (dist2(g, cam.target) > 1e-4) redraw();
+  }
+  buildDirty(dt > 80 ? 20 : 5);
+  const dpr = Math.min(devicePixelRatio || 1, 1.5), w = Math.max(1, Math.round(canvas.clientWidth * dpr)), h = Math.max(1, Math.round(canvas.clientHeight * dpr));
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  resizeTarget(w, h);
+  const V = viewProjection(w / h), stale = wasStale ? 1 : 0;
+
+  gl.bindFramebuffer(gl.FRAMEBUFFER, target.fbo);
+  gl.viewport(0, 0, w, h);
+  gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LESS);
+  gl.clearColor(...FIELD, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(pointProgram.p);
+  const u = pointProgram.u, limit = cut.value >= 5 ? 1e9 : foot + +cut.value, edge = blockSize * CHUNK_BLOCKS, rad = edge * 0.87;
+  gl.uniformMatrix4fv(u.mvp, false, V.m); gl.uniform1f(u.cut, limit); gl.uniform1f(u.foot, foot); gl.uniform1f(u.height, show.bareMode === 'height' ? 1 : 0);
+  gl.uniform2i(u.visible, show.color, show.bare);
+  const pixels = voxel * V.fy * h / 2, list = [];     // size of a voxel at 1 m distance
+  let total = 0;
+  for (const k of chunks.values()) {
+    if (!k.vbo || k.origin[2] > limit) continue;
+    const c = k.center, m = V.m, W = m[3] * c[0] + m[7] * c[1] + m[11] * c[2] + m[15];
+    if (W < -rad) continue;
+    const X = m[0] * c[0] + m[4] * c[1] + m[8] * c[2] + m[12], Y = m[1] * c[0] + m[5] * c[1] + m[9] * c[2] + m[13];
+    if (Math.abs(X) > W + rad * (V.fx + 1) || Math.abs(Y) > W + rad * (V.fy + 1)) continue;
+    const near = Math.max(0.5, Math.sqrt(dist2(c, V.eye)) - rad), f = Math.min(1, (pixels / near / 1.6) ** 2), n = k.n * f;
+    total += n; list.push([k, f]);
+  }
+  // Thinning out does not help below half a million points, there the pixels are the bottleneck.
+  const q = Math.min(1, Math.max(quality * Math.min(1, POINT_BUDGET / Math.max(total, 1)), 5e5 / Math.max(total, 1)));
+  drawn = 0;
+  for (const [k, f] of list) {
+    const part = Math.min(1, f * q), n = Math.max(1, Math.ceil(k.n * part));
+    gl.uniform3fv(u.origin, k.origin); gl.uniform1f(u.size, pixels * 1.5 / Math.sqrt(part));
+    gl.bindVertexArray(k.vao); gl.drawArrays(gl.POINTS, 0, n); drawn += n;
+  }
+
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, w, h); gl.clear(gl.DEPTH_BUFFER_BIT); gl.depthFunc(gl.ALWAYS);
+  gl.useProgram(composite.p); gl.bindVertexArray(emptyVao);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, target.depth); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, target.color);
+  gl.uniform1i(composite.u.color, 0); gl.uniform1i(composite.u.depth, 1); gl.uniform2f(composite.u.range, V.near, V.far); gl.uniform3fv(composite.u.field, FIELD);
+  gl.uniform1f(composite.u.strength, show.edl ? 3.2 : 0); gl.uniform1f(composite.u.radius, dpr > 1.2 ? 2 : 1); gl.uniform1f(composite.u.gray, stale);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+  gl.depthFunc(gl.LEQUAL); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+  for (const name of ['global', 'local']) {
+    const g = grids[name];
+    if (!g || !show[name]) continue;
+    const c = cellProgram.u, flat = name === 'global';
+    gl.useProgram(cellProgram.p); gl.bindVertexArray(emptyVao);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, g.ground); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, g.state);
+    gl.uniform1i(c.state, 0); gl.uniform1i(c.ground, 1); gl.uniformMatrix4fv(c.mvp, false, V.m); gl.uniform4fv(c.place, g.place);
+    gl.uniform2f(c.base, g.base, flat ? 0.05 : 0.07); gl.uniform2i(c.dim, g.w, g.h); gl.uniform1i(c.flat_, flat); gl.uniform1f(c.gray, stale);
+    gl.drawArrays(gl.TRIANGLES, 0, flat ? 6 : 6 * g.w * g.h);
+  }
+  gl.depthMask(true);
+  if (pose) {
+    gl.useProgram(solidProgram.p); gl.uniformMatrix4fv(solidProgram.u.mvp, false, V.m); gl.uniform4fv(solidProgram.u.pose, pose.subarray(0, 4)); gl.uniform1f(solidProgram.u.gray, stale);
+    gl.bindVertexArray(robot.vao); gl.drawArrays(gl.TRIANGLES, 0, robot.n);
+  }
+  gl.depthMask(false);
+  const seg = overlays();
+  gl.useProgram(lineProgram.p); gl.uniformMatrix4fv(lineProgram.u.mvp, false, V.m); gl.uniform2f(lineProgram.u.screen, w, h);
+  gl.bindVertexArray(lineVao); gl.bindBuffer(gl.ARRAY_BUFFER, lineVbo); gl.bufferData(gl.ARRAY_BUFFER, seg, gl.DYNAMIC_DRAW);
+  gl.uniform1f(lineProgram.u.alpha, 1); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, seg.length / 11);
+  gl.depthFunc(gl.GREATER); gl.uniform1f(lineProgram.u.alpha, 0.3); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, seg.length / 11);   // parts behind the map
+  gl.depthMask(true); gl.bindVertexArray(null);
+}
+canvas.addEventListener('webglcontextlost', () => location.reload());
+new ResizeObserver(redraw).observe(canvas);
+showCut(); connect(); tick(); setInterval(tick, 200);
+// For automated checks.
+window.view = {cam, show, setMode, redraw, get state() { return {points, drawn, chunks: chunks.size, fps, quality, connected, dirty: dirtyChunks.size, age: ageNow(), received}; }};
+</script>
+</body>
+</html>

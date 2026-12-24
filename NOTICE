@@ -1,4 +1,4 @@
-G1 — LiDAR and phone video mapping
+G1 — real-time mapping and navigation, LiDAR and phone video mapping
 
 The Apache License, Version 2.0 in LICENSE applies to the original software
 contributed to this repository. It does not grant rights to third-party
@@ -7,6 +7,21 @@ software, pretrained models, model weights, or office data.
 The office point samples, manual landmarks, measured trajectories, tables,
 recordings and images are outside that software license. The scripts that
 read, process and export these files are part of the software.
+
+The pictures in docs/images/realtime that show the car museum (map-growth*,
+fusion.*, calibration.*) were computed and rendered from LiDAR, IMU and camera
+data of the GrandTour dataset (Frey, Tuna et al., Robotic Systems Lab,
+ETH Zurich, arXiv:2602.18164, https://grand-tour.leggedrobotics.com). They are
+adapted material and are licensed under CC BY-SA 4.0,
+https://creativecommons.org/licenses/by-sa/4.0/. The data was processed into
+coloured maps, rendered from new viewpoints, cropped and labelled. fusion.* and
+the inset of map-growth* also contain photographs of the dataset, reduced in
+size. The charts (*.svg) in the same directory are part of the software.
+
+The pictures closed-loop* in the same directory show a simulation with the
+public G1 model of https://github.com/unitreerobotics/unitree_rl_gym,
+Copyright (c) 2016-2023 HangZhou YuShu TECHNOLOGY CO.,LTD. ("Unitree
+Robotics"), BSD 3-Clause License. Unitree does not endorse this project.
 
 LingBot-Map 2.0 and LingBot-Navi are separate upstream projects by Robbyant.
 Their code, models and other third-party components retain their own terms.
@@ -19,3 +34,10 @@ https://github.com/Robbyant/lingbot-map-v2/blob/27cf2bde062058c0dda854016b9b5732
 LingBot-Navi
 https://github.com/Robbyant/lingbot-navi/blob/303673236642d44c9786ad8b924b6d9b9fe56c69/LICENSE
 https://github.com/Robbyant/lingbot-navi/blob/303673236642d44c9786ad8b924b6d9b9fe56c69/NOTICE
+
+The pose head of LingBot-Navi is adapted from Pi3 and keeps its own licence
+(licenses/LICENSE.pi3 in that repository). `realtime/vision` loads these classes
+from a clone made by the user; no LingBot-Navi or Pi3 source is copied here.
+
+OWLv2 (Apache License, Version 2.0) and the public G1 model and walking policy
+used by the simulation are downloaded by the user and are not distributed here.
