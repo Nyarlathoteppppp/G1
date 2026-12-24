@@ -17,7 +17,9 @@ import numpy as np
 from realtime import _core
 from realtime.geometry import inv, yaw_of
 
-UNKNOWN, FREE, OBSTACLE, DROP = 0, 1, 2, 3
+from .cells import DROP, FREE, OBSTACLE, UNKNOWN
+from .no_go import close
+
 _NO_HEIGHT = -32768
 
 
@@ -148,8 +150,8 @@ class GlobalGrid:
         m &= hh != _NO_HEIGHT
         ground[w][m] = hh[m] * 0.01 + T_map_odom[2, 3]
 
-    def snapshot(self, live: Patch | None = None, T_map_odom: np.ndarray | None = None, include=()) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        """(state, esdf, origin) with the current local map on top, ready for planning.
+    def snapshot(self, live: Patch | None = None, T_map_odom: np.ndarray | None = None, include=(), closed=()) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """(state, esdf, origin) with the current local map on top, ready for planning. `closed`: areas of `no_go.NoGo`.
 
         The grid always keeps a wide unknown rim around everything known and around the points in `include`.
         Without it a wall that reaches the border of the grid would look like a dead end."""
@@ -164,6 +166,8 @@ class GlobalGrid:
         else:
             state = self.state.copy()
         state = fill_pinholes(state)
+        if closed:
+            close(state, self.origin, self.cell, closed)
         blocked = (state >= OBSTACLE).astype(np.uint8)
         esdf = np.maximum(0, (_core.distance_transform(blocked) - 0.5) * self.cell).astype(np.float32)
         return state, esdf, self.origin

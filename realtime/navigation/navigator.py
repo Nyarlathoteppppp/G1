@@ -147,8 +147,9 @@ class GlobalPlanner:
         return g
 
     def update(self, now: float, grid: GlobalGrid, local: LocalView, T_odom_imu: np.ndarray, T_map_odom: np.ndarray, start: np.ndarray,
-               report: Report) -> bool:
-        """Plans when it is time to. `start` is the robot position in the map, `report` comes from the local half."""
+               report: Report, closed=()) -> bool:
+        """Plans when it is time to. `start` is the robot position in the map, `report` comes from the local half, `closed`: areas in
+        which nobody walks."""
         if self.goal is None:
             return False
         if report.goal_id == self.goal.id:
@@ -165,7 +166,7 @@ class GlobalPlanner:
         self._last = now
         c = self.cfg
         live = grid.make_patch(-1, local, T_odom_imu, compress=False)
-        state, esdf, origin = grid.snapshot(live, T_map_odom, [] if self.goal.position is None else [self.goal.position])
+        state, esdf, origin = grid.snapshot(live, T_map_odom, [] if self.goal.position is None else [self.goal.position], closed)
         g = _core.Grid(state, esdf, grid.cell, origin)
         start = np.asarray(start, float)
         if self.goal.position is None:

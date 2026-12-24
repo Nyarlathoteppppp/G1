@@ -19,6 +19,7 @@ from realtime import _core
 from realtime.geometry import inv, transform
 from realtime.mapping.backend import MapBackend
 from realtime.mapping.global_grid import GlobalGrid
+from realtime.mapping.no_go import Area, Fence, NoGo
 from realtime.navigation.navigator import GlobalPlanner
 from realtime.semantic_memory.objects import ObjectMap
 from realtime.sensors.camera_utils import camera_motion, core_camera
@@ -49,6 +50,8 @@ class MapServer:
     Every map has a frame with a name. The operator's coordinates refer to one of them, `home`: that of the map which was given
     at the start, or in which the run has begun. It is the frame of the running map or of one that is still in `stored`."""
 
+    FARTHEST = 100.0                                  # distance of a goal or of a closed area outside of the map [m]; the planner needs a grid that reaches it
+
     def __init__(self, config: CoreConfig, backend: MapBackend | None = None, recorder: LatencyRecorder | None = None):
         self.cfg = config
         self.lat = recorder or LatencyRecorder()
@@ -58,6 +61,7 @@ class MapServer:
         self.planner = GlobalPlanner(self.cfg.navigator)
         self.poses = PoseHistory(30.0)                # of the IMU in the odometry frame, for images and late answers of models
         self.things = ObjectMap()                     # what the detector has seen, searchable by words
+        self.no_go = NoGo()                           # what the operator has closed, see `forbid`
         self.semantics: Semantics | None = None       # only with a detector, see `look_with`
         self.search: ObjectSearch | None = None       # running or last task "go to the X"
         self.monitor = None                           # only after `watch_cameras`
@@ -201,7 +205,8 @@ class MapServer:
                     self.search.step(now)
         if self.planner.goal is not None and p is not None:
             with self.lat.span("global_plan"):
-                self.planner.update(now, self.grid, p.local, p.T_odom_imu, self.backend.T_map_odom, self.T_map_body()[:2, 3], self.report)
+                self.planner.update(now, self.grid, p.local, p.T_odom_imu, self.backend.T_map_odom, self.T_map_body()[:2, 3], self.report,
+                                    self.no_go.areas())
         return info
 
     def apply_corrections(self, corrections: list[np.ndarray]) -> None:
@@ -209,6 +214,7 @@ class MapServer:
         poses = [k.T_map_imu for k in self.backend.keyframes]
         self.grid.recompose(poses)
         self.things.reanchor(corrections)
+        self.no_go.reanchor(corrections)
         if self.packet is not None:                   # the last correction belongs to the place where the robot is
             poses = poses + [self.backend.T_map_odom @ self.packet.T_odom_imu]
         before = np.array([(inv(c) @ T)[:2, 3] for c, T in zip(corrections, poses)])
@@ -253,15 +259,56 @@ class MapServer:
         self.search = ObjectSearch(self.semantics, phrase.strip(), now, config or self.cfg.search)
         return self.search
 
+    # ---- closed areas -------------------------------------------------------------------------
+    def forbid(self, name: str, points) -> None:
+        """Closes a line (two points) or an area (its corners in order) of the running map until `allow` opens it, see `no_go.py`."""
+        name, p = name.strip(), np.array(points, float)
+        if self.packet is None:
+            raise ValueError("no scan has arrived yet")
+        if not 0 < len(name) <= 40:
+            raise ValueError("the area needs a name of at most 40 characters")
+        if any(a.name == name for a in self.no_go.areas()):
+            raise ValueError(f"there is already an area {name!r}")
+        if p.ndim != 2 or p.shape[1] != 2:
+            raise ValueError("every point has an x and a y")
+        if not 2 <= len(p) <= 100 or len(self.no_go.areas()) >= 200:       # one message has to hold them all
+            raise ValueError("a line has two points and an area three or more, at most 100, and there are at most 200 of them")
+        if not np.isfinite(p).all():
+            raise ValueError("the coordinates have to be finite")
+        area, T, c = Area(name, p), self.T_map_body(), self.cfg.safety
+        if np.ptp(p, 0).max() < 0.05:
+            raise ValueError("the area is too small: all points are in the same place")
+        if area.tangled():
+            raise ValueError("the sides cross each other, so the corners are not in order")
+        if any(np.linalg.norm(q - T[:2, 3]) > self.FARTHEST and not self.grid.covers(q) for q in p):
+            raise ValueError(f"the area is neither on the map nor within {self.FARTHEST:.0f} m, but far away")
+        fence = Fence([area], np.eye(4))
+        x, y = fence.points(T)[:, :2].T
+        if fence.inside(T[:2, 3]) or ((x > -c.rear) & (x < c.front) & (np.abs(y) < c.side)).any():
+            raise ValueError("the robot stands there, lead it away first")
+        self.no_go.add(name, p, self._places())
+
+    def allow(self, name: str) -> None:
+        if not self.no_go.remove(name.strip()):
+            raise ValueError(f"there is no area {name!r}")
+
+    def _places(self) -> np.ndarray:
+        return np.array([k.T_map_imu[:2, 3] for k in self.backend.keyframes]).reshape(-1, 2)
+
+    @property
+    def waiting_areas(self) -> list[str]:
+        """Names of the areas in stored maps. They mean nothing before the robot is recognised there."""
+        return [a.name for s in self.stored for a in s.no_go.areas()]
+
     # ---- sessions and storage -----------------------------------------------------------------
     def new_session(self) -> None:
         """The odometry has started anew. The map so far is put aside until the robot is recognised in it."""
         if self.packet is not None:
             self._add_patch(self.backend.close_keyframe(self.packet.t, self._drift()))
         if self.backend.keyframes:
-            self.stored.append(StoredMap(self.color, self.backend, self.grid, self.things, self.frame))
+            self.stored.append(StoredMap(self.color, self.backend, self.grid, self.things, self.no_go, self.frame))
         self._name_frame(secrets.token_hex(8))
-        self.color, self.backend, self.grid, self.things = _core.ColorMap(self.cfg.color), MapBackend(self.cfg.backend), GlobalGrid(), ObjectMap()
+        self.color, self.backend, self.grid, self.things, self.no_go = _core.ColorMap(self.cfg.color), MapBackend(self.cfg.backend), GlobalGrid(), ObjectMap(), NoGo()
         self.cancel(self.packet.t)
         self.poses.clear()
         self._images.clear()
@@ -331,6 +378,7 @@ class MapServer:
         self.color.load(*(c[k] for k in COLOR[:-1]), c["owner"] + n)
         self.grid.join(s.grid, n, [k.T_map_imu for k in self.backend.keyframes])
         self.things.join(s.things, n)
+        self.no_go.join(s.no_go, n)
         if self.semantics is not None:
             self.semantics.limit(newest)
         self.lat.count("recognised")
@@ -343,6 +391,9 @@ class MapServer:
         else:
             self.backend.move(g.T_map_odom)
             self._name_frame(g.frame)
+        self.no_go = NoGo()                           # the autosave may be older than the last change
+        for a in g.no_go:
+            self.no_go.add(a.name, a.points, self._places())
         self.planner.take_over(g.goal)
         if g.phrase and self.semantics is not None:
             self.find(g.phrase, now)
@@ -353,7 +404,7 @@ class MapServer:
         kf = None if p is None else b.close_keyframe(p.t, self._drift())
         if kf is not None and p.trusted:
             g.patches = g.patches | {kf.id: g.make_patch(kf.id, p.local, p.T_odom_imu)}
-        return StoredMap(self.color, b, g, self.things, self.frame)
+        return StoredMap(self.color, b, g, self.things, self.no_go, self.frame)
 
     def save(self, path: str | Path) -> None:
         self.storage(path)()
@@ -402,7 +453,8 @@ class MapServer:
     def guidance(self, now: float) -> Guidance:
         p, g = self.packet, self.planner
         return Guidance(now, self.backend.T_map_odom.copy(), g.goal, g.path, g.exhausted, 0.0 if p is None else p.session, self.joined,
-                        0.0 if p is None else p.t, self.goal_sigma(), self.frame, "" if self.search is None or self.search.done else self.search.phrase)
+                        0.0 if p is None else p.t, self.goal_sigma(), self.frame, "" if self.search is None or self.search.done else self.search.phrase,
+                        self.no_go.areas())
 
     def goal_sigma(self) -> float:
         """Uncertainty of the goal relative to the robot [m]. A goal that was seen long ago is off by the drift since then."""

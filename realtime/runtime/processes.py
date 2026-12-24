@@ -312,8 +312,6 @@ class Mapping:
     process of this run that has died, used instead of it. `monitor`: "watch" the mounting of the cameras, also "adopt" what is
     found, or "off"; `camera_files`: camera index -> file of its calibration. `path_model`: a learned planner, see `PathModel`."""
 
-    FARTHEST = 100.0                                    # distance of a goal outside of the map [m]; the planner needs a grid that reaches it
-
     def __init__(self, config: CoreConfig, cameras: dict[int, CameraModel] | None = None, view=None, prefix: str = contract.PREFIX,
                  stored: str | None = None, autosave: str | None = None, autosave_period: float = 60.0, detector=None, resume: str | None = None,
                  monitor: str = "watch", camera_files: dict[int, str] | None = None, path_model=None):
@@ -459,20 +457,34 @@ class Mapping:
     def _request(self, q: dict) -> None:
         plan, what, answer = self.map.planner, q.get("do"), {"ok": True}
         try:
-            if what in ("goto", "explore", "find") and self.map.packet is None:
+            if what in ("goto", "explore", "find", "forbid") and self.map.packet is None:
                 raise ValueError("no scan has arrived yet")
+            if what in ("goto", "forbid") and not self.map.joined and not q.get("here"):
+                raise ValueError("the robot has not been recognised in the stored map yet, so its coordinates mean nothing; "
+                                 "with --here they are those of the map that is shown now")
+            if what in ("goto", "explore", "find") and (closed := self.map.waiting_areas) and not q.get("here"):
+                raise ValueError(f"the robot would not keep out of {', '.join(closed)}: it has not been recognised in the stored map with these areas yet; "
+                                 "with --here it goes all the same")
             if what == "goto":
-                if not self.map.joined and not q.get("here"):
-                    raise ValueError("the robot has not been recognised in the stored map yet, so its coordinates mean nothing; "
-                                     "with --here they are those of the map that is shown now")
                 p, yaw = np.array([float(q["x"]), float(q["y"])]), None if q.get("yaw") is None else float(q["yaw"])
-                if not np.isfinite([*p, yaw or 0.0]).all() or (np.linalg.norm(p - self.map.T_map_body()[:2, 3]) > self.FARTHEST and not self.map.grid.covers(p)):
-                    raise ValueError(f"a goal has finite coordinates and is on the map or at most {self.FARTHEST:.0f} m away")
+                if not np.isfinite([*p, yaw or 0.0]).all() or (np.linalg.norm(p - self.map.T_map_body()[:2, 3]) > self.map.FARTHEST and not self.map.grid.covers(p)):
+                    raise ValueError(f"a goal has finite coordinates and is on the map or at most {self.map.FARTHEST:.0f} m away")
+                if name := next((a.name for a in self.map.no_go.areas() if a.contains(p)), ""):
+                    raise ValueError(f"this point is in the closed area {name}")
                 answer["goal"] = plan.go_to(p, yaw, str(q.get("label", ""))).id
             elif what == "explore":
                 answer["goal"] = plan.explore(str(q.get("label", ""))).id
             elif what == "find":
                 self.map.find(str(q["phrase"]), time.monotonic())
+            elif what in ("forbid", "allow"):
+                if what == "allow":
+                    self.map.allow(str(q["name"]))
+                elif len(q["points"]) % 2:
+                    raise ValueError("the points are pairs of coordinates: x y x y ...")
+                else:
+                    self.map.forbid(str(q["name"]), np.reshape(np.asarray(q["points"], float), (-1, 2)))
+                self._next_save = 0.0                   # this must not get lost
+                answer["no_go"] = [a.name for a in self.map.no_go.areas()]
             elif what == "cancel":
                 if self._left is not None:              # the task of a dead process, not taken over yet
                     self._left = replace(self._left, goal=None, phrase="")
@@ -504,6 +516,7 @@ class Mapping:
             seen["path_model"] = m.paths.model.status()
         return {**seen, "scans": m.scan_count, "keyframes": len(m.backend.keyframes), "voxels": len(m.color), "colored": m.color.colored(1),
                 "map_mb": round(m.nbytes / 1e6, 1), "localised": m.joined, "position": pose, "mode": m.report.mode, "safety": m.report.safety,
+                "no_go": [{"name": a.name, "points": np.round(a.points, 2).tolist()} for a in m.no_go.areas()], "no_go_waiting": m.waiting_areas,
                 "waiting_maps": len(m.stored), "autosave": {"age": None if self._saved is None else round(time.monotonic() - self._saved, 1), "error": self._save_error}
                 if self.autosave else None,
                 "route": 0 if m.planner.path is None else len(m.planner.path), "lost_scans": self.odom.channel.lost if self.odom.channel else 0,

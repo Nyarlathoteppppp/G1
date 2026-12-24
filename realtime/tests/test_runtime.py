@@ -355,7 +355,7 @@ def test_people_next_to_the_robot_do_not_make_the_wrong_place_certain():
     a, z = (x.ravel() for x in np.meshgrid(np.linspace(-1.5, 1.5, 30), np.arange(0.05, 1.7, 0.1)))
     side = np.column_stack([0.22 * np.cos(a) - 0.9, 0.22 * np.sin(a), m.packet.ground_offset + z])
     people = [transform(inv(kf.T_map_imu), side @ rot("z", turn).T + kf.T_map_imu[:3, 3]) for turn in (0.0, 1.2)]
-    s, T = StoredMap(m.color, m.backend, m.grid, m.things, "hall"), make(rot("z", 1.0), [3, 2, 0]) @ kf.T_odom_imu
+    s, T = StoredMap(m.color, m.backend, m.grid, m.things, m.no_go, "hall"), make(rot("z", 1.0), [3, 2, 0]) @ kf.T_odom_imu
     for t in (0.0, 1.0):
         assert s.look(t, np.concatenate([kf.points(), *people]).astype(np.float32), T) is None
     assert s.refused > 0

@@ -7,7 +7,8 @@
     python -I -m realtime.runtime.app camera front.toml --create                     # describe the connected camera in a file
     python -I -m realtime.runtime.app goto 3.0 1.5        # map coordinates [m]
     python -I -m realtime.runtime.app find "fire extinguisher"    # needs `run --camera ... --detector WEIGHTS`
-    python -I -m realtime.runtime.app arm | disarm | cancel | explore [label] | save DIR | status
+    python -I -m realtime.runtime.app forbid "glass wall" 2.0 -1.5 2.0 1.5    # a line it must not cross; three or more points are an area
+    python -I -m realtime.runtime.app arm | disarm | cancel | explore [label] | allow NAME | save DIR | status
     python -I -m realtime.runtime.app record LOG | info LOG
 
 Arming only opens the safety gate of this program. Whether a command reaches a real robot is decided by the adapter,
@@ -393,9 +394,13 @@ def request(a: argparse.Namespace) -> int:
     elif a.command == "goto":
         m.update(x=a.x, y=a.y, yaw=a.yaw, here=a.here)
     elif a.command == "explore":
-        m["label"] = a.label
+        m.update(label=a.label, here=a.here)
     elif a.command == "find":
-        m["phrase"] = a.phrase
+        m.update(phrase=a.phrase, here=a.here)
+    elif a.command == "forbid":
+        m.update(name=a.name, points=a.points, here=a.here)
+    elif a.command == "allow":
+        m["name"] = a.name
     elif a.command == "save":
         m["path"] = str(Path(a.path).resolve())
     try:
@@ -470,11 +475,16 @@ def main(argv=None) -> int:
     r.add_argument("--no-mission", action="store_true", help="goals and arming come from the command line")
     r.add_argument("--find", metavar="PHRASE", help="the simulated operator asks for this thing instead of the goal of the scene")
     add("arm", "open the safety gate"), add("disarm", "close it"), add("cancel", "drop the goal"), add("status", "print the state of both processes")
-    g = add("goto", "walk to a point of the map")
+    g, e, f = add("goto", "walk to a point of the map"), add("explore", "search without a goal"), add("find", "look for a thing and walk to it")
     g.add_argument("x", type=float), g.add_argument("y", type=float), g.add_argument("yaw", type=float, nargs="?")
-    g.add_argument("--here", action="store_true", help="coordinates of the map that is shown now, though the robot has not been recognised in the stored one")
-    add("explore", "search without a goal").add_argument("label", nargs="?", default="")
-    add("find", "look for a thing and walk to it").add_argument("phrase", help="short English noun phrase")
+    e.add_argument("label", nargs="?", default=""), f.add_argument("phrase", help="short English noun phrase")
+    z = add("forbid", "close a line or an area for the robot, for example glass, which the LiDAR does not see; it belongs to the map and is stored with it")
+    z.add_argument("name"), z.add_argument("points", type=float, nargs="+", metavar="X Y", help="two points are a line, three or more the corners of an area, in order")
+    for p in (g, z):
+        p.add_argument("--here", action="store_true", help="coordinates of the map that is shown now, though the robot has not been recognised in the stored one")
+    for p in (e, f):
+        p.add_argument("--here", action="store_true", help="start though the robot has not been recognised in the stored map, whose closed areas do not hold yet")
+    add("allow", "open what was closed with `forbid`").add_argument("name")
     add("save", "store the map").add_argument("path")
     c = add("record", "record sensors and decisions")
     c.add_argument("path"), c.add_argument("--with-odometry", action="store_true")

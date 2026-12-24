@@ -409,6 +409,10 @@ class LiveView:
         server = getattr(core, "map", None)
         if server is not None:
             s["localised"] = server.joined
+            if closed := server.no_go.areas():
+                s["no_go"] = [{"name": a.name, "points": [[*np.round(p, 2).tolist(), round(server.ground(), 2)] for p in a.points]} for a in closed]
+            if server.waiting_areas:
+                s["no_go_waiting"] = server.waiting_areas
             if server.search is not None:
                 s["search"] = server.search.status()
         if nav is not None:

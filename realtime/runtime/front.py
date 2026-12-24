@@ -17,6 +17,7 @@ from realtime import _core
 from realtime.geometry import inv, levelled, transform, yaw_of
 from realtime.localization.leg_odometry import LegOdometry
 from realtime.mapping.near_field import NearField
+from realtime.mapping.no_go import Fence
 from realtime.navigation.navigator import LocalNavigator, NavOutput
 from realtime.navigation.reanchor import StampedPath
 from realtime.safety.supervisor import SafetyInput, SafetyOutput, SafetySupervisor, State
@@ -70,6 +71,7 @@ class FrontEnd:
         self.last_nav: NavOutput | None = None
         self.prediction: StampedPath | None = None
         self.guidance: Guidance | None = None         # newest answer of the mapping half, applied by `plan`
+        self.fence = Fence([], np.eye(4))             # what an operator has closed
         self.lio = _core.Lio(self.cfg.lio)
         self.local = _core.LocalMap(self.cfg.local_map)
         self.nav = LocalNavigator(self.cfg.navigator)
@@ -230,17 +232,22 @@ class FrontEnd:
         if s is None:
             return None
         if g is not None and g is not self.nav.guidance and g.session == self.session:
-            self.nav.accept(g)
+            self.accept(g)
         te = now + self.cfg.control_latency
         p = self.body_pose(te)
         if p is None:
             return None
         T, v, _ = p
         with self.lat.span("local_plan"):
-            out = self.nav.step(now, s.local, T, v, te - s.t, self.prediction, None if self.last_safety is None else self.last_safety.command, self.free)
+            out = self.nav.step(now, self.fence.on(s.local), T, v, te - s.t, self.prediction, None if self.last_safety is None else self.last_safety.command, self.free)
         if self.prediction is not None and out.prior is not None:
             self.lat.count("model_" + out.prior.reason)
         return out
+
+    def accept(self, g: Guidance) -> None:
+        """News from the mapping half. When it falls silent, the last ones hold."""
+        self.nav.accept(g)
+        self.fence = Fence(g.no_go, inv(g.T_map_odom))
 
     def commit(self, nav: NavOutput, planned_at: float) -> None:
         """Hands a finished plan to the safety gate. Kept apart from `plan` because planning takes time."""
@@ -265,7 +272,9 @@ class FrontEnd:
                 x.tilt = float(np.arccos(np.clip(up, -1, 1)))
                 x.body_rate = float(np.linalg.norm((T_wi[:3, :3] @ self._turns[:, 1:].mean(0))[:2]))
                 x.velocity = p[1]
-                x.points_body, x.points_age = self._points_now(s, p[0]), now - s.t
+                x.points_body, x.points_age, x.no_go = self._points_now(s, p[0]), now - s.t, bool(self.fence.inside(p[0][:2, 3]))
+                if len(posts := self.fence.points(p[0])):
+                    x.points_body = np.concatenate([x.points_body, posts])
             self.last_safety = self.safety.step(x)
             self.free = self.last_safety.state is State.ACTIVE and x.executed
         return self.last_safety
