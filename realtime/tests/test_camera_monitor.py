@@ -1,6 +1,8 @@
 """Background check of the cameras: with the real tracker in a synthetic room, then the plumbing with stand-ins. Simulation only."""
 import json
+import os
 import threading
+import time
 from types import SimpleNamespace
 
 import numpy as np
@@ -10,9 +12,11 @@ from realtime.calibration.online import Health, OnlineStatus
 from realtime.calibration.state import CameraCalibration, injection
 from realtime.config import g1
 from realtime.geometry import inv, matrix_to_quat, transform
+from realtime.runtime import contract
 from realtime.runtime.camera_monitor import CameraMonitor, MonitorConfig
 from realtime.runtime.map_server import MapServer
 from realtime.runtime.messages import PoseHistory, ScanPacket
+from realtime.runtime.processes import Mapping
 from realtime.sensors.camera_file import load_camera, save_camera
 
 from .test_calibration import CAMERA, TRUE, Room, Trajectory
@@ -233,3 +237,23 @@ def test_a_new_session_starts_anew(run):
         rig.monitor.step()
     s = rig.monitor.status()["0"]
     assert s["state"] == "collecting" and s["keyframes"] == 0 and "deviation" not in s and len(rig.stubs) == 1
+
+
+def test_the_mapping_process_watches_its_cameras_unless_told_otherwise(run):
+    _, packets, _ = run
+    prefix, cam = f"mon{os.getpid()}_", g1.forward_camera(64, 48)
+    odom, images = contract.ring(contract.ODOM, True, prefix), contract.slot(contract.IMAGE.format(0), True, 64 * 48 * 3, prefix)
+    for mode in ("watch", "off"):
+        m = Mapping(g1.core_config(), {0: cam}, prefix=prefix, monitor=mode)
+        m.step()
+        for p in packets[:30]:
+            odom.write(p.buffer())
+            images.write(np.full((48, 64, 3), 90, np.uint8), t=p.t - 0.05)
+            m.step()
+        until = time.monotonic() + 10
+        while mode == "watch" and not m.status()["cameras"]["0"]["keyframes"] and time.monotonic() < until:
+            time.sleep(0.01)
+        s, thread = m.status().get("cameras"), m.map.monitor and m.map.monitor.thread
+        m.close()
+        assert m.map.scan_count == 30 and (s is None if mode == "off" else s["0"]["state"] == "collecting" and s["0"]["keyframes"] and not thread.is_alive())
+    odom.close(), images.close()
