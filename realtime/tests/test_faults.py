@@ -135,7 +135,9 @@ def test_adapter_starts_anew(operator):
     assert trip.moving(t0 + 0.35) and not trip.moving(t0 + 0.5) and trip.during("adapter_restart", trip.sim.gate, 0.15)[0][1] == "hold"
     assert not [t for t, _ in trip.scans if t0 + 0.1 < t < t0 + d + 1.0] and trip.during("adapter_restart", trip.scans, d + 1.0, 1.3)
     assert not trip.during("adapter_restart", trip.feet, 0.01) and trip.during("adapter_restart", trip.feet, d, 0.1)
-    assert trip.moving(11.9) == operator and any("latched" in what for _, what in trip.sim.core.safety.events)
+    # The safety gate would open again by itself. It learns that the adapter waits for the operator, and says so.
+    [when] = [t for t, what in trip.sim.core.safety.events if what == "latched adapter_restarted"]
+    assert t0 + d <= when < t0 + d + 0.1 and trip.moving(11.9) == operator
     # The latch of the adapter does not depend on the one of the control half.
     trip.sim.core.safety.state = State.ACTIVE
     gate = trip.sim.adapter = MotionGate(trip.sim.adapter.permit)

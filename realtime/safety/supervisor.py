@@ -55,9 +55,16 @@ class SafetyConfig:
     max_height: float = 1.45
     min_points: int = 4
     # Command tracking: a stuck robot or a dead interface.
-    tracking_time: float = 1.5
-    tracking_command: float = 0.25
-    tracking_ratio: float = 0.2
+    tracking_time: float = 1.5            # latch after so long; a refusal by the adapter may last as long
+    tracking_command: float = 0.2         # slower movements prove nothing [m/s]
+    tracking_ratio: float = 0.2           # a robot that follows does more than this share of what it is told to
+    tracking_lever: float = 0.5           # a turn counts with the speed at this distance from the axis [m]
+    tracking_lag: float = 0.4             # time that a robot may take to follow [s]
+    tracking_window: float = 0.5          # of the running means: marching on the spot sways the body by 0.1 m/s, twice a second [s]
+
+
+# What the adapter waits for a new release by the operator for, and what this gate calls it.
+ADAPTER_LATCHES = {"start_latched": "adapter_restarted", "takeover_latched": "manual_takeover", "estop_latched": "estop"}
 
 
 @dataclass
@@ -80,7 +87,8 @@ class SafetyInput:
     remote_active: bool = False            # the operator touches the remote
     estop: bool = False
     controller_ready: bool = True          # walking mode of the robot
-    executed: bool = True                  # False: the adapter only writes the commands down (shadow mode)
+    executed: bool = True                  # False: the adapter passes nothing on, for one reason or another
+    refusal: tuple[str, ...] = ()          # its reasons, unless it has never been permitted to move the robot (shadow mode)
 
 
 @dataclass
@@ -100,7 +108,8 @@ class SafetySupervisor:
         self._armed = False
         self._healthy_since: float | None = None
         self._lost_since: float | None = None
-        self._mismatch_since: float | None = None
+        self._refused_since: float | None = None
+        self._tracking = Tracking(self.cfg)
         self._last = np.zeros(3)
         self._t: float | None = None
         self.events: list[tuple[float, str]] = []
@@ -111,7 +120,7 @@ class SafetySupervisor:
         if self._healthy_since is None or now - self._healthy_since < self.cfg.recover_time:
             return False
         self.latched.clear()
-        self._armed = True
+        self._armed, self._refused_since = True, None
         self._log(now, "armed")
         return True
 
@@ -153,6 +162,9 @@ class SafetySupervisor:
         else:
             self._lost_since = None
 
+        if self._armed:     # the adapter waits for the operator, who has to learn of it
+            latch += [why for r, why in ADAPTER_LATCHES.items() if r in x.refusal and why not in latch]
+
         healthy = not fault and not latch
         self._healthy_since = (x.now if self._healthy_since is None else self._healthy_since) if healthy else None
         if self._armed:  # faults only latch while the robot is under our control
@@ -179,7 +191,8 @@ class SafetySupervisor:
         reasons = list(dict.fromkeys(fault + latch + sorted(self.latched)))
         cmd = np.asarray(x.command, float).copy()
         if self.state in (State.HOLD, State.LATCHED, State.INIT):
-            self._last = np.zeros(3)
+            self._last, self._refused_since = np.zeros(3), None
+            self._tracking.reset()
             return SafetyOutput(np.zeros(3), self.state, tuple(reasons))
         if x.command_age > c.command_timeout or not np.isfinite(cmd).all():
             reasons.append("command_stale" if np.isfinite(cmd).all() else "command_invalid")
@@ -218,12 +231,12 @@ class SafetySupervisor:
                 cmd[k] = prev + float(np.clip(cmd[k] - prev, -a * dt, a * dt)) if cmd[k] * prev >= 0 else float(np.clip(cmd[k], -a * dt, a * dt))
         self._last = cmd.copy()
 
-        if self.state is State.ACTIVE and x.executed:
-            self._check_tracking(x, cmd)
-            if self.latched:
-                self.state = State.LATCHED
-                self._last = np.zeros(3)
-                return SafetyOutput(np.zeros(3), self.state, tuple(sorted(self.latched)))
+        if self.state is State.ACTIVE and (why := self._ignored(x, cmd, dt)):
+            self.latched.add(why)
+            self._armed = False
+            self._log(x.now, "latched " + why)
+            self.state, self._last = State.LATCHED, np.zeros(3)
+            return SafetyOutput(np.zeros(3), self.state, (why,))
         return SafetyOutput(cmd, self.state, tuple(dict.fromkeys(reasons)), stop, free)
 
     def _allowed(self, v: np.ndarray, free: float, age: float) -> np.ndarray:
@@ -278,14 +291,39 @@ class SafetySupervisor:
         s, k = np.sin(0.5 * wz), np.cos(0.5 * wz)
         return int((inside(p @ np.array([[k, -s], [s, k]])) & ~inside(p)).sum()) >= c.min_points
 
-    def _check_tracking(self, x: SafetyInput, cmd: np.ndarray) -> None:
+    def _ignored(self, x: SafetyInput, cmd: np.ndarray, dt: float) -> str:
+        """Why the commands have had no effect for too long, if so."""
+        self._refused_since = None if not x.refusal else x.now if self._refused_since is None else self._refused_since
+        if self._refused_since is not None and x.now - self._refused_since > self.cfg.tracking_time:
+            return "commands_refused"
+        if not x.executed:
+            self._tracking.reset()
+            return ""
+        return "not_following_commands" if self._tracking.step(dt, cmd, x.velocity) > self.cfg.tracking_time else ""
+
+
+class Tracking:
+    """For how long the robot has not done what it was told to.
+
+    Running means are compared, not samples: a robot that marches on the spot sways, and a planner among people changes its mind
+    several times a second. While the commands ask for little, the time stands still.
+    """
+
+    def __init__(self, config: SafetyConfig):
+        self.cfg = config
+        self.reset()
+
+    def reset(self) -> None:
+        self.time = 0.0
+        self._expected, self._asked, self._seen = np.zeros(3), np.zeros(3), np.zeros(3)
+
+    def step(self, dt: float, command: np.ndarray, velocity: np.ndarray) -> float:
         c = self.cfg
-        speed = float(np.hypot(cmd[0], cmd[1]))
-        if speed > c.tracking_command and float(np.dot(x.velocity[:2], cmd[:2])) / speed < c.tracking_ratio * speed:
-            self._mismatch_since = x.now if self._mismatch_since is None else self._mismatch_since
-            if x.now - self._mismatch_since > c.tracking_time:
-                self.latched.add("not_following_commands")
-                self._armed = False
-                self._log(x.now, "latched not_following_commands")
-        else:
-            self._mismatch_since = None
+        lever, a = np.array([1.0, 1.0, c.tracking_lever]), min(1.0, dt / c.tracking_window)
+        self._expected += min(1.0, dt / c.tracking_lag) * (lever * command - self._expected)
+        self._asked += a * (self._expected - self._asked)
+        self._seen += a * (lever * np.asarray(velocity[:3], float) - self._seen)
+        speed = float(np.linalg.norm(self._asked))
+        if speed > c.tracking_command:
+            self.time = 0.0 if float(self._seen @ self._asked) >= c.tracking_ratio * speed * speed else self.time + dt
+        return self.time

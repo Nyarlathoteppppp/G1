@@ -363,7 +363,7 @@ python -I -m realtime.benchmarks.calibration_grandtour basin <任务目录> --ca
 | --- | --- |
 | `state` | 同 2.3 节的 `Health`；`failed` 表示监测自己出错，原因在 `problem`，地图照常工作 |
 | `deviation`、`sigma` | 与在用标定之差及其标准差（度、厘米、毫秒） |
-| `finding`、`for_s` | `moved`：偏 0.3° 或 5 ms 以上；`lost`：图像与点云完全对不上（碰得很重、时钟跳变、镜头脏）；持续了多久。5 s 后打印一次报警 |
+| `finding`、`for_s` | `moved`：偏 0.3° 或 5 ms 以上；`lost`：图像与点云完全对不上（碰得很重、时钟跳变、镜头脏，或机器人自己的手臂入画）；持续了多久。5 s 后打印一次报警 |
 | `changes_s_ago` | 相机可能在多少秒前被碰过 |
 | `adopted` | 已换用的改动与文件名 |
 

@@ -165,6 +165,7 @@ class ClosedLoop:
         self.adapter = MotionGate(Permit(True, True, "simulation"))      # the gate of the adapter; its clock knows the sensors already ...
         self._learning = HostClock().warmup    # ... but the one of a new adapter hands over nothing for so long [s]
         self._released: tuple = (None, None)   # last command of the safety gate and its header
+        self._refusal: tuple = ()              # last status of the adapter: why it does not pass the commands on
         self._camera_clock = ClockEstimator(30.0, min_transport=max(0.2 * m, m - 3 * s)) if any(f.kind == "camera_clock" for f in r.faults) else None
         self.trace: list = []
         self.gate: list = []                   # every round of the safety gate: time, state, reasons, released command
@@ -380,7 +381,8 @@ class ClosedLoop:
             seen = self.core.map.joined or t - self._framed > self.run_cfg.patience          # in the end he shows the goal in the new map
             if seen and self.core.safety.arm(t) and self.core.nav.goal is None:
                 self._map_aligned()
-        s = self.core.guard(t, estop=self.fault("estop") is not None, remote_active=self.fault("takeover") is not None, robot_state_age=t - self._state_t)
+        s = self.core.guard(t, estop=self.fault("estop") is not None, remote_active=self.fault("takeover") is not None, robot_state_age=t - self._state_t,
+                            executed=not self._refusal, refusal=self._refusal)
         self.gate.append((t, s.state.value, s.reasons, *s.command))
         self._released = s.command.copy(), {"t": t, "state": s.state.value}
 
@@ -388,9 +390,10 @@ class ClosedLoop:
         """One round of the adapter, which has a gate of its own."""
         t = self.robot.t
         robot = contract.RobotState(self._state_t, 500, remote_t=t, remote_active=self.fault("takeover") is not None, estop=self.fault("estop") is not None)
-        command = self.adapter.evaluate(t, *self._released, robot).velocity
+        decision = self.adapter.evaluate(t, *self._released, robot)
+        self._refusal = tuple(decision.reasons)
         if not self.fault("command_loss"):
-            self.at(t + self.run_cfg.latency.draw("command", self.rng), self._execute, command, t)
+            self.at(t + self.run_cfg.latency.draw("command", self.rng), self._execute, decision.velocity, t)
 
     def _execute(self, command: np.ndarray, sent: float) -> None:
         self._obey(command)

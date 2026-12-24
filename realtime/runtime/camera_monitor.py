@@ -261,7 +261,7 @@ class CameraMonitor:
             c.found, c.since, c.warned = found, c.t, False
         if found and not c.warned and c.t - c.since >= cfg.warn_after:
             c.warned = True
-            self._say(f"camera {k} ({c.use.name}): " + ("the images do not fit the LiDAR points at all (large knock, clock step or dirty lens)" if found == "lost" else
+            self._say(f"camera {k} ({c.use.name}): " + ("the images do not fit the LiDAR points at all (large knock, clock step, dirty lens, or the robot's own arms are in view)" if found == "lost" else
                       f"mounting or clock differ from the calibration in use by {np.degrees(rot):.1f} deg, {100 * np.linalg.norm(d[3:6]):.1f} cm, {1e3 * d[6]:+.0f} ms"))
         if tracker.lost and c.t - c.begun >= cfg.patience:
             c.tracker = None                         # it does not find back from there; the coarse images of a new start bear a larger error

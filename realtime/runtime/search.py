@@ -426,8 +426,9 @@ class ObjectSearch:
         done = self._arrived is not None and any(s.t > self._arrived + 0.2 for s in self.sem.seen)
         if done or failed:                           # what is still without a picture cannot be seen from there, or not be reached
             self._tried.add(self._view.points, 0, now)
-            if failed and np.linalg.norm(self.map.T_map_body()[:2, 3] - self._view.position) < 0.5:
-                self._room = max(self._room, min(self._view.room + 0.01, self.sem.cfg.coverage.comfortable))
+            tight = self._view.room < self.sem.cfg.coverage.comfortable
+            if failed and tight and np.linalg.norm(self.map.T_map_body()[:2, 3] - self._view.position) < 0.5:
+                self._room = max(self._room, self._view.room + 0.01)       # there was not enough room to turn
         elif self._arrived is not None:
             if now - self._arrived > self.cfg.silent_time:
                 self._end(now, SearchState.UNCONFIRMED)

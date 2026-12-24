@@ -70,6 +70,7 @@ class CommandHeader:
 class AdapterStatus:
     t: float
     shadow: bool = True                  # commands are only logged
+    permitted: bool = False              # to move the robot, since its start; without that the shadow mode is what somebody wanted
     reasons: list = field(default_factory=list)   # why the adapter is in shadow mode or sends zero
     sent: int = 0
     rejected: int = 0

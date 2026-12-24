@@ -46,6 +46,8 @@ class NavigatorConfig:
     wait_time: float = 2.0             # standing still for this long starts a recovery [s]
     progress_time: float = 6.0         # so does moving without getting closer to the goal [s]
     progress_step: float = 0.15        # what counts as closer [m]
+    people_time: float = 20.0          # so much longer if people move about nearby: they may be in the way, and will go away [s]
+    people_radius: tuple = (2.5, 1.2)  # what is nearby on the way, and for a turn on the spot [m]
     recovery_time: float = 2.4         # one recovery: away from what is close, or a turn to look around [s]
     recovery_turn: float = 1.2         # [rad]
     max_recoveries: int = 6
@@ -264,7 +266,8 @@ class LocalNavigator:
     def _restart(self) -> None:
         self._blocked_since: float | None = None
         self._best = self._best_turn = np.inf       # shortest remaining way and last turn so far,
-        self._best_t: float | None = None           # and when one of them got shorter, or since when the robot has tried
+        self._best_t: float | None = None           # when one of them got shorter, or since when the robot has tried,
+        self._excused = 0.0                         # and for how long people have been nearby since then
         self._recovery: tuple[float, float | None] | None = None      # start, target yaw or None for stepping away
         self._recoveries = 0
 
@@ -294,13 +297,14 @@ class LocalNavigator:
             return out
         silent, passed, self._stepped = now - self.guidance.t > c.guidance_timeout, now - self._stepped, now
         if self._best_t is None:
-            self._best_t = now
+            self._best_t, passed = now, 0.0
         elif silent or not free:             # it stands, but not because something is in its way: all clocks stop meanwhile
             self._best_t += passed
             if self._blocked_since is not None:
                 self._blocked_since += passed
             if self._recovery is not None:
                 self._recovery = self._recovery[0] + passed, self._recovery[1]
+            passed = 0.0
         if silent:
             out.mode, out.note = Mode.WAITING, "mapping process is silent"
             return out
@@ -341,10 +345,10 @@ class LocalNavigator:
                     out.note = "turning to update the map"
                     plan(c.local, limit=0.0, distance=0.0, heading=target)
                 return out
-            self._recovery, self._blocked_since, self._best, self._best_turn, self._best_t = None, None, np.inf, np.inf, now
+            self._recovery, self._blocked_since, self._best, self._best_turn, self._best_t, self._excused = None, None, np.inf, np.inf, now, 0.0
             self.replan += 1
 
-        somebody = any(np.linalg.norm(t.position - pose[:2]) < 2.5 for t in tracks)      # may be in the way, and will go away
+        nearest = min((float(np.linalg.norm(t.position - pose[:2])) for t in tracks), default=np.inf)
         goal_distance, goal_yaw = np.inf, np.nan
         if self.goal.position is not None:
             gp = transform(T_odom_map, np.array([[*self.goal.position, 0.0]]))[0, :2]
@@ -357,8 +361,10 @@ class LocalNavigator:
                     return out
                 out.note = "final turn"
                 moves, turn = plan(self._turn, limit=0.0, distance=0.0, heading=goal_yaw), abs(float(wrap(goal_yaw - yaw)))
-                if turn < self._best_turn - c.goal_yaw_tolerance or somebody:
-                    self._best_turn, self._best_t = turn, now
+                if turn < self._best_turn - c.goal_yaw_tolerance:
+                    self._best_turn, self._best_t, self._excused = turn, now, 0.0
+                elif nearest < c.people_radius[1]:
+                    self._excused += passed
                 return self._supervise(now, out, self._gets_on(now, out) and moves, pose[2], near)
 
         if route is None or len(route) < 2:
@@ -387,8 +393,10 @@ class LocalNavigator:
         # Distance to go at the robot; the smallest value nearby, because the robot itself may stand in an inflated cell.
         r = int(0.3 / cell)
         to_go = float(field_[max(0, y - r):y + r + 1, max(0, x - r):x + r + 1].min(initial=np.inf))
-        if to_go < self._best - c.progress_step or to_go > self._best + 0.6 or somebody:
-            self._best, self._best_t = to_go, now        # closer, or a new and longer route
+        if to_go < self._best - c.progress_step or to_go > self._best + 0.6:
+            self._best, self._best_t, self._excused = to_go, now, 0.0        # closer, or a new and longer route
+        elif nearest < c.people_radius[0]:
+            self._excused += passed
         return self._supervise(now, out, self._gets_on(now, out) and moves, pose[2], near)
 
     def _blind_limit(self, blind: np.ndarray, pose: np.ndarray) -> float:
@@ -412,7 +420,7 @@ class LocalNavigator:
 
     def _gets_on(self, now: float, out: NavOutput) -> bool:
         """A robot that has not come closer for long is treated like one that has been standing still for long."""
-        if now - self._best_t <= self.cfg.progress_time:
+        if now - self._best_t <= self.cfg.progress_time + min(self._excused, self.cfg.people_time):
             return True
         out.note, self._blocked_since = "no progress", -np.inf
         return False

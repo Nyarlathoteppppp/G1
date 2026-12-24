@@ -187,8 +187,9 @@ class Control:
                 self._operator(m, now)
             r, m = self.robot_state, self.adapter.read()
             if m is not None:
-                self.adapter_status = {k: m[0].get(k) for k in ("shadow", "reasons", "sent", "last_code", "rpc_ms_p95")}
-            external = {"executed": not (self.adapter_status or {}).get("shadow", False)}
+                self.adapter_status = {k: m[0].get(k) for k in ("shadow", "permitted", "reasons", "sent", "last_code", "rpc_ms_p95")}
+            a = self.adapter_status or {}
+            external = {"executed": not a.get("shadow", False), "refusal": tuple(a["reasons"]) if a.get("permitted") else ()}
             if self.ctl.need_robot:
                 external |= {"robot_state_age": np.inf if r is None else now - r.t, "remote_active": bool(r and r.remote_active), "estop": bool(r and r.estop),
                              "controller_ready": bool(r and r.fsm_id in WALKING)}

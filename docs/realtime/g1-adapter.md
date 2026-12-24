@@ -157,7 +157,7 @@ $PY -m pytest realtime/tests/test_g1_adapter.py                               # 
 | RPC 永久阻塞 | 报 `rpc_stuck`；退出时另起线程再发一次零速 | U |
 | Ctrl-C、SIGTERM、异常 | 先发零速，再关闭其余部分 | D、U |
 | kill -9、断电、断网 | 来不及发零速，靠 `duration` 到期。**固件是否真的会停待实机核实** | D |
-| 适配进程崩溃后立即重启，监督器仍为 `active` | 保持 `start_latched`，一条速度都不发 | D、U |
+| 适配进程崩溃后立即重启，监督器仍为 `active` | 保持 `start_latched`，一条速度都不发；监督器从适配进程的状态里看到后闭锁，报 `adapter_restarted` | D、U |
 | 适配进程被挂起后恢复（SIGSTOP 1.5 s） | 先发零速，条件恢复后从零加速；真实监督器在 lowstate 中断 1 s 后会闭锁 | D |
 | 感知进程崩溃 | 指令过期，发 3 次零速后静默；残留在共享内存里的旧指令不会生效 | D、U |
 | 感知进程或模拟机器人重启 | 自动重新连接 / 重新学习时钟 | U（时钟） |
@@ -230,6 +230,8 @@ bash realtime/run.sh bench dds_loop office --dds-python "$G1_DDS_PYTHON" --rearm
 | `rpc_failing`，返回码 3102 | 没有匹配到 sport 服务：调试模式、旧固件服务名为 `loco`、网卡不对 |
 | `rpc_failing`，返回码 3104 | 超时。低于 0.15 s 应答不了时先查网络，再考虑 `--rpc-timeout`（0.02–0.3 s） |
 | 返回码 0 但机器人不动 | 见第 7 节 802 一项；监督器的速度跟踪检查会闭锁 |
-| 一直 `start_latched` | 感知进程没有写过未解锁状态，或适配进程是在解锁之后才启动的：解除后重新解锁 |
+| 一直 `start_latched` | 感知进程没有写过未解锁状态，例如还没有启动 |
+| 监督器闭锁，原因 `adapter_restarted` | 适配进程在解锁之后重新启动过。查明原因，重新解锁一次，两边就都放行 |
+| 监督器闭锁，原因 `commands_refused` | 适配进程有运动许可，却连续 1.5 s 没有放行指令。原因写在网页的适配进程一行里，例如遥控器离线、`rpc_failing`；排除后重新解锁 |
 | `another adapter is running` | 已有适配进程；先结束它 |
 | `imu_not_forwarded` 约 200 | 正常，启动后学习时钟的 1 s |

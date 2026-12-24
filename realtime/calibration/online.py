@@ -274,8 +274,8 @@ class CameraTracker:
             status.reasons.append("the last images contradict the estimate, waiting for confirmation")
         if self.lost:
             status.health = Health.SUSPECT
-            status.reasons.append("the images do not match with this calibration: the camera has moved a lot, its clock has jumped, or the "
-                                  "images are degraded; start again from a coarse calibration")
+            status.reasons.append("the images do not match with this calibration: the camera has moved a lot, its clock has jumped, the "
+                                  "images are degraded, or the robot's own arms are in view; start again from a coarse calibration")
         elif status.health is Health.CONVERGED and t - self.informed > self.cfg.stale_after:
             status.health = Health.TRACKING
             status.reasons.append(f"no usable keyframe pair for {t - self.informed:.0f} s")

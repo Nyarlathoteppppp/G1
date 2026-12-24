@@ -109,7 +109,7 @@ class Adapter:
 
     def _publish(self, now: float, d) -> None:
         s = self.status
-        s.t, s.shadow, s.reasons, s.rejected = now, not d.live, d.reasons, self.rejected
+        s.t, s.shadow, s.permitted, s.reasons, s.rejected = now, not d.live, not self.gate.static_reasons(), d.reasons, self.rejected
         if self.sink is not None:
             s.sent, s.last_code = self.sink.sent, self.sink.last_code
             ms = list(self.sink.rpc_ms)

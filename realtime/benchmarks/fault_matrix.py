@@ -79,7 +79,7 @@ CASES = [
     # Way to the robot. It stops by itself 0.40 s after the last command; after 1.5 s of not following an operator is needed, and
     # always after a restart of the adapter.
     Case("command_loss", 1.0, stop=0.40 + GATE), Case("command_loss", 4.0, stop=0.40 + GATE, reason="not_following_commands", operator=True),
-    Case("adapter_restart", 0.8, stop=0.40 + GATE, reason="imu_timeout", operator=True), Case("adapter_restart", 5.0, stop=0.40 + GATE, reason="imu_timeout", operator=True),
+    Case("adapter_restart", 0.8, stop=0.40 + GATE, reason="adapter_restarted", operator=True), Case("adapter_restart", 5.0, stop=0.40 + GATE, reason="robot_state_lost", operator=True),
     Case("takeover", 0.5, stop=GATE, reason="manual_takeover", operator=True), Case("takeover", 5.0, stop=GATE, reason="manual_takeover", operator=True),
     Case("estop", 0.5, stop=GATE, reason="estop", operator=True), Case("estop", 75.0, stop=GATE, reason="estop", operator=True),
 ]

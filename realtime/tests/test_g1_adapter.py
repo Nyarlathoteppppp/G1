@@ -20,6 +20,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from realtime.config import g1
 from realtime.g1_adapter import dds
 from realtime.g1_adapter import messages as M
 from realtime.g1_adapter.__main__ import Adapter, CommandInput, poll_fsm
@@ -31,6 +32,7 @@ from realtime.g1_adapter.probe import Survey, report, timing
 from realtime.runtime import contract
 from realtime.runtime.contract import RobotState
 from realtime.runtime.links import Lock
+from realtime.runtime.processes import Control, ControlConfig
 
 
 # ---- messages --------------------------------------------------------------------------------------
@@ -513,6 +515,30 @@ def test_main_loop_from_the_command_slot_to_the_port(hub):
     finally:
         adapter.close()
         writer.close()
+
+
+
+@pytest.mark.parametrize("permitted", [True, False])
+def test_the_safety_gate_learns_that_the_adapter_waits_for_the_operator(hub, permitted):
+    """An adapter that has been started while the robot was released passes nothing on. The safety gate closes as well, which is what the
+    adapter is waiting for, and says why. In shadow mode nothing of this matters."""
+    prefix = f"t{os.getpid()}w_"
+    control = Control(g1.core_config(), ControlConfig(need_robot=False), prefix)
+    control.front.safety._armed = True              # nothing else is missing here that would end this within a second
+    adapter, _ = adapter_with(hub, prefix)
+    adapter.gate.permit.flag = permitted
+    try:
+        control.start()
+        for k in range(60):
+            hub.on_low_state(low_state(k, None), time.monotonic())
+            hub.set_fsm(500, time.monotonic())
+            adapter.step()
+            time.sleep(0.01)
+        assert control.front.safety.latched == ({"adapter_restarted"} if permitted else set())
+        assert ("adapter_restarted" in control.status()["reasons"]) == permitted
+        assert ("start_latched" in adapter.status.reasons) != permitted
+    finally:
+        adapter.close(), control.close()
 
 
 def test_only_one_adapter_per_prefix():

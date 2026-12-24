@@ -127,7 +127,7 @@ const SAFETY = {
 const REASON = {
   estop: '急停', manual_takeover: '人工接管', robot_state_lost: '机器人状态中断', tilt: '倾斜过大', lidar_timeout: '雷达超时', imu_timeout: 'IMU 超时',
   controller_not_walking: '步态控制器未就绪', localisation: '定位不可靠', command_stale: '指令过期', command_invalid: '指令无效',
-  protective_stop: '障碍过近，停止', protective_slow: '障碍较近，减速', not_following_commands: '机器人未跟随指令', turn_blocked: '转身空间不足',
+  protective_stop: '障碍过近，停止', protective_slow: '障碍较近，减速', not_following_commands: '机器人未跟随指令', commands_refused: '适配层没有放行指令', adapter_restarted: '适配进程重新启动过', turn_blocked: '转身空间不足',
   motion_conflict: '雷达与腿部里程计矛盾', localisation_degraded: '定位变差，限速'};
 const ADAPTER = {
   no_live_flag: '启动时未允许运动', no_confirmation: '未设置确认口令', robot_not_registered: '机器人未登记', wrong_robot_variant: '机型与登记不符',

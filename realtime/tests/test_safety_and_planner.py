@@ -129,11 +129,67 @@ def test_stale_or_invalid_command_is_zero():
     assert not settle(s, now=3.3, command=(np.nan, 0, 0)).command.any()
 
 
-def test_a_robot_that_does_not_follow_is_disarmed():
-    s = active()
-    assert settle(s, steps=150, command=(0.5, 0, 0), velocity=np.zeros(3)).state is State.LATCHED
+def sway(t):
+    """Body velocity of a robot that marches on the spot: forward, sideways, turning. As large as in the simulation of the G1."""
+    a = 2 * np.pi * 1.8 * t
+    return np.array([0.05 * np.sin(2 * a), 0.12 * np.sin(a), 0.2 * np.cos(a)])
+
+
+def among_people(t):
+    """Commands of a planner that changes its mind all the time: short dashes in changing directions, turns, pauses."""
+    k = int(t / 0.7)
+    way = np.random.default_rng(k).uniform(-0.9, 0.9)
+    return np.array([[0.45 * np.cos(way), 0.45 * np.sin(way), 0.0], [0.15, 0.1, 0.4], [0.3, -0.2, -0.3], [0.0, 0.0, 0.0]][k % 4])
+
+
+@pytest.mark.parametrize("asked, within", [(lambda t: np.array([0.5, 0, 0]), 2.5), (lambda t: np.array([0, 0, 0.5]), 3.0), (among_people, 7.0)], ids=["ahead", "turn", "among_people"])
+def test_a_robot_that_does_not_follow_is_disarmed(asked, within):
+    """It marches on the spot, whatever it is told."""
+    s, now = active(), 1.2
+    while s.state is State.ACTIVE and now < 12.0:
+        now += 0.02
+        s.step(healthy(now, command=asked(now), velocity=sway(now)))
+    assert s.state is State.LATCHED and s.latched == {"not_following_commands"} and now < 1.2 + within
     # In shadow mode the commands never reach the robot, so it cannot be blamed for standing still.
-    assert settle(active(), steps=150, command=(0.5, 0, 0), velocity=np.zeros(3), executed=False).state is State.ACTIVE
+    assert settle(active(), steps=300, command=(0.5, 0, 0), executed=False).state is State.ACTIVE
+
+
+@pytest.mark.parametrize("asked", [lambda t: np.array([0.5 * (t % 3 < 1.2), 0, 0]), among_people], ids=["stop_and_go", "among_people"])
+def test_a_robot_that_follows_late_and_slowly_is_not_blamed(asked):
+    """It answers after 0.3 s, takes as long to speed up, reaches half of the speed, and sways."""
+    s, now, late, v = active(), 1.2, [np.zeros(3)] * 15, np.zeros(3)
+    while now < 120.0:
+        now += 0.02
+        late.append(s.step(healthy(now, command=asked(now), velocity=v + sway(now))).command)
+        v = v + (0.5 * late.pop(0) - v) * 0.02 / 0.3
+        assert s.state is State.ACTIVE, now
+
+
+@pytest.mark.parametrize("latch, why", [("start_latched", "adapter_restarted"), ("takeover_latched", "manual_takeover"), ("estop_latched", "estop")])
+def test_an_adapter_that_waits_for_the_operator_disarms(latch, why):
+    """After its start and after a takeover the adapter passes nothing on until it has seen this gate closed. Without that the robot
+    would stand there, released by one side only, and nobody would know why."""
+    s = active()
+    out = settle(s, steps=2, command=(0.4, 0, 0), executed=False, refusal=("supervisor_not_active", latch))
+    assert out.state is State.LATCHED and out.reasons == (why,)
+    # The latch falls once this gate is closed. The next release by the operator is good for both.
+    assert settle(s, now=1.3, steps=100, refusal=("supervisor_not_active",)).state is State.LATCHED
+    assert s.arm(3.4) and s.step(healthy(3.42)).state is State.ACTIVE
+    # Before anybody has armed the robot it is nobody's business.
+    s = SafetySupervisor()
+    for k in range(60):
+        s.step(healthy(0.02 * k, refusal=(latch,)))
+    assert s.arm(1.2)
+
+
+@pytest.mark.parametrize("why", ["remote_offline", "rpc_failing"])
+def test_an_adapter_that_does_not_pass_the_commands_on_disarms(why):
+    """A short refusal ends by itself, a long one needs an operator. The robot need not have been told to walk in the meantime."""
+    s = active()
+    assert settle(s, steps=50, refusal=(why,)).state is State.ACTIVE
+    assert settle(s, now=2.2, steps=50).state is State.ACTIVE and settle(s, now=3.2, steps=60, refusal=(why,)).state is State.ACTIVE
+    out = settle(s, now=4.4, steps=20, refusal=(why,))
+    assert out.state is State.LATCHED and out.reasons == ("commands_refused",)
 
 
 # ---- local planner --------------------------------------------------------------------------------------
@@ -296,6 +352,26 @@ def test_a_robot_that_is_held_now_and_then_still_notices_that_it_is_stuck():
     # A turn that has begun is finished as well, not begun anew after every pause.
     end = next(k for k in range(begin, len(log)) if log[k][0] != "recovery")
     assert 2.2 < 0.1 * sum(free for _, free in log[begin:end]) < 2.6
+
+
+def person(t, x, y, vx):
+    return SimpleNamespace(position=np.array([x, y]), velocity=np.array([vx, 0.0]), radius=0.3, hits=9, t=t, covariance=0.01 * np.eye(4))
+
+
+@pytest.mark.parametrize("who, turning, first", [(None, False, 6.0), ((-2.0, 1.8), False, 26.0), (None, True, 6.0), ((0.0, 1.0), True, 26.0), ((0.0, 1.8), True, 6.0)],
+                         ids=["alone", "people", "last turn", "last turn, people", "last turn, people elsewhere"])
+def test_people_nearby_excuse_a_robot_that_does_not_get_on_for_a_while(who, turning, first):
+    """Somebody who walks about may be in the way and will go away. But a robot that has not come closer for so long is stuck, whoever
+    walks past it. A turn on the spot is only hindered by those who are close."""
+    nav, view, T, modes = LocalNavigator(NavigatorConfig()), Room().view(), np.eye(4), []
+    if not turning:
+        T[0, 3] = -2.0
+    for t in np.arange(0.0, 40.0, 0.1):
+        side = 1 if t % 4 < 2 else -1                     # to and fro, slowly enough to stay in the picture
+        view.tracks[:] = [] if who is None else [person(t, who[0] + 0.05 * side, who[1], 0.4 * side)]
+        nav.accept(Guidance(t, np.eye(4), Goal(1, np.zeros(2), 1.5 if turning else None), np.array([T[:2, 3], [0.0, 0.0]])))
+        modes.append(nav.step(t, view, T, np.zeros(3), 0.15).mode.value)
+    assert modes.index("recovery") == pytest.approx(10 * first, abs=3)
 
 
 def test_a_robot_waits_between_its_attempts():

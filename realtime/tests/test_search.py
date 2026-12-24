@@ -595,15 +595,17 @@ def test_a_large_unknown_area_costs_nothing(run, monkeypatch):
     assert most and max(most) < 1.2 * known < 0.3
 
 
-def test_a_turn_that_did_not_work_is_not_tried_again_with_as_little_room(run, monkeypatch):
-    k, room, asked = Task(run), 0.44, []
+@pytest.mark.parametrize("room", [0.44, 0.9])
+def test_a_turn_that_did_not_work_is_not_tried_again_with_as_little_room(run, monkeypatch, room):
+    """Where there was plenty of room it has failed for another reason, and narrow hallways are still worth a look."""
+    k, asked = Task(run), []
 
     def view(unseen, state, esdf, origin, cell, travel, start, yaw, ground, eye, color, c):
         asked.append(c.clearance)
         return ViewPlace(np.array(start[:2]) + 0.1, 0.0, 2.0, 1.0, np.array(start[:2]) + [[3.0, 0.0]], room)
     monkeypatch.setattr("realtime.runtime.search.next_view", view)
     assert k.go(1.0) is SearchState.SCANNING and k.go(1.0, "failed") is SearchState.SCANNING
-    assert asked[0] <= room < asked[-1] < room + 0.05
+    assert asked[0] <= room < asked[-1] < room + 0.05 if room < 0.55 else asked[-1] == asked[0]
 
 
 def test_a_picture_knows_what_it_could_have_shown(run):
