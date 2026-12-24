@@ -255,6 +255,20 @@ def test_solver_drops_noise_curvature_and_respects_prior():
     assert np.sqrt(s.covariance[1, 1]) == pytest.approx(0.03) and np.sqrt(s.covariance[0, 0]) < 1e-3
 
 
+def test_a_fixed_direction_is_neither_estimated_nor_counted():
+    """The height is poorly known, as on flat ground. Without `fixed` it keeps the estimate from converging."""
+    up, error, rng = np.r_[0, 0, 0, 0, -0.8, 0.6, 0, 0], np.r_[np.full(7, 0.01), 0], np.random.default_rng(0)
+    rest = np.eye(8) - np.outer(up, up)
+    H = rest @ np.diag([1e6, 1e6, 1e6, 1e5, 1e5, 1e5, 1e6, 0]) @ rest + 1e3 * np.outer(up, up)
+    c, free = OnlineCalibrator(TRUE, OnlineConfig(fixed=tuple(up))), OnlineCalibrator(TRUE)
+    for _ in range(20):
+        noise = 300 * rng.normal(size=8)
+        s, t = ([x.add(H, H @ x.x.minus(TRUE.plus(error)) + noise, 100.0, 100), x.update()][1] for x in (c, free))
+    d = s.calibration.minus(TRUE)
+    assert abs(up @ d) < 1e-9 and np.allclose(d, rest @ error, atol=2e-3)
+    assert s.health is Health.CONVERGED and t.health is Health.TRACKING
+
+
 def test_groups_with_outlying_cost_are_rejected():
     c = OnlineCalibrator(TRUE)
     H = np.eye(8)

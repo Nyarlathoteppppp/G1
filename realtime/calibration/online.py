@@ -49,6 +49,8 @@ class OnlineConfig:
     change_size: float = 1.5         # the mounting has moved when new data ask for this many target sigmas ...
     change_sigma: float = 3.0        # ... that is this significant
     max_deviation: float = 3.0       # from the nominal value, in prior standard deviations
+    # Direction of d that is not estimated and does not count for the precision, for example up for a robot on flat ground.
+    fixed: tuple = (0.0,) * 8
 
 
 @dataclass
@@ -75,25 +77,28 @@ class Solution:
 
 
 def solve_observable(H: np.ndarray, b: np.ndarray, noise: np.ndarray, offset: np.ndarray, prior: np.ndarray, max_ratio: float,
-                     dependence: float = 2.0, min_t: float = 3.0) -> Solution:
+                     dependence: float = 2.0, min_t: float = 3.0, fixed: np.ndarray | None = None) -> Solution:
     """Combines groups of normal equations H (n, 8, 8), b (n, 8) with the prior. `noise` has the shape of H.
 
     `offset` is the current state relative to the prior mean. `dependence` inflates the scatter of b because
     neighbouring groups share images. A direction is used when its standard deviation is below max_ratio of
     the prior and when its curvature exceeds min_t times the curvature that gradient noise can produce.
+    `fixed`: unit vector, in units of the prior sigma, along which no step is taken.
     """
     free = prior > 0
     p = prior[free]
+    n = np.zeros(len(p)) if fixed is None else fixed[free]
+    Q = np.eye(len(p)) - np.outer(n, n)
 
     def scale(M: np.ndarray) -> np.ndarray:
         return M[:, free][:, :, free] * p[:, None] * p
 
-    Hs, bs = scale(H), b[:, free] * p
+    Hs, bs = Q @ scale(H) @ Q, b[:, free] * p @ Q
     val, vec = np.linalg.eigh(Hs.sum(0))
     g = bs @ vec
     t = val / (np.sqrt((np.einsum("ji,njk,ki->ni", vec, scale(noise), vec) ** 2).sum(0)) + 1e-12)
     # Scatter at the solution of the data alone; before the first step b is dominated by the common error.
-    sig = t > min_t
+    sig = (t > min_t) & (np.abs(n @ vec) < 0.5)
     rest = g + np.einsum("ji,njk,k->ni", vec, Hs, vec[:, sig] @ (-g.sum(0)[sig] / val[sig]))
     var = np.where(sig, dependence * (rest ** 2).sum(0) / np.maximum(val, 1e-12) ** 2, np.inf)
     ok = var < max_ratio ** 2
@@ -133,6 +138,8 @@ class OnlineCalibrator:
         self.nominal, self.x = nominal, start or nominal
         self._held = self.x
         self.prior = np.asarray(self.cfg.prior_sigma, float)
+        n = self.prior * np.asarray(self.cfg.fixed, float)
+        self.fixed = n / max(float(np.linalg.norm(n)), 1e-12)
         self.H, self.N, self.b, self.w = np.zeros((0, 8, 8)), np.zeros((0, 8, 8)), np.zeros((0, 8)), np.zeros(0)
         self.rejected, self.changed = 0, False
         self._costs: deque[float] = deque(maxlen=50)
@@ -171,7 +178,7 @@ class OnlineCalibrator:
         if self.groups >= c.min_groups:
             offset = self.x.minus(self.nominal)
             w = self.w[:, None, None]
-            self._solution = solve_observable(self.H * w, self.b * w[:, 0], self.N * w, offset, self.prior, c.max_ratio)
+            self._solution = solve_observable(self.H * w, self.b * w[:, 0], self.N * w, offset, self.prior, c.max_ratio, fixed=self.fixed)
             d = self._solution.step
             size = float(np.linalg.norm(d[on] / self.prior[on]))
             d = d * min(1.0, c.max_step / max(size, 1e-12))
@@ -183,7 +190,7 @@ class OnlineCalibrator:
 
     def contradiction(self, H: np.ndarray, b: np.ndarray, noise: np.ndarray) -> np.ndarray | None:
         """The step that these groups alone ask for, if it is large and significant."""
-        s = solve_observable(H, b, noise, np.zeros(8), self.prior, self.cfg.max_ratio)
+        s = solve_observable(H, b, noise, np.zeros(8), self.prior, self.cfg.max_ratio, fixed=self.fixed)
         sigma = np.sqrt(np.diag(s.covariance) + np.asarray(self.cfg.floor_sigma) ** 2)
         size = self.cfg.change_size * np.asarray(self.cfg.target_sigma)
         return s.step if ((np.abs(s.step) > size) & (np.abs(s.step) > self.cfg.change_sigma * sigma)).any() else None
@@ -195,7 +202,7 @@ class OnlineCalibrator:
         c, reasons, on = self.cfg, [], self.prior > 0
         s = self.sigma()
         off = np.abs(self.x.minus(self.nominal))[on] / self.prior[on]
-        wide = on & (s > np.asarray(c.target_sigma))
+        wide = on & (s ** 2 - (self.prior * self.fixed) ** 2 > np.asarray(c.target_sigma) ** 2)
         if self.groups < c.min_groups:
             health = Health.COLLECTING
         else:
