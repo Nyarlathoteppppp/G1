@@ -1,6 +1,7 @@
 """Connections between processes that start, stop and restart independently."""
 from __future__ import annotations
 
+import fcntl
 import json
 import os
 import socket
@@ -10,6 +11,31 @@ import numpy as np
 
 from .channels import SharedLatest, SharedRing
 from .contract import PREFIX, ring, slot
+
+
+class Lock:
+    """Exclusive right to something for the life of a process. A second one of the same kind would replace the channels of the
+    first and remove them when it ends, and two that are allowed to move the robot would both command it."""
+
+    def __init__(self, name: str):
+        self.path = f"/dev/shm/{name}.lock"
+        while True:
+            try:
+                self._file = os.fdopen(os.open(self.path, os.O_CREAT | os.O_RDWR, 0o666), "r+")
+                fcntl.flock(self._file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except OSError as e:
+                raise SystemExit(f"another process is running that holds {self.path}, or it is not accessible: {e}") from None
+            try:
+                if os.stat(self.path).st_ino == os.fstat(self._file.fileno()).st_ino:
+                    return
+            except FileNotFoundError:
+                pass
+            self._file.close()                       # the one before has just removed it
+
+    def close(self) -> None:
+        if not self._file.closed:
+            os.unlink(self.path)
+            self._file.close()
 
 
 class Link:
@@ -57,6 +83,7 @@ class Link:
 
 class Inbox:
     """Requests of an operator or of another program, as JSON datagrams on a Unix socket only this user can open.
+    It is the first thing a process creates, because there can be only one at a time under this name.
 
     A request that `ask` has given up on is not carried out later, when nobody expects the robot to move any more."""
 
@@ -64,6 +91,7 @@ class Inbox:
 
     def __init__(self, name: str, prefix: str = PREFIX):
         self.path = f"/dev/shm/{prefix}{name}.sock"
+        self._lock = Lock(prefix + name)
         try:
             os.unlink(self.path)
         except FileNotFoundError:
@@ -105,6 +133,7 @@ class Inbox:
             os.unlink(self.path)
         except FileNotFoundError:
             pass
+        self._lock.close()
 
 
 def ask(name: str, message: dict, timeout: float = 2.0, prefix: str = PREFIX) -> dict:

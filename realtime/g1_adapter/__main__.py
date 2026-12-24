@@ -9,7 +9,6 @@ Real motion needs --live, the confirmation variable, a registered robot and all 
 from __future__ import annotations
 
 import argparse
-import fcntl
 import json
 import os
 import signal
@@ -20,22 +19,11 @@ from pathlib import Path
 import numpy as np
 
 from realtime.runtime import contract
+from realtime.runtime.links import Lock
 
 from . import dds
 from .dds_source import DdsSource, SensorHub, SourceConfig
 from .motion import CONFIRM_VARIABLE, DdsSportPort, MotionGate, SinkConfig, SportSink, host_identity, make_permit
-
-
-def lock_instance(name: str):
-    """Exclusive lock for the life of the process. A second adapter would delete the channels of the first one,
-    and two live ones would both command the robot."""
-    path = f"/dev/shm/{name}.lock"
-    try:
-        f = os.fdopen(os.open(path, os.O_CREAT | os.O_RDWR, 0o666), "r+")
-        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except OSError as e:
-        raise SystemExit(f"another adapter is running or {path} is not accessible: {e}") from None
-    return f
 
 
 class CommandInput:
@@ -200,9 +188,9 @@ def main(argv=None) -> int:
     if a.live and permit.robot is None:
         print(f"this computer: {host_identity()}; {permit.error or 'no matching entry in the registry'}", flush=True)
 
-    locks = [lock_instance(f"{a.prefix}{contract.ADAPTER}")]
+    locks = [Lock(f"{a.prefix}{contract.ADAPTER}")]
     if not static:
-        locks.append(lock_instance(f"g1_adapter_live_domain{a.domain}"))
+        locks.append(Lock(f"g1_adapter_live_domain{a.domain}"))
 
     stop = threading.Event()
     for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):

@@ -27,7 +27,7 @@ import time
 from pathlib import Path
 
 from realtime.runtime import contract
-from realtime.runtime.links import ask
+from realtime.runtime.links import Lock, ask
 from realtime.runtime.map_files import INDEX, keep_earlier, put_away, read_index
 
 ROOT = str(Path(__file__).resolve().parents[2])
@@ -35,9 +35,11 @@ ROOT = str(Path(__file__).resolve().parents[2])
 
 # ---- children ---------------------------------------------------------------------------------------
 def _stop_event() -> threading.Event:
+    """Set when the program shall end, also when its terminal is closed, unless `nohup` has asked not to."""
     stop = threading.Event()
-    for s in (signal.SIGTERM, signal.SIGINT):
-        signal.signal(s, lambda *_: stop.set())
+    for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        if signal.getsignal(s) is not signal.SIG_IGN:
+            signal.signal(s, lambda *_: stop.set())
     return stop
 
 
@@ -153,7 +155,8 @@ def info(a: argparse.Namespace) -> int:
 
 # ---- parent -----------------------------------------------------------------------------------------
 class Child:
-    """One process, restarted with growing delay when it ends by itself."""
+    """One process, restarted with growing delay when it ends by itself. It is told to end when this one dies, however that
+    happens: a robot must not walk on when nobody can restart its processes any more."""
 
     def __init__(self, name: str, args: list[str], restart: bool = True, nice: int = 0, python: str = sys.executable):
         self.name, self.args, self.restart, self.nice, self.python = name, args, restart, nice, python
@@ -165,7 +168,8 @@ class Child:
         if self.starts and self.revive is not None:
             self.args = self.revive(self._lived)
         self.began = time.monotonic()
-        code = f"import sys; sys.path.insert(0, {ROOT!r}); sys.argv = sys.argv[1:]; import runpy; runpy.run_module(sys.argv[0], run_name='__main__', alter_sys=True)"
+        code = (f"import ctypes, os, signal, sys; ctypes.CDLL(None).prctl(1, signal.SIGTERM); os.getppid() == {os.getpid()} or sys.exit(1); "      # 1: PR_SET_PDEATHSIG
+                f"sys.path.insert(0, {ROOT!r}); sys.argv = sys.argv[1:]; import runpy; runpy.run_module(sys.argv[0], run_name='__main__', alter_sys=True)")
         self.process = subprocess.Popen([self.python, "-I", "-c", code, *self.args], start_new_session=False)
         self.starts += 1
         if self.nice:
@@ -243,13 +247,21 @@ def one_depth_camera(names: list[str]) -> None:
 
 
 def run(a: argparse.Namespace) -> int:
+    if a.sim or a.replay:                    # never on the channels an adapter may be listening to
+        a.prefix = {contract.PREFIX: "sim_" if a.sim else "replay_"}.get(a.prefix, a.prefix)
+    lock = Lock(f"{a.prefix}run")            # before anything is touched that belongs to the one that is running
+    try:
+        return _run(a)
+    finally:
+        lock.close()
+
+
+def _run(a: argparse.Namespace) -> int:
     one_depth_camera(a.camera)
     if a.map and not read_index(a.map)["maps"]:
         raise SystemExit(f"{a.map} holds no map")
     if a.autosave and not (a.map and Path(a.map).resolve() == Path(a.autosave).resolve()) and (kept := keep_earlier(a.autosave)):
         print(f"the autosave of an earlier run is kept as {kept}", flush=True)
-    if a.sim or a.replay:                    # never on the channels an adapter may be listening to
-        a.prefix = {contract.PREFIX: "sim_" if a.sim else "replay_"}.get(a.prefix, a.prefix)
     if a.log:
         Path(a.log).mkdir(parents=True, exist_ok=True)
     common = ["--prefix", a.prefix] + (["--log", a.log] if a.log else [])

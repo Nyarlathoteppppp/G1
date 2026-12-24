@@ -36,9 +36,9 @@ class CameraProcess:
     def __init__(self, cam: CameraModel, source: dict, index: int = 0, prefix: str = contract.PREFIX, opener=open_camera):
         self.cam, self.source, self.index, self.prefix, self._opener = cam, source, index, prefix, opener
         self.lat = LatencyRecorder()
+        self.inbox = Inbox(f"camera_{index}", prefix)
         self.slot = contract.slot(contract.IMAGE.format(index), True, 3 * cam.width * cam.height, prefix) if source.get("color", True) else None
         self.near = contract.slot(contract.NEAR, True, prefix=prefix) if "depth" in source else None
-        self.inbox = Inbox(f"camera_{index}", prefix)
         pair = lambda v: tuple(v) if isinstance(v, (list, tuple)) else (v, v)
         self.control = ExposureControl(pair(source.get("exposure", (0.0002, 0.005))), pair(source.get("gain", (16.0, 128.0))))
         self.period = 1.0 / float(source.get("publish", 15.0))

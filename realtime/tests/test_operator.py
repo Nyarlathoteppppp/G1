@@ -1,5 +1,10 @@
 """What an operator or another program asks for: too late, at a bad moment, or without sense. No simulation."""
+import os
+import signal
+import subprocess
+import sys
 import time
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -7,11 +12,11 @@ import pytest
 
 from realtime.config import g1
 from realtime.geometry import make, rot
-from realtime.runtime import contract
+from realtime.runtime import app, contract
 from realtime.runtime.links import Inbox, ask
 from realtime.runtime.map_server import MapServer
 from realtime.runtime.messages import Goal, Guidance, Report, ScanPacket
-from realtime.runtime.processes import Mapping
+from realtime.runtime.processes import Control, ControlConfig, Mapping
 from realtime.runtime.search import SearchState
 from realtime.simulation.world import SCENES
 
@@ -113,6 +118,104 @@ def test_a_new_task_does_not_inherit_the_troubles_of_an_old_one(run):
         m.report = Report(k, second.id, "explore", 0, 0)
         m.background(20.0 + k)
     assert m.planner.path is not None and not m.planner._visited
+
+
+def test_goals_far_beyond_the_map_are_refused(run, mapping):
+    """The planner needs a grid that reaches the goal, and meanwhile the mapping process answers nobody."""
+    m = mapping()
+    feed(m.map, run[1][:12])
+    for x, ok in ((90.0, True), (150.0, False), (-3000.0, False)):
+        m._request({"do": "goto", "x": x, "y": 0.5})
+        assert m.answers[-1]["ok"] is ok, x
+    m.map.background(time.monotonic())
+    assert m.map.grid.state.size < 3e6
+
+
+def test_a_goal_never_has_a_number_that_the_local_half_knows(run, mapping):
+    """It would take the new goal for the one at which it has arrived, and stay there."""
+    m = mapping()
+    slot = contract.slot(contract.REPORT, True, prefix=m.report.prefix)
+    slot.write(Report(time.monotonic(), 7, "arrived", 0, 0).buffer())
+    m.step()
+    feed(m.map, run[1][:12])
+    m._request({"do": "goto", "x": 1.0, "y": 0.5})
+    assert m.answers[-1]["goal"] == 8
+    slot.close()
+
+
+@pytest.mark.parametrize("path", ["", "live"])
+def test_a_map_needs_a_place(run, mapping, path):
+    """The directory of the mapping process is not the one in which the operator is."""
+    m = mapping()
+    feed(m.map, run[1][:12])
+    m._request({"do": "save", "path": path})
+    assert not m.answers[-1]["ok"] and not m._jobs
+
+
+def test_arming_is_answered_with_what_it_has_done():
+    c = Control(g1.core_config(), ControlConfig(), f"operator{time.monotonic_ns()}_")
+    answers = []
+    c.inbox.reply = lambda q, a: answers.append(a)
+    c._operator({"do": "arm"}, 10.0)
+    c.front.safety._healthy_since = 5.0
+    c._operator({"do": "arm"}, 10.0)
+    assert [(a["ok"], a["armed"]) for a in answers] == [(False, False), (True, True)]
+    c.close()
+
+
+# ---- processes --------------------------------------------------------------------------------------------
+def test_a_second_program_leaves_the_channels_of_the_first_alone():
+    """It would replace them, and remove them when it ends. The first one would then neither see nor hear, not even `disarm`."""
+    prefix = f"operator{time.monotonic_ns()}_"
+    c = Control(g1.core_config(), ControlConfig(), prefix)
+    before = os.stat(c.inbox.path).st_ino
+    with pytest.raises(SystemExit):
+        Control(g1.core_config(), ControlConfig(), prefix)
+    assert os.stat(c.inbox.path).st_ino == before and Path(f"/dev/shm/{prefix}{contract.COMMAND}").exists()
+    c.close()
+    Control(g1.core_config(), ControlConfig(), prefix).close()             # the next one may
+
+
+def test_the_program_cannot_be_started_twice(monkeypatch):
+    prefix = f"operator{time.monotonic_ns()}_"
+    started = []
+    monkeypatch.setattr(app.Child, "start", lambda self: started.append(self.name))
+    monkeypatch.setattr(app, "_stop_event", lambda: SimpleNamespace(wait=lambda t: started and app.main(["run", "--prefix", prefix])))
+    with pytest.raises(SystemExit):
+        app.main(["run", "--prefix", prefix])
+    assert started == ["control", "mapping"]
+
+
+@pytest.mark.parametrize("why", ["the parent was killed", "the terminal was closed"])
+def test_nothing_goes_on_without_the_operator(why):
+    """Nobody could stop or restart these processes any more."""
+    prefix = f"operator{time.monotonic_ns()}_"
+    code = (f"import sys, time; sys.path.insert(0, {app.ROOT!r}); from realtime.runtime.app import Child; "
+            f"c = Child('control', ['realtime.runtime.app', 'control', '--prefix', {prefix!r}]); c.start(); print(c.process.pid, flush=True); time.sleep(60)")
+    parent = subprocess.Popen([sys.executable, "-I", "-c", code], stdout=subprocess.PIPE, text=True)
+    pid, command = int(parent.stdout.readline()), Path(f"/dev/shm/{prefix}{contract.COMMAND}")
+
+    def wait(done, seconds):
+        end = time.monotonic() + seconds
+        while not done() and time.monotonic() < end:
+            time.sleep(0.05)
+        return done()
+
+    def answers():
+        try:
+            return ask("control", {"do": "status"}, 0.5, prefix)["ok"]
+        except (OSError, TimeoutError):
+            return False
+    try:
+        assert wait(answers, 40.0)
+        parent.kill() if why == "the parent was killed" else os.kill(pid, signal.SIGHUP)
+        assert wait(lambda: not command.exists(), 5.0)                     # it has ended in good order
+    finally:
+        parent.kill(), parent.wait()
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
 
 
 # ---- the simulated robot with real processes --------------------------------------------------------------

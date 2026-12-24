@@ -90,6 +90,10 @@ class GlobalGrid:
         self.recompose(poses)
 
     # ---- composition --------------------------------------------------------------------------
+    def covers(self, p: np.ndarray) -> bool:
+        x, y = np.floor((np.asarray(p, float) - self.origin) / self.cell)
+        return bool(0 <= x < self.state.shape[1] and 0 <= y < self.state.shape[0])
+
     def _grow(self, lo: np.ndarray, hi: np.ndarray) -> None:
         """Makes sure that the box [lo, hi] (metres) is covered."""
         a, b = np.floor(lo / self.cell).astype(int), np.ceil(hi / self.cell).astype(int) + 1

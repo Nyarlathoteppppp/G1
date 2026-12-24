@@ -22,7 +22,7 @@ import pytest
 
 from realtime.g1_adapter import dds
 from realtime.g1_adapter import messages as M
-from realtime.g1_adapter.__main__ import Adapter, CommandInput, lock_instance, poll_fsm
+from realtime.g1_adapter.__main__ import Adapter, CommandInput, poll_fsm
 from realtime.g1_adapter.dds import require_cyclonedds
 from realtime.g1_adapter.dds_source import HostClock, SensorHub
 from realtime.g1_adapter.motion import (CONFIRM_PHRASE, CONFIRM_VARIABLE, DdsSportPort, LimitConfig, Limiter, MotionGate, Permit, SinkConfig,
@@ -30,6 +30,7 @@ from realtime.g1_adapter.motion import (CONFIRM_PHRASE, CONFIRM_VARIABLE, DdsSpo
 from realtime.g1_adapter.probe import Survey, report, timing
 from realtime.runtime import contract
 from realtime.runtime.contract import RobotState
+from realtime.runtime.links import Lock
 
 
 # ---- messages --------------------------------------------------------------------------------------
@@ -491,14 +492,12 @@ def test_main_loop_from_the_command_slot_to_the_port(hub):
 
 def test_only_one_adapter_per_prefix():
     name = f"t{os.getpid()}_lock"
-    f = lock_instance(name)
-    try:
-        with pytest.raises(SystemExit, match="another adapter"):
-            lock_instance(name)
-        f.close()
-        lock_instance(name).close()
-    finally:
-        Path(f"/dev/shm/{name}.lock").unlink()
+    f = Lock(name)
+    with pytest.raises(SystemExit, match="another process"):
+        Lock(name)
+    f.close()
+    Lock(name).close()
+    assert not Path(f"/dev/shm/{name}.lock").exists()
 
 
 def test_fsm_fallback_only_without_the_topic(hub):

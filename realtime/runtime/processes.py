@@ -23,6 +23,7 @@ import time
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -87,6 +88,7 @@ class ThreadGroup:
 class Control:
     def __init__(self, config: CoreConfig, control: ControlConfig | None = None, prefix: str = contract.PREFIX):
         self.cfg, self.ctl = config, control or ControlConfig()
+        self.inbox = Inbox("control", prefix)
         self.lat = LatencyRecorder()
         self.front = FrontEnd(config, self.lat, session=time.time())
         self.imu, self.scan = Link(contract.IMU, "ring", prefix), Link(contract.SCAN, "ring", prefix)
@@ -94,7 +96,6 @@ class Control:
         self.odom = contract.ring(contract.ODOM, True, prefix)
         self.report = contract.slot(contract.REPORT, True, prefix=prefix)
         self.command = contract.slot(contract.COMMAND, True, prefix=prefix)
-        self.inbox = Inbox("control", prefix)
         self.robot_state: contract.RobotState | None = None
         self.adapter_status: dict | None = None
         self._new_scan = threading.Event()
@@ -204,7 +205,7 @@ class Control:
         core, what = self.front, m.get("do")
         if what == "arm":
             ok = core.safety.arm(now)
-            self.inbox.reply(m, {"ok": ok, "state": core.safety.state.value, "reasons": list(core.last_safety.reasons) if core.last_safety else []})
+            self.inbox.reply(m, {"ok": ok, "armed": ok, "reasons": [] if ok or core.last_safety is None else list(core.last_safety.reasons)})
         elif what in ("disarm", "stop"):
             core.safety.disarm(now)
             self.inbox.reply(m, {"ok": True})
@@ -305,11 +306,12 @@ class Mapping:
     `detector`: see `Semantics`, needed for `find`. `stored`: directory of maps to go on with. `resume`: the autosave of a mapping
     process of this run that has died, used instead of it."""
 
-    FARTHEST = 300.0                                    # distance of a goal [m]; the planner needs a grid that reaches it
+    FARTHEST = 100.0                                    # distance of a goal outside of the map [m]; the planner needs a grid that reaches it
 
     def __init__(self, config: CoreConfig, cameras: dict[int, CameraModel] | None = None, view=None, prefix: str = contract.PREFIX,
                  stored: str | None = None, autosave: str | None = None, autosave_period: float = 60.0, detector=None, resume: str | None = None):
         self.cfg = config
+        self.inbox = Inbox("mapping", prefix)
         self.lat = LatencyRecorder()
         self._left = self._left_behind(prefix)
         self.map = self._first_map(stored, resume)
@@ -327,7 +329,6 @@ class Mapping:
         self.odom, self.report = Link(contract.ODOM, "ring", prefix), Link(contract.REPORT, prefix=prefix)
         self.images = {k: Link(contract.IMAGE.format(k), prefix=prefix) for k in self.cameras}
         self.guidance = contract.slot(contract.GUIDANCE, True, prefix=prefix)
-        self.inbox = Inbox("mapping", prefix)
         self._next_background = self._next_view = 0.0
         self.source = MapView(self)
         self.view = view(self.source) if view else None
@@ -367,6 +368,7 @@ class Mapping:
         r = self.report.read()
         if r is not None:
             m.report = Report.read(r[1])
+            m.planner.count_on(m.report.goal_id)
         p = self.odom.read()
         if p is not None:
             busy = True
@@ -449,8 +451,8 @@ class Mapping:
                     raise ValueError("the robot has not been recognised in the stored map yet, so its coordinates mean nothing; "
                                      "with --here they are those of the map that is shown now")
                 p, yaw = np.array([float(q["x"]), float(q["y"])]), None if q.get("yaw") is None else float(q["yaw"])
-                if not np.isfinite([*p, yaw or 0.0]).all() or np.linalg.norm(p - self.map.T_map_body()[:2, 3]) > self.FARTHEST:
-                    raise ValueError(f"a goal has finite coordinates and is at most {self.FARTHEST:.0f} m away")
+                if not np.isfinite([*p, yaw or 0.0]).all() or (np.linalg.norm(p - self.map.T_map_body()[:2, 3]) > self.FARTHEST and not self.map.grid.covers(p)):
+                    raise ValueError(f"a goal has finite coordinates and is on the map or at most {self.FARTHEST:.0f} m away")
                 answer["goal"] = plan.go_to(p, yaw, str(q.get("label", ""))).id
             elif what == "explore":
                 answer["goal"] = plan.explore(str(q.get("label", ""))).id
@@ -461,6 +463,8 @@ class Mapping:
                     self._left = replace(self._left, goal=None, phrase="")
                 self.map.cancel(time.monotonic())
             elif what == "save":
+                if not Path(q["path"]).is_absolute():   # this process may run in another directory than the operator
+                    raise ValueError("the directory has to be given with its whole path")
                 self._store(q["path"], request=q)
                 return                                  # `_write_next` will answer
             elif what == "status":

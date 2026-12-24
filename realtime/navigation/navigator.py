@@ -126,6 +126,10 @@ class GlobalPlanner:
         self._visited = [move(v) for v in self._visited]
         self._last = -np.inf                     # plan again at the next opportunity
 
+    def count_on(self, known: int) -> None:
+        """The local half knows a goal under this number, perhaps from a planner before this one. The next goal gets another."""
+        self._count = max(self._count, known)
+
     def _next(self) -> int:
         self._count += 1
         return self._count
