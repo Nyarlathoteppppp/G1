@@ -394,7 +394,7 @@ class Mapping:
         if self.view is not None and now >= self._next_view:
             self._next_view = now + 0.1
             self.view.update(now)
-        if self.autosave and now >= self._next_save and not self._jobs:
+        if self.autosave and now >= self._next_save and not self._jobs and m.packet is not None:
             self._next_save = now + self.autosave_period
             self._store(self.autosave, everything=True)
         self._write_next()

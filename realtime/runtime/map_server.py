@@ -378,4 +378,4 @@ class MapServer:
 
     @property
     def nbytes(self) -> int:
-        return self.color.bytes + self.backend.bytes() + self.grid.nbytes
+        return sum(m.color.bytes + m.backend.bytes() + m.grid.nbytes for m in (self, *self.stored))

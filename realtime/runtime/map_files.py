@@ -56,6 +56,18 @@ def put_away(path: str | Path) -> Path:
     return path.rename(path.with_name(f"{path.name}_failed_{secrets.token_hex(3)}"))
 
 
+def keep_earlier(path: str | Path) -> Path | None:
+    """Renames the maps of an earlier run to `<name>_before`, because this one is going to replace them. Those that had been
+    there under this name are removed. Returns None when there was nothing to keep."""
+    path = Path(path).resolve()
+    if not read_index(path)["maps"]:
+        return None
+    kept = path.with_name(f"{path.name}_before")
+    if (kept / INDEX).exists():
+        shutil.rmtree(kept)
+    return path.rename(kept.with_name(f"{kept.name}_{secrets.token_hex(3)}") if kept.exists() else kept)
+
+
 def sync(path: Path) -> None:
     """Waits until a file or directory is on the disk. Without it the index could survive a power cut and the maps not."""
     fd = os.open(path, os.O_RDONLY)

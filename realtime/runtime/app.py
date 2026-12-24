@@ -28,7 +28,7 @@ from pathlib import Path
 
 from realtime.runtime import contract
 from realtime.runtime.links import ask
-from realtime.runtime.map_files import INDEX, put_away, read_index
+from realtime.runtime.map_files import INDEX, keep_earlier, put_away, read_index
 
 ROOT = str(Path(__file__).resolve().parents[2])
 
@@ -246,6 +246,8 @@ def run(a: argparse.Namespace) -> int:
     one_depth_camera(a.camera)
     if a.map and not read_index(a.map)["maps"]:
         raise SystemExit(f"{a.map} holds no map")
+    if a.autosave and not (a.map and Path(a.map).resolve() == Path(a.autosave).resolve()) and (kept := keep_earlier(a.autosave)):
+        print(f"the autosave of an earlier run is kept as {kept}", flush=True)
     if a.sim or a.replay:                    # never on the channels an adapter may be listening to
         a.prefix = {contract.PREFIX: "sim_" if a.sim else "replay_"}.get(a.prefix, a.prefix)
     if a.log:

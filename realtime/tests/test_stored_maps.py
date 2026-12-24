@@ -15,7 +15,7 @@ import pytest
 from realtime.config import g1
 from realtime.geometry import inv, make, rot
 from realtime.mapping.backend import MapBackend
-from realtime.runtime import app, contract
+from realtime.runtime import app, contract, map_files
 from realtime.runtime.map_files import INDEX, read_index
 from realtime.runtime.map_server import MapServer
 from realtime.runtime.messages import Guidance, ScanPacket, pack
@@ -410,6 +410,30 @@ def test_saving_takes_its_turn_and_the_map_goes_on_meanwhile(run, mapping, tmp_p
     m.autosave = None
     until(m, lambda: len(m.answers) == 2)
     assert [a["ok"] for a in m.answers] == [True, False] and max(most) == 1 and len(frames(tmp_path / "live")) == 1
+
+
+def test_an_autosave_waits_for_the_first_scan(run, lost, mapping):
+    """A process without a sensor would replace a map by nothing."""
+    m, before = mapping(autosave=str(lost), autosave_period=0.0), (lost / INDEX).read_text()
+    m.step(), m._write_all()
+    assert (lost / INDEX).read_text() == before
+    quick(run[1][:3], m.map)
+    m.step(), m._write_all()
+    assert (lost / INDEX).read_text() != before
+
+
+def test_the_autosave_of_an_earlier_run_is_kept_once_more(lost, office, tmp_path):
+    """After an empty battery the program is started again as usual, and has an autosave one minute later."""
+    content = (lost / INDEX).read_text()
+    kept = map_files.keep_earlier(lost)
+    assert (kept / INDEX).read_text() == content and not lost.exists() and len(frames(kept)) == 2
+    assert map_files.keep_earlier(lost) is None                             # nothing there
+    shutil.copytree(office, lost)
+    assert map_files.keep_earlier(lost) == kept and len(frames(kept)) == 1
+    shutil.copytree(office, lost)
+    (kept / INDEX).unlink()                                                 # not one of these directories
+    other = map_files.keep_earlier(lost)
+    assert other != kept and kept.exists() and len(frames(other)) == 1
 
 
 def test_a_process_that_dies_by_an_error_leaves_its_task(run, monkeypatch):
