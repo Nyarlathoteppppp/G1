@@ -22,6 +22,8 @@ IMU = "imu"            # float64 (k, 7): t, gyro xyz [rad/s], specific force xyz
 SCAN = "scan"          # float32 (n, 4): x, y, z [m] in the LiDAR frame, seconds after t0; header: t0, t_end, arrival
 # Latest-only slots.
 IMAGE = "image_{}"     # uint8 (h, w, 3) BGR; header: t (middle of the exposure), exposure, brightness, camera
+NEAR = "near"          # float32 (n, 3): what a depth camera sees in front of the feet [m], LiDAR IMU frame at t; header: t, lens (its place in that
+                       # frame), arrival, camera. One camera at most.
 ROBOT = "robot"        # float32 (29,): joint positions; header: RobotState
 COMMAND = "command"    # float64 (3,): vx, vy, wz in the body frame; header: CommandHeader
 ADAPTER = "adapter"    # float64 (0,): header: AdapterStatus
@@ -36,7 +38,7 @@ CAPACITY = {
     SCAN: (24, MAX_POINTS * 16),
     ODOM: (24, 3 << 20),       # more than two seconds, so that a loop closure in the mapping process loses nothing
 }
-SLOT_BYTES = {REPORT: 1 << 16, GUIDANCE: 1 << 20, IMAGE: 1920 * 1080 * 3}
+SLOT_BYTES = {REPORT: 1 << 16, GUIDANCE: 1 << 20, IMAGE: 1920 * 1080 * 3, NEAR: 1 << 18}
 
 
 @dataclass

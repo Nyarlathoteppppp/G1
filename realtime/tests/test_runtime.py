@@ -19,6 +19,7 @@ from realtime.runtime.front import FrontEnd
 from realtime.runtime.links import Inbox, Link, ask
 from realtime.runtime.map_server import MapServer
 from realtime.runtime.messages import Goal, Guidance, PoseHistory, Report, ScanPacket, pack, unpack
+from realtime.runtime.processes import Control
 from realtime.runtime.recorder import Player, Recorder, info, read
 
 from .conftest import feed
@@ -127,12 +128,40 @@ def test_control_reports_and_filters_guidance_of_another_session(run):
     assert f.nav.goal is None
 
 
+def test_the_operator_learns_what_the_depth_camera_is_worth():
+    f = FrontEnd(g1.core_config(), session=9.0)
+    assert Report.read(f.report(1.0).buffer()).near is None                      # there is no such camera
+    f.on_depth(0.5, np.zeros((10, 3), np.float32), np.zeros(3))
+    f.near.state = "misaligned"
+    r = Report.read(f.report(1.0).buffer())
+    assert r.near["state"] == "misaligned" and r.near["tilt_deg"] == 0.0
+
+
 def test_commands_follow_the_pelvis_when_the_waist_turns(run):
     f, s = FrontEnd(g1.core_config(), session=8.0), run[1][-1]
     ahead = f.T_imu_body.copy()
     f.on_waist(g1.body_imu(0.4))                                                 # the torso, and the LiDAR with it, looks to the left
     d = inv(s.T_odom_imu @ ahead) @ (s.T_odom_imu @ f.T_imu_body)
     assert yaw_of(d) == pytest.approx(-0.4, abs=1e-6)
+
+
+def test_depth_points_reach_the_front_end_of_the_control_process():
+    prefix = f"{PREFIX}d_"
+    points, lens = np.random.default_rng(0).normal(size=(3000, 3)).astype(np.float32), [0.06, 0.01, 0.42]
+    c = Control(g1.core_config(), prefix=prefix).start()
+    slot = contract.slot(contract.NEAR, True, prefix=prefix)
+    try:
+        assert ask("control", {"do": "status"}, prefix=prefix)["near_field"]["state"] == "silent"
+        end = time.monotonic() + 3
+        while not c.front.near._pictures and time.monotonic() < end:
+            slot.write(points, t=time.monotonic() - 0.03, lens=lens, arrival=time.monotonic(), camera="head")
+            time.sleep(0.05)
+        t, got, place = c.front.near._pictures[-1]
+    finally:
+        slot.close(), c.close()
+    np.testing.assert_array_equal(got, points)
+    np.testing.assert_allclose(place, lens)
+    assert 0 < time.monotonic() - t < 2
 
 
 def test_a_locked_waist_only_turns():
@@ -406,6 +435,30 @@ def test_recording_is_complete_and_survives_a_cut(tmp_path):
     link.close(), p.close()
     for c in (imu, scan, image):
         c.close()
+
+
+def test_depth_points_are_recorded_and_played(tmp_path):
+    slot, r = contract.slot(contract.NEAR, True, prefix=PREFIX), Recorder(tmp_path / "log", prefix=PREFIX)
+    rng, t0, sent, got = np.random.default_rng(1), time.monotonic(), [], []
+    for k in range(12):
+        sent.append(rng.normal(size=(500 + k, 3)).astype(np.float32))
+        slot.write(sent[-1], t=t0 + 0.02 * k, lens=[0.1, 0.2, 0.3], arrival=t0 + 0.02 * k + 0.01, camera="head")
+        r.step()
+        time.sleep(0.02)
+    r.close(), slot.close()
+    assert info(tmp_path / "log")["near"]["messages"] == 12
+    p, link = Player(tmp_path / "log", PREFIX + "q_"), Link(contract.NEAR, prefix=PREFIX + "q_", check=0.0)
+    t = threading.Thread(target=p.run, args=(threading.Event(),))
+    t.start()
+    while t.is_alive():
+        m = link.read()
+        if m is not None:
+            got.append(m)
+        time.sleep(0.001)
+    link.close(), p.close()
+    assert len(got) >= 10 and all(np.array_equal(a, sent[len(a) - 500]) and h["lens"] == [0.1, 0.2, 0.3] for h, a in got)
+    shift = [h["t"] - (t0 + 0.02 * (len(a) - 500)) for h, a in got]
+    assert min(shift) > 0.5 and np.ptp(shift) < 1e-6 and got[-1][0]["arrival"] - got[-1][0]["t"] == pytest.approx(0.01)
 
 
 def test_black_box_deletes_the_oldest(tmp_path):

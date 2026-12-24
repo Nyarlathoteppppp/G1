@@ -88,7 +88,7 @@ class Control:
         self.lat = LatencyRecorder()
         self.front = FrontEnd(config, self.lat, session=time.time())
         self.imu, self.scan = Link(contract.IMU, "ring", prefix), Link(contract.SCAN, "ring", prefix)
-        self.robot, self.adapter, self.guidance = (Link(k, prefix=prefix) for k in (contract.ROBOT, contract.ADAPTER, contract.GUIDANCE))
+        self.robot, self.adapter, self.guidance, self.near = (Link(k, prefix=prefix) for k in (contract.ROBOT, contract.ADAPTER, contract.GUIDANCE, contract.NEAR))
         self.odom = contract.ring(contract.ODOM, True, prefix)
         self.report = contract.slot(contract.REPORT, True, prefix=prefix)
         self.command = contract.slot(contract.COMMAND, True, prefix=prefix)
@@ -118,6 +118,9 @@ class Control:
                     waist = g1.waist_angles(q, s.mode_machine)
                     core.on_feet(s.t, g1.feet_in_imu(q[:12], waist))
                     core.on_waist(g1.body_imu(*waist))
+            m = self.near.read()
+            if m is not None:
+                core.on_depth(m[0]["t"], m[1], np.asarray(m[0]["lens"], float))
 
     def _scans(self) -> None:
         core = self.front
@@ -226,12 +229,12 @@ class Control:
         return {"index": core.index, "mode": core.nav.mode.value, "safety": core.safety.state.value,
                 "reasons": list(core.last_safety.reasons) if core.last_safety else [], "drift_sigma": None if s is None else round(s.drift_sigma, 3),
                 "goal_sigma": round(core.guidance.goal_sigma, 3) if core.guidance else None,
-                "fsm_id": r.fsm_id if r else None, "adapter": self.adapter_status, "events": core.safety.events[-10:],
+                "near_field": core.near.status(), "fsm_id": r.fsm_id if r else None, "adapter": self.adapter_status, "events": core.safety.events[-10:],
                 "lost": {k: c.lost for k, l in (("imu", self.imu), ("scan", self.scan)) if (c := l.channel) is not None}}
 
     def close(self) -> None:
         self.threads.join()
-        for c in (self.imu, self.scan, self.robot, self.adapter, self.guidance, self.odom, self.report, self.command, self.inbox):
+        for c in (self.imu, self.scan, self.robot, self.adapter, self.guidance, self.near, self.odom, self.report, self.command, self.inbox):
             c.close()
 
 
@@ -274,9 +277,7 @@ class MapView:
         r = self._o.map.report
         return SimpleNamespace(global_path=self._o.map.planner.path, local_path=r.local_path, command=r.command, observation_age=r.observation_age, note=r.note)
 
-    @property
-    def adapter(self) -> dict | None:
-        return self._o.map.report.adapter
+    adapter, near_field = (property(lambda s, n=n: getattr(s._o.map.report, n)) for n in ("adapter", "near"))
 
     @property
     def last_safety(self):

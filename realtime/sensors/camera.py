@@ -121,55 +121,37 @@ def fit_radtan(pixels: np.ndarray, rays: np.ndarray, K: np.ndarray) -> tuple[np.
 
 
 # ---- drivers ---------------------------------------------------------------------------------------------------
-class RealSense:
-    """Colour stream of a RealSense camera. Keys of `source`: serial, fps, white_balance.
+class _Stream:
+    """One stream of a RealSense device. Frame metadata carry the clock of the camera. On a Jetson they need the kernel patches or
+    the user-space (RSUSB) build of librealsense; without them only the arrival is known, and `FrameClock.source` says so."""
 
-    Frame metadata carry the clock of the camera. On a Jetson they need the kernel patches or the user-space (RSUSB) build of
-    librealsense; without them only the arrival is known, and `FrameClock.source` says so."""
-
-    EXPOSURE_UNIT = 1e-4                    # the colour sensor counts exposure in 0.1 ms, the depth sensor would use 1 us
-
-    def __init__(self, cam: CameraModel, source: dict, device=None):
-        import pyrealsense2 as rs
-
-        self.rs, serial = rs, str(source.get("serial", ""))
-        if device is None:
-            self._context = rs.context()
-            found = {d.get_info(rs.camera_info.serial_number): d for d in self._context.query_devices()}
-            if serial not in found and (serial or len(found) != 1):
-                raise OSError(f"camera {serial or '(any)'} not found, connected: {sorted(found) or 'none'}" + ("; set source.serial" if len(found) > 1 else ""))
-            device = found[serial] if serial else next(iter(found.values()))
-        self.device, self.sensor = device, device.first_color_sensor()
-        fps = int(source.get("fps", 30))
-        fits = [p for p in self.sensor.get_stream_profiles() if p.stream_type() == rs.stream.color and p.format() == rs.format.bgr8 and p.fps() == fps
-                and (p.as_video_stream_profile().width(), p.as_video_stream_profile().height()) == (cam.width, cam.height)]
-        if not fits:
-            raise OSError(f"no colour stream of {cam.width} x {cam.height} at {fps} Hz (a USB 2 cable offers fewer)")
-        self.fps, self.profile = float(fps), fits[0].as_video_stream_profile()
-        for option, value in ((rs.option.enable_auto_exposure, 0), (rs.option.auto_exposure_priority, 0), (rs.option.enable_auto_white_balance, 0),
-                              (rs.option.white_balance, source.get("white_balance", 4500)), (rs.option.global_time_enabled, 1)):
-            self._set(option, value)
+    def __init__(self, rs, sensor, profile, options: dict):
+        self.rs, self.sensor, self.profile, self.fps = rs, sensor, profile.as_video_stream_profile(), float(profile.fps())
+        for option, value in options.items():
+            self.set(option, value)
         self._frames = rs.frame_queue(1)    # the newest frame only
-        self.sensor.open(self.profile)
-        self.sensor.start(self._frames)
+        sensor.open(self.profile)
+        sensor.start(self._frames)
 
-    def _set(self, option, value: float) -> None:
+    @staticmethod
+    def find(rs, sensor, kind, form, size: tuple, fps: int):
+        """The profile, or None if the camera does not offer it."""
+        for p in sensor.get_stream_profiles():
+            if (p.stream_type(), p.format(), p.fps()) == (kind, form, fps):
+                v = p.as_video_stream_profile()
+                if (v.width(), v.height()) == tuple(size):
+                    return p
+        return None
+
+    def set(self, option, value: float) -> None:
         if self.sensor.supports(option) and not self.sensor.is_option_read_only(option):
             r = self.sensor.get_option_range(option)
             self.sensor.set_option(option, float(np.clip(r.min + round((value - r.min) / (r.step or 1)) * (r.step or 1), r.min, r.max)))
 
-    def set_exposure(self, exposure: float, gain: float) -> None:
-        self._set(self.rs.option.exposure, exposure / self.EXPOSURE_UNIT)
-        self._set(self.rs.option.gain, gain)
-
-    def intrinsics(self) -> tuple[np.ndarray, np.ndarray, float]:
-        """K, D (radtan) of the factory calibration and the largest error of that conversion [pixel]."""
+    @property
+    def K(self) -> np.ndarray:
         i = self.profile.get_intrinsics()
-        K = np.array([[i.fx, 0, i.ppx], [0, i.fy, i.ppy], [0, 0, 1]])
-        v, u = np.mgrid[0:i.height - 1:12j, 0:i.width - 1:16j]
-        pixels = np.stack([u.ravel(), v.ravel()], 1)
-        rays = np.array([self.rs.rs2_deproject_pixel_to_point(i, [float(a), float(b)], 1.0) for a, b in pixels])
-        return K, *fit_radtan(pixels, rays, K)
+        return np.array([[i.fx, 0, i.ppx], [0, i.fy, i.ppy], [0, 0, 1]])
 
     def read(self, timeout: float) -> RawFrame | None:
         ok, frame = self._frames.try_wait_for_frame(int(timeout * 1e3))
@@ -196,6 +178,94 @@ class RealSense:
                 step()
             except RuntimeError:                 # already unplugged
                 pass
+
+
+class DepthStream(_Stream):
+    """Depth pictures (uint16), seen from the left infrared lens; `T_cam_depth` places it in the frame of the colour lens."""
+
+    EXPOSURE = 10_000                       # [us]; in a dark room the camera would expose for a whole picture period and smear what it sees while walking
+
+    def __init__(self, rs, device, table: dict, colour):
+        o, (size, fps) = rs.option, self.wanted(table)
+        try:
+            sensor = device.first_depth_sensor()
+        except RuntimeError:
+            sensor = None
+        profile = sensor and self.find(rs, sensor, rs.stream.depth, rs.format.z16, size, fps)
+        if not profile:
+            raise OSError(f"no depth stream of {size[0]} x {size[1]} at {fps} Hz (a USB 2 cable offers fewer)")
+        super().__init__(rs, sensor, profile, {o.emitter_enabled: 1, o.enable_auto_exposure: 1, o.auto_exposure_limit_toggle: 1, o.auto_exposure_limit: self.EXPOSURE,
+                                               o.global_time_enabled: 1})
+        self.scale = float(sensor.get_option(o.depth_units))
+        x = profile.get_extrinsics_to(colour)
+        self.T_cam_depth = np.eye(4)
+        self.T_cam_depth[:3, :3], self.T_cam_depth[:3, 3] = np.reshape(x.rotation, (3, 3)).T, x.translation
+
+    @staticmethod
+    def wanted(table: dict) -> tuple[tuple, int]:
+        return tuple(table.get("size", (848, 480))), int(table.get("fps", 15))
+
+
+class RealSense:
+    """Keys of `source`: serial, fps, white_balance; color = false leaves the colour stream closed; the table depth (size, fps) opens
+    the depth stream as `depth`. One process has to serve both, because the user-space driver takes the whole device."""
+
+    EXPOSURE_UNIT = 1e-4                    # the colour sensor counts exposure in 0.1 ms, the depth sensor would use 1 us
+
+    def __init__(self, cam: CameraModel, source: dict, device=None):
+        import pyrealsense2 as rs
+
+        self.rs, serial = rs, str(source.get("serial", ""))
+        if device is None:
+            self._context = rs.context()
+            found = {d.get_info(rs.camera_info.serial_number): d for d in self._context.query_devices()}
+            if serial not in found and (serial or len(found) != 1):
+                raise OSError(f"camera {serial or '(any)'} not found, connected: {sorted(found) or 'none'}" + ("; set source.serial" if len(found) > 1 else ""))
+            device = found[serial] if serial else next(iter(found.values()))
+        self.device, self.fps = device, float(source.get("fps", 30))
+        sensor, o = device.first_color_sensor(), rs.option
+        profile = _Stream.find(rs, sensor, rs.stream.color, rs.format.bgr8, (cam.width, cam.height), int(self.fps))
+        if profile is None:
+            raise OSError(f"no colour stream of {cam.width} x {cam.height} at {int(self.fps)} Hz (a USB 2 cable offers fewer)")
+        self.profile, self.color, self.depth = profile.as_video_stream_profile(), None, None
+        try:
+            if "depth" in source:
+                self.depth = DepthStream(rs, device, source["depth"], profile)
+            if source.get("color", True):
+                self.color = _Stream(rs, sensor, profile, {o.enable_auto_exposure: 0, o.auto_exposure_priority: 0, o.enable_auto_white_balance: 0,
+                                                           o.white_balance: source.get("white_balance", 4500), o.global_time_enabled: 1})
+        except (OSError, RuntimeError):
+            self.close()
+            raise
+
+    def set_exposure(self, exposure: float, gain: float) -> None:
+        if self.color is not None:
+            self.color.set(self.rs.option.exposure, exposure / self.EXPOSURE_UNIT)
+            self.color.set(self.rs.option.gain, gain)
+
+    def intrinsics(self) -> tuple[np.ndarray, np.ndarray, float]:
+        """K, D (radtan) of the factory calibration and the largest error of that conversion [pixel]."""
+        i = self.profile.get_intrinsics()
+        K = np.array([[i.fx, 0, i.ppx], [0, i.fy, i.ppy], [0, 0, 1]])
+        v, u = np.mgrid[0:i.height - 1:12j, 0:i.width - 1:16j]
+        pixels = np.stack([u.ravel(), v.ravel()], 1)
+        rays = np.array([self.rs.rs2_deproject_pixel_to_point(i, [float(a), float(b)], 1.0) for a, b in pixels])
+        return K, *fit_radtan(pixels, rays, K)
+
+    def offers_depth(self, table: dict) -> bool:
+        try:
+            size, fps = DepthStream.wanted(table)
+            return _Stream.find(self.rs, self.device.first_depth_sensor(), self.rs.stream.depth, self.rs.format.z16, size, fps) is not None
+        except RuntimeError:
+            return False
+
+    def read(self, timeout: float) -> RawFrame | None:
+        return self.color.read(timeout)
+
+    def close(self) -> None:
+        for s in (self.color, self.depth):
+            if s is not None:
+                s.close()
 
 
 class V4L2:

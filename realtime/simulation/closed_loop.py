@@ -26,7 +26,7 @@ from realtime.safety.supervisor import State
 from realtime.sensors.camera_file import named_camera
 
 from .robot import G1Robot
-from .sensors import ImuModel, Mid360, PoseHistory, SimCamera
+from .sensors import ImuModel, Mid360, PoseHistory, SimCamera, SimDepth, mounted_off
 from .world import World
 
 
@@ -47,7 +47,7 @@ class Latency:
 
 @dataclass
 class Fault:
-    """kind: lidar_loss, imu_loss, camera_loss, model_loss, command_loss, slow_perception, takeover, estop, lost_map"""
+    """kind: lidar_loss, imu_loss, camera_loss, depth_loss, model_loss, command_loss, slow_perception, takeover, estop, lost_map"""
     kind: str
     start: float
     duration: float = 1.0
@@ -62,6 +62,9 @@ class RunConfig:
     camera: str = ""                       # "", "forward", "factory"
     camera_size: tuple = (320, 240)
     camera_rate: float = 5.0
+    depth: bool = False                    # depth camera of the head, see `runtime.front.FrontEnd.on_depth`
+    depth_rate: float = 15.0
+    depth_off: tuple = (1.0, 0.01)         # its mounting differs from the drawing by angles and a height with these standard deviations [deg], [m]
     plan_rate: float = 10.0
     guard_rate: float = 50.0
     background_rate: float = 5.0
@@ -93,6 +96,10 @@ class ClosedLoop:
         self.camera = None
         if r.camera:
             self.camera = SimCamera(named_camera(r.camera, r.camera_size), np.random.default_rng(r.seed + 3))
+        self.depth = None
+        if r.depth:
+            model, g = g1.depth_camera(), np.random.default_rng(r.seed + 5)
+            self.depth = SimDepth(model, g, mounted_off(model.T_imu_cam, g, *r.depth_off))
         self.predictor, self.detector = predictor, detector
         if detector is not None:
             self.core.map.look_with(detector.attach(self))
@@ -141,20 +148,19 @@ class ClosedLoop:
         self.at(t + delay + (slow.value if slow else 0.0), self._on_scan, scan)
 
     def _self_cast(self, origins: np.ndarray, dirs: np.ndarray) -> np.ndarray:
-        """Range to the robot's own meshes. All rays use the pose at the end of the scan, which is exact for
+        """Range to the robot's own meshes. All rays use the pose and the origin of the last one, which is exact for
         parts that move with the head and good enough for the legs."""
         import mujoco
 
         m, d = self.robot.model, self.robot.data
-        R, p = self.robot.imu_pose()
-        o = R @ g1.T_IMU_LIDAR[:3, 3] + p
+        o = origins[-1].astype(float)
         n = len(dirs)
         gid, dist = np.full(n, -1, np.int32), np.full(n, -1.0)
         group = np.array([0, 1, 0, 0, 0, 0], np.uint8)
         mujoco.mj_multiRay(m, d, o, dirs.reshape(-1).astype(float), group, 0, -1, gid, dist, None, n, 2.0)
         out = np.where(dist > 0, dist, np.inf)
         names = np.array(["head" in m.mesh(m.geom_dataid[g]).name if m.geom_type[g] == mujoco.mjtGeom.mjGEOM_MESH else False for g in range(m.ngeom)])
-        out[(gid >= 0) & names[np.maximum(gid, 0)]] = np.inf  # the sensor sits inside the head shell
+        out[(gid >= 0) & names[np.maximum(gid, 0)]] = np.inf  # the sensors sit inside the head shell
         return out
 
     def _camera_tick(self) -> None:
@@ -167,6 +173,13 @@ class ClosedLoop:
     def _expose(self, t: float) -> None:
         image, _ = self.camera.capture(self.scene, self.history, t)
         self.at(t + self.run_cfg.latency.draw("camera", self.rng), self._on_image, t, image)
+
+    def _depth_tick(self) -> None:
+        t = self.robot.t
+        if t < 0.3 or self.fault("depth_loss"):
+            return
+        picture = self.depth.capture(self.scene, self.history, t, self._self_cast)
+        self.at(t + self.run_cfg.latency.draw("camera", self.rng), self.core.on_depth, t, *picture)
 
     # ---- deliveries ---------------------------------------------------------------------------
     def _flush_imu(self) -> None:
@@ -254,6 +267,8 @@ class ClosedLoop:
         self.every(0.3, 1 / r.guard_rate, self._guard)
         if self.camera is not None:
             self.every(0.33, 1 / r.camera_rate, self._camera_tick)
+        if self.depth is not None:
+            self.every(0.34, 1 / r.depth_rate, self._depth_tick)
         if self.predictor is not None:
             self.every(1.0, self.predictor.period, lambda: self.predictor.tick(self))
         imu_sum, n = np.zeros(6), 0
@@ -368,6 +383,7 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--max-time", type=float, default=90.0)
     ap.add_argument("--camera", default="", choices=["", "forward", "factory"])
+    ap.add_argument("--depth", action="store_true", help="depth camera that sees the floor in front of the feet")
     ap.add_argument("--start", type=float, nargs=3, metavar=("X", "Y", "YAW"), help="other start pose than the one of the scene")
     ap.add_argument("--explore", action="store_true")
     ap.add_argument("--self-hits", action="store_true")
@@ -380,7 +396,7 @@ def main() -> None:
     faults = tuple(Fault(p[0], *map(float, p[1:])) for p in (f.split(":") for f in a.fault))
     world = SCENES[a.scene]()
     world.start = tuple(a.start or world.start)
-    sim = ClosedLoop(world, RunConfig(a.seed, a.max_time, camera=a.camera, explore=a.explore, self_hits=a.self_hits, legs=not a.no_legs, faults=faults, rearm=a.rearm,
+    sim = ClosedLoop(world, RunConfig(a.seed, a.max_time, camera=a.camera, depth=a.depth, explore=a.explore, self_hits=a.self_hits, legs=not a.no_legs, faults=faults, rearm=a.rearm,
                                                   progress=not a.quiet))
     rep = sim.run()
     print(json.dumps(rep, ensure_ascii=False, default=str))

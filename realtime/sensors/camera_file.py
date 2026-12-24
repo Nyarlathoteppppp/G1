@@ -17,6 +17,10 @@
     [source]                               # only read by the camera process, see `camera.py`
     driver = "realsense"
 
+    [source.depth]                         # RealSense: also find what lies in front of the feet
+    size = [848, 480]
+    fps = 15
+
 The calibration writes the pose in the `imu` frame, so its result does not depend on the drawing of the robot.
 """
 from __future__ import annotations
@@ -113,7 +117,9 @@ def format_camera(cam: CameraModel, source: dict | None = None, note: str = "") 
     top |= {"time_offset": cam.time_offset, "readout_time": cam.readout_time}
     pose = {"frame": "imu", "axes": "optical", "xyz": T[:3, 3], "quat_xyzw": Rotation.from_matrix(T[:3, :3]).as_quat()}
     lines = [f"# {s}" for s in note.splitlines()] + [f"{k} = {value(v)}" for k, v in top.items()]
-    for name, table in (("pose", pose), ("source", source or {})):
+    source = source or {}
+    tables = [("pose", pose), ("source", {k: v for k, v in source.items() if not isinstance(v, dict)})] + [(f"source.{k}", v) for k, v in source.items() if isinstance(v, dict)]
+    for name, table in tables:
         if table:
             lines += ["", f"[{name}]"] + [f"{k} = {value(v)}" for k, v in table.items()]
     return "\n".join(lines) + "\n"

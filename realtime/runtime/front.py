@@ -282,4 +282,5 @@ class FrontEnd:
             r.command, r.observation_age, r.note, r.local_path = n.command, float(n.observation_age), n.note, n.local_path
         if s is not None:
             r.safety, r.reasons = s.state.value, list(s.reasons)
+        r.near = self.near.status() if self.near.present else None
         return r

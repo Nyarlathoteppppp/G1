@@ -7,7 +7,7 @@ import numpy as np
 
 from realtime import _core
 from realtime.config import g1
-from realtime.geometry import matrix_to_quat
+from realtime.geometry import make, matrix_to_quat, rot
 from realtime.sensors.types import CameraModel, LidarScan
 
 
@@ -113,6 +113,15 @@ class SimCamera:
         if self.noise:
             image = np.clip(image.astype(np.float32) + self.rng.normal(0, self.noise, image.shape).astype(np.float32), 0, 255).astype(np.uint8)
         return image, depth
+
+
+def mounted_off(T_imu_cam: np.ndarray, rng: np.random.Generator, degrees: float = 1.0, metres: float = 0.01) -> np.ndarray:
+    """Where a lens really is whose roll, pitch and height differ from the drawing by errors with these standard deviations."""
+    roll, pitch, lift = rng.normal(0, [np.radians(degrees), np.radians(degrees), metres])
+    B = np.asarray(g1.T_BODY_IMU)[:3, :3]
+    out = make(B.T @ rot("x", roll) @ rot("y", pitch) @ B @ T_imu_cam[:3, :3])
+    out[:3, 3] = T_imu_cam[:3, 3] + B.T @ [0, 0, lift]
+    return out
 
 
 class SimDepth:

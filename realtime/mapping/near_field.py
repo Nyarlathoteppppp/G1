@@ -74,6 +74,10 @@ class NearField:
         self.state = "misaligned" if off else "aligned" if self.compared >= c.settle else "waiting"
         return (world, origin) if self.state == "aligned" else None
 
+    @property
+    def present(self) -> bool:
+        return bool(self._pictures)
+
     def status(self) -> dict:
         return {"state": self.state, "tilt_deg": round(math.degrees(np.linalg.norm(self.turn)), 2), "lift_mm": round(float(np.linalg.norm(self.shift)) * 1e3, 1),
                 "compared": self.compared, "rms_mm": None if math.isnan(self.rms) else round(self.rms * 1e3, 1)}

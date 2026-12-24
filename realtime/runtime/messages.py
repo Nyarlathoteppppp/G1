@@ -160,9 +160,10 @@ class Report:
     reasons: list = field(default_factory=list)
     local_path: np.ndarray | None = None  # odometry frame
     adapter: dict | None = None          # what the robot adapter does with the commands, None = there is no adapter
+    near: dict | None = None             # `NearField.status`, None = there has never been a depth picture
 
     def buffer(self) -> np.ndarray:
-        meta = {k: getattr(self, k) for k in ("t", "goal_id", "mode", "replan", "give_up", "observation_age", "note", "safety", "adapter")}
+        meta = {k: getattr(self, k) for k in ("t", "goal_id", "mode", "replan", "give_up", "observation_age", "note", "safety", "adapter", "near")}
         meta.update(command=[float(v) for v in self.command], reasons=list(self.reasons))
         return pack(meta, {} if self.local_path is None else {"local_path": np.asarray(self.local_path, np.float32)})
 

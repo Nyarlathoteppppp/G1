@@ -224,7 +224,7 @@ def run(a: argparse.Namespace) -> int:
     faults = sorted((float(t), kind, name, float(rest[0]) if rest else 0.0) for kind, name, t, *rest in (f.split(":") for f in a.inject))
     if a.sim:
         sim = ["realtime.simulation.live_robot", a.sim, "--seed", str(a.seed), "--duration", str(a.duration), "--prefix", a.prefix]
-        sim += (["--camera", a.camera[0]] if a.camera else []) + (["--no-mission"] if a.no_mission else []) + (["--save", str(Path(a.log, "trace.npz"))] if a.log else [])
+        sim += (["--camera", a.camera[0]] if a.camera else []) + (["--depth"] if a.depth else []) + (["--no-mission"] if a.no_mission else []) + (["--save", str(Path(a.log, "trace.npz"))] if a.log else [])
         sim += ["--find", a.find] if a.find else []
         children.append(Child("robot", sim, restart=False, nice=-5))
     else:
@@ -332,6 +332,7 @@ def main(argv=None) -> int:
     r.add_argument("--replay", help="recording to play instead of live sensors")
     r.add_argument("--record", help="record sensors and decisions into this new directory")
     r.add_argument("--with-odometry", action="store_true", help="also record every ScanPacket (large)")
+    r.add_argument("--depth", action="store_true", help="the simulated robot also has its depth camera; a real one is described in its camera file")
     r.add_argument("--seed", type=int, default=0)
     r.add_argument("--duration", type=float, default=float("inf"))
     r.add_argument("--inject", action="append", default=[], metavar="KIND:PROCESS:TIME[:DURATION]",

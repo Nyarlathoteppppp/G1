@@ -93,6 +93,7 @@ th:first-child, td:first-child { text-align: left; padding-left: 0; }
     <div class="safety" id="safety"></div>
     <div class="why" id="why"></div>
     <div class="why" id="adapter"></div>
+    <div class="why" id="near"></div>
     <div class="source" id="source"></div>
   </section>
   <section>
@@ -508,6 +509,10 @@ function showStatus() {
   $('why').textContent = why.join('，');
   const a = s.adapter;      // absent in simulations and replays
   $('adapter').textContent = !a ? '' : (a.shadow ? '指令只记录，不下发：' : '指令正在下发') + (a.reasons || []).map(r => ADAPTER[r] || r).join('，');
+  const n = s.near;         // absent without a depth camera
+  $('near').textContent = !n ? '' : '近处深度相机' + {silent: '没有数据，脚前的矮物看不到', waiting: '：正在与雷达的地面比对，还没有使用',
+    misaligned: `与雷达的地面相差 ${n.tilt_deg}°、${n.lift_mm} mm，没有使用，请检查安装`}[n.state];
+  if (n && n.state === 'aligned') $('near').textContent = '';
   const rows = [['点数', count(s.points)], ['已着色', s.points ? Math.round(100 * s.colored / s.points) + '%' : '0%'], ['关键帧', s.keyframes],
     ['待发送的地图块', s.backlog], ['接收', bytes(rate) + '/s'], ['累计接收', bytes(received)], ['查看者', s.clients], ['画面', fps ? Math.round(fps) + ' 帧/秒' : '空闲']];
   if (s.observation_age) rows.push(['指令生效时的数据年龄', Math.round(s.observation_age * 1000) + ' ms']);

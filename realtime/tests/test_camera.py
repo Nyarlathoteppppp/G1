@@ -2,12 +2,13 @@
 import threading
 import time
 import types
+from dataclasses import replace
 
 import numpy as np
 import pytest
 
 from realtime.config import g1
-from realtime.geometry import inv, make
+from realtime.geometry import inv, make, rot, transform
 from realtime.runtime import contract
 from realtime.runtime.camera import CameraProcess, describe
 from realtime.runtime.links import Link, ask
@@ -40,6 +41,12 @@ axes = "body"
 xyz = [0.075, 0.0, 0.40]
 rpy = [0.0, 0.2617993878, 0.0]
 """
+
+
+def test_the_table_of_the_depth_pictures_stays_in_the_file(tmp_path):
+    source = {"driver": "realsense", "fps": 30, "color": False, "depth": {"size": [848, 480], "fps": 15}}
+    save_camera(tmp_path / "c.toml", named_camera("factory", (640, 480)), source)
+    assert load_camera(tmp_path / "c.toml")[1] == source
 
 
 def test_a_pose_from_the_drawing_equals_the_built_in_camera():
@@ -185,6 +192,85 @@ def test_camera_process_publishes_stamped_images_and_opens_the_camera_again():
     assert tries[3] - tries[2] > 0.4                                # does not hammer at a missing camera
 
 
+class FakeDepth:
+    """Looks from 1.2 m height straight down at a floor with a 10 cm high step, 15 Hz, dead after `life` pictures."""
+    fps, scale, K = 15.0, 0.001, np.array([[425.0, 0, 423.5], [0, 425.0, 239.5], [0, 0, 1]])
+    T_cam_depth = make(rot("z", np.pi / 2), [0.0, 0.015, 0.002])
+
+    def __init__(self, life=10**9):
+        self.n, self.life = 0, life
+
+    def read(self, timeout):
+        self.n += 1
+        if self.n > self.life:
+            time.sleep(timeout)
+            return None
+        time.sleep(1 / self.fps)
+        t, z = time.monotonic(), np.full((480, 848), 1200, np.uint16)
+        z[:, 424:] = 1100
+        return RawFrame(z, t, self.n, t - 0.02, "device", 0.004, absolute=t - 0.02)
+
+
+def watch(p, kind, seconds, until=lambda seen: False):
+    link, stop, seen = Link(kind, prefix=p.prefix, check=0.02), threading.Event(), []
+    worker = threading.Thread(target=p.run, args=(stop,))
+    worker.start()
+    try:
+        end = time.monotonic() + seconds
+        while time.monotonic() < end and not until(seen):
+            m = link.read()
+            if m is not None:
+                seen.append(m)
+            time.sleep(0.002)
+        return seen, ask("camera_0", {"do": "status"}, prefix=p.prefix)
+    finally:
+        stop.set(), worker.join(), link.close()
+
+
+def test_depth_pictures_are_published_as_points_of_the_imu_frame():
+    cam = replace(named_camera("factory", (64, 48)), T_imu_cam=make(rot("y", 0.7), [0.1, -0.02, 0.3]))
+
+    def opener(model, source):
+        c = Fake(model)
+        c.depth = FakeDepth()
+        return c
+
+    p = CameraProcess(cam, {"depth": {"fps": 15}}, 0, f"cam{time.monotonic_ns()}_", opener)
+    try:
+        seen, status = watch(p, contract.NEAR, 5, lambda s: len(s) >= 6)
+        images = p.slot.age()
+    finally:
+        p.close()
+    assert len(seen) == 6 and images < 1 and status["open"] and status["depth"]["stamps"] == "device"
+    X = cam.T_imu_cam @ FakeDepth.T_cam_depth                       # of the lens that sees depth, not of the colour lens
+    for head, points in seen:
+        assert head["arrival"] - head["t"] == pytest.approx(0.02, abs=0.004) and points.dtype == np.float32
+        np.testing.assert_allclose(head["lens"], X[:3, 3], atol=1e-6)
+        z = transform(inv(X), points.astype(float))[:, 2]
+        assert len(z) > 6000 and set(np.round(z, 3)) == {1.1, 1.2}
+    assert np.median(np.diff([h["t"] for h, _ in seen])) == pytest.approx(1 / 15, abs=0.01)
+
+
+def test_a_camera_may_be_used_for_depth_alone():
+    cam, cameras = named_camera("factory", (64, 48)), []
+
+    def opener(model, source):
+        cameras.append(Fake(model))
+        cameras[-1].read = lambda timeout: pytest.fail("there is no colour stream")
+        cameras[-1].depth = FakeDepth(4 if len(cameras) == 1 else 10**9)
+        return cameras[-1]
+
+    p = CameraProcess(cam, {"color": False, "depth": {"fps": 15}}, 0, f"cam{time.monotonic_ns()}_", opener)
+    try:
+        seen, status = watch(p, contract.NEAR, 8, lambda s: len(s) >= 7)
+        with pytest.raises(FileNotFoundError):
+            contract.slot(contract.IMAGE.format(0), prefix=p.prefix)
+    finally:
+        p.close()
+    assert len(seen) == 7 and len(cameras) == 2 and cameras[0].closed          # it stood still after four pictures and was opened again
+    assert status["events"]["opened"] == 2 and status["depth"]["image_age"] < 1
+
+
 def test_an_image_of_another_size_is_never_published():
     cam, prefix = named_camera("forward", (64, 48)), f"cam{time.monotonic_ns()}_"
     p = CameraProcess(cam, {}, 0, prefix, lambda c, s: Fake(c, shape=(24, 32, 3)))
@@ -233,7 +319,10 @@ def test_realsense_driver_with_a_software_device(tmp_path):
     s.intrinsics = i
     profile = sensor.add_video_stream(s)
     sensor.add_option(rs.option.exposure, rs.option_range(), True)
-    owner = types.SimpleNamespace(first_color_sensor=lambda: sensor, get_info=device.get_info, supports=device.supports)      # it does not find sensors by kind
+    def no_depth():
+        raise RuntimeError("Could not find requested sensor type!")
+
+    owner = types.SimpleNamespace(first_color_sensor=lambda: sensor, first_depth_sensor=no_depth, get_info=device.get_info, supports=device.supports)      # it does not find sensors by kind
 
     from realtime.sensors.camera import RealSense
 
@@ -259,8 +348,57 @@ def test_realsense_driver_with_a_software_device(tmp_path):
         assert c.read(0.02) is None
     finally:
         c.close()
+    with pytest.raises(OSError, match="no depth stream"):
+        RealSense(named_camera("forward", (640, 480)), {"fps": 30, "depth": {}}, owner)
     text = describe(str(tmp_path / "front.toml"), size=(640, 480), device=owner)
     cam, source = load_camera(tmp_path / "front.toml")
+    assert "depth" not in source
     assert "Software D455" in text and source["serial"] == "0815" and cam.model == "radtan" and cam.K[0, 0] == pytest.approx(385.0)
     with pytest.raises(SystemExit, match="exists"):
         describe(str(tmp_path / "front.toml"), device=owner)
+
+
+def test_realsense_depth_with_a_software_device(tmp_path):
+    rs = pytest.importorskip("pyrealsense2")
+    device = rs.software_device()
+    device.register_info(rs.camera_info.serial_number, "0816")
+    device.register_info(rs.camera_info.name, "Software D435I")
+    color, stereo = device.add_sensor("RGB Camera"), device.add_sensor("Stereo Module")
+
+    def stream(sensor, kind, uid, size, fps, bpp, fmt, f):
+        s, i = rs.video_stream(), rs.intrinsics()
+        i.width, i.height, i.fx, i.fy, i.ppx, i.ppy, i.model, i.coeffs = *size, f, f, size[0] / 2 - 0.5, size[1] / 2 - 0.5, rs.distortion.none, [0.0] * 5
+        s.type, s.index, s.uid, s.width, s.height, s.fps, s.bpp, s.fmt, s.intrinsics = kind, 0, uid, *size, fps, bpp, fmt, i
+        return sensor.add_video_stream(s)
+
+    seen = stream(color, rs.stream.color, 0, (640, 480), 30, 3, rs.format.bgr8, 385.0)
+    stream(stereo, rs.stream.depth, 1, (640, 360), 30, 2, rs.format.z16, 320.0)
+    depth = stream(stereo, rs.stream.depth, 2, (848, 480), 15, 2, rs.format.z16, 426.0)
+    stereo.add_read_only_option(rs.option.depth_units, 0.001)
+    x = rs.extrinsics()
+    R = rot("x", 0.01)[:3, :3]
+    x.rotation, x.translation = R.T.ravel().tolist(), [0.015, 0.0002, -0.0001]            # the SDK stores columns
+    depth.register_extrinsics_to(seen, x)
+    owner = types.SimpleNamespace(first_color_sensor=lambda: color, first_depth_sensor=lambda: stereo, get_info=device.get_info, supports=device.supports)
+
+    from realtime.sensors.camera import RealSense
+
+    c = RealSense(named_camera("factory", (640, 480)), {"fps": 30, "color": False, "depth": {"size": [848, 480], "fps": 15}}, owner)
+    try:
+        d = c.depth
+        assert (d.fps, d.scale) == (15.0, pytest.approx(0.001)) and (d.K[0, 0], d.K[0, 2], d.K[1, 2]) == (426.0, 423.5, 239.5)
+        np.testing.assert_allclose(d.T_cam_depth, make(R, [0.015, 0.0002, -0.0001]), atol=1e-6)
+        z = np.arange(848 * 480, dtype=np.uint32).reshape(480, 848).astype(np.uint16)
+        f = rs.software_video_frame()
+        f.pixels, f.stride, f.bpp, f.frame_number, f.profile, f.depth_units = z, 848 * 2, 2, 3, depth.as_video_stream_profile(), 0.001
+        f.timestamp, f.domain = time.time() * 1e3, rs.timestamp_domain.global_time
+        stereo.set_metadata(rs.frame_metadata_value.frame_timestamp, 7_000_000)
+        stereo.set_metadata(rs.frame_metadata_value.sensor_timestamp, 7_000_000 - 4_000)
+        stereo.on_video_frame(f)
+        got = d.read(1.0)
+        assert got.number == 3 and got.image.dtype == np.uint16 and np.array_equal(got.image, z) and got.stamp == pytest.approx(6.996)
+        assert d.read(0.02) is None
+    finally:
+        c.close()
+    describe(str(tmp_path / "head.toml"), size=(640, 480), mount="factory", device=owner)
+    assert load_camera(tmp_path / "head.toml")[1]["depth"] == {"size": [848, 480], "fps": 15}

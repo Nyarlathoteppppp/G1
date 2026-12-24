@@ -1,6 +1,6 @@
 """Success rate of the closed loop over many start poses. Simulation, lockstep, no real time involved.
 
-    python -I -m realtime.benchmarks.closed_loop_batch office --runs 24 --jobs 3 [--camera forward] [--out DIR]
+    python -I -m realtime.benchmarks.closed_loop_batch office --runs 24 --jobs 3 [--camera forward] [--depth] [--out DIR]
 
 Start poses are drawn at random from free space that is connected with the goal, so that doors are approached from
 all directions, which a fixed start pose never tests.
@@ -54,12 +54,12 @@ def start_poses(scene: str, n: int, seed: int = 0, clearance: float = 0.6, cell:
 
 
 def one(job: tuple) -> dict:
-    scene, seed, start, camera, max_time, out = job
+    scene, seed, start, camera, depth, max_time, out = job
     from realtime.simulation.closed_loop import ClosedLoop, RunConfig
 
     world = SCENES[scene]()
     world.start = start
-    sim = ClosedLoop(world, RunConfig(seed, max_time, camera=camera, progress=False))
+    sim = ClosedLoop(world, RunConfig(seed, max_time, camera=camera, depth=depth, progress=False))
     r = sim.run()
     keys = ("success", "mode", "time_s", "path_m", "goal_distance_m", "collisions", "fallen", "min_clearance_m", "min_pedestrian_gap_m")
     row = {"scene": scene, "seed": seed, "start": start, **{k: r[k] for k in keys}, "odometry_max_cm": r["odometry"].get("max_cm")}
@@ -79,13 +79,14 @@ def main(argv=None) -> None:
     ap.add_argument("--first", type=int, default=0, help="number of the first run, to continue a series")
     ap.add_argument("--jobs", type=int, default=2)
     ap.add_argument("--camera", default="", choices=["", "forward", "factory"])
+    ap.add_argument("--depth", action="store_true", help="depth camera that sees the floor in front of the feet")
     ap.add_argument("--max-time", type=float, default=90.0)
     ap.add_argument("--out")
     a = ap.parse_args(argv)
     if a.out:
         Path(a.out).mkdir(parents=True, exist_ok=True)
     poses = start_poses(a.scene, a.first + a.runs)[a.first:]
-    jobs = [(a.scene, a.first + k, p, a.camera, a.max_time, a.out) for k, p in enumerate(poses)]
+    jobs = [(a.scene, a.first + k, p, a.camera, a.depth, a.max_time, a.out) for k, p in enumerate(poses)]
     rows = []
     with mp.get_context("spawn").Pool(a.jobs, maxtasksperchild=4) as pool:
         for r in pool.imap_unordered(one, jobs):

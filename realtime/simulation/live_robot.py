@@ -25,13 +25,13 @@ from realtime.runtime.messages import Guidance, Report, ScanPacket
 from realtime.sensors.camera_file import named_camera
 
 from .robot import G1Robot
-from .sensors import ImuModel, Mid360, PoseHistory, SimCamera
+from .sensors import ImuModel, Mid360, PoseHistory, SimCamera, SimDepth, mounted_off
 from .world import SCENES
 
 
 class LiveRobot:
     def __init__(self, scene: str, seed: int = 0, camera: str = "", camera_size: tuple = (320, 240), camera_rate: float = 5.0, mission: bool = True, find: str = "",
-                 command_delay: float = 0.045, command_duration: float = 0.4, prefix: str = contract.PREFIX):
+                 depth: bool = False, command_delay: float = 0.045, command_duration: float = 0.4, prefix: str = contract.PREFIX):
         self.world = SCENES[scene]()
         self.robot = G1Robot(self.world)
         self.prefix, self.mission, self.find = prefix, mission, find
@@ -47,9 +47,15 @@ class LiveRobot:
             model = named_camera(camera, camera_size)
             self.camera, self.camera_period = SimCamera(model, np.random.default_rng(seed + 3)), 1.0 / camera_rate
             self.image_slot = contract.slot(contract.IMAGE.format(0), True, 3 * model.width * model.height, prefix)
-        # Rays are cast in two threads with a scene each, so that the physics keeps its pace.
-        self._jobs = [queue.Queue(1) for _ in range(2)]
-        self._scenes = [self.world.scene() for _ in range(2)]
+        self.depth = None
+        if depth:
+            model, g = g1.depth_camera(), np.random.default_rng(seed + 5)
+            self.depth, self.depth_period = SimDepth(model, g, mounted_off(model.T_imu_cam, g)), 1 / 15
+            self.near_slot = contract.slot(contract.NEAR, True, prefix=prefix)
+        # Rays are cast in a thread per sensor with a scene each, so that the physics keeps its pace.
+        self._workers = [0] + [1] * (self.camera is not None) + [2] * depth
+        self._jobs = [queue.Queue(1) for _ in range(3)]
+        self._scenes = {k: self.world.scene() for k in self._workers}
         self.history = PoseHistory()
         self.lat = LatencyRecorder()
         self.stop = threading.Event()
@@ -80,6 +86,9 @@ class LiveRobot:
                 s = self.lidar.scan(scene, history, t)
                 contract.write_scan(self.scan_ring, s.xyz, s.rel_time, self.t0 + s.t0, self.t0 + s.t_end, time.monotonic())
                 self.lat.add("sim_scan_delay", (time.monotonic() - self.t0 - t) * 1e3)
+            elif kind == "depth":
+                points, lens = self.depth.capture(scene, history, t)
+                self.near_slot.write(points, t=self.t0 + t, lens=lens.tolist(), arrival=time.monotonic(), camera=self.depth.model.name)
             else:
                 image, _ = self.camera.capture(scene, history, t)
                 self.image_slot.write(image, t=self.t0 + t, exposure=0.0, brightness=0.0, camera="forward")
@@ -107,14 +116,14 @@ class LiveRobot:
         self.robot.command = v if now - t < self.duration else np.zeros(3)      # robot-side watchdog
 
     def run(self, duration: float) -> dict:
-        threads = [threading.Thread(target=self._work, args=(k,), daemon=True) for k in range(1 + (self.camera is not None))]
+        threads = [threading.Thread(target=self._work, args=(k,), daemon=True) for k in self._workers]
         if self.mission:
             threads.append(threading.Thread(target=self._operate, daemon=True))
         for t in threads:
             t.start()
         r, imu_sum, n = self.robot, np.zeros(6), 0
         self.t0 = time.monotonic() - r.t
-        next_scan, next_image = 0.2, 0.33
+        next_scan, next_image, next_depth = 0.2, 0.33, 0.34
         while not self.stop.is_set() and r.t < duration and not r.fallen:
             now = time.monotonic()
             lag = now - self.t0 - r.t
@@ -144,6 +153,9 @@ class LiveRobot:
             if self.camera is not None and t >= next_image:
                 next_image += self.camera_period
                 self._submit(1, "image", t - 0.004)
+            if self.depth is not None and t >= next_depth:
+                next_depth += self.depth_period
+                self._submit(2, "depth", t - 0.004)
             if r._n % 20 == 0:
                 p = r.pose()
                 self.min_clearance = min(self.min_clearance, self.world.clearance(p))
@@ -249,7 +261,7 @@ class LiveRobot:
 
     def close(self) -> None:
         self.stop.set()
-        for c in (self.imu_ring, self.scan_ring, self.robot_slot, self.command, self.odom, self.report, self.guidance) + ((self.image_slot,) if self.camera else ()):
+        for c in (self.imu_ring, self.scan_ring, self.robot_slot, self.command, self.odom, self.report, self.guidance) + ((self.image_slot,) if self.camera else ()) + ((self.near_slot,) if self.depth else ()):
             c.close()
 
 
@@ -261,13 +273,14 @@ def main(argv=None) -> None:
     ap.add_argument("scene", choices=sorted(SCENES))
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--camera", default="", help="forward, factory or a camera file")
+    ap.add_argument("--depth", action="store_true", help="depth camera that sees the floor in front of the feet")
     ap.add_argument("--duration", type=float, default=90.0)
     ap.add_argument("--no-mission", action="store_true", help="wait for goals and arming from the command line")
     ap.add_argument("--find", default="", help="ask for this thing instead of giving the goal of the scene")
     ap.add_argument("--prefix", default=contract.PREFIX)
     ap.add_argument("--save", help="write the trace (.npz)")
     a = ap.parse_args(argv)
-    sim = LiveRobot(a.scene, a.seed, a.camera, mission=not a.no_mission, find=a.find, prefix=a.prefix)
+    sim = LiveRobot(a.scene, a.seed, a.camera, mission=not a.no_mission, find=a.find, depth=a.depth, prefix=a.prefix)
     for s in (signal.SIGTERM, signal.SIGINT):
         signal.signal(s, lambda *_: sim.stop.set())
     try:

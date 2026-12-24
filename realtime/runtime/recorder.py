@@ -24,7 +24,7 @@ from .messages import pack, unpack
 _HEAD = struct.Struct("<IIdQ")
 _MAGIC = 0x4731524C
 RINGS = (contract.IMU, contract.SCAN, contract.ODOM)
-SENSORS = (contract.IMU, contract.SCAN, contract.ROBOT, contract.IMAGE.format(0), contract.IMAGE.format(1))
+SENSORS = (contract.IMU, contract.SCAN, contract.ROBOT, contract.NEAR, contract.IMAGE.format(0), contract.IMAGE.format(1))
 DECISIONS = (contract.COMMAND, contract.ADAPTER, contract.REPORT, contract.GUIDANCE)
 
 

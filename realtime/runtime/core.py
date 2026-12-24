@@ -44,12 +44,19 @@ class RealtimeCore:
         self.front.guidance = g
         self.front.nav.accept(g)
 
+    @property
+    def near_field(self) -> dict | None:
+        return self.front.near.status() if self.front.near.present else None
+
     # ---- sensors ------------------------------------------------------------------------------
     def on_imu(self, rows: np.ndarray) -> None:
         self.front.on_imu(rows)
 
     def on_feet(self, t: float, feet_imu: np.ndarray, velocity: np.ndarray | None = None) -> None:
         self.front.on_feet(t, feet_imu, velocity)
+
+    def on_depth(self, t: float, points_imu: np.ndarray, lens_imu: np.ndarray) -> None:
+        self.front.on_depth(t, points_imu, lens_imu)
 
     def on_scan(self, scan) -> ScanOutput | None:
         out, packet = self.front.on_scan(scan)
@@ -99,5 +106,5 @@ class RealtimeCore:
             "colored": self.color.colored(1), "mode": self.nav.mode.value, "safety": self.safety.state.value,
             "blind_directions": r.ignored_directions if r else 0, "drift_sigma": round(min(self.drift_sigma, 99.0), 3),
             "goal_sigma": round(self.front.guidance.goal_sigma, 3) if self.front.guidance else None,
-            "map_mb": round((self.map.nbytes + (r.map_bytes if r else 0)) / 1e6, 2),
+            "near_field": self.front.near.status(), "map_mb": round((self.map.nbytes + (r.map_bytes if r else 0)) / 1e6, 2),
         }
