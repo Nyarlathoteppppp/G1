@@ -58,7 +58,7 @@ th:first-child, td:first-child { text-align: left; padding-left: 0; }
 .seg button { border: 0; border-radius: 0; padding: 7px 14px; }
 .seg button:first-child { border-radius: 6px 0 0 6px; } .seg button:last-child { border-radius: 0 6px 6px 0; }
 .seg button[aria-pressed=true] { background: var(--ink); color: var(--panel); }
-.picked { gap: 10px; padding: 0 6px 0 12px; } .picked output { user-select: all; overflow-wrap: anywhere; padding: 6px 0; }
+.picked { gap: 10px; padding: 0 6px 0 12px; } .picked output { user-select: all; white-space: pre-wrap; padding: 6px 0; }
 .cut { gap: 8px; padding: 0 12px; } .cut input { width: 110px; accent-color: var(--ink); } .cut output { min-width: 4.2em; }
 /* Not fully opaque on purpose: Chromium with software rendering cuts the wrong edge of a canvas behind an opaque strip. */
 .banner { opacity: .98; position: absolute; inset: 0 0 auto; padding: 10px 16px; font-weight: 600; background: var(--crit); color: #fff; }
