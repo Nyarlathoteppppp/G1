@@ -1,0 +1,15 @@
+### grey arms, carried box, seed 3
+[grey arms 15 %] 39.2: camera 0 (forward): the images do not fit the LiDAR points at all (large knock, clock step or dirty lens)
+[grey arms 15 % swinging] 39.8: camera 0 (forward): the images do not fit the LiDAR points at all (large knock, clock step or dirty lens)
+scene office, seed 3: 110.0 s, 23.83 m, odometry 0.67 cm, wall 124 s
+grey arms 15 %        : off by None deg median, None max; adopted []; in use: off by 0.00 deg, +0.0 ms; state suspect, finding lost, reasons ['rot_x is not precise enough', 'rot_y is not precise enough', 'rot_z is not precise enough', 'trans_x is not precise enough', 'trans_z is not precise enough', 'time is not precise enough', 'the images do not match with this calibration: the camera has moved a lot, its clock has jumped, or the images are degraded; start again from a coarse calibration'], keyframes 167, problem None
+grey arms 15 % swinging: off by None deg median, None max; adopted []; in use: off by 0.00 deg, +0.0 ms; state suspect, finding lost, reasons ['rot_x is not precise enough', 'rot_y is not precise enough', 'rot_z is not precise enough', 'trans_x is not precise enough', 'trans_z is not precise enough', 'time is not precise enough', 'the images do not match with this calibration: the camera has moved a lot, its clock has jumped, or the images are degraded; start again from a coarse calibration'], keyframes 167, problem None
+carried box 25 %      : off by 0.04 deg median, 0.11 max; adopted []; in use: off by 0.00 deg, +0.0 ms; state converged, finding None, reasons [], keyframes 166, problem None
+### grey arms, carried box, seed 5
+[grey arms 15 %] 39.3: camera 0 (forward): the images do not fit the LiDAR points at all (large knock, clock step or dirty lens)
+[grey arms 15 % swinging] 39.9: camera 0 (forward): the images do not fit the LiDAR points at all (large knock, clock step or dirty lens)
+scene office, seed 5: 110.0 s, 23.76 m, odometry 0.9 cm, wall 128 s
+grey arms 15 %        : off by 0.09 deg median, 0.29 max; adopted []; in use: off by 0.00 deg, +0.0 ms; state collecting, finding lost, reasons [], keyframes 171, problem None
+grey arms 15 % swinging: off by None deg median, None max; adopted []; in use: off by 0.00 deg, +0.0 ms; state suspect, finding lost, reasons ['rot_x is not precise enough', 'rot_y is not precise enough', 'rot_z is not precise enough', 'trans_x is not precise enough', 'trans_z is not precise enough', 'time is not precise enough', 'the images do not match with this calibration: the camera has moved a lot, its clock has jumped, or the images are degraded; start again from a coarse calibration'], keyframes 170, problem None
+carried box 25 %      : off by 0.14 deg median, 0.28 max; adopted []; in use: off by 0.00 deg, +0.0 ms; state converged, finding None, reasons [], keyframes 170, problem None
+finished

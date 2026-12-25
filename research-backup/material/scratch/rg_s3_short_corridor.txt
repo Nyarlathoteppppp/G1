@@ -1,0 +1,2 @@
+{"bag": "short_corridor.bag", "scans": 3145, "path_m": 142.8, "extent_m": [41.18, 33.67, 0.61], "closure": {"distance_to_start_m": 0.03, "inlier_ratio": 0.879, "rmse_mm": 18.2, "correction_cm": [0.34, 0.7, 0.08], "norm_cm": 0.78, "rot_deg": 0.078}, "floor_cm": {"std": 18.03, "range": 56.77, "end_minus_start": -0.07, "tilt_deg_p50": 0.78}, "thickness": {"points": 1499556, "patches": 1293, "p50_mm": 8.09, "p90_mm": 11.5}, "match_ratio_p5": 0.881, "residual_mm_p50": 33.2, "clipped_imu": 915, "ms_p50_p95_p99_max": [1.79, 2.54, 2.96, 8.36]}
+exit 0

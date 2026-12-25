@@ -1,0 +1,8 @@
+[transformers] The fast path is not available because one of the required library is not installed. Falling back to torch implementation. To install follow https://github.com/fla-org/flash-linear-attention#installation and https://github.com/Dao-AILab/causal-conv1d
+encode 11394 409.1
+[transformers] The fast path is not available because one of the required library is not installed. Falling back to torch implementation. To install follow https://github.com/fla-org/flash-linear-attention#installation and https://github.com/Dao-AILab/causal-conv1d
+{"view": "official sample", "encode_s": 0.0, "points": 11394, "ours_vs_truth": {"fwd_left_up": [0.08, -0.35, -0.02], "m": 0.36, "deg": 4.3}, "published_vs_truth": {"fwd_left_up": [0.09, -0.36, -0.01], "m": 0.37, "deg": 4.4}, "ours_vs_published": {"fwd_left_up": [-0.0, 0.01, -0.0], "m": 0.01, "deg": 0.2}, "pose": [1.814, -3.735, -0.462], "s": 78.67196786000022}
+{"view": 243, "variant": "640x352", "finish": "eos", "fwd_left_up": [-0.36, -0.27, 0.16], "m": 0.48, "deg": 4.3}
+{"view": 243, "variant": "hfov70", "finish": "eos", "fwd_left_up": [0.37, -0.05, 0.19], "m": 0.42, "deg": 4.2}
+{"view": 157, "variant": "640x352", "finish": "eos", "fwd_left_up": [-0.15, -0.27, 0.09], "m": 0.32, "deg": 3.5}
+{"view": 157, "variant": "hfov70", "finish": "eos", "fwd_left_up": [-0.11, -0.35, 0.14], "m": 0.39, "deg": 4.7}

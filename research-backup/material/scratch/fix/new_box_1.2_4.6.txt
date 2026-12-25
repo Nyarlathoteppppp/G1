@@ -1,0 +1,5 @@
+{"width": 1.2, "distance": 4.6, "seed": 0, "switches": [], "legs": 4, "placed_at": 59.6, "asked_again_at": 84.4, "mode": "arrived", "ended_at": 107.2, "end": [10.8, -0.18, 0.65], "goal_distance_m": 0.264, "safety": "active"}
+   0.0 arrived  [3.1, -0.0, -0.1]
+   0.1 goto no global path [3.1, -0.0, -0.1]
+   0.2 goto  [3.1, -0.0, -0.1]
+   21.7 arrived  [10.8, -0.2, 0.7]

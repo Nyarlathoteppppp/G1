@@ -1,0 +1,8 @@
+{"scene": "office", "seed": 0, "success": false, "mode": "goto", "safety": "init", "time_s": 5.7, "path_m": 0.24, "goal_distance_m": 3.355, "collisions": [[5.7, "wall"]], "fallen": true, "min_clearance_m": 0.018, "min_pedestrian_gap_m": null, "mean_speed": 0.09, "observation_age_ms_p50_p95": null, "odometry": {}, "core": {"scans": 1, "keyframes": 0, "color_voxels": 3809, "colored": 0, "mode": "goto", "safety": "init", "blind_directions": 0, "drift_sigma": 0.0, "map_mb": 2.86}, "timeline": [], "safety_events": [], "wall_s": 2.2}
+stage                           n      p50      p95      p99      max  ms
+lio                            55     1.33     2.02     4.17     6.54
+safety                        271     0.04     0.10     0.38     1.01
+local_map                       1     6.34     6.34     6.34     6.34
+map_insert                      1     2.06     2.06     2.06     2.06
+global_plan                     1     6.65     6.65     6.65     6.65
+exit 0

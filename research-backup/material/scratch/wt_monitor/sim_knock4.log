@@ -1,0 +1,21 @@
+  t= 10.0 pos=(0.89,-0.10) mode=goto safety=active cmd=[0.25 0.01 0.01] ()
+  t= 20.0 pos=(3.72,-0.24) mode=goto safety=active cmd=[0.25 0.01 0.  ] ()
+  t= 30.0 pos=(6.42,-0.55) mode=goto safety=active cmd=[0.26 0.01 0.19] ()
+  t= 40.0 pos=(9.08,0.18) mode=goto safety=active cmd=[ 0.25 -0.07  0.17] ()
+  t= 50.0 pos=(10.80,2.27) mode=goto safety=active cmd=[ 0.19  0.01 -0.1 ] ()
+  t= 60.0 pos=(10.23,1.67) mode=goto safety=active cmd=[ 0.16 -0.1  -0.27] ()
+  t= 70.0 pos=(8.85,-0.09) mode=goto safety=active cmd=[ 0.25  0.01 -0.05] ()
+  t= 80.0 pos=(7.54,-1.38) mode=goto safety=active cmd=[0.19 0.03 0.39] ()
+  t= 90.0 pos=(8.27,-1.60) mode=goto safety=active cmd=[0.   0.   0.13] ('protective_stop',)
+  t=100.0 pos=(9.40,-1.59) mode=goto safety=active cmd=[ 0.31  0.04 -0.25] ()
+  t=110.0 pos=(10.29,-2.84) mode=goto safety=active cmd=[ 0.18 -0.1  -0.3 ] ()
+  t=120.0 pos=(8.12,-3.11) mode=goto safety=active cmd=[ 0.3   0.01 -0.2 ] ()
+  t=130.0 pos=(5.77,-2.05) mode=arrived safety=active cmd=[0. 0. 0.] ()
+  t=140.0 pos=(7.09,-1.73) mode=goto safety=active cmd=[ 0.1  -0.03  0.02] ()
+  t=150.0 pos=(6.57,-0.46) mode=goto safety=active cmd=[0.26 0.12 0.02] ()
+  t=160.0 pos=(3.38,-0.04) mode=goto safety=active cmd=[0.33 0.02 0.01] ()
+  t=170.0 pos=(0.70,-0.01) mode=goto safety=active cmd=[0.27 0.01 0.05] ()
+  t=180.0 pos=(0.97,0.16) mode=goto safety=active cmd=[-0.03 -0.3   0.06] ()
+{"scene": "office", "seed": 4, "camera": "forward", "knock": [1.0, 2.0, 15.0, 60.0], "seconds": 180.0, "path_m": 41.15, "odometry_rmse_cm": 0.69, "collisions": 0, "case": "right", "said": [], "state": "converged", "reasons": [], "deviation": {"deg": 0.03, "cm": 0.1, "ms": 0.1}, "changes_s_ago": [], "converged_s": 33.5, "adopted": [], "final_error_deg_cm_ms": [0.03, 0.13, 0.12], "keyframes": 170, "cpu_ms": 58, "psnr_first_half": 37.56, "psnr_second_half": 39.98}
+{"scene": "office", "seed": 4, "camera": "forward", "knock": [1.0, 2.0, 15.0, 60.0], "seconds": 180.0, "path_m": 41.15, "odometry_rmse_cm": 0.69, "collisions": 0, "case": "0:0:0", "said": [[98.0, "camera 0 (forward): mounting or clock differ from the calibration in use by 0.9 deg, 1.4 cm, +14 ms"]], "state": "converged", "reasons": [], "deviation": {"deg": 0.95, "cm": 1.8, "ms": 15.2}, "changes_s_ago": [103.6], "converged_s": 33.5, "adopted": [], "final_error_deg_cm_ms": [0.06, 0.78, 0.22], "keyframes": 250, "cpu_ms": 58, "psnr_first_half": 32.42, "psnr_second_half": 31.97}
+{"scene": "office", "seed": 4, "camera": "forward", "knock": [1.0, 2.0, 15.0, 60.0], "seconds": 180.0, "path_m": 41.15, "odometry_rmse_cm": 0.69, "collisions": 0, "case": "0:0:0 adopt", "said": [[98.0, "camera 0 (forward): mounting or clock differ from the calibration in use by 0.9 deg, 1.4 cm, +14 ms"], [131.3, "camera 0 (forward): calibration changed by 0.91 deg, 1.4 cm, +15.0 ms"]], "state": "converged", "reasons": [], "deviation": {"deg": 0.05, "cm": 0.4, "ms": 0.2}, "changes_s_ago": [103.6], "converged_s": 33.5, "adopted": [129.52], "final_error_deg_cm_ms": [0.06, 0.78, 0.22], "keyframes": 250, "cpu_ms": 58, "psnr_first_half": 33.89, "psnr_second_half": 36.07}

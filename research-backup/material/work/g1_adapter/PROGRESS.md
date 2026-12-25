@@ -1,0 +1,15 @@
+# g1_adapter progress
+- [正在做] 环境 /home/user/venvs/g1_adapter (py3.12 + 源码编译 cyclonedds 0.10.5)；随后 messages.py
+- [完成] venv: /home/user/venvs/g1_adapter/bin/python -I（cyclonedds 0.10.5 编译自 cyclonedds-c/，含 mujoco scipy pytest unitree_sdk2py）
+- [完成] messages.py（原始 CDR 解析；LowState 偏移与 cyclonedds 序列化一致，IMU 324 字节与实测录包一致）
+- [下一步] dds.py(域/版本断言/类型) → dds_source.py → motion.py → __main__ → mock_robot → probe → 测试 → 文档
+- [完成初稿，未测] dds.py dds_source.py motion.py __main__.py
+- [完成] idl_types.py mock_robot.py；端到端首次跑通：bash /home/user/work/g1_adapter/e2e.sh <名> <秒> live|shadow [mock 参数]，analyse.py 出统计
+- [下一步] analyse 数字、SimBody 跑、故障注入、probe.py、测试、文档、C++ 互通验证
+- [完成] probe.py；cpp/robot（官方 C++ SDK 0.10.2 假机器人，用来验证自定义 IDL 类型与 RPC 编码）
+- 注意：本机有别的任务，load 15+，延迟数字全部“有负载”
+- [完成] tests/test_g1_adapter.py（g1_adapter venv 跑全部；rt venv 跳过 DDS 部分，或设 G1_DDS_PYTHON）
+- [下一步] 重跑测试两种环境、SimBody 端到端数字、C++ 互通已通过、文档 docs/realtime/g1-adapter.md
+- [完成] HostClock 区分“延迟”和“重启”；SportSink 急减速立即发送；测试 68 项通过（g1_adapter venv）
+- [下一步] e2e_hi.sh 跑最终数字（SimBody），写 docs/realtime/g1-adapter.md
+- [完成] docs/realtime/g1-adapter.md；全部交付物已落盘。剩余：最终自检与返回值

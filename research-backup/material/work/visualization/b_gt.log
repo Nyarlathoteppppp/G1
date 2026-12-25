@@ -1,0 +1,14 @@
+http://127.0.0.1:8812/
+{"scans": 345, "lag_s": 1.9, "keyframes": 16, "color_voxels": 337601, "colored": 88463, "mode": "idle", "safety": "init", "map_mb": 52.73}
+{"live_view_ms": {"n": 429, "p50": 6.076, "p95": 12.804, "p99": 17.775, "max": 23.799}, "events": {}, "sent_bytes": {"HELLO": 184, "POSE": 17856, "SCENE": 15372, "STATUS": 15831, "LOCAL_GRID": 2313836, "TRAJECTORY": 58588, "GLOBAL_GRID": 87674, "BLOCKS": 7997732, "DELETE": 352}, "blocks": 6566, "points": 209136, "colored": 88463, "skipped": 2809, "pending": 0, "clients": 1, "store_mb": 2.2, "loadavg": [15.94, 18.1, 15.84]}
+Traceback (most recent call last):
+  File "/home/user/work/visualization/bench.py", line 66, in <module>
+    elif what=="client":client(int(sys.argv[2]),threading.Event())
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/work/visualization/bench.py", line 16, in client
+    try:m=ws.recv(timeout=.2)
+          ^^^^^^^^^^^^^^^^^^^
+  File "/home/user/venvs/rt/lib/python3.12/site-packages/websockets/sync/connection.py", line 354, in recv
+    raise self.close_exc
+websockets.exceptions.ConnectionClosedOK: received 1001 (going away); then sent 1001 (going away)
+replay {"wall_ms": {"n": 429, "p50": 6.12, "p95": 13.26, "p99": 19.43, "max": 25.22}, "cpu_ms": {"n": 429, "p50": 2.87, "p95": 3.29, "p99": 3.42, "max": 4.28}, "load": [14.7, 17.6, 15.7]}

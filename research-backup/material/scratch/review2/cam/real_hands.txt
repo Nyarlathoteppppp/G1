@@ -1,0 +1,9 @@
+[arms 15 %] 29.9: camera 0 (hdr_front): the images do not fit the LiDAR points at all (large knock, clock step or dirty lens)
+[hands 8 % swinging] 74.2: camera 0 (hdr_front): the images do not fit the LiDAR points at all (large knock, clock step or dirty lens)
+[arms 15 %] 118.2: camera 0 (hdr_front): the images do not fit the LiDAR points at all (large knock, clock step or dirty lens)
+[arms 15 %] 144.7: camera 0 (hdr_front): the images do not fit the LiDAR points at all (large knock, clock step or dirty lens)
+camera hdr_front 960 640 seconds 150.0 wall 171 s
+clean               : estimate off by 0.09 deg (median after settling); median mismatch p5/p50/p95 [0.42 0.59 0.7 ] (limit 0.85); reported as lost during 0 % of the keyframes; {"state": "converged", "finding": null, "keyframes": 282, "adopted": []}
+hands 4 % swinging  : estimate off by 0.09 deg (median after settling); median mismatch p5/p50/p95 [0.42 0.62 0.74] (limit 0.85); reported as lost during 0 % of the keyframes; {"state": "converged", "finding": null, "keyframes": 282, "adopted": []}
+hands 8 % swinging  : estimate off by 0.09 deg (median after settling); median mismatch p5/p50/p95 [0.45 0.64 0.78] (limit 0.85); reported as lost during 13 % of the keyframes; {"state": "suspect", "finding": null, "keyframes": 282, "adopted": []}
+arms 15 %           : estimate off by 0.18 deg (median after settling); median mismatch p5/p50/p95 [0.48 0.77 0.95] (limit 0.85); reported as lost during 77 % of the keyframes; {"state": "tracking", "finding": "lost", "keyframes": 282, "adopted": []}

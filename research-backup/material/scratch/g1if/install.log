@@ -1,0 +1,14 @@
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+Using CPython 3.12.3 interpreter at: /usr/bin/python3.12
+Creating virtual environment at: venv312
+Activate with: source venv312/bin/activate
+ + sympy==1.14.0
+ + torch==2.16.0+cpu
+ + typing-extensions==4.16.0
+Checked 1 package in 1ms
+ + pyopengl==4.0.0
+ + pyyaml==6.0.5
+ + scipy==1.18.1
+ + trimesh==5.2.6
+ + websockets==17.4
+2.16.0+cpu 4.2.0 2.5.5

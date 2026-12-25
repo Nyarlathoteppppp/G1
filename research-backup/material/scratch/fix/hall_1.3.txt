@@ -1,0 +1,6 @@
+{"width": 1.3, "switches": [], "success": true, "state": "found", "asked_at_s": 11.2, "ended_at_s": 35.2, "surfaces_seen": 0.56, "robot_when_asked": [0.69, -0.03, 0.11], "robot_at_the_end": [-1.34, 0.0, 2.78], "largest_turn_deg": 177, "collisions": []}
+     1.2  exploring
+     1.8  looking at 6.9 m of surface from (0.62, 0.07), 0.82 m/s, 56% seen
+    12.0  approaching thing 1 at (-1.53, 0.60, -0.75), score 0.61, 2 views
+    22.8  found thing 1 at (-1.52, 0.56, -0.72), score 0.58, 11 views
+  mapped surface that has never been in a picture: 0.8 m between x = -1.2 and -0.5; largest distance to a wall on free ground 0.62 m

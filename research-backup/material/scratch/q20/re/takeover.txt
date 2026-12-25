@@ -1,0 +1,9 @@
+
+robot turned by 0 deg after its arrival, gate active, detector 0.3 s: found, [], things left 1, pictures 5, 1001.1900927392652
+robot turned by 0 deg after its arrival, gate active, detector 1.0 s: found, [], things left 1, pictures 3, 1001.0623662904021
+robot turned by 90 deg after its arrival, gate latched, detector 0.3 s: checking, [], things left 1, pictures 63, 
+robot turned by 90 deg after its arrival, gate latched, detector 1.0 s: checking, [], things left 1, pictures 21, 
+robot turned by 180 deg after its arrival, gate latched, detector 0.3 s: checking, [], things left 1, pictures 63, 
+robot turned by 180 deg after its arrival, gate latched, detector 1.0 s: checking, [], things left 1, pictures 21, 
+.
+1 passed in 105.22s (0:01:45)

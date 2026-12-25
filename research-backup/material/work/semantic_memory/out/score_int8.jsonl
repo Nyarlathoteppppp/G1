@@ -1,0 +1,12 @@
+{"query": "orange racing car with the number 6 on its side", "answered": 1, "truth": 1, "to_box_m": [17.61], "to_centre_xy_m": [19.58], "goal": "ok", "position": [2.52, -20.23], "note": "", "resolve_ms": 284.7}
+{"query": "black Range Rover off-road vehicle", "answered": 1, "truth": 1, "to_box_m": [0.0], "to_centre_xy_m": [1.24], "goal": "ok", "position": [8.1, -1.23], "note": "", "resolve_ms": 260.4}
+{"query": "yellow car parked next to a black off-road vehicle", "answered": 1, "truth": 1, "to_box_m": [0.0], "to_centre_xy_m": [1.98], "goal": "ok", "position": [4.58, -2.08], "note": "3D sight line", "resolve_ms": 268.4}
+{"query": "red motorcycle", "answered": 1, "truth": 2, "to_box_m": [0.13], "to_centre_xy_m": [1.57], "goal": "unknown_area", "position": [-8.32, -32.68], "note": "0% of the surroundings are mapped", "resolve_ms": 136.4}
+{"query": "enclosed motorcycle with a white, blue and green body", "answered": 1, "truth": 1, "to_box_m": [0.0], "to_centre_xy_m": [0.79], "goal": "ok", "position": [-1.5, -33.68], "note": "", "resolve_ms": 267.4}
+{"query": "white open-wheel race car on a metal floor plate", "answered": 1, "truth": 1, "to_box_m": [15.58], "to_centre_xy_m": [17.08], "goal": "ok", "position": [12.46, -7.14], "note": "", "resolve_ms": 303.3}
+{"query": "yellow surveying tripod", "answered": 1, "truth": 1, "to_box_m": [0.0], "to_centre_xy_m": [0.28], "goal": "ok", "position": [2.77, -11.43], "note": "", "resolve_ms": 262.0}
+{"query": "tall wheel with thin metal spokes", "answered": 1, "truth": 1, "to_box_m": [0.0], "to_centre_xy_m": [0.32], "goal": "ok", "position": [6.32, -24.27], "note": "", "resolve_ms": 316.0}
+{"query": "silver Porsche sports car", "answered": 1, "truth": 2, "to_box_m": [0.0], "to_centre_xy_m": [1.23], "goal": "ok", "position": [-3.06, -23.0], "note": "", "resolve_ms": 275.5}
+{"query": "red bench", "answered": 1, "truth": 1, "to_box_m": [0.0], "to_centre_xy_m": [0.17], "goal": "unknown_area", "position": [-0.32, -6.23], "note": "6% of the surroundings are mapped", "resolve_ms": 151.5}
+{"query": "refrigerator", "answered": 0, "truth": 0, "goal": "no_target", "position": null, "note": "no hypothesis", "resolve_ms": 6.2}
+{"query": "swimming pool", "answered": 0, "truth": 0, "goal": "no_target", "position": null, "note": "no hypothesis", "resolve_ms": 5.2}

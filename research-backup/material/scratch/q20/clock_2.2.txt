@@ -1,0 +1,48 @@
+{
+ "success": true,
+ "time_s": 37.2,
+ "path_m": 8.48,
+ "search": {
+  "phrase": "clock",
+  "state": "found",
+  "candidate": [
+   8.9,
+   0.43,
+   0.69
+  ],
+  "score": 0.58,
+  "ruled_out": 0,
+  "things": 4,
+  "error_m": 0.186,
+  "robot_to_thing_m": 3.15,
+  "duration_s": 30.4,
+  "log": [
+   [
+    0.8,
+    "exploring"
+   ],
+   [
+    1.4,
+    "looking at 5.2 m of surface from (0.12, -0.97), 0.94 m/s, 3% seen"
+   ],
+   [
+    11.6,
+    "exploring"
+   ],
+   [
+    16.4,
+    "looking thing 3 at (8.90, 0.44, 0.70), score 0.61, 2 views"
+   ],
+   [
+    21.8,
+    "approaching thing 3 at (8.90, 0.44, 0.70), score 0.61, 2 views"
+   ],
+   [
+    30.4,
+    "found thing 3 at (8.90, 0.43, 0.69), score 0.58, 3 views"
+   ]
+  ]
+ },
+ "wall_s": 69.8
+}
+clock in the map frame [Match(index=3, position=array([8.89749151, 0.42526664, 0.69497134]), size=0.15335318446159363, score=0.620093822479248, views=3, last_seen=22.13)] ruled out []

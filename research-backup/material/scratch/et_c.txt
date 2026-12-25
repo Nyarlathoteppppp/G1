@@ -1,0 +1,9 @@
+late k/s04.npz t 6.6 walker 0 age 0.9
+late k/s19.npz t 6.6 walker 0 age 0.9
+late k/s22.npz t 7.3 walker 0 age 1.6
+home/user/G1 {'track_accel': '0.4'} visible 1449 found 0.961 false tracks/scan 0.000 false dynamic points 0.001 ms 0.27/4.27
+  age<0.5  n   24 along +0.011±0.026 across -0.007±0.041 | pos err p50 0.037 p95 0.093 | vel err p50 0.65 p95 2.00 | claimed sigma_v 0.30 | radius 0.20
+  0.5-1.0  n   22 along -0.021±0.016 across +0.005±0.018 | pos err p50 0.020 p95 0.046 | vel err p50 0.03 p95 0.10 | claimed sigma_v 0.24 | radius 0.20
+  1-2      n   65 along -0.034±0.011 across +0.001±0.009 | pos err p50 0.032 p95 0.050 | vel err p50 0.03 p95 0.19 | claimed sigma_v 0.23 | radius 0.20
+  >2       n 1282 along -0.031±0.013 across -0.001±0.015 | pos err p50 0.032 p95 0.054 | vel err p50 0.02 p95 0.12 | claimed sigma_v 0.22 | radius 0.20
+  time until velocity is right within 0.4 m/s: n 7 p50 0.30 p95 1.39 max 1.60

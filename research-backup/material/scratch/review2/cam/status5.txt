@@ -1,0 +1,162 @@
+{
+ "control": {
+  "ok": true,
+  "index": 396,
+  "mode": "goto",
+  "safety": "hold",
+  "reasons": [
+   "robot_state_lost",
+   "lidar_timeout",
+   "imu_timeout"
+  ],
+  "drift_sigma": 0.002,
+  "goal_sigma": 0.01,
+  "near_field": {
+   "state": "aligned",
+   "tilt_deg": 1.45,
+   "lift_mm": 1.1,
+   "compared": 344,
+   "rms_mm": 3.8
+  },
+  "fsm_id": 500,
+  "adapter": null,
+  "events": [
+   [
+    3774.041,
+    "hold -> active"
+   ],
+   [
+    3777.401,
+    "active -> hold (lidar_timeout)"
+   ],
+   [
+    3778.241,
+    "hold -> active"
+   ],
+   [
+    3779.107,
+    "active -> hold (lidar_timeout)"
+   ],
+   [
+    3779.662,
+    "hold -> active"
+   ],
+   [
+    3779.802,
+    "active -> hold (lidar_timeout)"
+   ],
+   [
+    3781.041,
+    "hold -> active"
+   ],
+   [
+    3781.401,
+    "active -> hold (lidar_timeout)"
+   ],
+   [
+    3782.561,
+    "hold -> active"
+   ],
+   [
+    3782.701,
+    "active -> hold (lidar_timeout)"
+   ]
+  ],
+  "lost": {
+   "imu": 0,
+   "scan": 0
+  }
+ },
+ "mapping": {
+  "ok": true,
+  "things": 7,
+  "pictures": 12,
+  "answers": 11,
+  "detector": {
+   "state": "ready",
+   "pid": 14035,
+   "submitted": 12,
+   "results": 11,
+   "expired": 0,
+   "restarts": 0,
+   "timeouts": 0,
+   "crashes": 0,
+   "errors": 0,
+   "last_error": "",
+   "infer_ms_p50_p95": [
+    310.1,
+    606.4
+   ]
+  },
+  "search": {
+   "phrase": "extinguisher",
+   "state": "scanning",
+   "candidate": null,
+   "score": null,
+   "ruled_out": 0,
+   "things": 7,
+   "log": [
+    [
+     3.33,
+     "exploring"
+    ],
+    [
+     3.95,
+     "looking at 6.3 m of surface from (2.73, -0.32), 0.93 m/s, 39% seen"
+    ]
+   ]
+  },
+  "cameras": {
+   "0": {
+    "name": "forward",
+    "state": "tracking",
+    "deviation": {
+     "deg": 0.38,
+     "cm": 2.3,
+     "ms": -0.1
+    },
+    "sigma": {
+     "deg": 0.22,
+     "cm": 1.2,
+     "ms": 2.3
+    },
+    "finding": null,
+    "for_s": null,
+    "warning": false,
+    "reasons": [
+     "rot_x is not precise enough",
+     "rot_y is not precise enough",
+     "rot_z is not precise enough"
+    ],
+    "age_s": 5.5,
+    "changes_s_ago": [],
+    "keyframes": 13,
+    "replaced": 0,
+    "cpu_s": 0.6,
+    "adopted": [],
+    "problem": null
+   }
+  },
+  "scans": 136,
+  "keyframes": 4,
+  "voxels": 84366,
+  "colored": 25115,
+  "map_mb": 12.2,
+  "localised": true,
+  "position": [
+   2.499,
+   -0.283,
+   -0.532
+  ],
+  "mode": "goto",
+  "safety": "hold",
+  "waiting_maps": 0,
+  "autosave": {
+   "age": 2.3,
+   "error": ""
+  },
+  "route": 5,
+  "lost_scans": 28,
+  "backlog": 25
+ }
+}

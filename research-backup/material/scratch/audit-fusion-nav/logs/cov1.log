@@ -1,0 +1,19 @@
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+Installed 5 packages in 62ms
+...........................................................................
+----------------------------------------------------------------------
+Ran 75 tests in 8.163s
+
+OK
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 0.845s
+
+OK
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 1.782s
+
+OK

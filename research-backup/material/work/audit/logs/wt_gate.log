@@ -1,0 +1,37 @@
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+syn_corr     12 m new                  max err m [ 3.59  3.   10.42] end [ 3.59  3.   10.42] ATE cm 133.75 | sigma end 0.55 max err/sigma 60.9; ignored share 0.83; slow(sigma>.1) 0.81, stop(sigma>.6) at err 0.15 m; ms 1.99
+syn_corr     12 m new + legs           max err m [0.57 1.2  0.78] end [0.55 1.12 0.73] ATE cm 18.81 | sigma end 0.28 max err/sigma 2.1; ignored share 0.84; slow(sigma>.1) 0.80, stop never; ms 1.83
+syn_corr     12 m new, 1 level         max err m [ 7.54 14.01 13.  ] end [ 7.51 14.01 13.  ] ATE cm 271.01 | sigma end 0.47 max err/sigma 21.9; ignored share 0.84; slow(sigma>.1) 0.82, stop never; ms 1.93
+syn_corr     12 m new, 1 level + legs  max err m [0.45 1.03 1.03] end [0.43 0.94 0.98] ATE cm 15.89 | sigma end 0.18 max err/sigma 2.5; ignored share 0.84; slow(sigma>.1) 0.80, stop never; ms 1.78
+syn_corr     19 m new                  max err m [0.64 3.76 2.41] end [0.53 3.73 2.36] ATE cm 22.08 | sigma end 0.01 max err/sigma 53.2; ignored share 0.52; slow(sigma>.1) 0.50, stop(sigma>.6) at err 0.08 m; ms 1.67
+syn_corr     19 m new + legs           max err m [0.54 0.78 0.62] end [0.49 0.7  0.57] ATE cm 20.16 | sigma end 0.01 max err/sigma 48.8; ignored share 0.52; slow(sigma>.1) 0.48, stop never; ms 1.80
+syn_corr     19 m new, 1 level         max err m [1.56 3.36 1.85] end [1.55 3.07 1.83] ATE cm 62.17 | sigma end 0.01 max err/sigma 155.4; ignored share 0.52; slow(sigma>.1) 0.50, stop never; ms 1.87
+syn_corr     19 m new, 1 level + legs  max err m [0.42 0.81 0.57] end [0.41 0.8  0.56] ATE cm 16.24 | sigma end 0.01 max err/sigma 41.6; ignored share 0.52; slow(sigma>.1) 0.48, stop never; ms 1.80
+syn_corr     25 m new                  max err m [2.45 0.67 0.38] end [2.44 0.47 0.37] ATE cm 110.42 | sigma end 0.01 max err/sigma 245.4; ignored share 0.26; slow(sigma>.1) 0.24, stop(sigma>.6) at err 0.12 m; ms 2.11
+syn_corr     25 m new + legs           max err m [0.2  0.47 0.4 ] end [0.18 0.45 0.38] ATE cm 8.35 | sigma end 0.01 max err/sigma 18.8; ignored share 0.26; slow(sigma>.1) 0.22, stop never; ms 1.88
+syn_corr     25 m new, 1 level         max err m [0.65 1.87 0.87] end [0.63 1.84 0.85] ATE cm 28.79 | sigma end 0.01 max err/sigma 63.1; ignored share 0.27; slow(sigma>.1) 0.25, stop never; ms 1.80
+syn_corr     25 m new, 1 level + legs  max err m [0.22 0.4  0.43] end [0.21 0.39 0.41] ATE cm 9.91 | sigma end 0.01 max err/sigma 21.6; ignored share 0.27; slow(sigma>.1) 0.23, stop never; ms 1.68
+syn_corr     40 m new                  max err m [0.01 0.01 0.01] end [0.01 0.01 0.01] ATE cm 0.35 | sigma end 0.01 max err/sigma 1.3; ignored share 0.00; slow(sigma>.1) 0.00, stop never; ms 1.88
+syn_corr     40 m new + legs           max err m [0.01 0.01 0.01] end [0.01 0.01 0.01] ATE cm 0.34 | sigma end 0.01 max err/sigma 1.3; ignored share 0.00; slow(sigma>.1) 0.00, stop never; ms 2.18
+syn_corr     40 m new, 1 level         max err m [0.02 0.02 0.03] end [0.02 0.02 0.02] ATE cm 0.34 | sigma end 0.01 max err/sigma 2.4; ignored share 0.00; slow(sigma>.1) 0.00, stop never; ms 1.57
+syn_corr     40 m new, 1 level + legs  max err m [0.02 0.02 0.02] end [0.02 0.02 0.02] ATE cm 0.34 | sigma end 0.01 max err/sigma 2.4; ignored share 0.00; slow(sigma>.1) 0.00, stop never; ms 1.40
+syn_corrdoor 12 m new                  max err m [0.65 0.61 0.63] end [0.65 0.59 0.63] ATE cm 20.58 | sigma end 0.01 max err/sigma 61.0; ignored share 0.00; slow(sigma>.1) 0.00, stop never; ms 1.59
+syn_corrdoor 12 m new + legs           max err m [0.56 0.57 0.6 ] end [0.55 0.56 0.59] ATE cm 18.85 | sigma end 0.01 max err/sigma 55.7; ignored share 0.00; slow(sigma>.1) 0.00, stop never; ms 2.04
+syn_corrdoor 12 m new, 1 level         max err m [1.35 9.55 4.17] end [1.35 9.55 3.74] ATE cm 46.26 | sigma end 0.33 max err/sigma 4.1; ignored share 0.84; slow(sigma>.1) 0.82, stop never; ms 1.80
+syn_corrdoor 12 m new, 1 level + legs  max err m [0.56 0.75 0.75] end [0.5  0.68 0.71] ATE cm 18.78 | sigma end 0.15 max err/sigma 3.7; ignored share 0.84; slow(sigma>.1) 0.80, stop never; ms 1.34
+syn_corrdoor 19 m new                  max err m [0.51 0.52 0.51] end [0.46 0.47 0.48] ATE cm 20.05 | sigma end 0.01 max err/sigma 46.2; ignored share 0.00; slow(sigma>.1) 0.00, stop never; ms 2.70
+syn_corrdoor 19 m new + legs           max err m [0.5  0.51 0.51] end [0.45 0.47 0.47] ATE cm 19.50 | sigma end 0.01 max err/sigma 45.6; ignored share 0.00; slow(sigma>.1) 0.00, stop never; ms 2.40
+syn_corrdoor 19 m new, 1 level         max err m [1.57 1.37 2.48] end [1.56 0.88 2.46] ATE cm 65.89 | sigma end 0.01 max err/sigma 156.5; ignored share 0.53; slow(sigma>.1) 0.51, stop never; ms 1.71
+syn_corrdoor 19 m new, 1 level + legs  max err m [0.35 0.7  0.52] end [0.35 0.69 0.49] ATE cm 13.19 | sigma end 0.01 max err/sigma 34.9; ignored share 0.52; slow(sigma>.1) 0.48, stop never; ms 1.42
+syn_floor    40 m new                  max err m [274.27 236.35 192.38] end [274.27 236.35 192.38] ATE cm 7692.51 | sigma end 0.29 max err/sigma 2529.1; ignored share 0.96; slow(sigma>.1) 0.79, stop(sigma>.6) at err 0.26 m; ms 7.57
+syn_floor    40 m new + legs           max err m [1.61 1.25 1.24] end [1.57 0.94 1.17] ATE cm 32.48 | sigma end 0.04 max err/sigma 38.4; ignored share 0.78; slow(sigma>.1) 0.15, stop never; ms 8.20
+syn_floor    40 m new, 1 level         max err m [40.2  41.8  68.65] end [40.2  41.8  68.65] ATE cm 940.26 | sigma end 0.29 max err/sigma 214.3; ignored share 1.00; slow(sigma>.1) 1.00, stop(sigma>.6) at err 0.00 m; ms 8.24
+syn_floor    40 m new, 1 level + legs  max err m [1.3  1.76 1.24] end [1.28 1.74 1.23] ATE cm 36.68 | sigma end 0.12 max err/sigma 11.6; ignored share 1.00; slow(sigma>.1) 1.00, stop never; ms 3.54
+syn_office20 40 m new                  max err m [0.02] end [0.01] ATE cm 0.50 | sigma end 0.00 max err/sigma 1.6; ignored share 0.00; slow(sigma>.1) 0.00, stop never; ms 1.73
+syn_office20 40 m new + legs           max err m [0.02] end [0.] ATE cm 0.49 | sigma end 0.00 max err/sigma 1.5; ignored share 0.00; slow(sigma>.1) 0.00, stop never; ms 1.97
+syn_office20 40 m new, 1 level         max err m [0.02] end [0.01] ATE cm 0.63 | sigma end 0.00 max err/sigma 1.8; ignored share 0.00; slow(sigma>.1) 0.00, stop never; ms 1.57
+syn_office20 40 m new, 1 level + legs  max err m [0.02] end [0.01] ATE cm 0.63 | sigma end 0.00 max err/sigma 1.8; ignored share 0.00; slow(sigma>.1) 0.00, stop never; ms 1.77
+syn_thick06  40 m new                  max err m [0.02] end [0.01] ATE cm 0.67 | sigma end 0.00 max err/sigma 1.7; ignored share 0.00; slow(sigma>.1) 0.00, stop never; ms 1.99
+syn_thick06  40 m new + legs           max err m [0.02] end [0.01] ATE cm 0.67 | sigma end 0.00 max err/sigma 1.7; ignored share 0.00; slow(sigma>.1) 0.00, stop never; ms 2.48
+syn_thick06  40 m new, 1 level         max err m [0.02] end [0.01] ATE cm 1.31 | sigma end 0.00 max err/sigma 2.5; ignored share 0.00; slow(sigma>.1) 0.00, stop never; ms 3.40
+syn_thick06  40 m new, 1 level + legs  max err m [0.02] end [0.01] ATE cm 1.30 | sigma end 0.00 max err/sigma 2.4; ignored share 0.00; slow(sigma>.1) 0.00, stop never; ms 2.24

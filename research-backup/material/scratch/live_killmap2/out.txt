@@ -1,0 +1,10 @@
+[  18.04] injected kill into mapping
+[  18.09] mapping ended with code -9
+[  18.59] mapping restarted
+{"scene": "office", "success": true, "mode": "arrived", "time_s": 50.9, "goal_distance_m": 0.247, "collisions": [], "fallen": false, "min_clearance_m": 0.395, "min_pedestrian_gap_m": null, "odometry_rmse_cm": 0.53, "odometry_max_cm": 2.12, "control_sessions": 1, "events": [[0.01, "idle / init lidar_timeout,imu_timeout,controller_not_walking,localisation,robot_state_lost"], [5.95, "goal sent"], [6.08, "goto / init"], [6.39, "goto / ready"], [6.55, "armed by the operator"], [6.57, "goto / active"], [50.91, "arrived / active"]]}
+stage                           n      p50      p95      p99      max  ms
+sim_lag                      2596     2.62     2.79     3.84     7.88
+sim_scan_delay                518    20.05    27.63    32.30    43.60
+command_transport            2260    17.73    18.52    18.84    22.87
+[  53.16] robot ended with code 0
+exit 0

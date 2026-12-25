@@ -1,0 +1,454 @@
+{
+ "name": "g1-finish-research",
+ "summary": "续完被额度中断的审查与查重，汇总成正式文档，并对关键结论做对抗复核",
+ "result": {
+  "audit": {
+   "summary": "两份交付物已写完，没有提交，留给主会话 commit：SYSTEM_AUDIT.md（293 行）和 docs/realtime/notes/audit-lidar.md（351 行，含 L1–L20 问题清单和 E1–E37 流水）。没有改动其他仓库文件，旧系统测试重跑 99 项全部通过。\n\n主要结论：\n1. 旧流程不能实时，主要是架构问题。真正被算力卡住的只有 LingBot-Map 2.0 和 LingBot-Navi 局部规划器的视觉塔。雷达前向单程本来就是因果的，GrandTour 上 1.37 cm / 158 m、约 9 ms/帧；反向遍历没有稳定收益。\n2. 任务书九条已知情况都属实，其中几条的口径需要修正：23.8% 只是“部分可靠”；671 ms 应与上游默认的 100 ms 比，差 6.7 倍；“离线双向”没有必要。\n3. realtime 里程计第一版（b58e570）确有同样的静默发散：看不到端墙的走廊漂 18–37 m，只见地面的大厅漂 532 m，匹配率都正常（合成数据）。\n\n审查期间主会话提交了 37803c5，改的正是这个问题。我用自己的场景独立复测了该提交：没有腿部速度时，9 次测试都在误差 0.05–0.23 m 时触发停车，报警有效。复测又找到四个残留问题：累计漂移不上报；带门洞凹槽的走廊被误判为退化；大厅里航向漂 31–43°；核心的单位检查只查上限。前三个有合成实验，第四个用构造的点复现。改法只是建议，没有实现。\n\n注意：复测脚本和日志在 /home/user/work/audit/，不在仓库里，容器回收后会丢失。停车时刻是按安全规则离线复算的，没有跑整套闭环。没有任何真机数据。",
+   "files": [
+    "/home/user/G1/SYSTEM_AUDIT.md",
+    "/home/user/G1/docs/realtime/notes/audit-lidar.md",
+    "/home/user/work/audit/proto/gate.py",
+    "/home/user/work/audit/proto/trace.py",
+    "/home/user/work/audit/proto/more.py",
+    "/home/user/work/audit/proto/ablate.py",
+    "/home/user/work/audit/proto/real.py",
+    "/home/user/work/audit/wt3/v3.py",
+    "/home/user/work/audit/wt3/rule.py",
+    "/home/user/work/audit/wt3/floor.py",
+    "/home/user/work/audit/unit_probe.py",
+    "/home/user/work/audit/logs"
+   ],
+   "key_claims": [
+    {
+     "claim": "旧雷达前向单程已是因果且精度够用，反向和平均没有稳定收益",
+     "evidence": "GrandTour（四足，非 G1）158 m：前向/反向/平均 ATE 1.37/1.80/1.43 cm，每帧 P50 9.2 ms（E2、E12、E15）",
+     "confidence": "confirmed_by_experiment"
+    },
+    {
+     "claim": "旧代码在无特征长走廊里静默发散，内点判据从不触发",
+     "evidence": "合成数据，42 m 走廊，最大误差 4.7–51 m，被接受的内点比例不低于 0.84，门限为 0.25（E11、E13、E29）",
+     "confidence": "confirmed_by_experiment"
+    },
+    {
+     "claim": "发散的根因是先验缺梯度项，加上法向噪声产生的伪信息；只补梯度项不够，独立速度来源起决定作用",
+     "evidence": "fusion/lidar/surfel.cpp:92,96-97；合成数据里只补梯度项仍漂 13–39 m；在第一版 realtime 里程计上只加模拟腿速降到 0.12–0.52 m（E9、E11、E13、E30）",
+     "confidence": "confirmed_by_experiment"
+    },
+    {
+     "claim": "realtime 第一版（b58e570）有同样的静默发散，match_ratio 和 localizability 都不能及时报警",
+     "evidence": "合成数据：量程 12/19 m 的走廊漂 36.7/18–20 m，大厅漂 532 m（1 个种子），匹配率最低 0.83；localizability 持续越限时已漂 8.9–35.9 m（E29、E30、E32）",
+     "confidence": "confirmed_by_experiment"
+    },
+    {
+     "claim": "37803c5 的安全规则能在退化时及时停车",
+     "evidence": "合成数据，大厅、12 m 量程走廊、19 m 凹槽走廊各 3 个种子，无腿速时 9 次都在误差 0.05–0.23 m 触发（E36，按规则离线复算，不是闭环）",
+     "confidence": "confirmed_by_experiment"
+    },
+    {
+     "claim": "37803c5 的累计漂移没有上报：重新看到结构后，上报不确定度回到约 1 cm，实际误差仍有 0.5–1 m",
+     "evidence": "合成数据：19 m 走廊和凹槽走廊加腿速时，约 16% 的帧上报不超过 0.1 m 而实际超过 0.3 m，最大 0.71 m；凹槽走廊无腿速时最大 1.09 m（E35）",
+     "confidence": "confirmed_by_experiment"
+    },
+    {
+     "claim": "凹槽走廊本身可观测，是粗体素优先匹配加 6σ 门槛把真实弱特征丢掉了",
+     "evidence": "surfel_map.hpp:91 从最粗一级开始匹配；只留一级并关掉退化判别时误差 0.07 m，默认配置 0.59–1.09 m，只留一级但保留判别 0.82–1.35 m（E35，合成，各 3 个种子）",
+     "confidence": "confirmed_by_experiment"
+    },
+    {
+     "claim": "37803c5 在只见地面的大厅里加腿速时，航向最大漂 31–43°，位置差 10–15 m",
+     "evidence": "合成数据，3 个种子（E35、E36）；关掉退化判别时最大误差 2.3 m（1 个种子）",
+     "confidence": "confirmed_by_experiment"
+    },
+    {
+     "claim": "上述航向漂移来自 forget() 把弱方向按纯平移或纯转动二选一处理",
+     "evidence": "只读了 lio.cpp 的 weak_axis 和 forget，没有做验证实验",
+     "confidence": "inferred"
+    },
+    {
+     "claim": "核心的 scan_problem 不能发现时间偏小的单位错误",
+     "evidence": "unit_probe.py：µs 或 s 当 ns 读都通过，ns 当 µs 读被拒；同类错误让旧流程 ATE 从 0.22 变成 4.15 cm（E37、E27，合成）",
+     "confidence": "confirmed_by_experiment"
+    },
+    {
+     "claim": "着色覆盖率的损失主要在候选阶段，多视角复核不是瓶颈，也查不出整体偏移",
+     "evidence": "由 colour_coverage.csv 推出候选阶段损失 71.0–73.4%，复核只丢 2.9–5.3 个百分点；合成数据整图偏 10 cm 时通过率 79%→77%，错色 33%（引自 audit-fusion-nav.md 5.1、5.4）",
+     "confidence": "confirmed_by_experiment"
+    },
+    {
+     "claim": "离线 A* 无路主要由栅格规则造成",
+     "evidence": "GrandTour 上走过的位姿只有 32.5% 被判可站立，换局部地面后 93.8%（引自 audit-fusion-nav.md 6.3）；仓库自己的私有地图未能验证",
+     "confidence": "confirmed_by_experiment"
+    },
+    {
+     "claim": "旧系统测试基线 99 项全部通过",
+     "evidence": "本次在云 x86 上重跑 cd fusion && bash run.sh test：75+13+11 全部 OK",
+     "confidence": "confirmed_by_experiment"
+    }
+   ],
+   "actions_for_realtime": [
+    "R1（最高）在 realtime/runtime/core.py 另外累计“距上次回环或重定位以来的漂移”，只在回环或重定位成功时清零，导航层据此要求重新确认旧目标。原因：drift_sigma 只看 5 s 窗口，走廊尽头重新看到墙后归零，实际误差仍有 0.5–1 m。验证：合成走廊 19 m，重新看到端墙后上报值应不小于实际误差的一半，回环后归零。",
+    "R2 surfel_map.hpp:91 的匹配改为粗级只用于前两次迭代、之后优先细级（或按级别放大粗平面方差），并在细级上重新标定 degeneracy_sigma=6 和 degeneracy_kept=1.0。两处要一起改，只留一级而保留现有判别没有用。验证：凹槽走廊 12/19 m 误差 <0.1 m 且不停车；无特征走廊仍在 0.3 m 内停车；GrandTour 不退步。",
+    "R3 lio.cpp 的 weak_axis 和 forget() 不再把弱方向按纯平移或纯转动二选一，涉及航向时航向只由陀螺积分。原因是推断，先做验证。验证：syn_floor 大厅加腿速，3 个种子航向误差 <3°，位置误差 <2 m（现在 31–43°、10–15 m）。",
+    "R4 core.py 的 scan_problem 和 g1_adapter/messages.py:127 都要求逐点时间跨度不小于 20 ms，改动约一行。现在核心放过小 1000 倍以上的时间；适配层阈值 1e-4 s，正好等于 100 ms 一帧按 µs 当 ns 读的结果。验证：unit_probe.py 的三种错误单位都应被拒。",
+    "R5 触发停车后让滤波器停止积分位置和速度，进入需重定位状态。现在大厅无腿速时速度估计会涨到数值溢出。验证：大厅无腿速运行 60 s，速度估计保持有限。",
+    "R6 回环检查的 loop_localizability（mapping/backend.py:33,191）也扣掉伪信息，避免走廊里的回环沿走廊滑动（推断）。验证：走廊往返合成数据，给 0.5 m 初值偏差，应拒绝。",
+    "R7 把只有地面的大厅和 12 cm 凹槽走廊加进 benchmarks/degeneracy.py，并检查上报不确定度是否如实。现有基准只有无特征走廊和加小盒子的走廊。",
+    "R8 真机接入前核实腿部里程计：直线 20 m、转弯、打滑各测一次尺度误差，与卷尺和雷达结果比。合成 IMU 太理想，真机不能靠纯 IMU 撑过退化段。"
+   ],
+   "open": [
+    "没有真机；仓库私有 G1 录制不可得，因此薄墙效应是否出现、零偏大小、+5 ms 时差来源、私有地图上 A* 无路的原因占比都没有核实。",
+    "R1–R7 都没有实现；大厅航向漂移的原因是推断。",
+    "37803c5 没有复测量程 25 m 和 40 m 的走廊；大厅在第一版上只跑了 1 个种子。",
+    "37803c5 的 GrandTour 精度（1.75/1.11/2.92 cm）引自研究日志第 20 条，我没有用该提交重测；我测的是更早的未提交快照（1.72/1.20/2.89/9.33 cm）。",
+    "退化场景的停车时刻是离线复算，没有跑整套闭环仿真。",
+    "实验脚本和约 6.7 GB 合成数据都在会话临时目录，不在仓库里；若要长期保留，建议主会话挑选 rule.py、v3.py 的场景并入 realtime/benchmarks。",
+    "所有耗时都在共享的云 x86 上测得，Orin NX 待实机核实。",
+    "Unitree 固件的点云与 IMU 时间戳含义、真机 URDF 版本、真实步态振动，待实机核实。",
+    "旧流程是否补先验梯度项和时间检查需要用户决定，因为会破坏已发布结果的逐字节一致性。",
+    "SYSTEM_AUDIT.md 中标“正在写”的模块（calibration/online.py、vision/lingbot_local.py）提交后，需要更新对应状态。"
+   ]
+  },
+  "lingbot": {
+   "summary": "《LingBot 技术调研与 G1 适配分析》已写好，396 行，未提交，等主会话提交。\n\n主要结论：\n1. 用户说的“蚂蚁最新 RGB 无图导航模型”是 LingBot-Navi 1.0。它不需要全局对齐的先验地图，但要先走一遍建立空间记忆，建记忆要米制深度和位姿。“单目 RGB”是同日发布的 LingBot-Map 2.0 的特点（代码和权重为 CC BY-NC 4.0）。\n2. 只建议用它的一项能力：从空间记忆里按文字找目标。定位、路线、避障、停车由雷达和确定性算法完成。\n3. 雷达位姿和深度在接口层面能替代它依赖的仿真真值。雷达记忆的实际召回率还没有数字。\n4. 全局模型 BF16 要约 18 GiB（论文），放不进 Orin NX 16 GB，需要局域网 GPU 或 Thor。局部规划器在 Orin NX 上推算 90–150 ms 一步。\n5. 推荐混合方案：C 做底座（雷达导航 + 视觉模型找目标），D 管在线探索，B 只取目标定位。\n\n文档含模型对照表、12 问逐条回答、精确接口与到 G1 速度的转换、延迟（论文、实测、推算分开标）、18 项缺失组件与 realtime/ 现状、四方案对比和接入方式。真实模型结果在第 9 节留了“待补”表，没有填任何数字。\n\n核对范围：关键源码行号对照过源码，论文主要数字对照过论文文本，其余引自仓库内笔记。同事的 vision、semantic_memory、g1_adapter、calibration 代码只读过、没有运行，而且还在变化，第 6 节状态是撰写时的快照。本次没有跑真实模型，也没有任何真机数据。",
+   "files": [
+    "/home/user/G1/docs/realtime/lingbot-analysis.md"
+   ],
+   "key_claims": [
+    {
+     "claim": "LingBot-Navi 流程上支持无先验地图导航，模型本身不支持：空记忆直接报错，初始阶段由几何探索代替。",
+     "evidence": "navigation_transformer/model/joint.py:152-153 抛出 Spatial memory must not be empty；close_loop_test/common/policy/controller.py:814-849；exp_config 中 init_explore_steps 为 200（GOAT）和 1000（LingBot）",
+     "confidence": "confirmed_by_source"
+    },
+    {
+     "claim": "雷达位姿和米制深度可以从公开接口接入，但每个 32×32 patch 只读中心一个像素，雷达必须先按 patch 聚合。",
+     "evidence": "spatial_memory/observations.py:54-75,98-171。合成数据：累积 0.1–1 s 原样投影有效 patch 约 2–6%，聚合后约 60%（引自已有笔记的实验，本次未重跑）",
+     "confidence": "confirmed_by_experiment"
+    },
+    {
+     "claim": "已有雷达地图的几何可以复用，但不能直接当空间记忆，因为每个点必须带 2560 维 Qwen 特征；需要带位姿的照片重新抽特征。",
+     "evidence": "navigation_transformer/api.py:24-33；spatial_memory/preparation.py:56-78",
+     "confidence": "confirmed_by_source"
+    },
+    {
+     "claim": "两个模型都不输出速度：全局模型输出目标点、观察点、相机位姿和 80 点路线；局部规划器输出 10 个空间间隔的路点、动作概率和到达概率。",
+     "evidence": "navigation_transformer/generation.py:14-27；local_planner/api.py 与 controller.py:77-114",
+     "confidence": "confirmed_by_source"
+    },
+    {
+     "claim": "官方局部规划器一个会话只能有一条路线，换路线要新开会话并清空图像历史；本项目每 0.5 s 重规划，不能照用官方会话。",
+     "evidence": "local_planner/api.py:67-79；realtime/navigation/navigator.py:41 replan_period=0.5",
+     "confidence": "confirmed_by_source"
+    },
+    {
+     "claim": "局部规划器的帧龄填真实秒数可能超出训练分布：官方默认每步 0.1 s，训练标签每步 0.25 m。训练时的真实间隔未知，需要对照实验。",
+     "evidence": "local_planner/api.py:100,109；论文附录 A.4；检查点元数据中没有训练间隔",
+     "confidence": "inferred"
+    },
+    {
+     "claim": "模型观察点离障碍出口只有 0.25 m，而且可能落在占据格里，不能直接当 G1 站位。",
+     "evidence": "权重元数据 viewpoint occ_first_exit_source_yaw_v1, offset_m 0.25；论文附录 A.3 自述仍需检查可通行性",
+     "confidence": "confirmed_by_source"
+    },
+    {
+     "claim": "reanchor() 会把以原地转向为主的预测判为 consumed：10 槽中前 8 槽转向仍可用，前 9 槽（135°）起被丢弃。",
+     "evidence": "合成输入检查 /home/user/work/lingbot/turn_case.py，本机 CPU",
+     "confidence": "confirmed_by_experiment"
+    },
+    {
+     "claim": "回环后 apply_corrections 只修正颜色图和栅格，不修正 nav.goal、当前前沿和已访问点。",
+     "evidence": "realtime/runtime/core.py:207-209，读代码得出，没有写测试",
+     "confidence": "confirmed_by_source"
+    },
+    {
+     "claim": "全局模型 BF16 峰值约 18 GiB，1.9 万点记忆编码在 Thor 上 3.0 s，文字目标请求 593 ms。",
+     "evidence": "论文表 8–9，TensorRT 引擎未公开，未复现",
+     "confidence": "claimed_by_paper"
+    },
+    {
+     "claim": "无条件的到达复核会伤害固定目标：移动过的目标成功率 3.33% 升到 15.33%，固定目标 40.20% 降到 36.71%。",
+     "evidence": "论文表 4（仿真）",
+     "confidence": "claimed_by_paper"
+    }
+   ],
+   "actions_for_realtime": [
+    "回环后同步修正目标和语义记忆。改 realtime/runtime/core.py 的 apply_corrections：调用 SpatialMemory.reanchor(corrections)，并修正 nav.goal.position、_frontier、_visited。原因：现在这些量留在旧地图坐标里。做法：目标存成关键帧号加局部坐标，使用时乘当前关键帧位姿。验证：单元测试注入已知修正，检查目标与地图点的相对位置不变；再在仿真回环场景比较到达误差。",
+    "给语义结果加版本与年龄检查。改 realtime/navigation/navigator.py 的 resolve（104-109 行，目前只核对 goal_id）：增加 memory_version、map_epoch、t_memory_newest，并返回拒绝原因。验证：测试迟到答案、旧地图版本、回环发生在请求途中三种情况。",
+    "把语义解析接进主循环：目标定位结果 → semantic_memory/resolve.py → Navigator.resolve。no_target 继续探索；unknown_area 先去它给出的观察位置；其余失败把该候选记入黑名单并换下一个。验证：仿真中让模型返回墙后、桌面中央、不可达和虚假目标，统计成功率、误到达率和卡死次数。",
+    "实现有条件的到达复核：到站后取 2–3 个新关键帧再问一次，只有雷达确认原位置已空才删旧点。原因：论文里无条件复核使固定目标成功率下降，且细物体的雷达命中率很低。验证：固定、移动、被遮挡三类目标，各比较关闭、无条件、有条件三种设置。",
+    "消费被拦截的原因：统计 NavOutput.prior.reason；blocked 时把雷达绕行路线传给局部模型；连续 3 次拒绝就暂停使用该模型（初值待调）。记录拦截率和同一障碍重复被拦次数。原因：独立评测显示，端到端模型加只会刹停的安全罩没有提高成功率。验证：仿真窄门和横穿场景，比较有无反馈时的到达率与等待时间。",
+    "保留转向意图：在 StampedPath 增加期望转向或动作概率，reanchor 对以转向为主的预测不再只看剩余长度。验证：turn_case.py 的 9、10 次转向用例应给出转向参考；再确认净空检查没有放松。",
+    "对帧龄做对照实验：用 vision/lingbot_local.py 的 age_scale 比较真实秒数与按里程归一化的名义时间（0.5 m/s 时约 0.2）。验证：同一段图像和路线上比较路点与路线的偏差、动作一致率，再决定默认值。",
+    "实现记忆双缓冲：后台编码 V(n+1)，完成后原子切换，在途请求继续用绑定的 V(n)；活动点数先限 5,000–10,000。整体刚体修正只改变换，不重编码。验证：注入 3–15 s 编码延迟，确认控制环周期和安全监督器的延迟分布不变。",
+    "把 LingBot-Navi 局部规划器先放在 Shadow 对照位置：默认参考权重为 0，只记录与雷达规划器的偏差、净空和被拒原因，通过闭环对照后再启用。验证：多种子仿真比较不用模型、重锚定、重锚定加检查三组的到达率和碰撞。",
+    "增加跨机请求通道和故障注入：带请求编号、心跳、超时和重试，超时后退化为已确认目标或几何探索。验证：运行中断网、杀掉 GPU 进程、停雷达，检查定位、避障和停车仍按预期工作。"
+   ],
+   "open": [
+    "真实权重的局部规划器延迟、ONNX 偏差、相机俯角影响和闭环对照尚无结果，待 realtime/vision 同事补入文档第 9.1 节。",
+    "雷达单块记忆的有效 patch 率、目标定位精度与召回、编码时间和误报率尚无结果，待 realtime/semantic_memory 同事补入第 9.2 节；召回率和量化影响需要 GPU。",
+    "文档第 6 节的组件状态是撰写时的快照，同事代码还在变化，合并前应再核对一次。",
+    "前视相机必须加装，型号、高度、俯角和曝光时间戳含义待实机核实；这会直接影响模型可用性。",
+    "Orin NX 的可用内存与真实推理耗时、机器人 Wi-Fi 往返与丢包、SetVelocity 到期后的行为、G1 能否为 Thor 供电，均待实机核实。",
+    "官方 GitHub Issues 中的真机部署案例未查到，本会话没有访问权限。",
+    "有条件的到达复核、0.16 m 重编码门限、点数上限和暂停时长都是建议初值，没有实验支持。"
+   ]
+  },
+  "novelty": {
+   "summary": "两份文档已写完，未提交。\n\n**查重结论**\n- C1–C10 没有一项能原样宣称原创。C3 只剩窄缝；C5 原理已有，只剩 Orin 上的争用实测。\n- 新候选 (a)“噪声感知退化判据 H/B”已被 Hatleskog & Alexis（2410.10784，RA-L）的式 (15)、(20) 完整覆盖。\n- 新候选 (b)“有效性证书”的部件都有先例。剩下两点：把雷达地图年龄与慢模型年龄分开，说明慢层年龄何时不起作用；冻结导航模型的误差-年龄标定曲线。\n\n**主推顺序**\n1. 细障碍的漏检与误清除概率。\n2. 两层观测年龄与有效性判据。\n3. G1 同步雷达 + RGB + 真值数据集（必须真机）。\n4. 资源受限系统实测（必须真机）。\n\n第 1、2 项各有否决条件。成功率是主观估计。\n\n**从上一轮取回**：细绳实验 E-P3 和六任务重锚定误差当时没有写进笔记，这次从运行记录里取回，没有重跑。\n\n**本轮新增自查**\n- 公开真实四足数据：现有 LocalMap 在 0.9–1.5 m 处把细绳标成障碍的帧只有 21%，标成空闲的有 65%。我在私有构建里改了一处清除条件并保持 2 s，变为 71% / 14%，补丁未合入。\n- 公开真实四足数据：LIO 自报 σ 明显偏小。\n- 仿真：弱特征走廊漂移 0.23–0.29 m，position_sigma 不报警。\n\n所有结果都不是 G1 真机数据。",
+   "files": [
+    "/home/user/G1/RESEARCH_IDEAS.md",
+    "/home/user/G1/docs/realtime/notes/novelty-search.md",
+    "/home/user/work/novelty/keep_confirmed.patch",
+    "/home/user/work/novelty/rope_map.log",
+    "/home/user/work/novelty/exp/rope_map.py",
+    "/home/user/work/novelty/exp/cov_check.py",
+    "/home/user/work/novelty/exp/corridor.py",
+    "/home/user/work/novelty/exp/certificate.py",
+    "/home/user/work/novelty/exp/shared_normals.py",
+    "/home/user/work/novelty/exp/e3_rope.py"
+   ],
+   "key_claims": [
+    {
+     "claim": "噪声感知退化判据 H/B 已被完整发表，不能作为创新点。",
+     "evidence": "读了 arXiv 2410.10784 方法段：§II-D 标题为 On Noise-Induced Spurious Information；式 (15) E[Ĥ]=H+Σ，Σ 与 audit-lidar 的 B 是同一个量；式 (20) 用 P(a_u≥s·ξ_u)、s=10 做判据。H/B 是它的均值版本。",
+     "confidence": "confirmed_by_source"
+    },
+    {
+     "claim": "同一面元共用法向会使该判据的方差被低估，但均值不变，只影响阈值附近，不值得写论文。",
+     "evidence": "合成蒙特卡洛 shared_normals.py：800/200/50/12 个面元时标准差为独立理论值的 2.1/3.7/7.2/14.7 倍，均值比约 1.00。",
+     "confidence": "confirmed_by_experiment"
+    },
+    {
+     "claim": "旧轨迹重锚定后若逐点用当前雷达地图检查，雷达可见危险的安全性只取决于雷达地图年龄，与模型年龄无关；模型年龄只在危险仅慢模型可见时约束速度。",
+     "evidence": "RESEARCH_IDEAS.md §2.3 命题 1、2 与式 (5)。合成蒙特卡洛只核对了代数：按上限抽样无碰撞，取 1.3 倍 v_s* 时 75% 碰撞。假设 H1、H2 尚未在闭环仿真中检验。",
+     "confidence": "inferred"
+    },
+    {
+     "claim": "按现有安全参数，0.5 m/s 行走、慢模型每次确认前方 3 m 时，慢模型峰值年龄超过约 5.1 s 才成为速度约束；确认 1.5 m 时为 2.1 s。",
+     "evidence": "certificate.py，推算；t_r=0.35 s、a=0.8 m/s²、余量 0.12 m 取自 SafetyConfig，制动能力待实机核实。",
+     "confidence": "inferred"
+    },
+    {
+     "claim": "最接近的 G1 工作 Caging VLN 明确不含状态估计误差、延迟和跟踪误差，并列为未来工作：既留下缺口，也意味着抢发风险高。",
+     "evidence": "arXiv 2611.04972 §VI-G 与结论段原文，本轮重新核对。",
+     "confidence": "confirmed_by_source"
+    },
+    {
+     "claim": "现有 LocalMap 会忘掉细绳；只加长 obstacle_hold 无效，改一处清除条件并保持 2 s 后明显改善。",
+     "evidence": "公开真实四足数据（GrandTour 2024-11-11，单任务）重放：0.9–1.5 m 处标成障碍 0.21→0.71，标成空闲 0.65→0.14；实体结构 0.83 不变；2 m 内障碍格均值 114→134。私有构建，rope_map.py。",
+     "confidence": "confirmed_by_experiment"
+    },
+    {
+     "claim": "对细绳，把光束当独立样本会严重低估漏检率，贝塔-二项模型在多数档位接近实测。",
+     "evidence": "公开真实四足数据，单任务，留出检验：12–24 条光束时实测 0.73、独立假设 0.08、贝塔-二项 0.67。3–5 条光束一档（42 个窗口）对不上，原因未查。第一次有回波的距离中位 1.95 m。结果取自上一轮运行记录，未重跑。",
+     "confidence": "confirmed_by_experiment"
+    },
+    {
+     "claim": "LIO 自报协方差不能直接当误差界。",
+     "evidence": "公开真实四足数据 4 个任务，_core.Lio 的 pose_cov 对徕卡棱镜：2 s 位移误差与自报 σ 之比的 p95 为 3.4–7.9，高斯理论值 1.61。忽略了两端互相关，且含棱镜和杆臂误差。同类现象已见 arXiv 2609.25900。",
+     "confidence": "confirmed_by_experiment"
+    },
+    {
+     "claim": "弱特征走廊里 position_sigma 门限不报警；无特征走廊里会报警，但持续超限 1 s 时多数已漂移 1–3 m；匹配率没有指示作用。",
+     "evidence": "仿真 corridor.py，每格 2 个种子：门洞走廊误差 0.23–0.29 m，position_sigma 中位 0.022–0.029 m（门限 0.10 m）；无特征走廊持续超限 1 s 时误差 0.16–2.94 m；匹配率始终 ≥0.90。",
+     "confidence": "confirmed_by_experiment"
+    },
+    {
+     "claim": "定位正常时重锚定误差只有几厘米，不是有效性判据的主要误差来源。",
+     "evidence": "公开真实四足数据 6 个任务：2 s 的 p95 为 20–46 mm，5 s 为 21–68 mm。取自上一轮运行记录。",
+     "confidence": "confirmed_by_experiment"
+    },
+    {
+     "claim": "未找到冻结导航模型路点误差随观测年龄的标定曲线，也未找到非重复扫描雷达对细障碍的相关光束漏检概率标定。",
+     "evidence": "两轮合计约 157 次检索；多次限流，部分条目只读到摘要。“未找到”只代表检索范围。",
+     "confidence": "inferred"
+    }
+   ],
+   "actions_for_realtime": [
+    "修 LocalMap 误清除细障碍：在 realtime/cpp/src/local_map.cpp:232 之后加条件，已确认（recent_ ≥ min_recent_hits）且距上次命中不超过 obstacle_hold 的体素不清零，并把 obstacle_hold 设为 2 s。原因是清零会一并抹掉命中记录，使保持时间失效。补丁在 /home/user/work/novelty/keep_confirmed.patch。验证：重跑 rope_map.py，并跑 crossing 种子 0–2 检查行人残影是否挡路；代价是 2 m 内障碍格多约 18%，真绳与残影未分开统计。",
+    "替换退化信号：realtime/runtime/core.py:278 用 max(localizability) 作 position_sigma，其中含伪信息。按 arXiv 2410.10784 在 lio.cpp 里累计每个对应点的噪声项 Σ，输出各方向的非退化概率，并给安全监督器加相应门限；同时接腿部里程计作独立速度来源（audit-lidar E13 合成数据显示，只加门控时弱特征走廊反而更差）。验证：corridor.py 的无特征与门洞两种走廊。",
+    "凡是用位姿协方差做安全余量的地方，不要直接用滤波器的 pose_cov，改用实测分位数（例如 2 s 位移取 5 cm），或先乘标定系数。验证：cov_check.py 的倍数应接近 1.61。lio.cpp 正在被其他任务修改，改后需重跑。",
+    "reanchor.py 保留按当前地图逐点检查，把 max_age 1.6 s 与指数衰减当作任务质量参数而不是安全参数；雷达看不见的危险（玻璃、语义禁区）另加一条基于峰值年龄的限速（RESEARCH_IDEAS.md 式 (4)）。验证：闭环仿真注入 0.2–6 s 年龄，雷达可见场景的碰撞率应不变。",
+    "接入学习模型时，被拦下后由确定性规划器绕行，不要只刹停；对照实验必须包含纯确定性规划器。依据：独立仿真评测 2612.31680 中加刹停罩后碰撞率由 70.8% 升到 75.8%（论文声称）。",
+    "在 simulation/world.py 增加细绳、栏杆、椅腿和玻璃场景，现有三个场景都暴露不出细障碍问题。仿真扫描图样是近似的，只用于闭环回归，不能用来标定漏检率。"
+   ],
+   "open": [
+    "细障碍结论只来自一个四足任务和一种围栏绳；其他任务、其他物体、G1 头部安装高度下是否成立，未验证。",
+    "清除规则补丁的行人残影代价没有测，补丁未合入仓库，也没有跑仿真回归。",
+    "LingBot-Navi 局部规划器和 NoMaD 的误差-年龄曲线没有测；它决定方向 2 是否继续（否决条件 H3）。",
+    "G1 的减速度、反应时间和真实步态周期抖动待实机核实，速度上限数值都依赖这些参数。",
+    "AEGIS（preprints 202608.1220）全文未拿到，它的“裕度随年龄变化”与方向 2 相关，投稿前必须读。",
+    "贝塔-二项模型在 3–5 条光束一档与实测不符，原因未查；窗口之间的相关还需要额外的随机效应。",
+    "自查脚本在 /home/user/work/novelty/ 与会话 scratchpad，未入库，容器回收会丢失；是否移入仓库由主会话决定。",
+    "主会话的快照提交 52d19bb 含这两份文档的中间版本（有占位符），工作区里的才是最终版，需要再提交一次。",
+    "IROS 2027 截止日期（2027-03-01）来自第三方网站，未在官方核实。"
+   ]
+  },
+  "verdict": {
+   "summary": "复核了三份文档里最影响设计的 27 条结论：成立 13 条，削弱 10 条，推翻 3 条，无法核实 1 条。错误已直接改进三份文档，过程写在 /home/user/G1/docs/realtime/notes/refute.md。没有 commit。\n\n最影响后续开发的修正：\n1. 凹槽走廊误判退化的修法写错了。必须“细体素优先”和“重新标定退化门槛”一起改；只换细体素时误差 0.5–1.4 m（合成数据，3 个种子重跑），两项一起改才是 0.07 m。\n2. “9 次测试都及时停车”只对没有腿部速度的情况成立。接了腿部速度后，两种走廊 6 次都不停车，终点误差 0.5–1.0 m；大厅有一次到 1.09 m 才停（合成数据，读已有日志）。\n3. 论文表 4 里“只复核可移动目标”是三种策略中最好的（仿真），原文漏引，这是有条件复核的直接依据。\n4. 查新要收窄。TIC-VLA、AsyncVLA、Slow Brain 已有闭环成功率-延迟曲线，TIC-VLA 还报告碰撞率对延迟不敏感，与 H1 同向；Lambda-Field 已演示铁丝网被栅格误判为空闲。\n5. 命题 1 的安全保证目前不能引用：它需要每个空闲格的观测年龄，而 LocalMap 不记录。\n\n用公开 G1 录包 HR²-KILO 重跑，8.7 ms 时差的符号正确：−8.7、0、+17.4 ms 时墙面都更厚。\n\n没有核实的：SetVelocity 到期后的动作、Orin NX 上的任何耗时、大厅航向漂移的原因。旧雷达 ATE 1.37 / 1.80 / 1.43 cm 没有重跑，只核对了笔记前后一致。帧龄一条依据的是同事未完成的开环实验。\n\n本任务范围外发现、没有改的问题：\n- CLAUDE.md 写的 realtime/run.sh 和 realtime/README.md 都不存在。\n- 两份 lingbot-*-bridge.md 还有未填的 @@占位@@。\n- novelty-search.md 第 80 行仍写 LocalMap 补丁“未合入”。\n\n43b3091 已把 realtime/runtime/core.py 和 navigator.py 拆开，文档里的旧行号要按函数名查。没有使用记忆内容。",
+   "verdicts": [
+    {
+     "claim": "SetVelocity 的 duration 单位是秒，默认 1 s；continous_move 等于 10 天",
+     "verdict": "confirmed",
+     "how": "读 unitree_sdk2 的 g1_loco_api.hpp:57-74、g1_loco_client.hpp:164,232-236 和 Python SDK；网上检索没有找到 G1 到期后的动作说明",
+     "correction": "无；到期后停不停仍待实机核实"
+    },
+    {
+     "claim": "MID-360 的 IMU 时间戳比点云晚 8.7 ms，代码里符号正确",
+     "verdict": "confirmed",
+     "how": "用 c53dd0f 私有构建重跑 HR²-KILO（公开 G1 录包）run/spin，偏移 -8.7/0/+8.7/+17.4 ms：墙厚中位 run 8.73/6.70/5.58/6.76 mm，spin 8.70/6.55/4.97/6.52 mm，+8.7 ms 最小",
+     "correction": "SYSTEM_AUDIT L12 行补上反向和加倍偏移的对照"
+    },
+    {
+     "claim": "37803c5 之后 9 次测试都在误差 0.05-0.23 m 时触发停车",
+     "verdict": "weakened",
+     "how": "读审查日志 rule.log（合成，3 场景 × 3 种子），没有重跑",
+     "correction": "只对没有腿部速度的情况成立；有腿部速度时两种走廊 6 次都不停车，终点误差 0.5-1.0 m，大厅在 0.23/0.09/1.09 m 停车"
+    },
+    {
+     "claim": "有门洞的走廊只用细体素时误差就降到 0.07 m",
+     "verdict": "refuted",
+     "how": "在审查的 wt3 快照（lio.cpp 与 c53dd0f 相同）上补跑体素级别 × 退化判别 × 腿速对照，合成数据，3 个种子",
+     "correction": "必须同时关掉或重新标定退化判别才到 0.07 m；只换细体素为 0.5-1.4 m，只关判别约 0.5 m；优先级表同步修改"
+    },
+    {
+     "claim": "逐点时间单位检查只查上限",
+     "verdict": "confirmed",
+     "how": "在 c53dd0f 上重跑 unit_probe.py：时间小 1000 倍和 10^9 倍都通过，大 1000 倍被拒；43b3091 的 runtime/front.py 读代码仍无下限",
+     "correction": "更新代码位置"
+    },
+    {
+     "claim": "雷达-IMU 外参方向与 IMU 加速度单位正确",
+     "verdict": "confirmed",
+     "how": "T_IMU_LIDAR 与 FAST_LIO config/mid360.yaml:21 一致；读 decode_imu，把 g 换成 m/s²"
+    },
+    {
+     "claim": "原厂 D435i 下俯 47.6 度",
+     "verdict": "confirmed",
+     "how": "查各版官方 URDF，均为 0.8307767 rad；真机版本待实机核实"
+    },
+    {
+     "claim": "倒装 MID-360 最大仰角约 +7 度，3 m 外看不到 1.6 m 以上",
+     "verdict": "refuted",
+     "how": "按 realtime/config/g1.py 的标称外参计算各方位视场上沿（推算）",
+     "correction": "漏算 2.9 度前倾：正前方约 +4.1 度，侧面 7 度，后方 9.9 度；正前方 3 m 处上限约 1.45 m"
+    },
+    {
+     "claim": "LingBot-Navi 局部规划器输出 10 个路点，在相机系，槽间隔是空间间隔，官方只执行第 1 槽",
+     "verdict": "confirmed",
+     "how": "读 lingbot-navi 3036732 的 local_planner/{api,route,controller,checkpoint,head}.py"
+    },
+    {
+     "claim": "帧龄填真实秒数可能超出训练分布，影响未知",
+     "verdict": "weakened",
+     "how": "读同事未完成的开环日志（GrandTour 四足，44 窗口，本机 CPU，5 组偏移完成 3 组）：ADE 0.232/0.219、0.237/0.246、0.285/0.276 m",
+     "correction": "开环影响约 0.01 m，先用真实秒数；闭环待测"
+    },
+    {
+     "claim": "相机必须先转成水平视角才能给局部规划器用",
+     "verdict": "weakened",
+     "how": "官方 start_pose.py 每个任务带相机俯仰角，代码用完整旋转变换路线；论文定位训练含 -30 到 +15 度俯仰",
+     "correction": "改为谨慎做法而非官方要求，与保留俯仰的做法对照"
+    },
+    {
+     "claim": "双足行走必然超过官方 2 度倾斜门限",
+     "verdict": "refuted",
+     "how": "localization_tf.py:74 只看前后俯仰且只筛初始化候选帧；用 HR²-KILO 轨迹统计，行走 13.3%、原地转 1.2% 的帧超过 2 度（以姿态中位数为零点）",
+     "correction": "改为约 13% 的帧超过；固定下俯 15 度的相机则每帧都超过"
+    },
+    {
+     "claim": "目标定位精确率 48-65%、召回率 39-54%",
+     "verdict": "weakened",
+     "how": "核对论文表 6，数字正确但省略了条件",
+     "correction": "补充：真值位姿、Map 1.0 几何、1 m 匹配，LingBot 一组只含误差最低的 136/151 个场景"
+    },
+    {
+     "claim": "无条件复核有害：移动目标 3.33→15.33%，固定目标 40.20→36.71%",
+     "verdict": "weakened",
+     "how": "核对论文表 4 原文（仿真）",
+     "correction": "补充总成功率 30.71 对 30.38 几乎相同；只复核可移动目标的策略最好（固定 41.14、移动后 14.33、总 33.87、SPL 23.84），但依赖可移动标记；各策略软件版本不同"
+    },
+    {
+     "claim": "单块记忆定位比多块准（0.259 对 0.377 m）",
+     "verdict": "weakened",
+     "how": "核对论文表 6 全部行",
+     "correction": "LingBot 上只有 0.538 对 0.597；修正块间摆放后多块为 0.280/0.511，收益来自块间位姿准"
+    },
+    {
+     "claim": "论文表 3 的端到端降幅，以及 Thor/A6000 的延迟和显存数字",
+     "verdict": "confirmed",
+     "how": "逐项核对论文表 3、5b、8、9，全部一致"
+    },
+    {
+     "claim": "全局模型放不进 Orin NX 16 GB",
+     "verdict": "weakened",
+     "how": "核对论文峰值 BF16 18.07 GiB、FP8 14.28 GiB；NVIDIA TensorRT Edge-LLM 文档写明 Orin 支持 FP16/INT8/INT4，不支持 FP8/FP4",
+     "correction": "限定为官方 BF16/FP8 形式；INT8/INT4 未验证"
+    },
+    {
+     "claim": "Orin NX 上局部规划器每步 90-150 ms",
+     "verdict": "unverifiable",
+     "how": "检查 deployment-latency.md 的推导，自洽，但没有任何 Orin 实测",
+     "correction": "保留为推算"
+    },
+    {
+     "claim": "着色覆盖率 23.76%，候选阶段丢 71-73%，复核只丢 2.9-5.3 个百分点",
+     "verdict": "confirmed",
+     "how": "由 fusion/results/colour_coverage.csv 核对并集上下界"
+    },
+    {
+     "claim": "整图偏 10 cm 时复核通过率 79→77%，留下的点 33% 颜色错误",
+     "verdict": "weakened",
+     "how": "读 paint_cases_040.log，没有重跑",
+     "correction": "注明是合成数据；零偏移时已有 7.9% 错色；候选率从 94% 降到 52%"
+    },
+    {
+     "claim": "走过的位置只有 32.5% 可站立，换成局部地面后 93.8%",
+     "verdict": "confirmed",
+     "how": "读 grid_grandtour.py 与日志（公开数据，单任务）；日志中全局平面加放宽阈值为 58.2%，支持局部地面是主因",
+     "correction": "补充 93.8% 还同时放宽了地面点数和障碍体素数，并加上 58.2%"
+    },
+    {
+     "claim": "新系统仍存在：累计漂移不上报、彩色图 evict 无调用者、回环不修正目标点",
+     "verdict": "confirmed",
+     "how": "在 c53dd0f 和 43b3091 上检索并读代码",
+     "correction": "更新位置；补充 6-12 cm 稀疏回波被当作噪声，细绳在 1.5-2 m 仍有 30% 的帧标成可走"
+    },
+    {
+     "claim": "式 (2)(4)(5) 的数值表，以及命题 1 的安全保证与路径来源无关",
+     "verdict": "weakened",
+     "how": "独立重算三张表，全部一致；读 local_map 源码，没有空闲格年龄",
+     "correction": "τ_f 必须逐格取最近观测年龄；现有 LocalMap 不满足，保证暂不能引用"
+    },
+    {
+     "claim": "冻结导航模型的误差-年龄曲线没有人做过",
+     "verdict": "weakened",
+     "how": "读 TIC-VLA 图 5 相关文字、Slow Brain 图 6 和 AsyncVLA VI-B 节",
+     "correction": "闭环成功率-延迟曲线已有三篇；新意收窄为重锚定后的开环几何误差；TIC-VLA 已报告碰撞率对延迟不敏感，H1 不能当主卖点"
+    },
+    {
+     "claim": "非重复扫描雷达的细障碍漏检标定没有相同工作",
+     "verdict": "confirmed",
+     "how": "三次补充检索未找到贝塔-二项或相关光束的漏检标定；读 Lambda-Field 全文",
+     "correction": "Lambda-Field 图 8、9 已演示铁丝网被栅格误判为空闲，现象不能称首次指出"
+    },
+    {
+     "claim": "噪声感知退化判据 H/B 已被 arXiv 2410.10784 完整发表",
+     "verdict": "confirmed",
+     "how": "读论文 II-D 节与式 (15)、(20)"
+    },
+    {
+     "claim": "没有同时具备人形、MID-360、RGB、全程真值的公开数据集",
+     "verdict": "confirmed",
+     "how": "读 KILVO 全文：15 段 G1 数据只有回到起点附近时测得的首尾相对平移真值；另做两次检索未找到其他",
+     "correction": "无；只代表检索范围内未找到"
+    }
+   ],
+   "files_changed": [
+    "/home/user/G1/docs/realtime/notes/refute.md",
+    "/home/user/G1/SYSTEM_AUDIT.md",
+    "/home/user/G1/docs/realtime/lingbot-analysis.md",
+    "/home/user/G1/RESEARCH_IDEAS.md"
+   ]
+  }
+ }
+}

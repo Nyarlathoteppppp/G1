@@ -1,0 +1,4 @@
+spin.bag scans 533 speed p50/p95 [0.15 0.44] | horizontal dispute p50/p95/p99/max [0.075 0.165 0.188 0.206] | vertical p95/max [0.017 0.022] | disputed 0 conflict 0 ignored 0 path end [ 0.219 -0.116  0.003]
+  worst at 47.3 s: dispute [ 0.18 -0.1   0.02] speed 0.14 turn rate 0.56
+  speed 0-0.3: n 426 dispute p95 0.165 max 0.206
+  speed 0.3-0.6: n 107 dispute p95 0.162 max 0.191

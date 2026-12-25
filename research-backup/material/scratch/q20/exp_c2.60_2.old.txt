@@ -1,0 +1,9 @@
+60 poses, 30 boxes
+carton            6 boxes,  0.0% without a place, error > 0.3 m  0.0%, > 0.6 m  0.0%, > 1 m  0.0%, of these in front of the thing   0%, largest 0.00 m
+extinguisher      2 boxes,  0.0% without a place, error > 0.3 m  0.0%, > 0.6 m  0.0%, > 1 m  0.0%, of these in front of the thing   0%, largest 0.00 m
+plant             1 boxes,  0.0% without a place, error > 0.3 m  0.0%, > 0.6 m  0.0%, > 1 m  0.0%, of these in front of the thing   0%, largest 0.00 m
+shelf             7 boxes,  0.0% without a place, error > 0.3 m 28.6%, > 0.6 m 28.6%, > 1 m 28.6%, of these in front of the thing 100%, largest 2.12 m
+sofa              2 boxes,  0.0% without a place, error > 0.3 m  0.0%, > 0.6 m  0.0%, > 1 m  0.0%, of these in front of the thing   0%, largest 0.00 m
+table            12 boxes,  0.0% without a place, error > 0.3 m 41.7%, > 0.6 m 16.7%, > 1 m  0.0%, of these in front of the thing 100%, largest 0.87 m
+all              30 boxes,  0.0% without a place, error > 0.3 m 23.3%, > 0.6 m 13.3%, > 1 m  6.7%, of these in front of the thing 100%, largest 2.12 m
+examples of the extinguisher:

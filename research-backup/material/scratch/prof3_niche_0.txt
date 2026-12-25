@@ -1,0 +1,8 @@
+niche profile_step=0.05,profile_rise=3,profile_spread=1 end err 0.221 max 0.231 match ms p50 4.42 p95 18.66
+  dir 0 n 340 min rise p1/5/50/95/99 [2.39 2.96 4.41 5.94 6.22] min spread [0.55 0.92 1.93 2.82 3.25] accepted 0.91 shift p5/50/95 [-0.02 -0.    0.02] sigma 0.021559669010120585
+niche profile_step=0.075,profile_rise=3,profile_spread=1 end err 0.210 max 0.234 match ms p50 8.91 p95 20.44
+  dir 0 n 340 min rise p1/5/50/95/99 [4.06 4.65 6.28 7.91 8.25] min spread [1.42 1.83 3.05 4.1  4.53] accepted 1.0 shift p5/50/95 [-0.03 -0.    0.02] sigma 0.024405809496230075
+niche profile_step=0.075,profile_rise=3,profile_spread=1,map.level_choice=1 end err 0.213 max 0.245 match ms p50 1.97 p95 14.22
+  dir 0 n 340 min rise p1/5/50/95/99 [3.97 4.62 6.2  7.67 8.03] min spread [1.47 1.81 2.94 3.9  4.27] accepted 1.0 shift p5/50/95 [-0.03  0.    0.02] sigma 0.024854616430655035
+niche profile_step=0.075,profile_rise=2.5,profile_spread=0.7 end err 0.213 max 0.235 match ms p50 1.63 p95 6.28
+  dir 0 n 340 min rise p1/5/50/95/99 [4.06 4.64 6.28 7.91 8.25] min spread [1.42 1.83 3.06 4.12 4.53] accepted 1.0 shift p5/50/95 [-0.03 -0.    0.02] sigma 0.024427457930954594

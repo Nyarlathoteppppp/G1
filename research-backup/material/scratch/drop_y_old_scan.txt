@@ -1,0 +1,4 @@
+{"bag": "short_corridor", "hole_s": 0.2, "runs": 26, "recovered": 26, "ms_max": 9.2, "first_scan_p50_p95": [[0.003, 0.01], [0.011, 0.04]], "after_3s_p50_p95": [[0.0, 0.0], [0.001, 0.01]]}
+{"bag": "short_corridor", "hole_s": 0.6, "runs": 26, "recovered": 26, "ms_max": 6.9, "first_scan_p50_p95": [[0.005, 0.01], [0.018, 0.03]], "after_3s_p50_p95": [[0.0, 0.0], [0.001, 0.018]]}
+{"bag": "short_corridor", "hole_s": 1.0, "runs": 26, "recovered": 26, "ms_max": 4.7, "first_scan_p50_p95": [[0.009, 0.01], [0.021, 0.057]], "after_3s_p50_p95": [[0.0, 0.0], [0.001, 0.01]]}
+{"bag": "short_corridor", "hole_s": 2.0, "runs": 26, "recovered": 22, "ms_max": 5.1, "first_scan_p50_p95": [[0.016, 0.025], [0.408, 0.458]], "after_3s_p50_p95": [[0.001, 0.01], [0.381, 0.252]]}

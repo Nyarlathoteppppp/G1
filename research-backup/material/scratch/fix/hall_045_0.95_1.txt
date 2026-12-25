@@ -1,0 +1,13 @@
+   nav    0.0 ('arrived', '', 'active') at [0.71, -0.05, 0.09] goal ([2.01, 0.11], None) v [0.0, 0.0, 0.0]
+   nav    0.2 ('idle', '', 'active') at [0.72, -0.04, 0.1] goal None v [0.0, 0.0, 0.0]
+   nav    1.0 ('explore', 'no global path', 'active') at [0.73, -0.05, 0.09] goal None v [0.0, 0.0, 0.0]
+   nav    1.4 ('waiting', 'no global path', 'active') at [0.73, -0.08, 0.08] goal None v [0.0, 0.0, 0.0]
+   nav    3.2 ('recovery', 'stepping away from what is close', 'active') at [0.74, -0.09, 0.08] goal None v [0.12, -0.06, -0.25]
+   nav    5.6 ('recovery', 'no global path', 'active') at [0.84, -0.09, -0.17] goal None v [0.0, 0.0, 0.0]
+   nav    6.0 ('waiting', 'no global path', 'active') at [0.85, -0.08, -0.18] goal None v [0.0, 0.0, 0.0]
+   nav    7.0 ('failed', '', 'active') at [0.86, -0.12, -0.18] goal None v [0.0, 0.0, 0.0]
+{"width": 0.95, "switches": [], "success": false, "state": "not_found", "asked_at_s": 13.5, "ended_at_s": 22.6, "surfaces_seen": 0.39, "robot_when_asked": [0.71, -0.05, 0.09], "robot_at_the_end": [0.87, -0.1, -0.18], "largest_turn_deg": 16, "collisions": []}
+     0.8  exploring
+     7.4  looking again at what was seen before this task
+     8.0  not_found
+  mapped surface that has never been in a picture: 7.8 m between x = -3.9 and -0.5; largest distance to a wall on free ground 0.43 m

@@ -1,0 +1,8 @@
+viewer: http://127.0.0.1:8793/
+{"scene": "office", "success": false, "mode": "timeout", "time_s": 40.0, "goal_distance_m": 2.86, "collisions": [], "fallen": false, "min_clearance_m": 0.427, "min_pedestrian_gap_m": null, "odometry_rmse_cm": 0.48, "odometry_max_cm": 2.26, "control_sessions": 1, "events": [[0.01, "idle / init lidar_timeout,imu_timeout,controller_not_walking,localisation,robot_state_lost"], [5.92, "goal sent"], [6.11, "goto / init"], [6.29, "goto / ready"], [6.53, "armed by the operator"], [6.53, "goto / active"]]}
+stage                           n      p50      p95      p99      max  ms
+sim_lag                      2000     2.63     4.91     8.30    13.46
+sim_scan_delay                398    24.95    40.88    51.91    61.14
+command_transport            1667    12.68    14.83    17.83    19.21
+[  41.31] robot ended with code 0
+exit 0

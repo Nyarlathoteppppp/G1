@@ -1,0 +1,37 @@
+........................................................................ [ 64%]
+............................F...........                                 [100%]
+=================================== FAILURES ===================================
+__________________________ test_verdicts_are_counted ___________________________
+
+run = (SyntheticRun(imu=array([[ 2.00000000e-03,  2.21691036e-02, -1.26012081e-02, ...,
+        -5.88733173e-01, -2.54964659...
+         1.26593428e+00],
+       [ 0.00000000e+00,  0.00000000e+00,  0.00000000e+00,
+         1.00000000e+00]]), ...})
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f615fe26e40>
+
+    def test_verdicts_are_counted(run, monkeypatch):
+        f = FrontEnd(g1.core_config(), session=1.0)
+        f.snapshot = SimpleNamespace(local=None, t=9.9)
+        monkeypatch.setattr(f, "body_pose", lambda t: (np.eye(4), np.zeros(3), 0.0))
+        monkeypatch.setattr(f.nav, "step", lambda *a: SimpleNamespace(prior=SimpleNamespace(reason="expired")))
+>       f.plan(10.0)
+
+realtime/tests/test_path_model.py:260: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+realtime/runtime/front.py:242: in plan
+    out = self.nav.step(now, self.fence.on(s.local), T, v, te - s.t, self.prediction, None if self.last_safety is None else self.last_safety.command, self.free)
+                             ^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <realtime.mapping.no_go.Fence object at 0x7f615fc6b380>, view = None
+
+    def on(self, view):
+        """The local map with the areas closed on it."""
+>       c, state = view.config.cell, view.state.copy() if self.areas else None
+                   ^^^^^^^^^^^
+E       AttributeError: 'NoneType' object has no attribute 'config'
+
+realtime/mapping/no_go.py:163: AttributeError
+=========================== short test summary info ============================
+FAILED realtime/tests/test_path_model.py::test_verdicts_are_counted - Attribu...

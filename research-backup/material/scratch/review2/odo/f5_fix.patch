@@ -1,0 +1,35 @@
+--- realtime/cpp/include/g1rt/lio.hpp	2026-12-24 08:00:59.604019907 +0000
++++ /tmp/claude-0/s/952302915169/scratchpad/review2/odo/fix/realtime/cpp/include/g1rt/lio.hpp	2026-12-24 08:51:15.493316821 +0000
+@@ -221,6 +221,7 @@
+   uint32_t scan_ = 0;
+   double hole_ = 0, blind_ = 0;                 // time without IMU data since the last scan, and the part of it during this scan [s]
+   bool unsure_ = false;                         // no scan of known shape has been registered since the last hole
++  double astray_ = 0;                           // time bridged since the last registered scan [s]
+   bool adrift_ = false;                         // ... and the scans of unknown shape since then do not continue an earlier one
+ 
+   mutable std::mutex imu_mutex_, history_mutex_;
+--- realtime/cpp/src/lio.cpp	2026-12-24 08:00:59.604944722 +0000
++++ /tmp/claude-0/s/952302915169/scratchpad/review2/odo/fix/realtime/cpp/src/lio.cpp	2026-12-24 08:51:19.136455137 +0000
+@@ -203,8 +203,12 @@
+   x_.t = t_end;
+ 
+   // Standard deviations of what a walking robot does meanwhile: it sways, and it may stop, start or turn.
+-  const double sway = 0.08, bend = 0.05 + 0.3 * dt, way = 0.02 + 0.3 * dt, lift = 0.02 + 0.05 * dt, speed = 0.35;
+-  const V3 q(sway * sway, sway * sway, bend * bend), s(way * way, way * way, lift * lift);
++  // As long as no scan is registered, several holes in a row count like a single long one.
++  const double sway = 0.08, lift = 0.02 + 0.05 * dt, speed = 0.35;
++  auto grown = [&](double a, double b) { return std::pow(a + b * (astray_ + dt), 2) - (astray_ > 0 ? std::pow(a + b * astray_, 2) : 0.0); };
++  const double bend = grown(0.05, 0.3), way = grown(0.02, 0.3);
++  astray_ += dt;
++  const V3 q(sway * sway, sway * sway, bend), s(way, way, lift * lift);
+   P_.block<3, 3>(0, 0) += x_.R.transpose() * q.asDiagonal() * x_.R;
+   P_.block<3, 3>(3, 3) += M3(s.asDiagonal());
+   P_.middleRows<3>(6).setZero();
+@@ -1001,6 +1005,7 @@
+   r.ms_map = ms_since(mark);
+ 
+   r.ok = registered || scan_ == 1;
++  if (r.ok) astray_ = 0;
+   r.levelled = levelled_;
+   r.T_world_imu = SE3(x_.R, x_.p);
+   r.velocity = x_.v;

@@ -1,0 +1,23 @@
+3000 rss MB 371 map MB 114 {'sent_bytes': {'HELLO': 262, 'STATUS': 82498, 'BLOCKS': 139641628, 'DELETE': 1920}, 'blocks': 16428, 'points': 1378444, 'colored': 0, 'skipped': 4817, 'pending': 9265, 'clients': 2, 'store_mb': 14.05} traj 3000 cpu p50/p95/max [2.83 2.97 7.05]
+keepalive ping failed
+TimeoutError: timed out while closing connection
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/user/venvs/rt/lib/python3.12/site-packages/websockets/sync/connection.py", line 833, in keepalive
+    with self.send_context():
+  File "/usr/lib/python3.12/contextlib.py", line 144, in __exit__
+    next(self.gen)
+  File "/home/user/venvs/rt/lib/python3.12/site-packages/websockets/sync/connection.py", line 1084, in send_context
+    raise self.close_exc
+websockets.exceptions.ConnectionClosedError: sent 1011 (internal error) keepalive ping timeout; no close frame received
+6000 rss MB 371 map MB 114 {'sent_bytes': {'HELLO': 262, 'STATUS': 165766, 'BLOCKS': 252585324, 'DELETE': 6812}, 'blocks': 16331, 'points': 1392972, 'colored': 0, 'skipped': 10875, 'pending': 11883, 'clients': 1, 'store_mb': 14.19} traj 3000 cpu p50/p95/max [2.74 2.97 6.3 ]
+9000 rss MB 373 map MB 115 {'sent_bytes': {'HELLO': 262, 'STATUS': 249107, 'BLOCKS': 375318660, 'DELETE': 10820}, 'blocks': 16573, 'points': 1431378, 'colored': 0, 'skipped': 14717, 'pending': 7430, 'clients': 1, 'store_mb': 14.58} traj 2401 cpu p50/p95/max [ 2.77  2.97 46.41]
+12000 rss MB 367 map MB 115 {'sent_bytes': {'HELLO': 262, 'STATUS': 332846, 'BLOCKS': 486977652, 'DELETE': 15352}, 'blocks': 16792, 'points': 1300406, 'colored': 0, 'skipped': 17414, 'pending': 11926, 'clients': 1, 'store_mb': 13.27} traj 1645 cpu p50/p95/max [2.21 2.97 7.1 ]
+15000 rss MB 366 map MB 115 {'sent_bytes': {'HELLO': 262, 'STATUS': 416672, 'BLOCKS': 568680800, 'DELETE': 19664}, 'blocks': 16712, 'points': 1385179, 'colored': 0, 'skipped': 18924, 'pending': 13271, 'clients': 1, 'store_mb': 14.12} traj 2125 cpu p50/p95/max [2.31 2.98 6.54]
+18000 rss MB 359 map MB 116 {'sent_bytes': {'HELLO': 262, 'STATUS': 500572, 'BLOCKS': 634398432, 'DELETE': 23692}, 'blocks': 16676, 'points': 1412246, 'colored': 0, 'skipped': 19968, 'pending': 10760, 'clients': 1, 'store_mb': 14.39} traj 2605 cpu p50/p95/max [ 2.58  3.19 14.7 ]
+21000 rss MB 358 map MB 115 {'sent_bytes': {'HELLO': 262, 'STATUS': 584568, 'BLOCKS': 698140652, 'DELETE': 28992}, 'blocks': 16650, 'points': 1443445, 'colored': 0, 'skipped': 21702, 'pending': 16910, 'clients': 1, 'store_mb': 14.7} traj 1543 cpu p50/p95/max [2.31 3.01 7.65]
+24000 rss MB 357 map MB 116 {'sent_bytes': {'HELLO': 262, 'STATUS': 668388, 'BLOCKS': 737994476, 'DELETE': 31388}, 'blocks': 16633, 'points': 1365078, 'colored': 0, 'skipped': 22140, 'pending': 13342, 'clients': 1, 'store_mb': 13.92} traj 1783 cpu p50/p95/max [2.63 3.48 6.1 ]
+client 1282454 map 1282454 ok True
+load (24.60791015625, 20.70654296875, 17.99365234375) {}

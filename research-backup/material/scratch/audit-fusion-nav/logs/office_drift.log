@@ -1,0 +1,21 @@
+published fit (0,1,2): scale 6.0434 errors cm {'隔断 1 · 黑边': np.float64(1.58), '隔断 2 · 黑边': np.float64(1.26), '隔断 3 · 黑边': np.float64(2.02), '隔断 1 · 白框': np.float64(2.28), '隔断 2 · 白框': np.float64(1.86), '隔断 4 · 黑边': np.float64(14.49)}
+lidar positions XY: {'隔断 1 · 黑边': [1.73, -1.62], '隔断 2 · 黑边': [1.76, -3.12], '隔断 3 · 黑边': [1.78, -4.63], '隔断 1 · 白框': [1.72, -2.3], '隔断 2 · 白框': [1.74, -3.82], '隔断 4 · 黑边': [1.8, -6.18]}
+fit span 3.01 m; distance of each check from fit centroid [0.82, 0.69, 3.05]
+fit on all six: scale 6.2238 errors [3.47 0.88 6.28 0.88 1.6  4.85] rmse 3.63
+pairwise scale (lidar distance / visual distance):
+   隔断 1 · 黑边 - 隔断 2 · 黑边: 1.501 m, scale 6.099
+   隔断 1 · 黑边 - 隔断 3 · 黑边: 3.010 m, scale 6.044
+   隔断 1 · 黑边 - 隔断 1 · 白框: 0.680 m, scale 5.916
+   隔断 1 · 黑边 - 隔断 2 · 白框: 2.197 m, scale 6.099
+   隔断 1 · 黑边 - 隔断 4 · 黑边: 4.553 m, scale 6.248
+   隔断 2 · 黑边 - 隔断 3 · 黑边: 1.509 m, scale 5.990
+   隔断 2 · 黑边 - 隔断 1 · 白框: 0.822 m, scale 6.264
+   隔断 2 · 黑边 - 隔断 2 · 白框: 0.696 m, scale 6.100
+   隔断 2 · 黑边 - 隔断 4 · 黑边: 3.052 m, scale 6.325
+   隔断 3 · 黑边 - 隔断 1 · 白框: 2.331 m, scale 6.083
+   隔断 3 · 黑边 - 隔断 2 · 白框: 0.814 m, scale 5.903
+   隔断 3 · 黑边 - 隔断 4 · 黑边: 1.543 m, scale 6.691
+   隔断 1 · 白框 - 隔断 2 · 白框: 1.517 m, scale 6.185
+   隔断 1 · 白框 - 隔断 4 · 黑边: 3.874 m, scale 6.311
+   隔断 2 · 白框 - 隔断 4 · 黑边: 2.357 m, scale 6.395
+camera path length 6.11 m; straight 5.29 m; camera height above lidar floor [1.32 1.4  1.45]

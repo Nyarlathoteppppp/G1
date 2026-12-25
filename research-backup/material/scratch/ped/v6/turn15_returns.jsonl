@@ -1,0 +1,12 @@
+{"scene": "returns", "seed": 5000, "meetings": [0.277, 0.34, 0.207, 0.497, 0.229, 0.336, 0.317], "mode": "arrived", "time_s": 84.8, "path_m": 28.15, "contacts": [], "gap_m": 0.207, "events": []}
+{"scene": "returns", "seed": 5001, "meetings": [0.122, 0.319, 0.194, 0.233, 0.475, 0.442], "mode": "arrived", "time_s": 75.5, "path_m": 24.95, "contacts": [], "gap_m": 0.122, "events": []}
+{"scene": "returns", "seed": 5002, "meetings": [0.338, 0.793, 0.43, 0.264, 0.327, 4.202], "mode": "arrived", "time_s": 69.0, "path_m": 23.69, "contacts": [], "gap_m": 0.264, "events": []}
+{"scene": "returns", "seed": 5003, "meetings": [0.391, 0.691, 0.141, 0.122, 0.391, 2.452], "mode": "arrived", "time_s": 69.0, "path_m": 23.7, "contacts": [], "gap_m": 0.122, "events": []}
+{"scene": "returns", "seed": 5004, "meetings": [0.451, 0.123, 0.175, 0.476, 0.317, 3.059], "mode": "arrived", "time_s": 68.2, "path_m": 23.55, "contacts": [], "gap_m": 0.123, "events": []}
+{"scene": "returns", "seed": 5005, "meetings": [0.338, 0.309, 0.165, 0.136, 0.251, 0.079], "mode": "arrived", "time_s": 78.6, "path_m": 25.8, "contacts": [], "gap_m": 0.079, "events": []}
+{"scene": "returns", "seed": 5006, "meetings": [0.363, 0.296, 0.199, 0.207, 0.459, 0.34, 1.269], "mode": "arrived", "time_s": 82.2, "path_m": 27.12, "contacts": [], "gap_m": 0.199, "events": []}
+{"scene": "returns", "seed": 5007, "meetings": [0.216, 0.316, 0.691, 0.316, 0.35, 0.25, 0.263], "mode": "goto", "time_s": 90.0, "path_m": 26.55, "contacts": [], "gap_m": 0.216, "events": []}
+{"scene": "returns", "seed": 5008, "meetings": [0.16, 0.297, 0.63, 0.224, 0.363, 0.202, 0.327], "mode": "goto", "time_s": 90.0, "path_m": 27.07, "contacts": [], "gap_m": 0.16, "events": []}
+{"scene": "returns", "seed": 5009, "meetings": [0.387, 0.603, 0.156, 0.452, 0.519, 2.736], "mode": "arrived", "time_s": 68.8, "path_m": 24.58, "contacts": [], "gap_m": 0.156, "events": []}
+{"scene": "returns", "seed": 5010, "meetings": [0.157, 0.499, 0.107, 0.327, 1.248, 0.331, 0.247], "mode": "arrived", "time_s": 82.8, "path_m": 26.29, "contacts": [], "gap_m": 0.107, "events": []}
+{"scene": "returns", "seed": 5011, "meetings": [0.297, 0.301, 0.384, 0.342, 0.347, 0.48, 0.303], "mode": "goto", "time_s": 90.0, "path_m": 27.81, "contacts": [], "gap_m": 0.297, "events": []}

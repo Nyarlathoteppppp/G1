@@ -1,0 +1,24 @@
+{"things": 1641, "missing": 13, "seen_twice": 1028, "kb": 3512, "add_ms": {"n": 341, "p50": 646.25, "p95": 1139.06, "p99": 1274.75, "max": 1645.49, "load": 13.3}}
+{"query": "orange racing car with the number 6 on its side", "present": 1, "score": [0.168, 0.167, 0.165], "views": [10, 3, 8], "query_ms": 2.12, "position": [[14.66, -5.49, -0.49], [15.04, -5.55, -0.48], [15.44, -5.71, -0.63]], "to_box_m": [0.0, 0.0, 0.0]}
+{"query": "black Range Rover off-road vehicle", "present": 1, "score": [0.325, 0.229, 0.211], "views": [21, 1, 21], "query_ms": 1.55, "position": [[7.52, -2.57, -0.26], [8.93, -2.85, -0.03], [5.2, -1.1, -0.1]], "to_box_m": [0.0, 0.0, 1.7]}
+{"query": "yellow car parked next to a black off-road vehicle", "present": 1, "score": [0.285, 0.234, 0.209], "views": [21, 26, 21], "query_ms": 1.48, "position": [[5.2, -1.1, -0.1], [8.66, -13.59, -0.21], [7.52, -2.57, -0.26]], "to_box_m": [0.0, 12.26, 1.41]}
+{"query": "red motorcycle", "present": 2, "score": [0.483, 0.422, 0.387], "views": [9, 20, 2], "query_ms": 1.45, "position": [[-7.32, -19.63, -0.32], [-8.55, -35.88, 0.51], [-17.05, -26.45, 0.7]], "to_box_m": [11.95, 0.0, 6.09]}
+{"query": "enclosed motorcycle with a white, blue and green body", "present": 1, "score": [0.265, 0.243, 0.232], "views": [5, 1, 20], "query_ms": 1.52, "position": [[-5.33, -38.05, 0.68], [-5.16, -29.1, -0.14], [-2.34, -34.97, 0.06]], "to_box_m": [2.2, 5.21, 0.0]}
+{"query": "white open-wheel race car on a metal floor plate", "present": 1, "score": [0.422, 0.409, 0.374], "views": [12, 3, 3], "query_ms": 1.41, "position": [[7.84, -21.49, -0.37], [7.72, -21.28, -0.89], [14.16, -6.37, -0.93]], "to_box_m": [0.0, 0.09, 15.68]}
+{"query": "yellow surveying tripod", "present": 1, "score": [0.491, 0.156, 0.071], "views": [26, 2, 1], "query_ms": 1.5, "position": [[3.94, -11.71, -0.09], [4.11, -11.81, 0.05], [3.86, -11.91, -0.11]], "to_box_m": [0.0, 0.0, 0.0]}
+{"query": "tall wheel with thin metal spokes", "present": 1, "score": [0.227, 0.188, 0.178], "views": [2, 5, 4], "query_ms": 1.49, "position": [[-12.78, -33.87, 0.46], [-15.11, -29.56, -0.04], [-10.24, -34.15, -0.14]], "to_box_m": [19.16, 19.9, 17.08]}
+{"query": "silver Porsche sports car", "present": 2, "score": [0.418, 0.383, 0.347], "views": [6, 1, 2], "query_ms": 1.38, "position": [[-4.28, -29.66, -0.14], [7.61, -25.55, 0.05], [7.4, -36.49, -1.38]], "to_box_m": [0.0, 7.71, 10.52]}
+{"query": "red bench", "present": 1, "score": [0.463, 0.399, 0.368], "views": [25, 8, 2], "query_ms": 1.43, "position": [[-0.9, -5.67, -0.35], [-3.37, -6.15, -0.47], [-0.5, -5.57, -0.56]], "to_box_m": [0.0, 1.57, 0.0]}
+{"query": "refrigerator", "present": 0, "score": [0.193, 0.129, 0.126], "views": [3, 3, 1], "query_ms": 1.35, "position": [[3.05, -31.33, -0.11], [-10.35, -23.72, 0.05], [9.21, -4.32, 0.04]]}
+{"query": "swimming pool", "present": 0, "score": [0.109, 0.062, 0.051], "views": [1, 1, 1], "query_ms": 1.5, "position": [[3.89, -7.14, -0.31], [3.83, -7.18, -0.88], [10.33, -28.77, 0.51]]}
+{"query": "bed", "present": 0, "score": [0.108, 0.07, 0.058], "views": [3, 4, 6], "query_ms": 1.46, "position": [[7.15, -21.62, -0.38], [6.0, -19.01, -0.1], [-0.86, -4.91, 0.01]]}
+{"query": "toilet", "present": 0, "score": [0.136, 0.031, 0.028], "views": [1, 2, 1], "query_ms": 1.46, "position": [[-1.91, -11.67, -0.14], [-6.24, -23.56, -0.74], [-6.16, -11.31, 0.36]]}
+{"query": "washing machine", "present": 0, "score": [0.073, 0.06, 0.059], "views": [3, 1, 10], "query_ms": 1.49, "position": [[3.05, -31.33, -0.11], [7.7, -21.46, -0.52], [13.45, -17.21, -0.37]]}
+{"query": "piano", "present": 0, "score": [0.213, 0.21, 0.128], "views": [1, 1, 1], "query_ms": 1.49, "position": [[7.03, -2.61, -0.92], [3.83, -7.18, -0.88], [3.89, -7.14, -0.31]]}
+{"query": "horse", "present": 0, "score": [0.048, 0.045, 0.043], "views": [1, 1, 2], "query_ms": 1.45, "position": [[-15.01, -28.28, 0.44], [-8.93, -32.79, 0.25], [-8.58, -35.87, 0.88]]}
+{"query": "sailing boat", "present": 0, "score": [0.053, 0.046, 0.034], "views": [1, 4, 1], "query_ms": 1.52, "position": [[-2.96, -15.89, -0.19], [17.18, -4.96, 0.17], [5.88, -21.53, -0.6]]}
+{"query": "traffic light", "present": 0, "score": [0.159, 0.149, 0.088], "views": [1, 13, 3], "query_ms": 1.49, "position": [[-1.81, -5.8, 0.11], [3.82, -12.09, 0.8], [-6.22, -24.12, -0.3]]}
+{"query": "kitchen sink", "present": 0, "score": [0.032, 0.031, 0.023], "views": [2, 1, 1], "query_ms": 1.49, "position": [[14.18, -16.36, -0.15], [3.89, -7.14, -0.31], [13.4, -17.2, -0.1]]}
+{"query": "hospital wheelchair", "present": 0, "score": [0.18, 0.116, 0.093], "views": [3, 1, 1], "query_ms": 1.5, "position": [[6.72, -21.76, -0.3], [5.89, -23.12, -0.54], [-10.04, -22.08, -0.09]]}
+{"query": "Christmas tree", "present": 0, "score": [0.023, 0.016, 0.016], "views": [13, 8, 1], "query_ms": 1.39, "position": [[-5.32, -27.03, 0.27], [0.37, -2.77, 0.62], [2.28, -37.95, -0.28]]}
+{"hits": 7, "of": 10}

@@ -1,0 +1,8 @@
+......................................                                   [100%]
+============================= slowest 5 durations ==============================
+11.99s call     realtime/tests/test_no_go.py::test_glass_in_simulation[True]
+10.37s call     realtime/tests/test_no_go.py::test_glass_in_simulation[False]
+3.40s setup    realtime/tests/test_no_go.py::test_the_control_half_keeps_the_areas_of_its_last_news
+1.10s call     realtime/tests/test_no_go.py::test_the_planner_goes_around_a_line_and_the_gate_does_not_mind
+0.51s call     realtime/tests/test_no_go.py::test_areas_are_stored_with_the_map_and_hold_as_soon_as_it_is_recognised
+38 passed in 31.03s

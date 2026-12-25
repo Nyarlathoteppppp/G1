@@ -1,0 +1,14 @@
+const {chromium}=require('playwright');
+const S=p=>p.evaluate(()=>({...view.state,mode:view.cam.mode,el:+view.cam.el.toFixed(3),tg:view.cam.target.map(x=>+x.toFixed(2)),banner:document.getElementById('banner').hidden?'':document.getElementById('banner').textContent,age:document.getElementById('age').textContent,safety:document.getElementById('safety').textContent}));
+(async()=>{const [,,url,pre,w1='20']=process.argv;
+const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const p=await b.newPage({viewport:{width:1440,height:900}});p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>m.type()=='error'&&console.log('console',m.text()));
+await p.goto(url);await p.waitForTimeout(+w1*1000);console.log('follow',JSON.stringify(await S(p)));await p.screenshot({path:pre+'_desk.png'});
+await p.click('[data-cam=top]');await p.waitForTimeout(800);const c=[500,450];await p.mouse.move(...c);await p.mouse.down();await p.mouse.move(560,480,{steps:6});await p.mouse.up();await p.waitForTimeout(800);
+console.log('top drag',JSON.stringify(await S(p)));
+await p.evaluate(()=>{for(const x of document.querySelectorAll('.layer input'))if(!x.checked)x.click();});await p.waitForTimeout(3000);await p.screenshot({path:pre+'_top.png'});await p.close();
+const q=await b.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,deviceScaleFactor:2});q.on('pageerror',e=>console.log('ERR',e.message));await q.goto(url);await q.waitForTimeout(8000);
+const cdp=await q.context().newCDPSession(q);const T=(t,pts)=>cdp.send('Input.dispatchTouchEvent',{type:t,touchPoints:pts.map(([x,y],id)=>({x,y,id}))});
+await T('touchStart',[[150,200],[240,200]]);for(let i=1;i<=8;i++)await T('touchMove',[[150-6*i,200],[240+6*i,200]]);await T('touchEnd',[]);await q.waitForTimeout(500);
+console.log('pinch',JSON.stringify(await S(q)),await q.evaluate(()=>view.cam.d));await q.screenshot({path:pre+'_phone.png'});
+await b.close();})();

@@ -1,0 +1,12 @@
+/tmp/claude-0/s/952302915169/scratchpad/snap.sh s6 /tmp/claude-0/s/952302915169/scratchpad/fx_office_0.txt realtime.simulation.closed_loop office --seed 0 --max-time 90 --quiet
+/tmp/claude-0/s/952302915169/scratchpad/snap.sh s6 /tmp/claude-0/s/952302915169/scratchpad/fx_office_1.txt realtime.simulation.closed_loop office --seed 1 --max-time 90 --quiet
+/tmp/claude-0/s/952302915169/scratchpad/snap.sh s6 /tmp/claude-0/s/952302915169/scratchpad/fx_office_2.txt realtime.simulation.closed_loop office --seed 2 --max-time 90 --quiet
+/tmp/claude-0/s/952302915169/scratchpad/snap.sh s6 /tmp/claude-0/s/952302915169/scratchpad/fx_office_3.txt realtime.simulation.closed_loop office --seed 3 --max-time 90 --quiet
+/tmp/claude-0/s/952302915169/scratchpad/snap.sh s6 /tmp/claude-0/s/952302915169/scratchpad/fx_crossing_0.txt realtime.simulation.closed_loop crossing --seed 0 --max-time 90 --quiet
+/tmp/claude-0/s/952302915169/scratchpad/snap.sh s6 /tmp/claude-0/s/952302915169/scratchpad/fx_crossing_1.txt realtime.simulation.closed_loop crossing --seed 1 --max-time 90 --quiet
+/tmp/claude-0/s/952302915169/scratchpad/snap.sh s6 /tmp/claude-0/s/952302915169/scratchpad/fx_crossing_2.txt realtime.simulation.closed_loop crossing --seed 2 --max-time 90 --quiet
+/tmp/claude-0/s/952302915169/scratchpad/snap.sh s6 /tmp/claude-0/s/952302915169/scratchpad/fx_crossing_3.txt realtime.simulation.closed_loop crossing --seed 3 --max-time 90 --quiet
+/tmp/claude-0/s/952302915169/scratchpad/snap.sh s6 /tmp/claude-0/s/952302915169/scratchpad/fx_crossing_4.txt realtime.simulation.closed_loop crossing --seed 4 --max-time 90 --quiet
+/tmp/claude-0/s/952302915169/scratchpad/snap.sh s6 /tmp/claude-0/s/952302915169/scratchpad/fx_crossing_5.txt realtime.simulation.closed_loop crossing --seed 5 --max-time 90 --quiet
+/tmp/claude-0/s/952302915169/scratchpad/snap.sh s6 /tmp/claude-0/s/952302915169/scratchpad/fx_ledge_0.txt realtime.simulation.closed_loop ledge --seed 0 --max-time 90 --quiet
+/tmp/claude-0/s/952302915169/scratchpad/snap.sh s6 /tmp/claude-0/s/952302915169/scratchpad/fx_corridor_0.txt realtime.simulation.closed_loop corridor --seed 0 --max-time 90 --quiet

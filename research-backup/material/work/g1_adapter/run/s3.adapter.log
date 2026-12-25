@@ -1,0 +1,25 @@
+cyclonedds 0.10.5, domain 71, interface lo, motion possible for mock
+1798041983.011354 [71]     python: selected interface "lo" is not multicast-capable: disabling multicast
+[1391.336] shadow: supervisor_not_active, robot_state_stale, fsm_unknown, wrong_robot_variant, remote_offline
+[1393.734] shadow: supervisor_not_active, robot_state_stale, wrong_robot_variant, remote_offline
+[1394.184] shadow: supervisor_not_active
+[1394.363] LIVE: all conditions met
+[1400.936] shadow: robot_state_stale, lidar_imu_clock_mismatch
+[1400.946] shadow: lidar_imu_clock_mismatch
+[1401.958] LIVE: all conditions met
+[1402.968] shadow: lidar_imu_clock_mismatch
+[1403.469] LIVE: all conditions met
+[1405.989] shadow: lidar_imu_clock_mismatch
+[1406.496] LIVE: all conditions met
+[1407.508] shadow: lidar_imu_clock_mismatch
+[1408.017] LIVE: all conditions met
+[1408.518] shadow: lidar_imu_clock_mismatch
+[1409.029] LIVE: all conditions met
+[1409.530] shadow: lidar_imu_clock_mismatch
+[1410.033] LIVE: all conditions met
+[1413.313] shadow: robot_state_stale
+[1413.324] LIVE: all conditions met
+[1413.564] shadow: command_stale
+[1413.580] shadow: command_stale, lidar_imu_clock_mismatch
+[1414.583] shadow: command_stale
+{"counts": {"imu": 2466, "imu_not_forwarded": 2312, "imu_lost": 0, "low_state": 618, "sport_state": 248, "scan": 110, "points_dropped": 22000, "scan_not_forwarded": 110, "scan_lost": 9, "clock_reset": 17}, "errors": {}, "commands": 424, "rejected": 129, "sent": 272, "rpc_failures": 0, "loop_ms_max": 74.43, "stream_skew_ms": null, "drift_ppm": 0.0}

@@ -1,0 +1,6 @@
+
+front camera only: {'found': 6}; share of the pictures from the rear camera [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+
+front and rear camera: {'found': 24}; share of the pictures from the rear camera [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+.
+1 passed in 78.10s (0:01:18)

@@ -1,0 +1,8 @@
+alphasense_front_center 0 99 per kf p5/50/95 [0.474 0.583 0.754] 12-kf median: min/med/max [0.503 0.586 0.675]
+alphasense_front_center 0.5 99 per kf p5/50/95 [0.511 0.673 0.818] 12-kf median: min/med/max [0.609 0.678 0.786]
+alphasense_front_center 1 99 per kf p5/50/95 [0.593 0.747 0.893] 12-kf median: min/med/max [0.687 0.742 0.863]
+alphasense_front_center 2 99 per kf p5/50/95 [0.658 0.842 1.014] 12-kf median: min/med/max [0.731 0.842 0.986]
+alphasense_front_center 4 99 per kf p5/50/95 [0.772 0.962 1.145] 12-kf median: min/med/max [0.856 0.971 1.08 ]
+alphasense_front_center 8 99 per kf p5/50/95 [0.903 1.072 1.233] 12-kf median: min/med/max [0.955 1.082 1.227]
+alphasense_front_center 80ms 99 per kf p5/50/95 [0.673 0.819 1.009] 12-kf median: min/med/max [0.719 0.824 0.998]
+alphasense_front_center 30cm 99 per kf p5/50/95 [0.67  0.891 1.101] 12-kf median: min/med/max [0.73  0.907 0.994]

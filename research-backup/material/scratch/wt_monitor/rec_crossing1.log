@@ -1,0 +1,11 @@
+  t= 10.0 pos=(1.55,-0.04) mode=goto safety=active cmd=[0.52 0.01 0.31] ()
+  t= 20.0 pos=(5.71,-0.85) mode=goto safety=active cmd=[ 0.3  -0.07  0.04] ()
+  t= 30.0 pos=(9.57,0.03) mode=goto safety=active cmd=[ 0.2  -0.    0.08] ()
+  t= 40.0 pos=(9.17,2.01) mode=goto safety=active cmd=[0.47 0.05 0.3 ] ()
+  t= 50.0 pos=(6.51,2.33) mode=goto safety=active cmd=[ 0.24  0.11 -0.17] ()
+  t= 60.0 pos=(5.17,3.45) mode=goto safety=active cmd=[-0.01  0.3   0.58] ()
+  t= 70.0 pos=(4.18,1.25) mode=goto safety=active cmd=[ 0.51  0.02 -0.09] ()
+  t= 80.0 pos=(0.27,0.02) mode=arrived safety=active cmd=[0. 0. 0.] ()
+  t= 90.0 pos=(0.82,-2.42) mode=goto safety=active cmd=[0.53 0.04 0.41] ()
+  t=100.0 pos=(3.65,-2.41) mode=goto safety=active cmd=[ 0.24  0.03 -0.08] ()
+{"scene": "crossing", "seed": 1, "success": false, "mode": "goto", "safety": "active", "time_s": 100.0, "path_m": 31.7, "goal_distance_m": 1.802, "collisions": [], "fallen": false, "min_clearance_m": 0.739, "min_pedestrian_gap_m": 0.679, "mean_speed": 0.327, "observation_age_ms_p50_p95": [190, 190], "odometry": {"rmse_cm": 0.28, "sigma_final_cm": 0.2, "max_cm": 0.54, "final_cm": 0.31, "rot_rmse_deg": 0.048, "disputed_scans": 0, "conflict_scans": 0}, "map_error_cm": 0.3, "core": {"scans": 944, "keyframes": 32, "color_voxels": 277593, "colored": 190287, "mode": "goto", "safety": "active", "blind_directions": 0, "drift_sigma": 0.0, "goal_sigma": 0.0, "map_mb": 38.8}, "timeline": [[5.71, "goto"], [30.71, "arrived"], [33.91, "goto"], [55.61, "arrived"], [58.81, "goto"], [79.71, "arrived"], [82.91, "goto"]], "safety_events": [[6.16, "init -> ready"], [6.18, "armed"], [6.18, "ready -> active"]], "wall_s": 128.8}

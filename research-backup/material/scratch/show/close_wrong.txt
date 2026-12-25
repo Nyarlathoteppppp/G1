@@ -1,0 +1,4 @@
+0 0 1 s
+300 988980 24 s
+600 1584497 60 s
+{"scans": 705, "frames": 282, "heldout_frames": 71, "heldout_psnr_db": 22.125, "heldout_mae": 0.0222, "heldout_corr": 0.7802, "voxels": 1841534, "voxels_2hits": 963234, "colored_1view": 0.6902, "colored_3views": 0.6489, "deviation_median": 0.0293, "map_MB": 208.3, "lio_ms_p50": 2.91, "insert_ms_p50": 2.9, "fuse_ms_p50": 45.71, "fuse_ms_p95": 119.94, "fuse_stage_ms": [3.47, 23.08, 19.48], "visible_median": 48349, "sigma_px_median": 4.27}

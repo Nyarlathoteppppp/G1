@@ -1,0 +1,29 @@
+........................................................................ [ 21%]
+..................................................................ssss.. [ 42%]
+....................s........................................F.......... [ 64%]
+........................................................................ [ 85%]
+...........s.....s.....ss......................                          [100%]
+=================================== FAILURES ===================================
+_______________ test_a_prediction_may_lead_out_of_a_tight_place ________________
+
+    def test_a_prediction_may_lead_out_of_a_tight_place():
+        """The robot stands closer to something than a path usually has to keep away."""
+        path = StampedPath(9.5, np.column_stack([np.linspace(0.1, 1.5, 15), np.zeros(15)]), np.eye(4), goal_id=1)
+    
+        def ask(clearance):
+            return reanchor(path, 10.0, np.zeros(2), 1, lambda p: np.interp(p[:, 0], *clearance)).reason
+        assert ask(([0.0, 0.5, 2.0], [0.24, 0.30, 0.60])) == "ok"
+        assert ask(([0.0, 0.3, 2.0], [0.24, 0.15, 0.60])) == "blocked"         # it gets tighter first
+        assert ask(([0.0, 0.5, 2.0], [0.24, 0.24, 0.24])) in ("ok", "blocked")
+>       assert len(reanchor(path, 10.0, np.zeros(2), 1, lambda p: np.full(len(p), 0.24)).path or []) < 12     # and it has to be over soon
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ValueError: The truth value of an array with more than one element is ambiguous. Use a.any() or a.all()
+
+realtime/tests/test_runtime.py:181: ValueError
+=========================== short test summary info ============================
+FAILED realtime/tests/test_runtime.py::test_a_prediction_may_lead_out_of_a_tight_place
+1 failed, 325 passed, 9 skipped in 130.34s (0:02:10)
+
+real	2m11.620s
+user	1m35.790s
+sys	0m1.215s

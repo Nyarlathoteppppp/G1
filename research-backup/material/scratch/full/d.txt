@@ -1,0 +1,9 @@
+........................................................................ [ 40%]
+..........s............................................................. [ 80%]
+....................................                                     [100%]
+============================= slowest 4 durations ==============================
+18.17s call     realtime/tests/test_lio.py::test_niches_that_no_normal_shows_still_tell_the_position
+16.87s call     realtime/tests/test_lio.py::test_the_profile_test_finds_nothing_where_there_is_nothing[hall]
+11.39s call     realtime/tests/test_g1_adapter.py::test_dds_closed_loop
+10.57s call     realtime/tests/test_lio.py::test_the_profile_test_finds_nothing_where_there_is_nothing[blank]
+179 passed, 1 skipped in 129.78s (0:02:09)

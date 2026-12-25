@@ -1,0 +1,19 @@
+--- /home/user/wt/r_odo/realtime/mapping/consistency.py	2026-12-24 08:00:59.607290335 +0000
++++ /tmp/claude-0/s/952302915169/scratchpad/review2/odo/fix/realtime/mapping/consistency.py	2026-12-24 09:00:20.070881139 +0000
+@@ -71,12 +71,14 @@
+         upright, eye = (h > c.low) & (h < c.high), T_map_imu[:3, 3]
+         up = p[upright]
+         seen = self._count(up[:, :2]) >= 2
+-        fits = seen & (self.state >= FREE) & (self.esdf < c.clear + 0.5 * self.cell)
++        close = self.esdf < c.clear + 0.5 * self.cell
++        fits = seen & (self.state >= FREE) & close
+         odd = seen & (self.state == FREE) & (self.esdf > c.clear)
+         common, new = float(fits.sum()) * self.cell, float(odd.sum()) * self.cell
+         k, inside = self._cells(p[:, :2])
+         points = np.zeros(len(p), np.int8)
+-        points[inside] = fits[k[:, 1], k[:, 0]].astype(np.int8) - odd[k[:, 1], k[:, 0]]
++        # What is measured just behind the surface of a mapped wall falls into cells that nobody has seen, but the wall explains it.
++        points[inside] = (seen & close)[k[:, 1], k[:, 0]].astype(np.int8) - odd[k[:, 1], k[:, 0]]
+         points[~upright] = 0
+         d, missing = self.color.first_solid(eye, up, c.skip_end, c.min_hits), 0.0
+         hit = d > c.skip_start

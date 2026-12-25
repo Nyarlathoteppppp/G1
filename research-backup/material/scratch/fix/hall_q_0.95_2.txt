@@ -1,0 +1,41 @@
+   nav    0.0 ('arrived', '', 'active') at [0.72, -0.03, 0.06] goal ([2.02, 0.11], None) v [0.0, 0.0, 0.0]
+   nav    0.2 ('idle', '', 'active') at [0.75, -0.04, 0.06] goal None v [0.0, 0.0, 0.0]
+   nav    1.0 ('explore', 'no global path', 'active') at [0.78, -0.06, 0.05] goal None v [0.0, 0.0, 0.0]
+   nav    1.4 ('waiting', 'no global path', 'active') at [0.78, -0.04, 0.05] goal None v [0.0, 0.0, 0.0]
+   nav    1.6 ('goto', '', 'active') at [0.78, -0.04, 0.05] goal ([0.78, 0.07], -3.08) v [-0.3, 0.1, 0.06]
+   nav    5.2 ('goto', 'final turn', 'active') at [0.07, -0.04, -0.02] goal ([0.78, 0.07], -3.08) v [-0.02, 0.02, 0.61]
+   nav   10.6 ('goto', '', 'active') at [0.05, -0.1, 0.58] goal ([0.78, 0.07], -3.08) v [-0.02, 0.02, -0.25]
+   nav   10.8 ('goto', 'final turn', 'active') at [0.05, -0.1, 0.55] goal ([0.78, 0.07], -3.08) v [-0.02, 0.02, 0.13]
+   nav   11.4 ('goto', '', 'active') at [0.06, -0.1, 0.58] goal ([0.78, 0.07], -3.08) v [-0.02, 0.02, -0.16]
+   nav   11.8 ('goto', 'final turn', 'active') at [0.05, -0.09, 0.55] goal ([0.78, 0.07], -3.08) v [-0.02, 0.01, 0.28]
+   nav   12.0 ('goto', '', 'active') at [0.06, -0.08, 0.58] goal ([0.78, 0.07], -3.08) v [-0.02, 0.01, 0.19]
+   nav   14.8 ('waiting', 'no progress', 'active') at [0.13, -0.11, 0.54] goal ([0.78, 0.07], -3.08) v [-0.17, 0.1, -0.03]
+   nav   15.0 ('recovery', 'stepping away from what is close', 'active') at [0.13, -0.09, 0.53] goal ([0.78, 0.07], -3.08) v [-0.17, 0.01, 0.01]
+   nav   17.4 ('goto', '', 'active') at [0.22, -0.06, 0.78] goal ([0.78, 0.07], -3.08) v [-0.02, 0.02, -0.45]
+   nav   23.4 ('waiting', 'no progress', 'active') at [0.3, -0.0, 2.45] goal ([0.78, 0.07], -3.08) v [-0.01, 0.03, 0.31]
+   nav   23.6 ('recovery', 'turning to update the map', 'active') at [0.29, 0.02, 2.52] goal ([0.78, 0.07], -3.08) v [-0.01, 0.03, 0.31]
+   nav   25.6 ('explore', 'no global path', 'active') at [0.29, 0.05, 2.9] goal None v [0.0, 0.0, 0.0]
+   nav   26.0 ('waiting', 'no global path', 'active') at [0.29, 0.07, 2.89] goal None v [0.0, 0.0, 0.0]
+   nav   27.8 ('recovery', 'stepping away from what is close', 'active') at [0.28, 0.07, 2.89] goal None v [0.11, -0.06, 0.05]
+   nav   30.2 ('recovery', 'no global path', 'active') at [0.14, 0.07, 2.95] goal None v [0.0, 0.0, 0.0]
+   nav   30.6 ('waiting', 'no global path', 'active') at [0.13, 0.09, 2.94] goal None v [0.0, 0.0, 0.0]
+   nav   31.6 ('failed', '', 'active') at [0.12, 0.12, 2.94] goal None v [0.0, 0.0, 0.0]
+   nav   32.8 ('goto', '', 'active') at [0.12, 0.11, 2.94] goal ([1.98, 0.12], -2.65) v [-0.16, 0.11, 0.08]
+   nav   37.6 ('goto', 'final turn', 'active') at [0.68, 0.04, 3.14] goal ([1.98, 0.12], -2.65) v [-0.03, 0.02, 0.19]
+   nav   39.4 ('explore', 'no global path', 'active') at [0.73, 0.08, -2.93] goal None v [0.0, 0.0, 0.0]
+   nav   39.8 ('waiting', 'no global path', 'active') at [0.73, 0.06, -2.93] goal None v [0.0, 0.0, 0.0]
+   nav   41.6 ('recovery', 'stepping away from what is close', 'active') at [0.72, 0.07, -2.93] goal None v [-0.02, 0.02, -0.34]
+   nav   44.0 ('recovery', 'no global path', 'active') at [0.61, 0.06, -2.56] goal None v [0.0, 0.0, 0.0]
+   nav   44.4 ('waiting', 'no global path', 'active') at [0.59, 0.08, -2.57] goal None v [0.0, 0.0, 0.0]
+   nav   45.4 ('failed', '', 'active') at [0.58, 0.07, -2.57] goal None v [0.0, 0.0, 0.0]
+{"width": 0.95, "switches": [], "success": false, "state": "unconfirmed", "asked_at_s": 13.1, "ended_at_s": 60.0, "surfaces_seen": 1.0, "robot_when_asked": [0.72, -0.03, 0.06], "robot_at_the_end": [0.57, 0.07, -2.57], "largest_turn_deg": 211, "collisions": []}
+     0.8  exploring
+     1.4  looking at 7.2 m of surface from (0.78, 0.07), 0.17 m/s, 56% seen
+    25.4  exploring
+    26.0  postponed thing 1 at (-1.52, 0.41, -0.74), score 0.61, 2 views: no_room
+    32.0  looking again at what was seen before this task
+    32.6  looking at 0.9 m of surface from (1.98, 0.12), 0.02 m/s, 95% seen
+    39.2  exploring
+    45.8  ruled out thing 1 at (-1.51, 0.41, -0.75), score 0.64, 17 views: no_room
+    45.8  unconfirmed thing 1 at (-1.51, 0.41, -0.75), score 0.64, 17 views
+  everything has been in a picture

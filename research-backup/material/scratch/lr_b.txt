@@ -1,0 +1,74 @@
+{"t_s": 120, "way_m": 54.9, "keyframes": 50, "voxels": 433847, "map_mb": 59.1, "lio_map_mb": 5.2, "rss_mb": 618, "ms_p50_p95_max": {"lio": [2.524, 3.134, 8.431], "local_map": [16.219, 21.362, 29.687], "map_insert": [3.341, 5.806, 22.379], "loop_detect": [0.007, 0.162, 0.237]}}
+{"t_s": 240, "way_m": 96.3, "keyframes": 87, "voxels": 718723, "map_mb": 89.6, "lio_map_mb": 10.3, "rss_mb": 657, "ms_p50_p95_max": {"lio": [2.446, 3.163, 8.431], "local_map": [16.582, 20.705, 36.31], "map_insert": [3.293, 5.101, 22.379], "loop_detect": [0.007, 0.333, 0.483]}}
+{"t_s": 360, "way_m": 147.1, "keyframes": 134, "voxels": 1148042, "map_mb": 151.6, "lio_map_mb": 18.6, "rss_mb": 725, "ms_p50_p95_max": {"lio": [2.66, 3.698, 8.431], "local_map": [17.489, 23.219, 56.432], "map_insert": [3.516, 6.395, 35.216], "loop_detect": [0.007, 0.544, 1.535]}}
+{"t_s": 480, "way_m": 194.0, "keyframes": 177, "voxels": 1532072, "map_mb": 196.0, "lio_map_mb": 18.8, "rss_mb": 786, "ms_p50_p95_max": {"lio": [2.667, 3.952, 10.554], "local_map": [17.259, 24.479, 60.001], "map_insert": [3.484, 6.078, 35.216], "loop_detect": [0.007, 0.735, 1.535]}}
+{"t_s": 600, "way_m": 243.7, "keyframes": 226, "voxels": 1897495, "map_mb": 265.2, "lio_map_mb": 18.8, "rss_mb": 812, "ms_p50_p95_max": {"lio": [2.581, 3.849, 10.554], "local_map": [16.583, 23.928, 60.001], "map_insert": [3.315, 6.016, 35.216], "loop_detect": [0.007, 0.94, 1.535]}}
+{"loop_at_s": 630.8, "frames": [145, 240], "shift_m": 0.005, "turn_deg": 0.15, "inliers": 0.678, "weakest": 0.124}
+{"loop_at_s": 636.8, "frames": [146, 242], "shift_m": 0.012, "turn_deg": 0.07, "inliers": 0.806, "weakest": 0.164}
+{"loop_at_s": 639.6, "frames": [146, 244], "shift_m": 0.004, "turn_deg": 0.06, "inliers": 0.862, "weakest": 0.1729}
+{"loop_at_s": 645.7, "frames": [145, 246], "shift_m": 0.004, "turn_deg": 0.09, "inliers": 0.909, "weakest": 0.1589}
+{"loop_at_s": 653.0, "frames": [143, 248], "shift_m": 0.004, "turn_deg": 0.04, "inliers": 0.832, "weakest": 0.147}
+{"loop_at_s": 656.5, "frames": [141, 250], "shift_m": 0.006, "turn_deg": 0.07, "inliers": 0.761, "weakest": 0.1129}
+{"loop_at_s": 660.9, "frames": [139, 252], "shift_m": 0.004, "turn_deg": 0.03, "inliers": 0.792, "weakest": 0.0921}
+{"loop_at_s": 664.7, "frames": [137, 254], "shift_m": 0.002, "turn_deg": 0.02, "inliers": 0.762, "weakest": 0.082}
+{"loop_at_s": 668.7, "frames": [136, 256], "shift_m": 0.004, "turn_deg": 0.04, "inliers": 0.808, "weakest": 0.0859}
+{"loop_at_s": 676.7, "frames": [134, 258], "shift_m": 0.002, "turn_deg": 0.05, "inliers": 0.822, "weakest": 0.0834}
+{"loop_at_s": 681.9, "frames": [132, 260], "shift_m": 0.01, "turn_deg": 0.03, "inliers": 0.802, "weakest": 0.0985}
+{"loop_at_s": 685.9, "frames": [130, 262], "shift_m": 0.004, "turn_deg": 0.02, "inliers": 0.808, "weakest": 0.1076}
+{"loop_at_s": 689.8, "frames": [127, 264], "shift_m": 0.01, "turn_deg": 0.05, "inliers": 0.788, "weakest": 0.1009}
+{"loop_at_s": 693.8, "frames": [126, 266], "shift_m": 0.003, "turn_deg": 0.05, "inliers": 0.792, "weakest": 0.1176}
+{"loop_at_s": 697.9, "frames": [124, 268], "shift_m": 0.005, "turn_deg": 0.03, "inliers": 0.797, "weakest": 0.0906}
+{"loop_at_s": 701.3, "frames": [122, 270], "shift_m": 0.005, "turn_deg": 0.04, "inliers": 0.777, "weakest": 0.0709}
+{"loop_at_s": 705.3, "frames": [120, 272], "shift_m": 0.005, "turn_deg": 0.04, "inliers": 0.781, "weakest": 0.0776}
+{"loop_at_s": 708.7, "frames": [119, 274], "shift_m": 0.007, "turn_deg": 0.05, "inliers": 0.789, "weakest": 0.0747}
+{"loop_at_s": 713.7, "frames": [117, 276], "shift_m": 0.002, "turn_deg": 0.01, "inliers": 0.764, "weakest": 0.0839}
+{"loop_at_s": 719.4, "frames": [115, 278], "shift_m": 0.004, "turn_deg": 0.04, "inliers": 0.719, "weakest": 0.0508}
+{"t_s": 720, "way_m": 295.0, "keyframes": 279, "voxels": 1803124, "map_mb": 259.6, "lio_map_mb": 18.8, "rss_mb": 976, "ms_p50_p95_max": {"lio": [2.692, 4.012, 15.784], "local_map": [17.098, 24.854, 60.001], "map_insert": [3.497, 6.364, 35.216], "loop_detect": [0.007, 35.411, 55.516], "loop_optimize": [10.098, 14.421, 15.683], "loop_apply": [839.646, 1172.196, 1229.604]}}
+{"loop_at_s": 724.9, "frames": [113, 280], "shift_m": 0.002, "turn_deg": 0.13, "inliers": 0.697, "weakest": 0.0326}
+{"loop_at_s": 729.8, "frames": [112, 282], "shift_m": 0.007, "turn_deg": 0.05, "inliers": 0.766, "weakest": 0.0266}
+{"loop_at_s": 734.6, "frames": [109, 284], "shift_m": 0.002, "turn_deg": 0.01, "inliers": 0.773, "weakest": 0.0212}
+{"loop_at_s": 737.8, "frames": [109, 286], "shift_m": 0.004, "turn_deg": 0.08, "inliers": 0.783, "weakest": 0.0293}
+{"loop_at_s": 742.9, "frames": [107, 288], "shift_m": 0.003, "turn_deg": 0.02, "inliers": 0.807, "weakest": 0.0268}
+{"loop_at_s": 829.4, "frames": [77, 316], "shift_m": 0.145, "turn_deg": 0.54, "inliers": 0.75, "weakest": 0.038}
+{"loop_at_s": 833.2, "frames": [75, 318], "shift_m": 0.016, "turn_deg": 0.06, "inliers": 0.734, "weakest": 0.066}
+{"loop_at_s": 837.0, "frames": [74, 320], "shift_m": 0.005, "turn_deg": 0.04, "inliers": 0.793, "weakest": 0.0781}
+{"t_s": 840, "way_m": 342.8, "keyframes": 322, "voxels": 1632528, "map_mb": 249.7, "lio_map_mb": 20.4, "rss_mb": 978, "ms_p50_p95_max": {"lio": [2.787, 4.128, 15.784], "local_map": [17.711, 24.833, 60.001], "map_insert": [3.64, 6.442, 35.216], "loop_detect": [0.007, 47.114, 56.785], "loop_optimize": [10.47, 15.218, 16.882], "loop_apply": [946.96, 1210.418, 1253.016]}}
+{"loop_at_s": 841.0, "frames": [72, 322], "shift_m": 0.009, "turn_deg": 0.05, "inliers": 0.78, "weakest": 0.0682}
+{"loop_at_s": 845.6, "frames": [70, 324], "shift_m": 0.007, "turn_deg": 0.05, "inliers": 0.729, "weakest": 0.0637}
+{"loop_at_s": 848.9, "frames": [68, 326], "shift_m": 0.005, "turn_deg": 0.01, "inliers": 0.78, "weakest": 0.076}
+{"loop_at_s": 852.2, "frames": [66, 328], "shift_m": 0.0, "turn_deg": 0.03, "inliers": 0.784, "weakest": 0.0877}
+{"loop_at_s": 856.6, "frames": [64, 330], "shift_m": 0.012, "turn_deg": 0.05, "inliers": 0.733, "weakest": 0.0981}
+{"loop_at_s": 860.0, "frames": [62, 332], "shift_m": 0.012, "turn_deg": 0.1, "inliers": 0.763, "weakest": 0.1107}
+{"loop_at_s": 864.0, "frames": [60, 334], "shift_m": 0.003, "turn_deg": 0.08, "inliers": 0.816, "weakest": 0.1368}
+{"loop_at_s": 867.9, "frames": [58, 336], "shift_m": 0.003, "turn_deg": 0.08, "inliers": 0.807, "weakest": 0.1381}
+{"loop_at_s": 871.3, "frames": [56, 338], "shift_m": 0.005, "turn_deg": 0.06, "inliers": 0.764, "weakest": 0.1351}
+{"loop_at_s": 875.2, "frames": [55, 340], "shift_m": 0.031, "turn_deg": 0.32, "inliers": 0.808, "weakest": 0.1444}
+{"loop_at_s": 879.0, "frames": [54, 342], "shift_m": 0.006, "turn_deg": 0.1, "inliers": 0.846, "weakest": 0.1451}
+{"loop_at_s": 883.6, "frames": [52, 344], "shift_m": 0.011, "turn_deg": 0.16, "inliers": 0.8, "weakest": 0.1082}
+{"loop_at_s": 888.7, "frames": [51, 346], "shift_m": 0.002, "turn_deg": 0.07, "inliers": 0.781, "weakest": 0.0854}
+{"loop_at_s": 893.2, "frames": [49, 348], "shift_m": 0.004, "turn_deg": 0.02, "inliers": 0.761, "weakest": 0.0568}
+{"loop_at_s": 898.1, "frames": [47, 350], "shift_m": 0.005, "turn_deg": 0.03, "inliers": 0.711, "weakest": 0.0458}
+{"loop_at_s": 901.9, "frames": [46, 352], "shift_m": 0.004, "turn_deg": 0.05, "inliers": 0.701, "weakest": 0.0404}
+{"loop_at_s": 906.0, "frames": [44, 354], "shift_m": 0.012, "turn_deg": 0.12, "inliers": 0.756, "weakest": 0.0383}
+{"loop_at_s": 920.0, "frames": [42, 356], "shift_m": 0.005, "turn_deg": 0.08, "inliers": 0.82, "weakest": 0.0457}
+{"loop_at_s": 924.0, "frames": [40, 358], "shift_m": 0.005, "turn_deg": 0.03, "inliers": 0.859, "weakest": 0.0556}
+{"loop_at_s": 926.9, "frames": [38, 360], "shift_m": 0.004, "turn_deg": 0.1, "inliers": 0.855, "weakest": 0.0538}
+{"loop_at_s": 930.7, "frames": [36, 362], "shift_m": 0.01, "turn_deg": 0.07, "inliers": 0.855, "weakest": 0.051}
+{"loop_at_s": 933.6, "frames": [34, 364], "shift_m": 0.009, "turn_deg": 0.1, "inliers": 0.843, "weakest": 0.0464}
+{"loop_at_s": 937.0, "frames": [32, 366], "shift_m": 0.014, "turn_deg": 0.03, "inliers": 0.839, "weakest": 0.0266}
+{"t_s": 960, "way_m": 403.6, "keyframes": 379, "voxels": 1294333, "map_mb": 229.4, "lio_map_mb": 20.4, "rss_mb": 977, "ms_p50_p95_max": {"lio": [2.883, 4.488, 15.784], "local_map": [18.102, 25.666, 60.001], "map_insert": [3.791, 8.038, 35.216], "loop_detect": [0.007, 47.633, 71.26], "loop_optimize": [13.016, 24.473, 34.048], "loop_apply": [1169.175, 1661.287, 2058.647]}}
+{"loop_at_s": 962.9, "frames": [19, 380], "shift_m": 0.04, "turn_deg": 0.32, "inliers": 0.838, "weakest": 0.0716}
+{"loop_at_s": 965.8, "frames": [17, 382], "shift_m": 0.005, "turn_deg": 0.08, "inliers": 0.848, "weakest": 0.085}
+{"loop_at_s": 969.1, "frames": [15, 384], "shift_m": 0.011, "turn_deg": 0.05, "inliers": 0.85, "weakest": 0.0907}
+{"loop_at_s": 972.1, "frames": [13, 386], "shift_m": 0.01, "turn_deg": 0.04, "inliers": 0.829, "weakest": 0.105}
+{"loop_at_s": 975.4, "frames": [11, 388], "shift_m": 0.002, "turn_deg": 0.03, "inliers": 0.806, "weakest": 0.0953}
+{"loop_at_s": 978.8, "frames": [9, 390], "shift_m": 0.009, "turn_deg": 0.04, "inliers": 0.811, "weakest": 0.1193}
+{"loop_at_s": 982.1, "frames": [6, 392], "shift_m": 0.008, "turn_deg": 0.04, "inliers": 0.817, "weakest": 0.1329}
+{"loop_at_s": 987.6, "frames": [4, 394], "shift_m": 0.011, "turn_deg": 0.02, "inliers": 0.768, "weakest": 0.0791}
+{"loop_at_s": 991.4, "frames": [1, 396], "shift_m": 0.017, "turn_deg": 0.05, "inliers": 0.777, "weakest": 0.0579}
+{"loop_at_s": 1004.3, "frames": [0, 398], "shift_m": 0.003, "turn_deg": 0.03, "inliers": 0.782, "weakest": 0.0558}
+{"loop_at_s": 1008.8, "frames": [0, 400], "shift_m": 0.005, "turn_deg": 0.05, "inliers": 0.81, "weakest": 0.0568}
+{"loop_at_s": 1010.9, "frames": [0, 402], "shift_m": 0.004, "turn_deg": 0.09, "inliers": 0.836, "weakest": 0.0728}
+{"t_s": 1080, "way_m": 426.4, "keyframes": 404, "voxels": 1118999, "map_mb": 219.1, "lio_map_mb": 20.8, "rss_mb": 978, "ms_p50_p95_max": {"lio": [2.858, 4.415, 15.784], "local_map": [17.716, 25.217, 60.001], "map_insert": [3.815, 7.235, 35.216], "loop_detect": [0.007, 47.561, 71.26], "loop_optimize": [13.514, 21.862, 34.048], "loop_apply": [1169.175, 1553.15, 2058.647]}}
+{"bag": "long_corridor.bag", "seconds": 1084, "way_m": 426.4, "keyframes": 404, "loops_tried": 82, "loops_accepted": 63, "map_moved": 63, "closure_odometry": {"correction_m": 1.333, "turn_deg": 2.003, "inliers": 0.827}, "closure_map": {"correction_m": 0.004, "turn_deg": 0.037, "inliers": 0.83}, "sigma_to_start_m": 0.017, "voxels": 1119398, "map_mb": 219.1, "rss_mb": 576, "events": {}, "ms_p50_p95_p99_max": {"lio": [2.858, 4.414, 6.082, 15.784], "local_map": [17.718, 25.211, 38.4, 60.001], "map_insert": [3.818, 7.215, 15.901, 35.216], "loop_detect": [0.007, 47.561, 56.747, 71.26], "loop_optimize": [13.514, 21.862, 33.35, 34.048], "loop_apply": [1169.175, 1553.15, 1951.526, 2058.647]}, "wall_s": 442}
+exit 0

@@ -1,0 +1,43 @@
+[as it is, calibration right] 36.8: camera 0 (forward): mounting or clock differ from the calibration in use by 0.7 deg, 0.1 cm, -2 ms
+[as it is, 0.8 deg wrong] 46.5: camera 0 (forward): mounting or clock differ from the calibration in use by 0.6 deg, 0.5 cm, -2 ms
+[as it is, calibration right] 79.2: camera 0 (forward): calibration changed by 0.76 deg, 0.4 cm, -1.5 ms
+[as it is, 0.8 deg wrong] 79.2: camera 0 (forward): calibration changed by 0.73 deg, 0.4 cm, -1.7 ms
+scene corridor, seed 0, leg speed ratio 0.91, 110.0 s, 37.56 m, odometry 51.09 cm rms, 0.041 deg rms; sigma of the odometry grows from 0.190 to 1.657 m, untrusted scans 62 of 1044, wall 135 s
+as it is, calibration right   : estimate off by 0.7 deg (median), 0.84 (max) after settling; adopted ['0.76 deg, 0.4 cm, -1.5 ms']; in use at the end: off by 0.76 deg, 0.4 cm, -1.5 ms; state converged, finding None, keyframes 144
+as it is, 0.8 deg wrong       : estimate off by 0.71 deg (median), 0.8 (max) after settling; adopted ['0.73 deg, 0.4 cm, -1.7 ms']; in use at the end: off by 0.77 deg, 0.4 cm, -1.7 ms; state converged, finding None, keyframes 144
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/952302915169/scratchpad/review2/cam/corridor_adopt.py", line 72, in <module>
+    f"in use at the end: off by {np.linalg.norm(u[:3]):.2f} deg, {np.linalg.norm(u[3:6]):.1f} cm, {u[6]:+.1f} ms; state {st['state']}, finding {st['finding']}, keyframes {st['keyframes']}")
+                                                                                                                                                ~~^^^^^^^^^^^
+KeyError: 'finding'
+[as it is, 0.8 deg wrong] 42.2: camera 0 (forward): mounting or clock differ from the calibration in use by 0.8 deg, 2.5 cm, +1 ms
+[as it is, calibration right] 89.6: camera 0 (forward): mounting or clock differ from the calibration in use by 0.7 deg, 1.9 cm, +3 ms
+scene corridor, seed 1, leg speed ratio 1.0, 110.0 s, 35.95 m, odometry 12.37 cm rms, 0.06 deg rms; sigma of the odometry grows from 0.204 to 1.210 m, untrusted scans 2 of 1044, wall 119 s
+as it is, calibration right   : estimate off by 0.51 deg (median), 0.75 (max) after settling; adopted []; in use at the end: off by 0.00 deg, 0.0 cm, +0.0 ms; state collecting, finding moved, keyframes 158
+as it is, 0.8 deg wrong       : estimate off by 0.47 deg (median), 0.65 (max) after settling; adopted []; in use at the end: off by 0.80 deg, 0.0 cm, +0.0 ms; state suspect, finding moved, keyframes 158
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/952302915169/scratchpad/review2/cam/corridor_adopt.py", line 72, in <module>
+    f"in use at the end: off by {np.linalg.norm(u[:3]):.2f} deg, {np.linalg.norm(u[3:6]):.1f} cm, {u[6]:+.1f} ms; state {st['state']}, finding {st.get('finding')}, keyframes {st['keyframes']}")
+                                                                                                                                                ^^^^^^^^^^^^^
+KeyError: 'finding'
+scene corridor, seed 2, leg speed ratio 0.91, 110.0 s, 16.45 m, odometry 60.69 cm rms, 0.08 deg rms; sigma of the odometry grows from 0.193 to 2.864 m, untrusted scans 257 of 1044, wall 105 s
+as it is, calibration right   : estimate off by None deg (median), None (max) after settling; adopted []; in use at the end: off by 0.00 deg, 0.0 cm, +0.0 ms; state tracking, finding None, keyframes 70
+as it is, 0.8 deg wrong       : estimate off by None deg (median), None (max) after settling; adopted []; in use at the end: off by 0.80 deg, 0.0 cm, +0.0 ms; state tracking, finding None, keyframes 70
+fixed, calibration right      : estimate off by None deg (median), None (max) after settling; adopted []; in use at the end: off by 0.00 deg, 0.0 cm, +0.0 ms; state collecting, finding None, keyframes 0
+fixed, 0.8 deg wrong          : estimate off by None deg (median), None (max) after settling; adopted []; in use at the end: off by 0.80 deg, 0.0 cm, +0.0 ms; state collecting, finding None, keyframes 0
+[as it is, 0.8 deg wrong] 42.2: camera 0 (forward): mounting or clock differ from the calibration in use by 0.8 deg, 1.1 cm, +3 ms
+scene corridor, seed 3, leg speed ratio 1.0, 110.0 s, 22.18 m, odometry 9.82 cm rms, 0.084 deg rms; sigma of the odometry grows from 0.211 to 5.160 m, untrusted scans 503 of 1044, wall 98 s
+as it is, calibration right   : estimate off by 0.35 deg (median), 0.53 (max) after settling; adopted []; in use at the end: off by 0.00 deg, 0.0 cm, +0.0 ms; state tracking, finding None, keyframes 82
+as it is, 0.8 deg wrong       : estimate off by 0.39 deg (median), 0.53 (max) after settling; adopted []; in use at the end: off by 0.80 deg, 0.0 cm, +0.0 ms; state tracking, finding moved, keyframes 82
+fixed, calibration right      : estimate off by None deg (median), None (max) after settling; adopted []; in use at the end: off by 0.00 deg, 0.0 cm, +0.0 ms; state collecting, finding None, keyframes 0
+fixed, 0.8 deg wrong          : estimate off by None deg (median), None (max) after settling; adopted []; in use at the end: off by 0.80 deg, 0.0 cm, +0.0 ms; state collecting, finding None, keyframes 0
+[as it is, 0.8 deg wrong] 47.1: camera 0 (forward): mounting or clock differ from the calibration in use by 0.5 deg, 1.5 cm, -3 ms
+[as it is, calibration right] 52.4: camera 0 (forward): mounting or clock differ from the calibration in use by 0.9 deg, 1.1 cm, -4 ms
+[as it is, calibration right] 78.3: camera 0 (forward): calibration changed by 0.76 deg, 0.1 cm, -1.0 ms
+[as it is, 0.8 deg wrong] 78.3: camera 0 (forward): calibration changed by 0.64 deg, 0.2 cm, -0.4 ms
+scene corridor, seed 4, leg speed ratio 0.91, 110.0 s, 37.26 m, odometry 51.8 cm rms, 0.043 deg rms; sigma of the odometry grows from 0.208 to 2.710 m, untrusted scans 105 of 1044, wall 140 s
+as it is, calibration right   : estimate off by 0.74 deg (median), 0.87 (max) after settling; adopted ['0.76 deg, 0.1 cm, -1.0 ms']; in use at the end: off by 0.76 deg, 0.1 cm, -1.0 ms; state tracking, finding None, keyframes 144
+as it is, 0.8 deg wrong       : estimate off by 0.74 deg (median), 0.93 (max) after settling; adopted ['0.64 deg, 0.2 cm, -0.4 ms']; in use at the end: off by 0.76 deg, 0.2 cm, -0.4 ms; state tracking, finding None, keyframes 144
+fixed, calibration right      : estimate off by None deg (median), None (max) after settling; adopted []; in use at the end: off by 0.00 deg, 0.0 cm, +0.0 ms; state collecting, finding None, keyframes 0
+fixed, 0.8 deg wrong          : estimate off by None deg (median), None (max) after settling; adopted []; in use at the end: off by 0.80 deg, 0.0 cm, +0.0 ms; state collecting, finding None, keyframes 0
+finished

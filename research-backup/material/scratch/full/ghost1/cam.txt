@@ -1,0 +1,29 @@
+........................................................................ [ 75%]
+.............F.........                                                  [100%]
+=================================== FAILURES ===================================
+________ test_the_mapping_loop_never_waits_and_the_memory_stays_bounded ________
+
+    def test_the_mapping_loop_never_waits_and_the_memory_stays_bounded():
+        entered, gate = threading.Event(), threading.Event()
+        rig = Rig(act=lambda t: entered.set() or gate.wait(30))
+        rig.monitor.start()
+        loop = threading.Thread(target=rig.feed, args=(0, 20, False), daemon=True)
+        loop.start(), loop.join(20)
+>       assert not loop.is_alive() and entered.is_set() and not gate.is_set()      # 20 s of data while the tracker hangs in its first call
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       assert (not False and False)
+E        +  where False = is_alive()
+E        +    where is_alive = <Thread(Thread-10 (feed), stopped daemon 140082516326080)>.is_alive
+E        +  and   False = is_set()
+E        +    where is_set = <threading.Event at 0x7f6787527440: unset>.is_set
+
+realtime/tests/test_camera_monitor.py:144: AssertionError
+============================= slowest 5 durations ==============================
+5.99s setup    realtime/tests/test_camera_monitor.py::test_a_failing_tracker_is_reported_and_the_map_goes_on
+5.47s call     realtime/tests/test_near_field.py::test_mounting_is_corrected_with_the_floor_that_both_see
+3.72s call     realtime/tests/test_camera.py::test_camera_process_publishes_stamped_images_and_opens_the_camera_again
+3.25s setup    realtime/tests/test_camera_monitor.py::test_a_correct_calibration_raises_no_alarm_and_stays
+3.04s call     realtime/tests/test_people.py::test_somebody_who_walks_leaves_no_obstacles_behind[route0-False]
+=========================== short test summary info ============================
+FAILED realtime/tests/test_camera_monitor.py::test_the_mapping_loop_never_waits_and_the_memory_stays_bounded
+1 failed, 94 passed in 74.74s (0:01:14)

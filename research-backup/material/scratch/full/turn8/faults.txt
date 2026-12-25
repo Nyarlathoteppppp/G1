@@ -1,0 +1,8 @@
+.............                                                            [100%]
+============================= slowest 5 durations ==============================
+12.22s setup    realtime/tests/test_faults.py::test_no_plan
+5.73s call     realtime/tests/test_faults.py::test_adapter_starts_anew[False]
+5.67s call     realtime/tests/test_faults.py::test_images_with_a_wrong_stamp_or_none
+5.39s call     realtime/tests/test_faults.py::test_adapter_starts_anew[True]
+0.55s call     realtime/tests/test_faults.py::test_a_fault_that_cannot_act_is_refused
+13 passed in 30.15s

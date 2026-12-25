@@ -1,0 +1,270 @@
+A|all:%22gait%20phase%22+AND+all:keyframe
+A|gait+aware+keyframe+selection+legged+robot+visual+odometry
+W001|gait phase aware camera image capture keyframe selection legged robot humanoid motion blur visual SLAM
+W002|LiDAR camera colorization projection error variance time synchronization angular velocity inverse variance weighted color fusion point cloud
+W003|Periodic SLAM: Using Cyclic Constraints to Improve the Performance of Visual-Inertial SLAM on Legged Robots method gait phase sections
+W004|humanoid robot walking camera shake gait-synchronized frame selection visual odometry 2025 2026 arXiv head stabilization blur phase
+W005|gyroscope-based frame selection low motion blur "angular velocity" keyframe selection LiDAR-visual mapping 3D Gaussian splatting handheld or quadruped 2025
+W006|uncertainty propagation time offset extrinsic calibration error LiDAR to camera projection pixel covariance online mapping weighted fusion moving robot
+W007|R3LIVE RGB-colored map Bayesian update point color covariance radiance map exposure time weighted observation
+W008|timestamp uncertainty as measurement noise visual-inertial odometry time synchronization jitter covariance image velocity legged robot
+W009|gait phase dependent measurement covariance LiDAR inertial odometry legged robot humanoid periodic motion adaptive noise foot impact
+W010|colorized LiDAR point cloud mapping legged robot rolling shutter time offset estimation color weighting best view blur score online 2025 2026
+W011|Unitree G1 humanoid real-time RGB LiDAR mapping Mid-360 camera fusion colored map walking arXiv 2026
+W012|LiDAR constrained VGGT streaming reconstruction scale drift metric scale LiDAR depth prior feed-forward 2026
+W013|VGGT SLAM LiDAR fusion Sim(3) scale correction submap alignment LiDAR-inertial odometry foundation model dense mapping
+W014|streaming visual geometry transformer pose and sparse LiDAR depth conditioning online metric reconstruction robot "scale drift"
+W015|CUT3R StreamVGGT guided by camera pose and depth prior robot known poses inject metric depth streaming reconstruction G-CUT3R MapAnything OmniVGGT
+W016|LiDAR-inertial-visual odometry with feed-forward 3D foundation model (MASt3R, VGGT, DUSt3R) tightly coupled online mapping 2026
+W017|LingBot-Map streaming geometric context transformer LiDAR scale drift correction extension
+Q|
+#!/usr/bin/env python3
+
+Q|Semantic Scholar search w/ backoff. usage: s2.py 
+Q| [n] [year-range] [--abs]
+Q|
+import sys, urllib.parse, urllib.request, json, time, hashlib, os
+ROOT=
+Q|
+q=sys.argv[1]; n=int(sys.argv[2]) if len(sys.argv)>2 and sys.argv[2].isdigit() else 15
+yr=[a for a in sys.argv[2:] if 
+Q| in a and a[0].isdigit()]
+url=
+Q|+urllib.parse.urlencode({
+Q|title,year,url,externalIds,abstract,venue,publicationDate
+Q|:yr[0]} if yr else {})})
+k=os.path.join(ROOT,
+Q|research-client
+Q|)); break
+        except Exception as e:
+            time.sleep(4*(i+1))
+    if d is None: raise SystemExit(
+Q|))
+for p in d.get(
+Q|,[]):
+    ax=(p.get(
+Q|) or {}).get(
+Q|)
+    print(
+Q|publicationDate
+Q|+ax if ax else p.get(
+Q| in sys.argv: print(
+Q|)[:900])
+EOF
+(timeout 100 python3 -I bin/s2.py 
+Q| 15 2025-2026; timeout 60 python3 -I bin/ax.py 
+W018|"LiDAR" "VGGT" online dense mapping robot metric scale per-frame scale correction real-time LIO poses fused arXiv 2026
+W019|sparse LiDAR prompt feed-forward multi-view geometry transformer metric pointmap "LiDAR" conditioned VGGT training 2026 autonomous driving robot
+W020|G-CUT3R guided 3D reconstruction camera and depth prior integration; MapAnything universal feed-forward metric 3D reconstruction poses depth inputs; Pow3R
+W021|correct scale drift of streaming 3D reconstruction with external odometry or depth sensor training-free KV cache pose injection LongStream LoGeR InfiniteVGGT
+W022|latency-aware asynchronous inference navigation foundation model trajectory re-anchoring odometry compensate inference delay mobile robot stale plan
+W023|asynchronous vision-language navigation dual-system slow VLM fast planner latency compensation pixel goal waypoint transform to current frame humanoid quadruped 2025 2026
+W024|safe speed as a function of perception latency observation age braking distance velocity bound robot navigation delayed perception guarantee
+W025|conformal prediction asynchronous VLA stale action chunk validity certificate reject outdated prediction latency-aware safety guarantee 2026
+W026|age of information robot navigation speed control stale semantic goal uncertainty growth velocity limit "age" of observation foundation model planner
+W027|maximum safe velocity as function of compute latency sensing range deceleration formula UAV "response time" roofline F-1 model RoboRun time budget velocity
+W028|safety filter control barrier function delayed perception stale measurement asynchronous vision-language-action model runtime assurance latency bound robust margin 2026
+W029|AEGIS safe-action projection hold radius depends on semantic belief and age of the verdict VLM preprint August 2026 robot
+W030|delayed learned planner trajectory validity check new obstacles pose uncertainty reject replan navigation foundation model NoMaD ViNT asynchronous "stale" waypoint odometry transform local planner legged
+W031|reachability-based safety time-delayed perception vision model inference latency speed adaptation mobile robot conformal prediction speed limit probabilistic guarantee navigation unknown environment
+W032|VLASH future-state-aware asynchronous inference; real-time chunking; navigation action chunk "spatial" re-anchoring latency compensation mobile base pose transform humanoid loco-manipulation
+W033|adaptive inference triggering when to query VLM navigation planner uncertainty staleness event-triggered asynchronous robot navigation compute budget
+W034|"staleness" OR "delay" bound prediction validity horizon trajectory foundation navigation model odometry covariance free-space re-verification "certificate" legged robot local planner LiDAR
+W035|humanoid navigation asynchronous VLM policy latency compensation world-frame waypoint LiDAR odometry Unitree G1 dual system 2026 real-time obstacle avoidance safety layer
+W036|calibrated conformal error bound learned waypoint predictor trajectory navigation policy uncertainty tube collision guarantee "conformal" diffusion navigation policy 2025 2026
+W037|Falanga Kim Scaramuzza "How Fast is Too Fast" role of perception latency high-speed sense and avoid maximum speed latency derivation
+W038|passive motion safety unknown environment limited field of view worst-case obstacles appear after observation speed limit perception delay mobile robot provably safe navigation occlusion
+W039|temporal validity real-time data age constraint robotics perception "data age" speed control autonomous system end-to-end latency motion planning safe velocity adaptation compute scheduling 2024 2025
+Q|asynchronous navigation foundation model latency pose compensation safety certificate
+Q|gait phase keyframe selection legged robot visual
+Q|submap anchored language features loop closure without re-embedding
+Q|stale semantic map free space LiDAR contradiction
+Q|map uncertainty compute allocation SLAM adaptive
+Q| 12 2024-2026; sleep 5; done) > s2_round1.txt 2>&1 &
+for q in 
+Q|vision-language
+Q| AND abs:navigation AND abs:asynchronous
+Q|inference delay
+Q|action chunk
+Q|latency-aware
+Q|perception latency
+Q| AND cat:cs.RO
+W040|delay-aware safety certificate asynchronous policy execution mobile robot "computation delay" control barrier function worst-case displacement during inference speed scaling learned navigation policy
+W041|runtime monitor detects when asynchronous VLN waypoint prediction is outdated newly observed obstacle invalidates plan replanning trigger LiDAR local map humanoid navigation 2026
+W042|Pace-and-Path Correction chunked actions VLA latency spatial offset correction navigation dynamic closed-form
+W043|adaptive keyframe selection information gain per compute budget SLAM resource-constrained submodular "keyframe" LiDAR camera online 2025 2026
+W044|adaptive keyframe selection streaming 3D reconstruction VGGT LingBot-Map information gain compute budget online frame scheduling robot 2026
+W045|uncertainty-driven compute allocation SLAM adaptive runtime SlimSLAM AdaptSLAM resource allocation map uncertainty edge robot perception budget
+W046|map uncertainty guided dynamic computational resource allocation robot navigation adaptive precision perception planning compute-aware autonomy RoboRun spatial heterogeneity
+W047|value of computation meta-reasoning robot when to run expensive vision-language model on map region uncertainty budget active perception compute "information gain" 2025 2026
+W048|Carlone Karaman attention and anticipation in fast visual-inertial navigation limited computation feature selection; Good Graph budget-aware bundle adjustment; compute budget SLAM selection survey
+W049|open-vocabulary semantic map loop closure submap anchored features rigid transform no re-embedding pose graph correction language features LiDAR online
+W050|3D spatial memory tokens VLM navigation LiDAR depth lifted visual tokens metric voxel memory loop closure correction 2026
+W051|real-time open-vocabulary LiDAR-inertial-visual semantic SLAM CLIP features point map onboard robot MID-360 loop closure consistent feature map
+W052|spatial memory feature tokens anchored to keyframe or submap pose pose-graph optimization update memory without re-inference navigation foundation model "loop closure" token memory 2026
+W053|LingBot-Navi spatial memory implicit 3D tokens depth pose ViT features navigation model architecture unit-scale metric
+W054|DynaMem online dynamic spatio-semantic memory voxel removal ray casting depth contradiction VLM features mobile manipulation
+W055|LiDAR free-space ray evidence remove stale semantic objects open-vocabulary map change detection long-term dynamic environment online update robot 2025 2026
+W056|Khronos spatio-temporal metric-semantic SLAM dynamic environments change detection rays absence evidence; persistence filter semantic map; DualMap dynamic changing scenes
+W057|open-vocabulary object map existence probability Bayesian persistence negative evidence occlusion-aware LiDAR navigation memory stale object quadruped 2026
+W058|online extrinsic calibration LiDAR camera reprojection error time offset estimation legged robot continuous in-situ targetless 2025 2026 drift monitoring
+W059|360 LiDAR falsify semantic map objects outside camera field of view asymmetric sensing camera adds semantics LiDAR verifies existence object persistence robot
+W060|LiDAR-camera temporal offset extrinsic online estimation FAST-LIVO2 observability degenerate motion walking robot excitation periodic motion calibration humanoid
+W061|humanoid head torso camera LiDAR extrinsic kinematic calibration joint encoder online neck flex Unitree G1 camera to LiDAR calibration walking 2026
+W062|LiDAR-inertial-visual odometry online estimation of time offset and extrinsic parameters in filter state R2LIVE R3LIVE LIC-Fusion online spatiotemporal calibration
+W063|extrinsic calibration health monitoring LiDAR camera miscalibration detection online robot detect drift uncertainty when to recalibrate observability-aware 2025 2026
+W064|humanoid robot zero-shot semantic navigation without prior map unknown environment object goal real robot 2026 Unitree G1 VLM exploration LiDAR
+W065|humanoid vision-language navigation mapless unknown environment real-world deployment 2026 NaVILA Uni-NaVid NavFoM LOVON Unitree G1 bipedal
+W066|bipedal gait camera shake effect on vision-language navigation model performance humanoid embodiment gap VLN physical realism evaluation
+W067|vision-language model proposes waypoint, classical local planner guarantees safety, runtime assurance simplex architecture foundation model navigation control barrier function 2025 2026
+W068|safety filter for vision-language-action model navigation runtime monitor verified fallback controller foundation model untrusted planner formal guarantee mobile robot
+W069|VLM semantic cost map MPPI Nav2 local planner foundation model prior cost asynchronous social navigation robot 2025 2026 "cost map" vision-language model
+W070|adaptive keyframe selection information gain per compute budget SLAM embedded robot expected uncertainty reduction runtime 2025 2026 feed-forward 3D reconstruction keyframes budget
+W071|vision-language navigation frozen model plus deterministic collision checker veto trajectory "safety layer" quadruped humanoid latency asynchronous real robot 2026
+W072|Simplex architecture learned planner vision-language navigation switching verified baseline controller probabilistic safety guarantee slow foundation model 2025 2026
+W073|dynamic compute allocation robot perception map uncertainty adaptive resource scheduling mapping frequency edge device navigation 2025 2026
+W074|keyframe selection LiDAR-visual coloring mapping resource-constrained robot blur-aware view selection online texture quality submodular budget
+W075|legged robot humanoid feature embeddings anchored LiDAR pose graph keyframe local frame no re-encoding loop closure open-vocabulary "foundation model" map point cloud 2026
+W076|effect of pose drift, loop closure correction on vision-language navigation agent with 3D spatial memory tokens robustness localization error memory misalignment
+W077|conformal prediction trajectory error conditioned on observation age latency vision-language navigation reject stale prediction speed limit guarantee mobile robot
+W078|gait-synchronous sampling aliasing bias legged robot camera time offset periodic motion coherent error does not average out frame selection gait phase
+W079|camera time delay error cancellation opposite direction motion frames colorized point cloud LiDAR camera time offset angular velocity correlation estimate color inconsistency
+W080|age of information robot navigation speed adaptation perception delay localization covariance braking distance safe velocity bound edge offloaded planner
+W081|delayed or stale waypoint predictions odometry uncertainty reachable set newly appeared obstacles certificate asynchronous vision-language-action mobile robot safety 2026
+W082|observability-aware selection informative segments spatiotemporal calibration visual-inertial time offset degenerate motion constant angular velocity keyframe selection trade-off motion blur
+W083|humanoid robot stopping distance gait phase emergency stop velocity command locomotion policy braking distance measurement collision avoidance safety
+W084|Livox non-repetitive scanning detection time probability object removal voxel map false removal rate sparse LiDAR beam coverage model sequential test occupancy
+W085|humanoid torso pitch rate gait oscillation projection error LiDAR camera synchronization G1 angular velocity walking rad/s head IMU measured
+W086|self-triggered or event-triggered inference scheduling vision-language model robot navigation when to query cloud model validity horizon expire certificate
+W087|Fisher information time offset camera IMU LiDAR gait excitation legged robot online temporal calibration "time offset" quadruped humanoid walking natural excitation
+W088|replace monocular depth with LiDAR depth in 3D vision-language model spatial tokens zero-shot sparse depth distribution shift navigation robustness
+W089|keyframe selection stroboscopic aliasing periodic motion camera trigger rate gait frequency systematic error multi-view consistency misleading LiDAR camera misalignment
+W090|joint keyframe selection for mapping quality and calibration observability dual objective information gain extrinsic time offset self-calibration SLAM "keyframe"
+W091|bounding staleness of learned navigation waypoint predictions "observation age" OR "inference latency" formal safety guarantee occluded or newly appearing pedestrians forward reachable set speed limit asynchronous foundation model
+W092|latency-aware safe speed VLA navigation "reaction time" stopping distance perception latency quadruped humanoid adaptive velocity asynchronous 2026
+W093|free space validity time hazard rate obstacle emergence probability over time previously observed free space LiDAR robot navigation empirical calibration occlusion speed
+W094|correlated errors across observations semantic or color fusion LiDAR camera mapping calibration error systematic not independent overconfident fusion generalized least squares common-mode
+W095|vision-only navigation foundation model prediction error grows with inference delay open-loop waypoint error vs latency evaluation ViNT NoMaD NavDP DualVLN offline dataset latency ablation
+W096|time-to-invalid of local plan occlusion emergence statistics legged robot LiDAR dataset replanning rate required empirical survival analysis path validity
+W097|open-vocabulary 3D scene graph online update object moved removed LiDAR mobile robot long-term 2026 stale nodes pruning visibility ray-casting real-world
+W098|LiDAR-inertial-visual odometry online camera extrinsic and time offset self-calibration 2025 2026 FAST-LIVO2 extension Coco-LIC iKalibr continuous-time
+W099|Unitree G1 autonomous exploration object search unknown building LiDAR semantic frontier exploration onboard humanoid real-world 2026 arXiv
+W100|concurrent SLAM and VLM on Jetson Orin GPU contention scheduling priority robot navigation deadline miss perception 2026
+W101|conformal prediction calibrated uncertainty visual navigation foundation model waypoints ViNT NoMaD NavDP safety set planner frozen policy real robot
+W102|color bleeding LiDAR point cloud colorization occlusion edges projection uncertainty aware weighting multi-view robust color fusion calibration error time synchronization error 2025 2026
+W103|probability path becomes blocked during planning latency, collision risk of stale trajectories measured from LiDAR logs, perception latency safety analysis real-world data robot corridor invalidation
+W104|"prediction age" OR "observation age" OR "plan age" learned navigation trajectory acceptance test calibrated error quantile time-varying speed governor legged robot
+W105|robustness of 3D-aware vision-language models to camera pose noise and depth noise, LLaVA-3D Video-3D LLM pose error sensitivity, 3D position embedding misalignment
+W106|vision-language navigation noisy odometry depth sensor noise robustness evaluation pose estimation error spatial memory map-based VLN real-world SLAM drift 2025 2026
+W107|Bayesian semantic mapping correlated observations consecutive frames overconfident fusion projection misalignment shared error LiDAR camera semantic voxel map covariance inflation
+W108|non-repetitive scanning LiDAR Livox coverage time detection probability change detection dynamic object removal time-to-clear bound occupancy map stale obstacle
+W109|spatial memory navigation VLM pose graph optimization loop closure effect on frozen policy pose error injection robustness embodied navigation foundation model odometry drift 2026
+W110|IROS 2027 paper submission deadline; Humanoids 2027 submission deadline; RSS 2027 deadline robotics
+W111|thin obstacle wire rope detection LiDAR Livox MID-360 detection range probability safe speed navigation "thin" obstacles non-repetitive scan accumulation UAV theoretical analysis
+W112|probability of detection aware motion planning safe speed limited sensor detection range small obstacles missed detection perception-limited stopping distance mobile robot LiDAR free space false free certificate
+W113|occupancy grid mapping thin obstacles missed LiDAR free space wrongly cleared ray casting thin structures ropes poles false free probabilistic guarantee dwell time
+W114|Livox non-repetitive scanning pattern probability of missing small object integration time coverage model safety stopping distance robot detection capability IEC 61496 3D LiDAR
+W115|SUPER safety-assured high-speed aerial robot Science Robotics 2025 thin wires LiDAR detection range known free space backup trajectory MID-360 wire diameter speed
+W116|LiDAR reflection probability voxel Beta posterior hits misses decay rate map partial occupancy thin object free space confidence number of rays needed collision probability planning
+W117|legged or humanoid robot LiDAR thin obstacle rope cable chain barrier detection failure RGB depth completion complement LiDAR local obstacle map 2025 2026
+W118|certified free space mapping LiDAR miss detection probability statistical guarantee occupancy "false negative" conformal occupancy map safe navigation unseen thin obstacles
+W119|Lambda-Field occupancy confidence interval lidar beams cells safety navigation follow-up "Lambda Field" dynamic speed 3D risk thin obstacles Laconte Pomerleau 2022 2023 2024
+W120|active gait or body motion of legged robot to improve LiDAR coverage scanning, exploiting locomotion oscillation for sensor field of view, humanoid quadruped pitch sweep LiDAR blind spot perception
+W121|LiDAR point cloud geometry for 3D visual tokens VLM spatial memory navigation, sparse LiDAR depth lifting CLIP or Qwen features instead of RGB-D, robot real-world 3D token memory SLAM pose
+W122|navigation goal or planned route consistency after loop closure map correction, re-anchoring goals to submaps or keyframes, stale map frame waypoint after pose graph update, semantic navigation robot
+W123|error versus latency curve of learned navigation policy waypoint prediction, stale observation offline evaluation ViNT NoMaD NavDP waypoint error grows with delay dataset
+W124|3D large language model coordinate frame sensitivity rigid transformation invariance equivariance test 3D-LLM scene rotation translation grounding prediction consistency
+W125|P-POSEMEM pose graph rewrite semantic memory consistency follow-up vision-language navigation learned planner reads memory coordinates loop closure cached route validity re-query
+Q| html/2603.23523.txt 2>/dev/null | head -5; python3 -I bin/paper.py --abs 2603.23523 1903.02285 2>&1 | grep -E 
+Q| ; tail -5 s2_round1.txt 2>/dev/null; ps aux | grep -E 
+W126|closed-form maximum safe speed from LiDAR point density for detecting small obstacle of given size, expected number of returns on target, stopping distance, probability of detection ground robot
+Q|REAL public data (GrandTour 2024-11-11-16-14-23, ANYmal, inverted MID-360, rope barriers ~0.55 m). NOT a G1.  Deskewed points, per-point ray origins.
+
+Q| = beam crossed the rope voxel and returned from >=0.15 m behind it; 
+Q| = beam returned from inside it. Occluded scans contribute nothing.
+Q|
+import sys, numpy as np
+sys.path.insert(0,
+Q|vertically thin (z std<3 cm)
+Q| z std median (cm)
+Q|p3_beams2_{int(vs*100)}.npy
+Q|==== voxel {vs*100:.0f} cm
+Q|  {a:.1f}-{a+0.5:.1f} m: crossing beams/scan {(r[m,3]+r[m,4]).mean():.2f}, hit fraction q={Q[-1]:.3f}
+Q|  approaches with a hit
+Q|| free votes before first hit 25/50/75/90%
+Q|| >=20 free votes first:
+Q|  1 s windows, P(no hit): independent-beam prediction vs observed
+Q|    crossing beams {lo}-{hi-1}: n={m.sum()}, predicted {w[m,1].mean():.3f}, observed {w[m,2].mean():.3f}
+Q|  dwell {win/10:.1f} s, P(rope voxel still never hit) by range:
+Q|{a:.1f}-{a+0.5:.1f}
+Q|Conservative version of p3_beams2.py: a rope point counts as detected if ANY return lies within 15 cm of it (tolerates pose drift, sag, range error). Same data (REAL, public, quadruped).
+Q|
+import sys, numpy as np
+sys.path.insert(0,
+Q|control points (solid structure at the same height)
+Q|p3_robust_{name}.npy
+Q|== {name}: free votes before the first return within 15 cm, 25/50/75/90%:
+Q|,2)): print(f
+Q|{a:.1f}-{a+0.5:.1f}
+W127|dynamic object removal LiDAR map erroneously removes thin static structures poles wires preserve static thin objects ray casting void DUFOMap ERASOR BeautyMap limitation
+W128|occupancy mapping correlated beams overdispersion beta-binomial independence assumption violated overconfident free space sequential hypothesis test e-value map change detection false removal guarantee
+W129|persistence filter feature-based map semi-static false removal probability missed detection rate calibrated LiDAR semantic object removal thin object 2024 2025 2026
+Q| and with an independent-beam confidence rule. Question: after a rope voxel has been hit, does the map keep it?
+Q|
+import numpy as np
+for vs in (10,5):
+    r=np.load(f
+Q|)
+EOF
+uv run --python 3.12 --with numpy python -I p3_octomap.py 2>&1 | grep -v UV_NATIVE
+cd ..; python3 -I bin/paper.py --abs 2203.15041 1910.11792 2309.13549 2602.18164 2>&1 | grep -E 
+W130|GrandTour dataset legged robot missions list number of missions dynamic pedestrians environments MID-360 ANYmal license
+W131|occupancy grid mapping thin obstacles wires ropes chain-link fence rays pass through same voxel erased by free space updates OctoMap partially occupied voxel solution robot navigation
+W132|decay rate model lidar ray path information analytical sensor model semi-permeable vegetation voxel reflection probability beta posterior hits misses Schaefer Luft Burgard
+W133|beta-binomial OR overdispersed LiDAR hit miss model thin structure detection probability non-repetitive scanning Livox Mid-360 mobile robot safety speed limit 2025 2026
+W134|quadruped humanoid navigation fails thin obstacles cables ropes glass LiDAR elevation map missed detection persistent obstacle memory conservative clearing 2026 arXiv
+W135|Konolige 1997 "Improved Occupancy Grids for Map Building" redundant readings independence assumption pose bucket MURIEL specular reflections sonar
+W136|effective sample size correlated measurements occupancy map overconfidence same viewpoint redundant lidar beams discount free evidence tempered inverse sensor model view-dependent occupancy
+W137|view-dependent OR direction-dependent reflection probability voxel map lidar thin objects fence pole occupancy "number of viewpoints" clearing robustness robot long-term mapping
+W138|probabilistic degeneracy detection point-to-plane error minimization noise-induced information Hessian surface normal noise LiDAR odometry Hatleskog Alexis
+W139|errors-in-variables bias information matrix normal estimation noise point-to-plane ICP spurious information degeneracy corridor LiDAR inertial 2025 2026
+W140|conformal calibration waypoint prediction error versus observation age stale visual navigation foundation model ViNT NoMaD latency December 2026
+W141|safety filter intervention feedback to vision-language-action navigation policy blocked waypoint inform model replan detour shield-aware 2026 arXiv
+W142|vision-language navigation blocked path obstruction feedback replanning closed door unexpected obstacle VLN agent told path is blocked robot 2025 2026
+W143|gait-induced camera shake pitch oscillation effect on visual navigation foundation model humanoid biped robustness evaluation motion blur VLN 2026
+A||query=)([^\
+Q|
+import json,re,sys
+p=
+Q|
+seen=set(); n=0
+for line in open(p,errors=
+Q|):
+    try: d=json.loads(line)
+    except Exception: continue
+    m=d.get(
+Q|) or {}
+    c=m.get(
+Q|)
+    if not isinstance(c,list): continue
+    for b in c:
+        if b.get(
+Q|) in seen: continue
+        seen.add(b.get(
+Q|)); i=b.get(
+Q|) or {}
+        if b[
+Q|: n+=1; print(f
+Q|)
+        elif b[
+Q|:
+            cmd=i.get(
+Q|)
+            for q in re.findall(r
+Q|&\s]{8,200})
+Q|+q[:200])
+            if re.search(r
+Q|,cmd):
+                for q in re.findall(r
+Q|]{12,200})[\
+Q|,cmd)[:30]: print(

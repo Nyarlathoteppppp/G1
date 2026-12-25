@@ -1,0 +1,159 @@
+--- a/realtime/mapping/backend.py
++++ b/realtime/mapping/backend.py
+@@ -159,9 +159,9 @@
+         self._parts, self._part_poses = [], []
+         return kf
+ 
+-    def _tie(self, kf: Keyframe) -> None:
++    def _tie(self, kf: Keyframe, among=None) -> None:
+         """Connects a keyframe with the nearest one of another session, or the graph would fall apart."""
+-        o = min((k for k in self.keyframes if k.session != kf.session), key=lambda o: np.linalg.norm(o.T_map_imu[:3, 3] - kf.T_map_imu[:3, 3]))
++        o = min(among or (k for k in self.keyframes if k.session != kf.session), key=lambda o: np.linalg.norm(o.T_map_imu[:3, 3] - kf.T_map_imu[:3, 3]))
+         self.edges.append((o.id, kf.id, inv(o.T_map_imu) @ kf.T_map_imu, 0.01, 0.05, False))
+ 
+     # ---- loop closure -------------------------------------------------------------------------
+@@ -396,7 +396,7 @@
+         self._T_map_odom, self._reference_bev = T @ self._T_map_odom, None
+         return [T] * (len(self.keyframes) + 1)
+ 
+-    def join(self, other: "MapBackend") -> int:
++    def join(self, other: "MapBackend", keep: bool = False) -> int:
+         """Takes over the keyframes of another map in the same frame, which must not be used any more. The own ones keep their
+         numbers; the one being collected must have been closed. The other map stays where it is when the graph is optimised.
+         Returns what was added to its numbers."""
+@@ -407,9 +407,9 @@
+             k.id, k.session = k.id + n, k.session + later
+         self.keyframes += other.keyframes
+         self.edges += [(i + n, j + n, *e) for i, j, *e in other.edges]
+-        self._fixed, self._reference_bev = n + other._fixed, None
++        self._fixed, self._reference_bev = self._fixed if keep else n + other._fixed, None
+         if self._newest is not None:
+-            self._tie(self.keyframes[self._newest])
++            self._tie(self.keyframes[self._newest], self.keyframes[n:])
+         return n
+ 
+     # ---- storage ------------------------------------------------------------------------------
+--- a/realtime/runtime/map_server.py
++++ b/realtime/runtime/map_server.py
+@@ -24,7 +24,7 @@
+ from .latency import LatencyRecorder
+ from .messages import Guidance, PoseHistory, Report, ScanPacket
+ from .search import ObjectSearch, Semantics
+-from .stored import COLOR, StoredMap, map_writer
++from .stored import COLOR, StoredMap, map_writer, older
+ 
+ 
+ class MapServer:
+@@ -51,7 +51,7 @@
+         self._last_color: dict[int, float] = {}
+         self._images: dict[int, tuple] = {}
+         self.stored: list[StoredMap] = []
+-        self.frame = secrets.token_hex(8)             # name of the map frame, see `StoredMap`
++        self.frame = f"t{time.time_ns():016x}"             # name of the map frame, see `StoredMap`
+         self._turn, self._next_search = 0, -np.inf
+ 
+     # ---- input --------------------------------------------------------------------------------
+@@ -197,7 +197,7 @@
+         """The odometry has started anew. The map so far is put aside until the robot is recognised in it."""
+         if self.backend.keyframes:
+             self.stored.append(StoredMap(self.color, self.backend, self.grid, self.things, self.frame))
+-        self.frame = secrets.token_hex(8)
++        self.frame = f"t{time.time_ns():016x}"
+         self.color, self.backend, self.grid, self.things = _core.ColorMap(self.cfg.color), MapBackend(self.cfg.backend), GlobalGrid(), ObjectMap()
+         self.planner.cancel()
+         self.poses.clear()
+@@ -212,7 +212,7 @@
+     @property
+     def joined(self) -> bool:
+         """Whether coordinates of the stored maps have a meaning for the robot."""
+-        return not self.stored
++        return not any(older(s.frame, self.frame) for s in self.stored)
+ 
+     def _recognise(self, now: float) -> None:
+         c = self.backend.recent_cloud()
+@@ -231,14 +231,20 @@
+     def join(self, s: StoredMap, T: np.ndarray) -> None:
+         """The running map moves by T into the frame of a stored one, like after a loop closure, and takes over its content."""
+         self.stored.remove(s)
+-        self.frame = s.frame
+         if self.packet is not None:
+             self._add_patch(self.backend.close_keyframe(self.packet.t, self._drift()))
+-        newest = len(self.backend.keyframes) - 1
+-        self.on_corrections(self.backend.move(T))
+-        n, c = self.backend.join(s.backend), s.color.extract()
+-        self.color.load(*(c[k] for k in COLOR[:-1]), c["owner"] + n)
++        newest, keep = len(self.backend.keyframes) - 1, older(self.frame, s.frame)
++        if keep:                                      # the older frame is the one whose coordinates are known
++            s.move(inv(T))
++            T = np.eye(4)
++        else:
++            self.frame = s.frame
++            self.on_corrections(self.backend.move(T))
++        last = max(0, len(s.backend.keyframes) - 1)   # it was put aside or stored while its last keyframe was open
++        n, c = self.backend.join(s.backend, keep), s.color.extract()
++        self.color.load(*(c[k] for k in COLOR[:-1]), np.minimum(c["owner"], last) + n)
+         self.grid.join(s.grid, n, [k.T_map_imu for k in self.backend.keyframes])
++        s.things.owner, s.things.looked.owner = np.minimum(s.things.owner, last), np.minimum(s.things.looked.owner, last)
+         self.things.join(s.things, n)
+         if self.semantics is not None:
+             self.semantics.move(T, newest)
+--- a/realtime/runtime/stored.py
++++ b/realtime/runtime/stored.py
+@@ -41,6 +41,11 @@
+     retry_time: float = 10.0         # ... or time [s]
+ 
+ 
++def older(a: str, b: str) -> bool:
++    """Which of two map frames is older. Names begin with the time of their creation; those of older versions do not."""
++    return (a[:1] == "t", a) < (b[:1] == "t", b)
++
++
+ def map_writer(path: Path, color, backend: MapBackend, grid: GlobalGrid, things: ObjectMap, frame: str, others: list[Path] = ()):
+     """Copies a map and returns a function that writes it to a directory, which may run in another thread. Files are replaced
+     one by one; `stamp` tells whether they belong together. `others`: directories of maps in which the robot has not been
+@@ -58,7 +63,7 @@
+             np.savez_compressed(tmp, stamp=stamp, keyframes=n, **arrays)
+             tmp.replace(path / f"{name}.npz")
+         for d in path.glob("aside_*"):
+-            if d not in others:
++            if d.resolve() not in {o.resolve() for o in others}:
+                 shutil.rmtree(d, ignore_errors=True)
+     return write
+ 
+@@ -75,6 +80,11 @@
+         self._check: ConsistencyCheck | None = None
+         self.forget()
+ 
++    def move(self, T: np.ndarray) -> None:
++        c = self.backend.move(T)
++        self.color.reanchor(c)
++        self.things.reanchor(c)
++
+     def forget(self) -> None:
+         self.T: np.ndarray | None = None             # supposed pose of the running map in this one
+         self.confirmed = False                       # a second search has given the same answer
+@@ -125,9 +135,10 @@
+         return self.T if fits and len(self.evidence) >= c.places else None
+ 
+     @classmethod
+-    def load(cls, path: str | Path, color_config, backend_config) -> list["StoredMap"]:
++    def load(cls, path: str | Path, color_config, backend_config, seen: set | None = None) -> list["StoredMap"]:
+         """The map in this directory, and those that had not been joined with it yet when it was written."""
+-        path = Path(path)
++        path, seen = Path(path), set() if seen is None else seen
++        seen.add(path.resolve())
+         b, color = MapBackend.load(path, backend_config), _core.ColorMap(color_config)
+         with np.load(path / "grid.npz", allow_pickle=False) as g, np.load(path / "color.npz", allow_pickle=False) as c:
+             stamp = str(g["stamp"])
+@@ -143,8 +154,10 @@
+                     things = ObjectMap.from_arrays(t)
+         out = [cls(color, b, grid, things, frame, path)]
+         for o in (path / o for o in others):         # an absolute path stays as it is
++            if o.resolve() in seen:
++                continue
+             if (o / "grid.npz").exists():
+-                out += cls.load(o, color_config, backend_config)
++                out += cls.load(o, color_config, backend_config, seen)
+             else:
+                 warnings.warn(f"{path} belongs to the map {o}, which does not exist any more")
+         return out

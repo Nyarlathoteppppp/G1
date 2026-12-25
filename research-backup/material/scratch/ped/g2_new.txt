@@ -1,0 +1,33 @@
+line x 1.6 robot  0.0 m/s edge  0.2 pillar [ 0.54 -1.61]: lost  0  aside worst 0.03  sideways speed worst 0.06 rms 0.014
+line x 1.6 robot  0.0 m/s edge  0.1 pillar [ 0.61 -1.62]: lost  0  aside worst 0.03  sideways speed worst 0.06 rms 0.014
+line x 1.6 robot  0.0 m/s edge  0.0 pillar [ 0.67 -1.63]: lost  0  aside worst 0.03  sideways speed worst 0.03 rms 0.011
+line x 1.6 robot  0.0 m/s edge -0.1 pillar [ 0.74 -1.63]: lost  0  aside worst 0.03  sideways speed worst 0.04 rms 0.012
+line x 1.6 robot  0.1 m/s edge  0.2 pillar [ 0.77 -1.58]: lost  0  aside worst 0.03  sideways speed worst 0.04 rms 0.012
+line x 1.6 robot  0.1 m/s edge  0.1 pillar [ 0.83 -1.58]: lost  0  aside worst 0.03  sideways speed worst 0.05 rms 0.014
+line x 1.6 robot  0.1 m/s edge  0.0 pillar [ 0.89 -1.59]: lost  0  aside worst 0.03  sideways speed worst 0.06 rms 0.015
+line x 1.6 robot  0.1 m/s edge -0.1 pillar [ 0.95 -1.6 ]: lost  0  aside worst 0.03  sideways speed worst 0.09 rms 0.021
+line x 1.6 robot -0.1 m/s edge  0.2 pillar [ 0.32 -1.64]: lost  0  aside worst 0.02  sideways speed worst 0.02 rms 0.008
+line x 1.6 robot -0.1 m/s edge  0.1 pillar [ 0.39 -1.65]: lost  0  aside worst 0.02  sideways speed worst 0.03 rms 0.008
+line x 1.6 robot -0.1 m/s edge  0.0 pillar [ 0.46 -1.65]: lost  0  aside worst 0.02  sideways speed worst 0.02 rms 0.008
+line x 1.6 robot -0.1 m/s edge -0.1 pillar [ 0.54 -1.66]: lost  0  aside worst 0.02  sideways speed worst 0.03 rms 0.010
+line x 1.6 robot  0.2 m/s edge  0.2 pillar [ 1.11 -1.51]: lost  0  aside worst 0.04  sideways speed worst 0.04 rms 0.020
+line x 1.6 robot  0.2 m/s edge  0.1 pillar [ 1.17 -1.52]: lost  0  aside worst 0.04  sideways speed worst 0.07 rms 0.028
+line x 1.6 robot  0.2 m/s edge  0.0 pillar [ 1.22 -1.53]: lost  0  aside worst 0.05  sideways speed worst 0.65 rms 0.129
+line x 1.6 robot  0.2 m/s edge -0.1 pillar [ 1.28 -1.54]: lost  0  aside worst 0.10  sideways speed worst 0.29 rms 0.079
+line x 0.8 robot  0.0 m/s edge  0.2 pillar [-0.02 -1.05]: lost  0  aside worst 0.04  sideways speed worst 0.04 rms 0.020
+line x 0.8 robot  0.0 m/s edge  0.1 pillar [ 0.02 -1.06]: lost  0  aside worst 0.04  sideways speed worst 0.05 rms 0.018
+line x 0.8 robot  0.0 m/s edge  0.0 pillar [ 0.06 -1.07]: lost  0  aside worst 0.04  sideways speed worst 0.03 rms 0.017
+line x 0.8 robot  0.0 m/s edge -0.1 pillar [ 0.1  -1.08]: lost  0  aside worst 0.04  sideways speed worst 0.06 rms 0.020
+line x 0.8 robot  0.1 m/s edge  0.2 pillar [ 0.3  -1.01]: lost  0  aside worst 0.06  sideways speed worst 0.06 rms 0.029
+line x 0.8 robot  0.1 m/s edge  0.1 pillar [ 0.34 -1.02]: lost  0  aside worst 0.06  sideways speed worst 0.08 rms 0.035
+line x 0.8 robot  0.1 m/s edge  0.0 pillar [ 0.38 -1.03]: lost  0  aside worst 0.06  sideways speed worst 0.24 rms 0.066
+line x 0.8 robot  0.1 m/s edge -0.1 pillar [ 0.42 -1.03]: lost  0  aside worst 0.06  sideways speed worst 0.58 rms 0.106
+line x 0.8 robot -0.1 m/s edge  0.2 pillar [-0.35 -1.09]: lost  0  aside worst 0.03  sideways speed worst 0.03 rms 0.014
+line x 0.8 robot -0.1 m/s edge  0.1 pillar [-0.3 -1.1]: lost  0  aside worst 0.03  sideways speed worst 0.03 rms 0.013
+line x 0.8 robot -0.1 m/s edge  0.0 pillar [-0.26 -1.11]: lost  0  aside worst 0.03  sideways speed worst 0.03 rms 0.012
+line x 0.8 robot -0.1 m/s edge -0.1 pillar [-0.21 -1.12]: lost  0  aside worst 0.03  sideways speed worst 0.05 rms 0.016
+line x 0.8 robot -0.2 m/s edge  0.2 pillar [-0.83 -1.14]: lost  0  aside worst 0.03  sideways speed worst 0.04 rms 0.012
+line x 0.8 robot -0.2 m/s edge  0.1 pillar [-0.78 -1.15]: lost  0  aside worst 0.03  sideways speed worst 0.04 rms 0.012
+line x 0.8 robot -0.2 m/s edge  0.0 pillar [-0.73 -1.15]: lost  0  aside worst 0.03  sideways speed worst 0.04 rms 0.012
+line x 0.8 robot -0.2 m/s edge -0.1 pillar [-0.67 -1.16]: lost  0  aside worst 0.03  sideways speed worst 0.04 rms 0.014
+ALL lost 0 of 3328  aside p99 0.055 worst 0.095  sideways p99 0.145 worst 0.655 over 0.2 m/s 0.007

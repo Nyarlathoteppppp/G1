@@ -1,0 +1,6 @@
+home/user/G1 {'track_accel': '0.7', 'static_reach': '2', 'track_noise': '0.07'} visible 1449 found 0.951 false tracks/scan 0.000 false dynamic points 0.000 ms 0.08/0.16
+  age<0.5  n   24 along +0.027±0.032 across -0.007±0.038 | pos err p50 0.050 p95 0.087 | vel err p50 0.63 p95 2.00 | claimed sigma_v 0.36 | radius 0.22
+  0.5-1.0  n   22 along -0.016±0.017 across +0.004±0.019 | pos err p50 0.012 p95 0.081 | vel err p50 0.07 p95 0.17 | claimed sigma_v 0.34 | radius 0.22
+  1-2      n   64 along -0.019±0.017 across +0.004±0.018 | pos err p50 0.016 p95 0.083 | vel err p50 0.02 p95 0.23 | claimed sigma_v 0.33 | radius 0.21
+  >2       n 1268 along -0.015±0.012 across -0.002±0.020 | pos err p50 0.015 p95 0.052 | vel err p50 0.02 p95 0.18 | claimed sigma_v 0.32 | radius 0.22
+  time until velocity is right within 0.4 m/s: n 8 p50 0.30 p95 1.39 max 1.60

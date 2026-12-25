@@ -1,0 +1,8 @@
+........................                                                 [100%]
+============================= slowest 5 durations ==============================
+12.85s setup    realtime/tests/test_operator.py::test_goals_without_sense_are_refused[nan-0.0-None]
+1.55s call     realtime/tests/test_operator.py::test_nothing_goes_on_without_the_operator[the terminal was closed]
+1.26s call     realtime/tests/test_operator.py::test_goals_far_beyond_the_map_are_refused
+0.92s call     realtime/tests/test_operator.py::test_nothing_goes_on_without_the_operator[the parent was killed]
+0.48s call     realtime/tests/test_operator.py::test_a_new_task_does_not_inherit_the_troubles_of_an_old_one
+24 passed in 18.26s

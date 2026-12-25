@@ -1,0 +1,537 @@
+### BENCHMARKS.md 406:1-427:3 lang=bash
+bash realtime/run.sh setup && bash realtime/run.sh build       # 环境与 C++ 扩展
+bash realtime/run.sh test                                      # 全部单元测试
+bash realtime/run.sh bench lio_grandtour <mission>             # 第 1 节
+bash realtime/run.sh bench lio_bag <bag> --offset 0.0087
+bash realtime/run.sh bench degeneracy blank|hall|niche|doors|follow|crowd
+bash realtime/run.sh bench dropout <bag> --offset 0.0087       # 断流；--what imu|scan 只断一路
+bash realtime/run.sh bench long_run <bag>                      # 第 2 节
+bash realtime/run.sh bench fusion_ablation <mission>           # 第 3 节
+bash realtime/run.sh bench calibration_grandtour <mission>
+bash realtime/run.sh bench camera_mount office --mount factory --mount 15:87
+bash realtime/run.sh bench dds_loop office --dds-python "$G1_DDS_PYTHON" --rearm --fault takeover:12:1.5 --log DIR
+bash realtime/run.sh bench walked_ground <bag>                 # 第 5 节
+bash realtime/run.sh bench near_field --runs 10                # 第 5 节，脚前的矮物与落差
+bash realtime/run.sh bench closed_loop_batch office --runs 12  # 第 6 节；--depth 加深度相机
+bash realtime/run.sh sim office                                # 第 7 节，墙钟多进程
+bash realtime/run.sh bench relocalisation make WORK && bash realtime/run.sh bench relocalisation score WORK   # 第 4 节，仿真部分
+bash realtime/run.sh bench lingbot_local latency <mission>     # 第 8 节，需要权重
+bash realtime/run.sh bench model_delay office|crossing --tuned --runs 10   # 第 8 节，延迟对照
+bash realtime/run.sh bench semantic_grandtour views <mission> WORK && bash realtime/run.sh bench semantic_objects detect WORK --weights OWLV2 && bash realtime/run.sh bench semantic_objects score WORK
+bash realtime/run.sh bench find_object --runs 10               # 第 8 节，按名字找东西
+
+### README.en.md 99:1-106:3 lang=bash
+git clone https://github.com/Nyarlathoteppppp/G1.git
+cd G1
+bash realtime/run.sh setup         # Python 3.12 environment
+bash realtime/run.sh build         # C++ core
+bash realtime/run.sh sim-assets    # Unitree's public G1 model and walking policy, for the simulation only
+bash realtime/run.sh sim office --detector color --find extinguisher
+
+### README.md 99:1-106:3 lang=bash
+git clone https://github.com/Nyarlathoteppppp/G1.git
+cd G1
+bash realtime/run.sh setup         # Python 3.12 环境
+bash realtime/run.sh build         # C++ 核心
+bash realtime/run.sh sim-assets    # 宇树公开的 G1 模型与行走策略，仅仿真用
+bash realtime/run.sh sim office --detector color --find extinguisher
+
+### SYSTEM_AUDIT.md 264:1-275:3 lang=bash
+# 旧系统自检与公开样本
+cd fusion
+bash run.sh setup      # 首次联网缓存依赖
+bash run.sh test       # 99 项
+bash run.sh example    # 公开单站样本：拟合 RMSE 1.65 cm，留出 RMSE 8.54 cm
+
+# 旧雷达建图（需自有录制；--inspect 只检查格式）
+bash lidar/run.sh setup
+bash lidar/run.sh --input field/recording --output field/lidar \
+  --stationary-s 5 --height-m 1.235 --imu-delay-ms 5 --inspect
+
+### docs/early-experiments.md 33:1-36:3 lang=bash
+uv run --python 3.12 pack.py 0.433
+python3 build.py --height 0.433
+
+### docs/early-experiments.md 57:1-61:3 lang=bash
+mkdir frames
+ffmpeg -i input.mp4 -vf 'select=not(mod(n\,6))' -fps_mode vfr -q:v 2 frames/%04d.jpg
+uv run --python 3.12 --with pycolmap==4.2.1 --with pillow python phone_sfm.py
+
+### docs/figures/README.md 7:1-9:3 lang=bash
+python3 docs/figures/charts.py      # 写到 docs/images/realtime/，中英文、浅色和深色各一份
+
+### docs/method.md 57:1-62:3 lang=bash
+cd fusion
+bash run.sh setup
+bash run.sh -m unittest discover -s tests -p test_pipeline.py -v
+bash run.sh -m unittest discover -s tests -p test_fieldkit.py -v
+
+### docs/offline-fusion.en.md 43:1-48:3 lang=bash
+git clone https://github.com/Nyarlathoteppppp/G1.git
+cd G1/fusion
+bash run.sh setup
+bash run.sh example
+
+### docs/offline-fusion.en.md 73:1-80:3 lang=bash
+# Run in fusion/ after setup
+D=field/hall_a_v1
+bash run.sh site init "$D/project.json" --out "$D/jobs"
+# Edit each alignment.json using alignment/picker.html and save it in place
+bash run.sh site fuse "$D/jobs" --out "$D/result"
+bash run.sh -m sitefusion.overview "$D/result/merged" --out "$D/coverage.png" --language en
+
+### docs/offline-fusion.md 43:1-48:3 lang=bash
+git clone https://github.com/Nyarlathoteppppp/G1.git
+cd G1/fusion
+bash run.sh setup
+bash run.sh example
+
+### docs/offline-fusion.md 73:1-80:3 lang=bash
+# 在 fusion/ 目录完成 setup 后运行
+D=field/hall_a_v1
+bash run.sh site init "$D/project.json" --out "$D/jobs"
+# 用 alignment/picker.html 给每段的 alignment.json 选点，保存回原目录
+bash run.sh site fuse "$D/jobs" --out "$D/result"
+bash run.sh -m sitefusion.overview "$D/result/merged" --out "$D/coverage.png"
+
+### docs/realtime/calibration.md 57:1-59:3 lang=None
+r = L_b(π(T_b⁻¹ X)) − L_a(π(T_a⁻¹ X))        J = J_b − J_a
+
+### docs/realtime/calibration.md 113:1-117:3 lang=bash
+export OMP_NUM_THREADS=1      # 在仓库根目录运行
+python -I -m realtime.benchmarks.calibration_grandtour basin <任务目录> --camera hdr_front --cache <仓库外目录> --out basin.jsonl
+# basin 可换成 repeat / scratch / stream / map / fusion / cost
+
+### docs/realtime/datasets.md 10:1-20:3 lang=bash
+base=https://huggingface.co/datasets/leggedrobotics/grand_tour_dataset/resolve/main
+m=2024-11-02-21-12-51; out=~/data/grandtour/$m; mkdir -p $out/data $out/metadata
+for f in livox_points livox_imu prism_position dlio_map_odometry hdr_front; do
+  curl -L -C - --retry 5 -o $out/data/$f.tar "$base/$m/data/$f.tar"
+done
+for f in tf hdr_front hdr_front_caminfo livox_imu; do curl -L -o $out/metadata/$f.yaml "$base/$m/metadata/$f.yaml"; done
+
+bash realtime/run.sh bench lio_grandtour $out                    # 里程计精度
+bash realtime/run.sh bench fusion_grandtour $out --camera hdr_front --stop 600
+
+### docs/realtime/datasets.md 34:1-44:3 lang=bash
+get() { curl -L -C - --retry 5 -o ~/data/hr2kilo/$1.bag "https://drive.usercontent.google.com/download?id=$2&export=download&confirm=t"; }
+mkdir -p ~/data/hr2kilo
+get spin           1V9YzEZZy6UQkLdZ-N3SALhO_Zv0o29X7      # 250 MB，原地转
+get run            1hXwaKWFfJhtLN5WXMpNcp14yvmy-t4lg      # 388 MB
+get short_corridor 1JE2-tIr2FAxryt6z475KiHsulR_GDSRx      # 1.35 GB
+get long_corridor  1mTgwdm6NVuRE2aKnYhxo-yQiy6PcEIL6      # 4.66 GB，18 分钟
+
+bash realtime/run.sh bench lio_bag ~/data/hr2kilo/run.bag --offset 0.0087
+bash realtime/run.sh bench long_run ~/data/hr2kilo/long_corridor.bag
+
+### docs/realtime/deployment.md 20:1-26:3 lang=None
+G1（PC1 运动控制，不开放）── DDS, eth0 ── PC2（Orin NX，机载）
+                                        ├─ 适配进程   DDS ↔ 共享内存，运动许可       （Python 3.11+，CycloneDDS 0.10.5）
+                                        ├─ 控制进程   里程计、局部地图、局部规划、安全门（Python 3.12，C++ 扩展）
+                                        ├─ 建图进程   彩色地图、回环、全局规划、网页可视化
+                                        └─ 相机进程   每台相机一个
+
+### docs/realtime/deployment.md 39:1-45:3 lang=bash
+git clone https://github.com/Nyarlathoteppppp/G1 && cd G1 && git checkout claude/g1-realtime-navigation
+sudo apt install cmake g++ libeigen3-dev ninja-build
+bash realtime/run.sh setup && bash realtime/run.sh build
+uv pip install --python realtime/.venv/bin/python pyrealsense2       # 用 RealSense 时
+bash realtime/run.sh test
+
+### docs/realtime/deployment.md 55:1-57:3 lang=bash
+bash realtime/run.sh probe --iface eth0 --seconds 30 --out probe.md
+
+### docs/realtime/deployment.md 73:1-75:3 lang=bash
+bash realtime/run.sh camera front.toml --create --size 1280 720      # 读出厂内参，写出描述文件
+
+### docs/realtime/deployment.md 79:1-82:3 lang=bash
+bash realtime/run.sh camera front.toml &
+bash realtime/run.sh status            # 控制、建图未启动时会报没有应答；先启动第 5 步更方便
+
+### docs/realtime/deployment.md 93:1-95:3 lang=bash
+bash realtime/run.sh camera head.toml --create --mount factory       # 文件里会带上 [source.depth]
+
+### docs/realtime/deployment.md 110:1-115:3 lang=bash
+# 终端 1：适配进程（只读 + 只记录）
+bash realtime/run.sh adapter --iface eth0 --log commands.jsonl
+# 终端 2：其余全部进程；网页在 http://<PC2>:8765
+bash realtime/run.sh run --camera front.toml --viewer --host 0.0.0.0 --record logs/$(date +%m%d_%H%M) --autosave maps/live
+
+### docs/realtime/deployment.md 172:1-179:3 lang=bash
+bash realtime/run.sh adapter --iface eth0 --live --robots robots.toml --log commands.jsonl     # 授权后
+bash realtime/run.sh run --camera front.toml --viewer --map maps/office --autosave maps/live --record logs/today
+bash realtime/run.sh goto 3.0 1.5        # 地图坐标，m
+bash realtime/run.sh explore             # 没有地图时探索
+bash realtime/run.sh arm                 # 解锁；disarm 上锁
+bash realtime/run.sh save maps/office    # 存图，下次用 --map 继续
+
+### docs/realtime/deployment.md 198:1-201:3 lang=bash
+bash realtime/run.sh run --camera front.toml --viewer --detector ~/models/owlv2-base-patch16-ensemble --detector-python ~/venvs/torch/bin/python
+bash realtime/run.sh find "fire extinguisher"      # 简短的英文名词短语
+
+### docs/realtime/deployment.md 213:1-221:3 lang=bash
+# GPU 机，在仓库根目录。图文件由 realtime/vision/export_onnx.py 导出
+python -m realtime.vision.remote realtime.vision.lingbot_local:PlannerModel --host 0.0.0.0 --port 7802 \
+    --args '{"backend": {"kind": "exported", "directory": "/data/lingbot_onnx"}}'
+python -m realtime.vision.remote realtime.vision.open_vocabulary:DetectorModel --host 0.0.0.0 --port 7801 \
+    --args '{"weights": "/data/owlv2-base-patch16-ensemble"}'
+# 机器人
+bash realtime/run.sh run --camera front.toml --viewer --path-model tcp://192.168.1.50:7802 --detector tcp://192.168.1.50:7801
+
+### docs/realtime/g1-adapter.md 11:1-20:3 lang=None
+机器人 DDS 域                        适配进程                                   感知进程
+雷达 IMU  ──┐               ┌ 每话题一个读线程（原始 CDR）┐
+雷达点云  ──┤  只订阅       │  解析、单位换算、时钟换算   ├─ imu / scan 环 ──►  RealtimeCore
+lf/lowstate ┤ ────────────► │  遥控器、FSM、电量          ├─ robot 槽 ───────►  安全监督器
+sportmodestate              └─────────────────────────────┘
+bmsstate                      主循环 100 Hz：MotionGate  ◄── command 槽 ◄────  安全门放行的速度
+                                   │ 允许        │ 不允许
+sport 服务 ◄── SetVelocity ── SportSink 线程    只记录 ──── adapter 槽 ─────►  状态与原因
+
+### docs/realtime/g1-adapter.md 36:1-45:3 lang=bash
+V=~/venvs/g1_adapter; uv venv --python 3.12 $V
+git clone -b releases/0.10.x https://github.com/eclipse-cyclonedds/cyclonedds cdds
+cmake -S cdds -B cdds/build -DCMAKE_INSTALL_PREFIX=$V/cyclonedds-c -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DENABLE_SSL=OFF
+cmake --build cdds/build --target install
+export CYCLONEDDS_HOME=$V/cyclonedds-c
+uv pip install --python $V/bin/python --no-binary cyclonedds "cyclonedds==0.10.5" numpy pytest
+uv pip install --python $V/bin/python --no-deps <unitree_sdk2_python 目录>      # 它写死 ==0.10.2，所以加 --no-deps
+echo <本仓库根目录> > $V/lib/python3.12/site-packages/g1.pth
+
+### docs/realtime/g1-adapter.md 51:1-58:3 lang=bash
+PY="$V/bin/python -I"
+$PY -m realtime.g1_adapter.probe --iface eth0 --seconds 30 --out probe.md     # 真机第一次上电先跑这个，只读
+$PY -m realtime.g1_adapter --iface eth0 --log commands.jsonl                  # 真机，Shadow Mode
+$PY -m realtime.g1_adapter.mock_robot --body sim --scene office --seconds 60  # 模拟机器人，domain 1，lo
+$PY -m realtime.g1_adapter --mock                                             # 连接模拟机器人
+$PY -m pytest realtime/tests/test_g1_adapter.py                               # 或在别的环境里设 G1_DDS_PYTHON=$V/bin/python
+
+### docs/realtime/g1-adapter.md 212:1-216:3 lang=bash
+bash realtime/run.sh bench dds_loop office --dds-python "$G1_DDS_PYTHON" --log DIR             # 走到目标
+bash realtime/run.sh bench dds_loop office --dds-python "$G1_DDS_PYTHON" --shadow --log DIR    # 只记录
+bash realtime/run.sh bench dds_loop office --dds-python "$G1_DDS_PYTHON" --rearm --fault takeover:12:1.5 --fault estop:30:1 --log DIR
+
+### docs/realtime/hardware.md 80:1-83:3 lang=bash
+bash realtime/run.sh bench lio_bag <bag> --offset 0.0087     # 里程计单帧耗时
+bash realtime/run.sh sim office --duration 60                # 仿真机器人要占 2 核，延迟偏悲观
+
+### docs/realtime/lingbot-analysis.md 259:1-269:3 lang=None
+            机载（Orin NX，必须能独立运行）                       局域网 GPU / Thor（可断开）
+MID-360 + IMU → 里程计 → 局部图 → 局部规划 → 安全监督器 → G1        ViT 抽特征 → 单块记忆 → 后台编码 V(n+1)
+                   │        │        ▲                                                    │ 原子切换
+                   │        └→ 全局栅格 → 全局路线 / 前沿探索                               ▼
+前视 RGB → 选关键帧 → 雷达 patch 深度 ──JPEG + 深度 + 位姿 + 关键帧号──→        目标定位请求（文字，不需要图）
+                                     ▲                                                    │
+                      站位选择 ← 换算到地图系 ← 版本与年龄检查 ← 中心、观察点、记忆版本 ────┘
+                         │
+                      到达复核 → 成功 / 换候选 / 继续探索
+
+### docs/realtime/visualization.md 8:1-12:3 lang=bash
+export OMP_NUM_THREADS=1
+python -I -m realtime.visualization.demo sim office --camera forward          # 仿真，另有 crossing、ledge
+python -I -m realtime.visualization.demo grandtour <mission 路径> --camera hdr_front --speed 1.0   # 公开数据回放
+
+### docs/realtime/visualization.md 30:1-32:3 lang=bash
+ssh -N -L 8765:127.0.0.1:8765 user@robot      # 然后在本地打开 http://127.0.0.1:8765/
+
+### examples/METHOD.md 9:1-15:3 lang=bash
+cd fusion
+bash run.sh setup
+bash run.sh example
+cat field/example/transform.json
+cat field/example/residuals.csv
+
+### examples/METHOD.md 56:1-59:3 lang=bash
+uv run --python 3.12 --with-requirements fusion/requirements.txt python -m examples.make_sample \
+  cloud.dat fusion/field/job --out fusion/field/site.npz
+
+### fusion/README.md 17:1-22:3 lang=bash
+bash run.sh site init field/project.json --out field/jobs
+# 逐段打开 alignment/picker.html 填写 field/jobs/clip-XXX/alignment.json
+bash run.sh site fuse field/jobs --out field/result
+bash run.sh -m sitefusion.overview field/result/merged --out field/coverage.png
+
+### fusion/README.md 28:1-32:3 lang=bash
+bash run.sh setup
+bash run.sh example
+bash run.sh test
+
+### fusion/README.md 46:1-52:3 lang=bash
+bash lidar/run.sh setup
+bash lidar/run.sh --input field/recording --output field/lidar \
+  --stationary-s 5 --height-m 1.235 --imu-delay-ms 5 --inspect
+bash lidar/run.sh --input field/recording --output field/lidar \
+  --stationary-s 5 --height-m 1.235 --imu-delay-ms 5
+
+### fusion/README.md 58:1-65:3 lang=bash
+bash run.sh pipeline.py prepare field/walk.mp4 field/lidar/mobile.npy field/job \
+  --site hall_a_01 --map-id floor1_v1 --region 一楼东区 --step 6
+export PYTHONPATH="$PWD/../upstream-lingbot-map-v2"
+bash run.sh pipeline.py infer field/job
+# 手动填写对应点可直接编辑 field/job/alignment.json，也可本地打开 alignment/picker.html 导出并放回同目录
+bash run.sh pipeline.py align field/job field/fit
+
+### fusion/README.md 76:1-84:3 lang=bash
+bash run.sh -m multiclip.prepare field/clips.json --out field/problem.npz
+bash run.sh -m multiclip.solve field/problem.npz --out field/refined.npz
+bash run.sh -m multiclip.evaluate field/problem.npz field/refined.npz field/lidar/mobile.npy \
+  --out field/registration.csv
+# 查看分区结果后再应用，初配准和优化后的结果各自保留
+bash run.sh -m multiclip.apply field/clips.json field/refined.npz --out field/refined
+bash run.sh site merge field/refined/clips.json --out field/refined-merged
+
+### fusion/README.md 90:1-96:3 lang=bash
+bash run.sh workbench.py field/fit/site.json check
+bash run.sh workbench.py field/fit/site.json paint
+bash run.sh workbench.py field/fit/site.json serve --open
+python3 sitefusion/poi.py export field/fit/review/catalog.json --out field/poi.json
+python3 sitefusion/poi.py lookup field/poi.json 一楼东区展柜
+
+### fusion/README.md 106:1-111:3 lang=bash
+bash run.sh edge_plan.py grid field/fit/site.json \
+  --bounds-mm -5000 -5000 5000 5000 --floor-m 0 --out field/grid.json
+bash run.sh edge_plan.py plan field/poi.json field/stands.json field/grid.json \
+  --name 一楼东区展柜 --start-m 0 0 --radius-mm 300 --out field/route.json
+
+### fusion/alignment/README.md 49:1-51:3 lang=bash
+bash run.sh alignment/align.py field/job/alignment.json --out field/fit
+
+### fusion/alignment/README.md 104:1-106:3 lang=bash
+bash run.sh crosscheck.py field/pair.json --out field/consistency.json
+
+### fusion/docs/DeepSeek.md 11:1-18:3 lang=sh
+bash run.sh deepseek_labels.py field/fit/site.json \
+  --frames 181 182 185 --crop 20 86 220 154 \
+  --id microwave-01 --name 微波炉 \
+  --feature 正面右侧上方的圆形旋钮中心 \
+  --region 茶水区 --alias 微波加热炉 \
+  --out field/labels-preview
+
+### fusion/docs/DeepSeek.md 37:1-41:3 lang=sh
+bash run.sh workbench.py field/fit/site.json --out field/labels-review \
+  import-proposals field/labels-preview/proposals.json
+bash run.sh workbench.py field/fit/site.json --out field/labels-review serve --open
+
+### fusion/docs/DeepSeek.md 47:1-49:3 lang=sh
+bash run.sh -m unittest discover -s tests -p 'test_deepseek_labels.py' -v
+
+### fusion/docs/局部权重.md 9:1-11:3 lang=sh
+python3 prepare_local.py --model-dir ckpts/lingbot-navi --out local-weights
+
+### fusion/docs/局部权重.md 15:1-17:3 lang=sh
+python3 prepare_local.py --download --out local-weights
+
+### fusion/docs/局部权重.md 35:1-42:3 lang=sh
+REV=303673236642d44c9786ad8b924b6d9b9fe56c69
+git clone --filter=blob:none --no-checkout https://github.com/Robbyant/lingbot-navi.git lingbot-repo
+mkdir lingbot-source
+git -C lingbot-repo archive "$REV" LICENSE NOTICE licenses requirements.txt \
+  lingbot_navi/__init__.py lingbot_navi/spatial_encoding.py \
+  lingbot_navi/vision.py lingbot_navi/local_planner | tar -xf - -C lingbot-source
+
+### fusion/docs/局部权重.md 50:1-55:3 lang=sh
+python3.12 -m venv .venv-local
+.venv-local/bin/python -m pip install torch==2.8.0 torchvision==0.23.0 \
+  transformers==5.9.0 qwen-vl-utils==0.0.14 safetensors==0.8.0 \
+  numpy==2.3.5 pillow==10.4.0 scipy==1.18.1
+
+### fusion/docs/局部权重.md 57:1-67:3 lang=sh
+HF_HUB_OFFLINE=1 PYTHONPATH=lingbot-source .venv-local/bin/python -B - <<'PY'
+from pathlib import Path
+from lingbot_navi.local_planner import LocalPlanner
+root = Path("local-weights")
+planner = LocalPlanner.from_pretrained(
+    root / "local_planner/checkpoint.pt", root / "navigation_transformer", device="cpu"
+)
+print("视觉参数量", sum(p.numel() for p in planner._model.vision.parameters()))
+PY
+
+### fusion/docs/局部权重.md 73:1-77:3 lang=sh
+.venv-local/bin/python -B edge_replay.py field/case/replay.json \
+  --source lingbot-source --weights local-weights --device cpu --fp32 \
+  --limit 1 --out field/replay-one
+
+### fusion/docs/局部权重.md 87:1-89:3 lang=sh
+python3 -B -m unittest discover -s tests -p 'test_prepare_local.py' -v
+
+### fusion/docs/点云配准.md 13:1-16:3 lang=bash
+bash run.sh setup
+mkdir -p field
+
+### fusion/docs/点云配准.md 59:1-61:3 lang=bash
+bash run.sh cloud_pair.py field/mobile.ply field/scene.ply field/pairs.json --out field/pair-fit
+
+### fusion/docs/现场手册.md 18:1-24:3 lang=bash
+bash run.sh setup
+bash run.sh test
+bash run.sh example
+# 需要从双路 CDR 建图时再准备这套依赖
+bash lidar/run.sh setup
+
+### fusion/docs/现场手册.md 41:1-45:3 lang=bash
+D="$PWD/field"
+bash run.sh pipeline.py prepare "$D/walk.mp4" "$D/lidar/mobile.npy" "$D/job" \
+  --site hall_a_01 --map-id floor1_v1 --region 一楼东区 --support "$D/lidar/support.npy" --step 6
+
+### fusion/docs/现场手册.md 53:1-56:3 lang=bash
+export PYTHONPATH="$PWD/../upstream-lingbot-map-v2"
+bash run.sh pipeline.py infer "$D/job"
+
+### fusion/docs/现场手册.md 60:1-66:3 lang=bash
+bash run.sh pipeline.py align "$D/job" "$D/fit"
+bash run.sh workbench.py "$D/fit/site.json" check
+bash run.sh workbench.py "$D/fit/site.json" paint
+# 可选，生成本地三维检查页面
+bash run.sh demo --site "$D/fit/site.json"
+
+### fusion/docs/现场手册.md 76:1-78:3 lang=bash
+bash run.sh workbench.py "$D/fit/site.json" serve --open
+
+### fusion/docs/现场手册.md 89:1-92:3 lang=bash
+python3 sitefusion/poi.py export "$D/fit/review/catalog.json" --out "$D/poi.json"
+python3 sitefusion/poi.py lookup "$D/poi.json" 一楼东区展柜
+
+### fusion/docs/现场手册.md 104:1-109:3 lang=bash
+bash run.sh edge_plan.py grid "$D/fit/site.json" \
+  --bounds-mm -5000 -5000 5000 5000 --floor-m 0 --out "$D/grid.json"
+bash run.sh edge_plan.py plan "$D/poi.json" "$D/stands.json" "$D/grid.json" \
+  --name 一楼东区展柜 --start-m 0 0 --radius-mm 300 --out "$D/route.json"
+
+### fusion/docs/现场手册.md 119:1-122:3 lang=bash
+bash run.sh prepare_replay.py "$D/fit/site.json" "$D/poi.json" "$D/stands.json" "$D/grid.json" \
+  --first 1 --last 12 --interval-s 0.2 --name 一楼东区展柜 --radius-mm 300 --out "$D/case"
+
+### fusion/docs/现场手册.md 126:1-131:3 lang=bash
+.venv-local/bin/python -B edge_replay.py "$D/case/replay.json" --source lingbot-source \
+  --weights local-weights --device cpu --fp32 --cache --out "$D/result"
+python3 bundle_edge.py lingbot-source local-weights "$D/case" "$D/benchmark"
+PYTHON_BIN="$PWD/.venv-local/bin/python" bash "$D/benchmark/benchmark.sh" check
+
+### fusion/docs/跨场地融合.md 20:1-23:3 lang=bash
+bash run.sh setup
+bash run.sh site --help
+
+### fusion/docs/跨场地融合.md 29:1-37:3 lang=bash
+bash run.sh -m demo.surveys field/trial
+for name in wall corner; do
+  D="field/trial/$name"
+  bash run.sh site init "$D/project.json" --out "$D/jobs"
+  bash run.sh site fuse "$D/jobs" --out "$D/result"
+  bash run.sh -m sitefusion.overview "$D/result/merged" --out "$D/coverage.png" --language en
+done
+
+### fusion/docs/跨场地融合.md 45:1-49:3 lang=bash
+D=field/hall_a_v1
+mkdir -p "$D"
+cp ../examples/site.json "$D/project.json"
+
+### fusion/docs/跨场地融合.md 83:1-85:3 lang=bash
+bash run.sh site init "$D/project.json" --out "$D/jobs"
+
+### fusion/docs/跨场地融合.md 94:1-97:3 lang=bash
+bash run.sh site fuse "$D/jobs" --out "$D/result"
+bash run.sh -m sitefusion.overview "$D/result/merged" --out "$D/coverage.png"
+
+### fusion/docs/跨场地融合.md 135:1-138:3 lang=bash
+bash run.sh site merge "$D/together.json" --out "$D/merged-v2"
+bash run.sh -m sitefusion.overview "$D/merged-v2" --out "$D/coverage-v2.png"
+
+### fusion/docs/跨场地融合.md 146:1-153:3 lang=bash
+bash run.sh workbench.py "$D/result/clip-001/site.json" serve --open
+# 完成这一段并停止工作台后，处理第二段
+bash run.sh workbench.py "$D/result/clip-002/site.json" serve --open
+python3 sitefusion/poi.py export "$D/result/clip-001/review/catalog.json" \
+  "$D/result/clip-002/review/catalog.json" --out "$D/poi.json"
+python3 sitefusion/poi.py lookup "$D/poi.json" 东区展柜
+
+### fusion/edge_kit/README.md 9:1-11:3 lang=bash
+bash benchmark.sh check
+
+### fusion/edge_kit/README.md 15:1-17:3 lang=bash
+bash benchmark.sh cuda
+
+### fusion/lidar/README.md 9:1-14:3 lang=bash
+raw='../field/recording'
+out='../field/lidar'
+bash run.sh --input "$raw" --output "$out" --stationary-s 5 --height-m 1.235 --imu-delay-ms 5 --inspect
+bash run.sh --input "$raw" --output "$out" --stationary-s 5 --height-m 1.235 --imu-delay-ms 5
+
+### fusion/multiclip/README.md 11:1-13:3 lang=bash
+bash run.sh -m unittest discover -s multiclip -t . -v
+
+### fusion/multiclip/README.md 32:1-37:3 lang=bash
+bash run.sh -m multiclip.prepare field/clips.json --out field/problem.npz
+bash run.sh -m multiclip.solve field/problem.npz --out field/refined.npz
+bash run.sh -m multiclip.evaluate field/problem.npz field/refined.npz field/lidar/mobile.npy \
+  --out field/registration.csv
+
+### fusion/multiclip/README.md 51:1-54:3 lang=bash
+bash run.sh -m multiclip.apply field/clips.json field/refined.npz --out field/refined
+bash run.sh site merge field/refined/clips.json --out field/new-merged
+
+### map2/README.md 29:1-36:3 lang=bash
+bash prepare.sh /path/to/landscape.mp4
+uv run --python 3.12 port/cpu_infer.py \
+  --checkpoint Map2/weights/model_weights.pt --config Map2/weights/config.json \
+  --images frames --output Map2/cpu_result \
+  --width 512 --height 288 --keyframe-interval 5 --max-frames 40
+uv run --python 3.12 --with numpy --with pillow python show_map.py --geometry-only
+
+### map2/README.md 44:1-49:3 lang=bash
+uv run --python 3.12 --with pycolmap==4.2.1 python ../phone_sfm.py
+uv run --python 3.12 --with numpy python compare.py
+uv run --python 3.12 --with numpy python verify_projection.py
+uv run --python 3.12 --with numpy python check_box.py
+
+### map2/port/README.md 9:1-15:3 lang=bash
+git clone https://github.com/Robbyant/lingbot-map-v2.git ../upstream-lingbot-map-v2
+git -C ../upstream-lingbot-map-v2 checkout 27cf2bde062058c0dda854016b9b57322b8237d8
+export PYTHONPATH="$PWD/../upstream-lingbot-map-v2"
+uv run --python 3.12 port/verify_cache.py
+uv run --python 3.12 port/cpu_infer.py --help
+
+### map2/port/README.md 19:1-25:3 lang=bash
+mkdir -p Map2/weights
+for name in config.json model_weights.pt; do
+  curl -fsSL "https://www.modelscope.cn/models/Robbyant/lingbot-map-v2/resolve/master/$name" -o "Map2/weights/$name"
+done
+echo 'd3ae62a09d3caaeb0947c4372f6fb23a4c0e85304867fa9702948ba030310e27  Map2/weights/model_weights.pt' | shasum -a 256 -c -
+
+### map2/port/README.md 31:1-36:3 lang=bash
+/usr/bin/time -l uv run --python 3.12 port/cpu_infer.py \
+  --checkpoint Map2/weights/model_weights.pt --config Map2/weights/config.json \
+  --images frames --output Map2/cpu_result \
+  --width 512 --height 288 --keyframe-interval 5 --max-frames 40
+
+### realtime/README.md 11:1-16:3 lang=bash
+bash realtime/run.sh setup         # Python 3.12 环境，装在 realtime/.venv
+bash realtime/run.sh build         # C++ 核心
+bash realtime/run.sh sim-assets    # 官方公开的 G1 模型与行走策略，仅仿真用
+bash realtime/run.sh sim office    # 打开 http://127.0.0.1:8765 看三维地图
+
+### realtime/README.md 22:1-30:3 lang=bash
+bash realtime/run.sh sim office --no-mission &
+bash realtime/run.sh status  --prefix sim_
+bash realtime/run.sh arm     --prefix sim_          # 打开安全门；仿真通道与真机通道互相隔离
+bash realtime/run.sh goto 3.0 1.5 --prefix sim_     # 地图坐标，米
+bash realtime/run.sh explore --prefix sim_          # 没有目标，自主探索
+bash realtime/run.sh find extinguisher --prefix sim_    # 按名字找东西，启动时要加 --detector，见下
+bash realtime/run.sh save maps/office --prefix sim_
+
+### realtime/README.md 40:1-45:3 lang=bash
+bash realtime/run.sh run --viewer --record logs/walk1          # 真机传感器由适配进程提供
+bash realtime/run.sh info logs/walk1                           # 频率、间断、延迟
+bash realtime/run.sh run --replay logs/walk1 --viewer          # 同样的代码重新处理
+bash realtime/run.sh run --map maps/office --save maps/office --viewer   # 接着旧地图用；认出后自动合并，之前也能工作
+
+### realtime/README.md 53:1-59:3 lang=bash
+export G1_DDS_PYTHON=~/venvs/g1_adapter/bin/python
+bash realtime/run.sh probe --iface eth0 --seconds 30 --out probe.md     # 只读，第一次上电先跑它
+bash realtime/run.sh adapter --iface eth0                               # Shadow Mode
+bash realtime/run.sh camera front.toml --create                         # 读出 RealSense 的内参，写出相机描述文件
+bash realtime/run.sh run --viewer --camera front.toml                   # 有相机文件时自动启动相机进程
+
+### realtime/README.md 98:1-101:3 lang=bash
+bash realtime/run.sh test                              # 全部；缺少可选环境的测试会跳过
+bash realtime/run.sh test -k "safety or people"
+

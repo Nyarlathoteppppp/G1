@@ -1,0 +1,7 @@
+real crossing 1000 40 1
+fixed crossing 1000 40 1
+bench crossing 1040 80 1
+timing crossing 1040 80 1
+real crossing 1040 40 1
+fixed crossing 1040 40 1
+bench crossing 1000 40 1

@@ -1,0 +1,18 @@
+   nav    0.0 ('arrived', '', 'active') at [0.72, -0.04, 0.02] goal ([2.02, 0.11], None) v [0.0, 0.0, 0.0]
+   nav    0.2 ('idle', '', 'active') at [0.74, -0.05, 0.02] goal None v [0.0, 0.0, 0.0]
+   nav    1.0 ('explore', 'no global path', 'active') at [0.76, -0.07, 0.01] goal None v [0.0, 0.0, 0.0]
+   nav    1.4 ('waiting', 'no global path', 'active') at [0.76, -0.04, 0.01] goal None v [0.0, 0.0, 0.0]
+   nav    1.6 ('goto', '', 'active') at [0.76, -0.06, 0.01] goal ([0.12, 0.07], -3.12) v [-0.3, 0.09, 0.05]
+   nav    7.8 ('goto', 'final turn', 'active') at [-0.59, -0.0, -0.02] goal ([0.12, 0.07], -3.12) v [-0.03, 0.02, 0.6]
+   nav   14.4 ('goto', '', 'active') at [-0.59, -0.01, 2.79] goal ([0.12, 0.07], -3.12) v [0.14, 0.03, 0.32]
+   nav   14.8 ('goto', 'final turn', 'active') at [-0.6, -0.02, 2.9] goal ([0.12, 0.07], -3.12) v [-0.02, 0.02, 0.15]
+   nav   15.2 ('arrived', '', 'active') at [-0.61, 0.0, 2.95] goal ([0.12, 0.07], -3.12) v [0.0, 0.0, 0.0]
+   nav   16.6 ('goto', '', 'active') at [-0.63, -0.0, 2.96] goal ([-2.3, -0.04], 0.52) v [0.48, 0.11, 0.09]
+   nav   25.6 ('goto', 'final turn', 'active') at [-3.04, -0.05, 3.07] goal ([-2.3, -0.04], 0.52) v [-0.0, 0.02, -0.47]
+   nav   34.0 ('arrived', '', 'active') at [-3.17, -0.01, 0.71] goal ([-2.3, -0.04], 0.52) v [0.0, 0.0, 0.0]
+{"width": 1.0, "switches": [], "success": true, "state": "found", "asked_at_s": 11.7, "ended_at_s": 49.2, "surfaces_seen": 0.57, "robot_when_asked": [0.72, -0.04, 0.02], "robot_at_the_end": [-3.13, -0.03, 0.69], "largest_turn_deg": 184, "collisions": []}
+     0.8  exploring
+     1.4  looking at 6.0 m of surface from (0.12, 0.07), 0.27 m/s, 57% seen
+    16.4  approaching thing 1 at (-1.52, 0.42, -0.75), score 0.61, 2 views
+    36.4  found thing 1 at (-1.59, 0.41, -0.66), score 0.59, 10 views
+  mapped surface that has never been in a picture: 0.7 m between x = -1.3 and -0.6; largest distance to a wall on free ground 0.47 m

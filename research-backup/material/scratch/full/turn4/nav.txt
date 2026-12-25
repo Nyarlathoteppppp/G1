@@ -1,0 +1,239 @@
+............................................................F.FF........ [ 69%]
+.....................s.........                                          [100%]
+=================================== FAILURES ===================================
+__ test_people_nearby_excuse_a_robot_that_does_not_get_on_for_a_while[people] __
+
+who = (-2.0, 1.8), turning = False, first = 26.0
+
+    @pytest.mark.parametrize("who, turning, first", [(None, False, 6.0), ((-2.0, 1.8), False, 26.0), (None, True, 6.0), ((0.0, 1.0), True, 26.0), ((0.0, 1.8), True, 6.0)],
+                             ids=["alone", "people", "last turn", "last turn, people", "last turn, people elsewhere"])
+    def test_people_nearby_excuse_a_robot_that_does_not_get_on_for_a_while(who, turning, first):
+        """Somebody who walks about may be in the way and will go away. But a robot that has not come closer for so long is stuck, whoever
+        walks past it. A turn on the spot is only hindered by those who are close."""
+        nav, view, T, modes = LocalNavigator(NavigatorConfig()), Room().view(), np.eye(4), []
+        if not turning:
+            T[0, 3] = -2.0
+        for t in np.arange(0.0, 40.0, 0.1):
+            side = 1 if t % 4 < 2 else -1                     # to and fro, slowly enough to stay in the picture
+            view.tracks[:] = [] if who is None else [person(t, who[0] + 0.05 * side, who[1], 0.4 * side)]
+            nav.accept(Guidance(t, np.eye(4), Goal(1, np.zeros(2), 1.5 if turning else None), np.array([T[:2, 3], [0.0, 0.0]])))
+>           modes.append(nav.step(t, view, T, np.zeros(3), 0.15).mode.value)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+realtime/tests/test_safety_and_planner.py:373: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <realtime.navigation.navigator.LocalNavigator object at 0x7fccb5499b20>
+now = np.float64(0.0)
+local = LocalView(t=0.0, state=array([[1, 1, 1, ..., 1, 1, 1],
+       [1, 1, 1, ..., 1, 1, 1],
+       [1, 1, 1, ..., 1, 1, 1],... ],
+       [0.  , 0.  , 0.01, 0.  ],
+       [0.  , 0.  , 0.  , 0.01]]))], blind=array([], shape=(0, 2), dtype=float32))
+T_odom_body = array([[ 1.,  0.,  0., -2.],
+       [ 0.,  1.,  0.,  0.],
+       [ 0.,  0.,  1.,  0.],
+       [ 0.,  0.,  0.,  1.]])
+velocity = array([0., 0., 0.]), observation_age = 0.15, prediction = None
+released = None, free = True
+
+    def step(self, now: float, local: LocalView, T_odom_body: np.ndarray, velocity: np.ndarray, observation_age: float,
+             prediction: StampedPath | None = None, released: np.ndarray | None = None, free: bool = True) -> NavOutput:
+        """One control period. `T_odom_body` is the pose predicted for the moment the command takes effect,
+        `observation_age` the age of the newest obstacle information at that moment, `released` the command that the
+        safety gate really passed on. `free`: False while no command can move the robot, whatever it says."""
+        c = self.cfg
+        velocity = np.asarray(velocity, float)
+        if released is not None:                 # what nobody carries out says nothing about how the robot follows
+            self.drift.update(now, np.asarray(released, float) if free else np.zeros(3), velocity)
+        out = NavOutput(np.zeros(3), self.mode, observation_age=observation_age)
+        if self.goal is None or self.mode in (Mode.IDLE, Mode.ARRIVED, Mode.FAILED):
+            return out
+        silent, passed, self._stepped = now - self.guidance.t > c.guidance_timeout, now - self._stepped, now
+        if self._best_t is None:
+            self._best_t, passed = now, 0.0
+        elif silent or not free:             # it stands, but not because something is in its way: all clocks stop meanwhile
+            self._best_t += passed
+            if self._blocked_since is not None:
+                self._blocked_since += passed
+            if self._recovery is not None:
+                self._recovery = self._recovery[0] + passed, self._recovery[1]
+            passed = 0.0
+        if silent:
+            out.mode, out.note = Mode.WAITING, "mapping process is silent"
+            return out
+        out.global_path = route = self.guidance.path
+        T_odom_map = inv(self.guidance.T_map_odom)
+        yaw = yaw_of(T_odom_body)
+        pose = np.array([*T_odom_body[:2, 3], yaw])
+        state, esdf = fill_pinholes(local.state), local.esdf
+        cell, origin = local.config.cell, local.grid_origin
+        grid = _core.Grid(state, esdf, cell, origin)
+        x, y = np.floor((pose[:2] - origin) / cell).astype(int)
+        near = float(esdf[y, x]) if 0 <= y < state.shape[0] and 0 <= x < state.shape[1] else np.inf      # distance of the body centre to the next obstacle
+>       tracks = [t for t in local.tracks if t.walks or (t.hits >= 2 and np.linalg.norm(t.velocity) > local.config.moving_speed * 0.7)]
+                                             ^^^^^^^
+E       AttributeError: 'types.SimpleNamespace' object has no attribute 'walks'
+
+realtime/navigation/navigator.py:321: AttributeError
+_ test_people_nearby_excuse_a_robot_that_does_not_get_on_for_a_while[last turn, people] _
+
+who = (0.0, 1.0), turning = True, first = 26.0
+
+    @pytest.mark.parametrize("who, turning, first", [(None, False, 6.0), ((-2.0, 1.8), False, 26.0), (None, True, 6.0), ((0.0, 1.0), True, 26.0), ((0.0, 1.8), True, 6.0)],
+                             ids=["alone", "people", "last turn", "last turn, people", "last turn, people elsewhere"])
+    def test_people_nearby_excuse_a_robot_that_does_not_get_on_for_a_while(who, turning, first):
+        """Somebody who walks about may be in the way and will go away. But a robot that has not come closer for so long is stuck, whoever
+        walks past it. A turn on the spot is only hindered by those who are close."""
+        nav, view, T, modes = LocalNavigator(NavigatorConfig()), Room().view(), np.eye(4), []
+        if not turning:
+            T[0, 3] = -2.0
+        for t in np.arange(0.0, 40.0, 0.1):
+            side = 1 if t % 4 < 2 else -1                     # to and fro, slowly enough to stay in the picture
+            view.tracks[:] = [] if who is None else [person(t, who[0] + 0.05 * side, who[1], 0.4 * side)]
+            nav.accept(Guidance(t, np.eye(4), Goal(1, np.zeros(2), 1.5 if turning else None), np.array([T[:2, 3], [0.0, 0.0]])))
+>           modes.append(nav.step(t, view, T, np.zeros(3), 0.15).mode.value)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+realtime/tests/test_safety_and_planner.py:373: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <realtime.navigation.navigator.LocalNavigator object at 0x7fccb54e01a0>
+now = np.float64(0.0)
+local = LocalView(t=0.0, state=array([[1, 1, 1, ..., 1, 1, 1],
+       [1, 1, 1, ..., 1, 1, 1],
+       [1, 1, 1, ..., 1, 1, 1],... ],
+       [0.  , 0.  , 0.01, 0.  ],
+       [0.  , 0.  , 0.  , 0.01]]))], blind=array([], shape=(0, 2), dtype=float32))
+T_odom_body = array([[1., 0., 0., 0.],
+       [0., 1., 0., 0.],
+       [0., 0., 1., 0.],
+       [0., 0., 0., 1.]])
+velocity = array([0., 0., 0.]), observation_age = 0.15, prediction = None
+released = None, free = True
+
+    def step(self, now: float, local: LocalView, T_odom_body: np.ndarray, velocity: np.ndarray, observation_age: float,
+             prediction: StampedPath | None = None, released: np.ndarray | None = None, free: bool = True) -> NavOutput:
+        """One control period. `T_odom_body` is the pose predicted for the moment the command takes effect,
+        `observation_age` the age of the newest obstacle information at that moment, `released` the command that the
+        safety gate really passed on. `free`: False while no command can move the robot, whatever it says."""
+        c = self.cfg
+        velocity = np.asarray(velocity, float)
+        if released is not None:                 # what nobody carries out says nothing about how the robot follows
+            self.drift.update(now, np.asarray(released, float) if free else np.zeros(3), velocity)
+        out = NavOutput(np.zeros(3), self.mode, observation_age=observation_age)
+        if self.goal is None or self.mode in (Mode.IDLE, Mode.ARRIVED, Mode.FAILED):
+            return out
+        silent, passed, self._stepped = now - self.guidance.t > c.guidance_timeout, now - self._stepped, now
+        if self._best_t is None:
+            self._best_t, passed = now, 0.0
+        elif silent or not free:             # it stands, but not because something is in its way: all clocks stop meanwhile
+            self._best_t += passed
+            if self._blocked_since is not None:
+                self._blocked_since += passed
+            if self._recovery is not None:
+                self._recovery = self._recovery[0] + passed, self._recovery[1]
+            passed = 0.0
+        if silent:
+            out.mode, out.note = Mode.WAITING, "mapping process is silent"
+            return out
+        out.global_path = route = self.guidance.path
+        T_odom_map = inv(self.guidance.T_map_odom)
+        yaw = yaw_of(T_odom_body)
+        pose = np.array([*T_odom_body[:2, 3], yaw])
+        state, esdf = fill_pinholes(local.state), local.esdf
+        cell, origin = local.config.cell, local.grid_origin
+        grid = _core.Grid(state, esdf, cell, origin)
+        x, y = np.floor((pose[:2] - origin) / cell).astype(int)
+        near = float(esdf[y, x]) if 0 <= y < state.shape[0] and 0 <= x < state.shape[1] else np.inf      # distance of the body centre to the next obstacle
+>       tracks = [t for t in local.tracks if t.walks or (t.hits >= 2 and np.linalg.norm(t.velocity) > local.config.moving_speed * 0.7)]
+                                             ^^^^^^^
+E       AttributeError: 'types.SimpleNamespace' object has no attribute 'walks'
+
+realtime/navigation/navigator.py:321: AttributeError
+_ test_people_nearby_excuse_a_robot_that_does_not_get_on_for_a_while[last turn, people elsewhere] _
+
+who = (0.0, 1.8), turning = True, first = 6.0
+
+    @pytest.mark.parametrize("who, turning, first", [(None, False, 6.0), ((-2.0, 1.8), False, 26.0), (None, True, 6.0), ((0.0, 1.0), True, 26.0), ((0.0, 1.8), True, 6.0)],
+                             ids=["alone", "people", "last turn", "last turn, people", "last turn, people elsewhere"])
+    def test_people_nearby_excuse_a_robot_that_does_not_get_on_for_a_while(who, turning, first):
+        """Somebody who walks about may be in the way and will go away. But a robot that has not come closer for so long is stuck, whoever
+        walks past it. A turn on the spot is only hindered by those who are close."""
+        nav, view, T, modes = LocalNavigator(NavigatorConfig()), Room().view(), np.eye(4), []
+        if not turning:
+            T[0, 3] = -2.0
+        for t in np.arange(0.0, 40.0, 0.1):
+            side = 1 if t % 4 < 2 else -1                     # to and fro, slowly enough to stay in the picture
+            view.tracks[:] = [] if who is None else [person(t, who[0] + 0.05 * side, who[1], 0.4 * side)]
+            nav.accept(Guidance(t, np.eye(4), Goal(1, np.zeros(2), 1.5 if turning else None), np.array([T[:2, 3], [0.0, 0.0]])))
+>           modes.append(nav.step(t, view, T, np.zeros(3), 0.15).mode.value)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+realtime/tests/test_safety_and_planner.py:373: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <realtime.navigation.navigator.LocalNavigator object at 0x7fccb532e3f0>
+now = np.float64(0.0)
+local = LocalView(t=0.0, state=array([[1, 1, 1, ..., 1, 1, 1],
+       [1, 1, 1, ..., 1, 1, 1],
+       [1, 1, 1, ..., 1, 1, 1],... ],
+       [0.  , 0.  , 0.01, 0.  ],
+       [0.  , 0.  , 0.  , 0.01]]))], blind=array([], shape=(0, 2), dtype=float32))
+T_odom_body = array([[1., 0., 0., 0.],
+       [0., 1., 0., 0.],
+       [0., 0., 1., 0.],
+       [0., 0., 0., 1.]])
+velocity = array([0., 0., 0.]), observation_age = 0.15, prediction = None
+released = None, free = True
+
+    def step(self, now: float, local: LocalView, T_odom_body: np.ndarray, velocity: np.ndarray, observation_age: float,
+             prediction: StampedPath | None = None, released: np.ndarray | None = None, free: bool = True) -> NavOutput:
+        """One control period. `T_odom_body` is the pose predicted for the moment the command takes effect,
+        `observation_age` the age of the newest obstacle information at that moment, `released` the command that the
+        safety gate really passed on. `free`: False while no command can move the robot, whatever it says."""
+        c = self.cfg
+        velocity = np.asarray(velocity, float)
+        if released is not None:                 # what nobody carries out says nothing about how the robot follows
+            self.drift.update(now, np.asarray(released, float) if free else np.zeros(3), velocity)
+        out = NavOutput(np.zeros(3), self.mode, observation_age=observation_age)
+        if self.goal is None or self.mode in (Mode.IDLE, Mode.ARRIVED, Mode.FAILED):
+            return out
+        silent, passed, self._stepped = now - self.guidance.t > c.guidance_timeout, now - self._stepped, now
+        if self._best_t is None:
+            self._best_t, passed = now, 0.0
+        elif silent or not free:             # it stands, but not because something is in its way: all clocks stop meanwhile
+            self._best_t += passed
+            if self._blocked_since is not None:
+                self._blocked_since += passed
+            if self._recovery is not None:
+                self._recovery = self._recovery[0] + passed, self._recovery[1]
+            passed = 0.0
+        if silent:
+            out.mode, out.note = Mode.WAITING, "mapping process is silent"
+            return out
+        out.global_path = route = self.guidance.path
+        T_odom_map = inv(self.guidance.T_map_odom)
+        yaw = yaw_of(T_odom_body)
+        pose = np.array([*T_odom_body[:2, 3], yaw])
+        state, esdf = fill_pinholes(local.state), local.esdf
+        cell, origin = local.config.cell, local.grid_origin
+        grid = _core.Grid(state, esdf, cell, origin)
+        x, y = np.floor((pose[:2] - origin) / cell).astype(int)
+        near = float(esdf[y, x]) if 0 <= y < state.shape[0] and 0 <= x < state.shape[1] else np.inf      # distance of the body centre to the next obstacle
+>       tracks = [t for t in local.tracks if t.walks or (t.hits >= 2 and np.linalg.norm(t.velocity) > local.config.moving_speed * 0.7)]
+                                             ^^^^^^^
+E       AttributeError: 'types.SimpleNamespace' object has no attribute 'walks'
+
+realtime/navigation/navigator.py:321: AttributeError
+============================= slowest 5 durations ==============================
+4.30s call     realtime/tests/test_benchmarks.py::test_keeps_clear_of_people_who_come_across_and_never_give_way[0]
+2.88s call     realtime/tests/test_benchmarks.py::test_keeps_clear_of_people_who_come_across_and_never_give_way[1]
+2.35s call     realtime/tests/test_safety_and_planner.py::test_a_robot_that_may_not_move_is_not_stuck[held by the safety gate-0.5]
+0.99s call     realtime/tests/test_safety_and_planner.py::test_people_nearby_excuse_a_robot_that_does_not_get_on_for_a_while[alone]
+0.90s call     realtime/tests/test_lingbot_local.py::test_worker_survives_hang
+=========================== short test summary info ============================
+FAILED realtime/tests/test_safety_and_planner.py::test_people_nearby_excuse_a_robot_that_does_not_get_on_for_a_while[people]
+FAILED realtime/tests/test_safety_and_planner.py::test_people_nearby_excuse_a_robot_that_does_not_get_on_for_a_while[last turn, people]
+FAILED realtime/tests/test_safety_and_planner.py::test_people_nearby_excuse_a_robot_that_does_not_get_on_for_a_while[last turn, people elsewhere]
+3 failed, 99 passed, 1 skipped in 19.58s

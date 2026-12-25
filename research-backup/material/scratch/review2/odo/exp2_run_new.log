@@ -1,0 +1,13 @@
+run hole 1.0 s, no scan lost      : 79 runs, not recovered after 3 s: 0 []
+run hole 1.0 s, second scan lost  : 79 runs, not recovered after 3 s: 0 []
+run hole 1.0 s, middle scan lost  : 79 runs, not recovered after 3 s: 0 []
+run hole 1.5 s, no scan lost      : 79 runs, not recovered after 3 s: 0 []
+run hole 1.5 s, second scan lost  : 79 runs, not recovered after 3 s: 0 []
+run hole 1.5 s, middle scan lost  : 79 runs, not recovered after 3 s: 0 []
+run hole 1.9 s, no scan lost      : 79 runs, not recovered after 3 s: 0 []
+run hole 1.9 s, second scan lost  : 79 runs, not recovered after 3 s: 2 [(np.float64(8.3), np.float64(1.55), np.float64(0.2), 16), (np.float64(66.3), np.float64(0.2), np.float64(5.1), 17)]
+run hole 1.9 s, middle scan lost  : 79 runs, not recovered after 3 s: 0 []
+
+real	4m13.062s
+user	4m9.735s
+sys	0m0.795s

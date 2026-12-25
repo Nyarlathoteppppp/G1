@@ -1,0 +1,77 @@
+{
+    "camera_info": {
+        "D": [
+            -0.0385234391527932,
+            -0.006412522405808069,
+            0.00607744610815908,
+            -0.002388499938007876
+        ],
+        "K": [
+            700.3894350332721,
+            0.0,
+            682.8896513142247,
+            0.0,
+            700.1313839578163,
+            523.1354161020042,
+            0.0,
+            0.0,
+            1.0
+        ],
+        "P": [
+            700.3894350332721,
+            0.0,
+            682.8896513142247,
+            0.0,
+            0.0,
+            700.1313839578163,
+            523.1354161020042,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0
+        ],
+        "R": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0
+        ],
+        "binning_x": 0,
+        "binning_y": 0,
+        "distortion_model": "equidistant",
+        "frame_id": "alphasense_front_center",
+        "height": 1080,
+        "roi": {
+            "do_rectify": false,
+            "height": 0,
+            "width": 0,
+            "x_offset": 0,
+            "y_offset": 0
+        },
+        "width": 1440
+    },
+    "description": "10Hz - 1440x1080 - Sevensense Alphasense/CoreResearch front center (Sony IMX-273, Color, 1.6MP)",
+    "frame_id": "alphasense_front_center",
+    "topic": "alphasense_front_center",
+    "transform": {
+        "base_frame_id": "box_base",
+        "child_frame_id": "alphasense_front_center",
+        "rotation": {
+            "w": 0.541225186106887,
+            "x": -0.45494336062045815,
+            "y": -0.4544944669145965,
+            "z": -0.5417901956430607
+        },
+        "translation": {
+            "x": 0.04600713143181777,
+            "y": -0.0032140911178705073,
+            "z": -0.3751986320280252
+        }
+    }
+}

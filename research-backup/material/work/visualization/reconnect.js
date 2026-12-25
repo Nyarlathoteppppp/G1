@@ -1,0 +1,13 @@
+const {chromium}=require('playwright');const {spawn}=require('child_process');
+const start=()=>spawn('nice',['-n','10','/home/user/venvs/rt/bin/python','-I','-m','realtime.visualization.demo','sim','office','--camera','forward','--port','8820','--max-time','60'],{stdio:['ignore','pipe','inherit'],env:{...process.env,OMP_NUM_THREADS:'1'}});
+const up=c=>new Promise(r=>c.stdout.once('data',r));const S=p=>p.evaluate(()=>({...view.state,banner:document.getElementById('banner').hidden?'':document.getElementById('banner').textContent}));
+(async()=>{let c=start();await up(c);
+const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const p=await b.newPage({viewport:{width:1440,height:900}});p.on('pageerror',e=>console.log('ERR',e.message));
+await p.goto('http://127.0.0.1:8820/');await p.waitForTimeout(22000);console.log('running',JSON.stringify(await S(p)));
+const q=await b.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,deviceScaleFactor:2});await q.goto('http://127.0.0.1:8820/');await q.waitForTimeout(6000);
+console.log('first ',JSON.stringify(await S(p)));console.log('second',JSON.stringify(await S(q)));await q.screenshot({path:'m1.png'});await q.close();
+c.kill('SIGSTOP');await p.waitForTimeout(4000);console.log('hung  ',JSON.stringify(await S(p)));c.kill('SIGCONT');await p.waitForTimeout(3000);console.log('resumed',JSON.stringify(await S(p)));
+c.kill('SIGKILL');await p.waitForTimeout(6000);console.log('killed',JSON.stringify(await S(p)));await p.screenshot({path:'stale.png'});
+c=start();await up(c);await p.waitForTimeout(16000);console.log('back  ',JSON.stringify(await S(p)));
+c.kill('SIGKILL');await b.close();})();

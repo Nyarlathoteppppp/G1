@@ -1,0 +1,32 @@
+READER B (English engineer from another field), text only, first pass. Written BEFORE opening any other file.
+Understood in ~20 s: software so that a "Unitree G1" (what is it? a robot, page never says humanoid?) maps in colour while walking and navigates; research, not run on a real robot; public recordings + simulation.
+Stumbles:
+ L1  "(ZH)" = ? ; "Deployment", "Measurements"
+ L3/5 what is a G1? nowhere "humanoid"
+ L5  "merges LiDAR and camera into one map" data!; "nobody picks matching points by hand" - which points? ; "no scan beforehand"
+ L14 "Voxels are 3 cm wide, the default is 5 cm." comma splice, jargon in first paragraph
+ L20 error of what kind
+ L21 0.9 cm - how
+ L22 "68 of 68 places after 2 s without data" hard to parse
+ L23 "Calibrating the camera by itself" ambiguous (camera alone?)
+ L23/L42 0.06-0.11 vs 0.13
+ L25 "simulated detector" -> does it recognise anything at all
+ L26 "released command"
+ L34 23.8 dB good or bad? L42 25.2 dB -> why different
+ L38 "A crooked camera corrects itself" - no, the calibration is corrected
+ L53/54 "starting points ... were completed" not English; one contact out of how many
+ L64 "every cell shows the worst of the three" ; "the last one is used until the next arrives"
+ L73 who is Robbyant; "five ways" which
+ L75 "knows the route in place of the model" ambiguous
+ L84 "at the same time at 68 places"
+ L93 "Not hitting anyone and not falling depend only on" clumsy + strong safety claim; "If the camera fails, the map simply stops gaining colour" contradicts L55 and L25
+ L95 how long, how much disk; how to stop
+ missing: humanoid; contact
+
+RENDERED:
+ - overview legend "Solid: always on the robot. Dashed: optional models, and the one step that has not been tried on a real robot." -> contradicts "has not run on a real robot yet"
+ - overview: "silence stops the robot", "Loops, finding itself again", "drops what moved", "walking never waits", "E-stop always works"
+ - closed loop 170 s vs 163 s; Chinese words in the English page's animation ("找到灭火器 found it")
+ - dropout "Before the repair"
+ - model-delay chart labels: "Tracked from the pose of the picture", "Tracked from where the answer arrives", "Tracked from the picture, or stop" not understandable
+ - axis caption "Across: ... Up: ..."

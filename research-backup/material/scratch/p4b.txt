@@ -1,0 +1,4 @@
+{'path_m': 28.7, 'end_error_m': 0.199, 'max_error_m': 0.293, 'max_heading_error_deg': 0.03, 'sigma_end_m': 0.128, 'error_over_sigma_end': 1.6, 'error_at_stop_m': None, 'scans_without_axis': 0.75, 'scans_not_used': 0, 'ms_p50': 5.56}
+tested 294 used 1
+t rise- rise+ spread- spread+ e sigma curv priorsig | err x y z yaw
+[   3.3      3.107    3.127    1.215    1.113   -0.002    0.04  3398.493    0.017    0.004   -0.002    0.001   -0.01 ]

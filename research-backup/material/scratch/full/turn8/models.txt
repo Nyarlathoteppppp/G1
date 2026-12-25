@@ -1,0 +1,8 @@
+.........connection closed: ConnectionError: the other end has closed the connection....connection closed: ConnectionError: the other end has closed the connection.connection closed: ConnectionError: the other end has closed the connection................................                           [100%]
+============================= slowest 5 durations ==============================
+5.43s setup    realtime/tests/test_path_model.py::test_it_is_asked_with_pose_and_route_of_the_moment_of_the_picture
+2.24s call     realtime/tests/test_remote_model.py::test_a_link_that_falls_silent_costs_one_answer_and_no_model
+2.00s call     realtime/tests/test_remote_model.py::test_closing_does_not_wait_for_a_name_server
+1.68s call     realtime/tests/test_path_model.py::test_the_control_process_takes_predictions_of_its_own_odometry
+1.54s call     realtime/tests/test_remote_model.py::test_a_slow_link_is_not_a_silent_one
+46 passed in 23.36s

@@ -1,0 +1,14 @@
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+points 393203, truly visible from >=1 frame 108253
+perfect pose, depth, exposure                  cand/visible  93.9%  kept/visible  73.7%  kept/cand  78.4%  wrong colour among kept  16.9%  median reported gap 0.37 cm  (5s)
+depth: per-frame scale 1% + smooth noise 1%    cand/visible  88.8%  kept/visible  64.9%  kept/cand  73.0%  wrong colour among kept  18.2%  median reported gap 0.59 cm  (7s)
+depth: per-frame scale 2% + smooth noise 2%    cand/visible  80.0%  kept/visible  51.1%  kept/cand  63.9%  wrong colour among kept  17.5%  median reported gap 0.95 cm  (5s)
+depth: per-frame scale 4% + smooth noise 4%    cand/visible  60.1%  kept/visible  24.1%  kept/cand  40.1%  wrong colour among kept  17.0%  median reported gap 1.36 cm  (5s)
+constant map-frame offset 5 cm (x,y)           cand/visible  84.1%  kept/visible  63.9%  kept/cand  76.0%  wrong colour among kept  33.4%  median reported gap 1.83 cm  (6s)
+constant map-frame offset 10 cm (x,y)          cand/visible  52.4%  kept/visible  39.9%  kept/cand  76.3%  wrong colour among kept  62.0%  median reported gap 0.58 cm  (6s)
+constant map-frame offset 20 cm (x,y)          cand/visible  47.9%  kept/visible  36.8%  kept/cand  76.7%  wrong colour among kept  91.7%  median reported gap 0.51 cm  (5s)
+constant yaw error 1 deg                       cand/visible  68.3%  kept/visible  49.1%  kept/cand  71.8%  wrong colour among kept  51.2%  median reported gap 0.78 cm  (5s)
+independent per-frame jitter 3 cm, 0.5 deg     cand/visible  85.9%  kept/visible  47.0%  kept/cand  54.7%  wrong colour among kept  28.8%  median reported gap 0.57 cm  (5s)
+exposure: independent per-frame uniform +-0.5 EV cand/visible  93.9%  kept/visible  72.1%  kept/cand  76.8%  wrong colour among kept  16.7%  median reported gap 0.37 cm  (5s)
+exposure: independent per-frame uniform +-1.0 EV cand/visible  93.9%  kept/visible  66.5%  kept/cand  70.8%  wrong colour among kept  15.5%  median reported gap 0.36 cm  (4s)
+exposure: slow drift -1..+1 EV over the clip   cand/visible  93.9%  kept/visible  73.3%  kept/cand  78.0%  wrong colour among kept  16.9%  median reported gap 0.37 cm  (5s)

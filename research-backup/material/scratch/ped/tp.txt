@@ -1,0 +1,20 @@
+.......F.....................                                            [100%]
+=================================== FAILURES ===================================
+_________ test_steps_out_of_the_way_of_somebody_who_does_not[2.6-0.0] __________
+
+ahead = 2.6, offset = 0.0
+
+    @pytest.mark.parametrize("ahead,offset", [(2.6, 0.0), (3.2, 0.0), (2.6, 0.2), (2.6, -0.3)])
+    def test_steps_out_of_the_way_of_somebody_who_does_not(ahead, offset):
+        """Somebody walks straight at the standing robot. Waiting is not an answer. (From less than 2.2 s away nothing helps: the robot
+        gets only 0.23 m/s to the side.)"""
+        r, gap = meet((ahead, offset), (-1.2, 0.0))
+>       assert r.feasible and abs(r.command[1]) > 0.1 and gap > 0.35
+E       assert (True and np.float64(0.3) > 0.1 and np.float64(0.34329041694708895) > 0.35)
+E        +  where True = <realtime._core.LocalResult object at 0x7fec25fbba70>.feasible
+E        +  and   np.float64(0.3) = abs(np.float64(0.3))
+
+realtime/tests/test_people.py:140: AssertionError
+=========================== short test summary info ============================
+FAILED realtime/tests/test_people.py::test_steps_out_of_the_way_of_somebody_who_does_not[2.6-0.0]
+1 failed, 28 passed in 33.30s

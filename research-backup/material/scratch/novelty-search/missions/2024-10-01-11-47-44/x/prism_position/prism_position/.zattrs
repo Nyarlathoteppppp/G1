@@ -1,0 +1,5 @@
+{
+    "description": "Position of prism relative to stationary Leica Geosystems MS60 Total Station.",
+    "frame_id": "leica_total_station",
+    "topic": "prism_position"
+}

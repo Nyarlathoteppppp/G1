@@ -1,0 +1,726 @@
+{
+ "name": "g1-understand",
+ "summary": "并行审查现有仓库并调研 LingBot / 融合 SLAM / G1 接口 / 部署延迟 / 创新点查重，最后做一次对抗复核",
+ "result": {
+  "results": [
+   {
+    "key": "audit-lidar",
+    "failed": true
+   },
+   {
+    "key": "audit-fusion-nav",
+    "note_path": "/home/user/G1/docs/realtime/notes/audit-fusion-nav.md",
+    "summary": "审查完成，现有 99 项测试全部通过。1) 人工地标和 Sim(3) 源于手机与雷达不同步、不刚连、单目无尺度；外参固定且时间同步后，alignment/ 与 multiclip/ 可从着色链路整体删除。单一 Sim(3) 的残差随路径长度平方增长，1%/m 漂移在 10/40 m 上最大 16/143 cm。2) 覆盖率 23.8% 数字属实，但 93–96% 的损失在候选阶段；多视角复核只丢 2.9–5.3 个百分点，且查不出整体偏移（偏 10 cm 时通过率几乎不变，33% 颜色错）。3) z-buffer 会误拒掠射地面，去掉单目深度后又会漏遮挡，应改为 splat 加入射角容差。4) A* 正确，栅格规则有错：GrandTour 真实地图上，机器人走过的位姿仅 32.5% 被判可站立，改局部地面基准后为 93.8%；规划没有朝向、制动和动态障碍。5) 671 ms 约九成是当前帧一次 ViT，缓存已到头；上游默认间隔是 100 ms，不是 200 ms。6) Map2 慢的主因是每帧 1.6–3.9 TFLOP，1024 持久帧后须重开流且尺度任意。7) 坐标约定一致，缺的是共同时钟和时间戳。8) Map2 与 COLMAP 的分歧更可能是 COLMAP 在转弯处出错（推断）。实验只用合成数据、公开样本和公开四足数据集，没有 G1 真机。",
+    "key_findings": [
+     {
+      "claim": "人工地标 + Sim(3) 的根因是采集方式：手机与雷达没有共同时钟、不在同一刚体、单目尺度未知，仓库也没有任何自动初配准。相机与雷达刚性固定且外参、时间已知时，选点、地标三维化、RANSAC/Sim(3)、地面约束、表面 ICP、核验点与 55% 命中门控、整个 multiclip，以及为着色而跑的 Map2 位姿和深度都可以从着色链路删除。",
+      "evidence": "fusion/fieldkit.py:112-113（无 anchors 直接报错）；fusion/alignment/align.py:38-89,100-142,229-253,297,319-349；fusion/multiclip/prepare.py:65-72,133-135,144-145；map2/results/manifest.json scene_scale=arbitrary；全仓搜索外参只命中 fusion/docs/现场手册.md:137",
+      "confidence": "confirmed_by_source",
+      "impact": "实时着色链路只需四样新东西：一次性内外参标定、时间同步、曝光时刻的 LIO 位姿插值、在线外参监测。手机视频保留为离线兼容路径。"
+     },
+     {
+      "claim": "单一 Sim(3) 修不了片内漂移：直线路径端点残差约为 ε·L²/12，随长度平方增长；三个核验点也看不住整段。",
+      "evidence": "scripts/sim3_drift.py（合成数据，仓库 solve/robust）：1%/m 尺度漂移在 5/10/20/40 m 上最大残差 7.5/16.0/42.4/142.6 cm；40 m 切成 10/5/2.5 m 小段后为 16.0/7.5/3.7 cm。6 拟合 + 3 核验点、10 m 路径重复 300 次：核验通过率 26.3%，通过者全段最大误差中位数仍为 27.5 cm。单变换位置 fusion/alignment/align.py:297",
+      "confidence": "confirmed_by_experiment",
+      "impact": "手机兼容路径必须逐帧或短窗修正，不能一段一个变换；机载相机应直接用 LIO 位姿，不再求 Sim(3)。"
+     },
+     {
+      "claim": "现有配准门限（10 cm 内命中 ≥55%）的分辨率只有约 10–15 cm；最近邻距离只有真实平移误差的 0.6–0.7 倍，registration.csv 主段的 3.05 cm 是乐观下界，不是定位精度。",
+      "evidence": "scripts/nn_gate.py（仓库公开办公室雷达样本对半分，施加已知偏移）：真实偏移 10/15/20 cm 时最近邻中位数 6.57/9.56/12.66 cm，放行视角 99%/37%/21%；尺度错 5%（中位位移 19.9 cm）仍放行 60%。门限位置 fusion/alignment/align.py:338-349，评估方法 fusion/multiclip/evaluate.py:15-35",
+      "confidence": "confirmed_by_experiment",
+      "impact": "实时系统的外参和融合质量要用重投影误差或外部真值评估，不能用点云最近邻距离。"
+     },
+     {
+      "claim": "着色覆盖率 23.76% 的损失 93.1–96.3% 发生在候选阶段（全图 71.0–73.4% 的点从未成为候选），多视角复核只再丢全图的 2.85–5.28 个百分点。候选损失里“相机没看到”和“被单帧门限拒绝”各占多少，公开数据分不开。",
+      "evidence": "fusion/results/colour_coverage.csv：候选 545,062 与 66,989，多视角 451,140 与 52,848，重叠 17,358，合计 486,630 / 2,048,386；scripts/coverage.py。旁证：预留雷达质心只有 12,726/46,901 在 10 cm 内有视觉样本（fusion/results/README.md:48）",
+      "confidence": "confirmed_by_source",
+      "impact": "放宽复核门限救不了覆盖率。覆盖率取决于路线、相机视场和单帧可见性判断，“未着色”应作为正式状态保留。"
+     },
+     {
+      "claim": "多视角颜色复核查不出整体配准偏移，“可靠着色”这个说法要打折。所有帧一起偏时，各帧看到的错误颜色仍互相一致。",
+      "evidence": "fusion/sitefusion/paint.py:65-71；scripts/paint_cases2.py（合成数据，纹理块 40 cm）：地图整体偏 0/5/10/20 cm 时保留/候选 79.4/77.1/77.3/77.9%，颜色错误 7.9/16.4/33.0/57.2%，而报告的深度差中位数始终不超过 1.84 cm",
+      "confidence": "confirmed_by_experiment",
+      "impact": "在线系统需要独立的外参监测（图像边缘对雷达深度边缘），颜色置信度要计入位姿不确定性，不能只看颜色一致。"
+     },
+     {
+      "claim": "可见性判断两头有误：位姿和深度完全正确时，z-buffer 规则仍误拒 29.2%（深度步长 1）或 67.7%（步长 2）的可见地面点，原因是掠射面自遮挡；一旦去掉单目深度门，它在 5 cm 点距的地图上会把 36.8% 的明显遮挡点当成可见。",
+      "evidence": "fusion/sitefusion/paint.py:30-35；scripts/paint_truth.py、zbuffer_leak.py（合成数据）。改为 1.5 倍点距 splat + 入射角容差后，5 cm 图漏放 4.6%、误拒 5.2%；2.5 cm 图漏放 1.5%、误拒 5.3%",
+      "confidence": "confirmed_by_experiment",
+      "impact": "实时路线用雷达几何直接投影时，必须把 3×3 最小滤波换成按 f·s/z 尺寸的 splat 或体素光线投射，否则前景颜色会染到背景上。"
+     },
+     {
+      "claim": "每点只取深度差最小的一帧颜色，等于随机选帧（相邻点有 47–83% 取自不同帧），又没有曝光和白平衡补偿，曝光变化会直接变成色斑。单遍加权均值加在线增益明显更好，且不需要回看旧帧。",
+      "evidence": "fusion/sitefusion/paint.py:59-63；scripts/alt_colour.py（合成数据，可见点相同）：±1 EV 抖动时相邻同色点色差中位数 27.0 → 1.3；−1→+1 EV 慢漂移时与真值色差 >36 的点 64.5% → 5.5%",
+      "confidence": "confirmed_by_experiment",
+      "impact": "增量体素颜色应存线性空间的加权和与权重，并用重叠区估计每帧增益。"
+     },
+     {
+      "claim": "着色的瓶颈不是算力。仓库方案每帧 214 ms，一半是重复投影，约 88% 的投影落在画面外；增量方案快一到两个数量级。",
+      "evidence": "fusion/sitefusion/paint.py:16,57-70；scripts/timing.py（合成 204.8 万点，本机单线程）：visible() 107 ms ×2；只给当前扫描着色 1.1 ms / 2 万点；5 cm 滚动局部图 33.4 万体素重投影 + z-buffer 16.2 ms/图",
+      "confidence": "confirmed_by_experiment",
+      "impact": "CPU 上做 5–15 Hz 的 RGB 融合是可行的；真正要去掉的是对 Map2 深度和离线两遍扫描的依赖。"
+     },
+     {
+      "claim": "A* 和净空计算数学正确，但栅格规则（全局单平面、±3 cm、一个点就算障碍、不清除）会把真实可走区域判成不可走。改用局部地面基准后基本恢复，只调阈值或半径救不回来。",
+      "evidence": "fusion/edge_plan.py:27-29；scripts/astar_check.py：与暴力求解 3000 例零差异，净空误差 1.4e-14 mm。scripts/grid_grandtour.py（公开 GrandTour 四足实测地图 201.6 万点，非 G1）：走过的位姿 30 cm 净空合法率 32.5% → 93.8%，沿路线 2 m 点对可解率 18.8% → 89.1%；被封走廊格 77.6% 只有 3–10 cm 低回波",
+      "confidence": "confirmed_by_experiment",
+      "impact": "可通行层必须用局部地面高度、命中次数与 log-odds 清除，未知单独成类；3–6 cm 低矮障碍单独成层，不能简单丢弃。"
+     },
+     {
+      "claim": "规划器没有朝向、转向代价、机身轮廓、步态、速度、制动距离和动态障碍；起终点净空不足与真无路都返回 no_path。四邻域路径在真实地图上比 16 邻域长 27%，51.6 m 里有 336 个直角弯。",
+      "evidence": "fusion/planner.py:21-51,28-29,42；fusion/edge_plan.py:79-80；scripts/astar_real.py（GrandTour，740×820 格，净空约 0.2 s，A* 约 0.5 s）",
+      "confidence": "confirmed_by_source",
+      "impact": "实时导航要换成 SE(2) 搜索或 Hybrid-A* 加带动力学约束的局部轨迹，并区分“起点被困 / 终点不可站 / 不连通”，对应不同恢复动作。"
+     },
+     {
+      "claim": "局部规划器 671 ms 里约 0.61 s 是当前帧的一次 ViT 前向，约 60 ms 是预处理和规划头；历史帧特征已全部缓存，没有大头可再省。200 ms 只是本仓库手机素材的抽帧间隔，上游默认观测间隔是 0.1 s，实际差距是 6.7 倍。",
+      "evidence": "fusion/results/local_planner.csv：2534.17 → 671.18 ms，62 步 252 张次复用 190；(2534−671)/3.06≈0.61 s；fusion/edge_cache.py:20-39；上游 lingbot-navi@3036732 local_planner/api.py:21,108",
+      "confidence": "inferred",
+      "impact": "只能靠 GPU/TensorRT、量化或换小视觉编码器提速。学习型局部规划只能当异步候选，由确定性避障把关。"
+     },
+     {
+      "claim": "回放是开环的：下一帧与预测无关，62 步全是“前进”，计时不含读图、排队和传输。它不能证明避障、到站或抗延迟能力。上游用“步号 × 固定间隔”当时间，丢帧后静默出错。",
+      "evidence": "fusion/edge_replay.py:167-176；fusion/prepare_replay.py:59,63；fusion/audit_replay.py:44-46；上游 local_planner/api.py:100,109、history.py:21-23",
+      "confidence": "confirmed_by_source",
+      "impact": "异步接入时必须自带真实采集时间和位姿，结果返回后先变换到当前机体系并检查时效，过期丢弃；闭环能力要另做仿真验证。"
+     },
+     {
+      "claim": "Apple M1 和 Orin 的 Cortex-A78AE 都没有 BF16 指令，M2 起才有。这可能是 M1 上 BF16 比 FP32 慢 8.5 倍的原因（原因部分为推断）。",
+      "evidence": "GCC 核心定义表 https://gnu.googlesource.com/gcc/+/refs/heads/master/gcc/config/aarch64/aarch64-cores.def（apple-m1 = V8_5A，cortex-a78ae = V8_2A 且无 BF16）；fusion/results/local_planner.csv：BF16 5731.88 ms 对 FP32 671.18 ms；本机带 AMX 的 x86 上 BF16 反而快 2.1–4.4 倍（scripts/bf16.py）",
+      "confidence": "confirmed_by_source",
+      "impact": "Orin 上如需 CPU 兜底，应转成 FP32 或 INT8，不要直接用上游 BF16 权重。"
+     },
+     {
+      "claim": "Map2 CPU 慢的主因是计算量：512×288 每个在线帧 1.55–3.94 TFLOP，窗口填满后约三分之二在全局注意力。图像 KV 每持久帧 113 MB，72 帧封顶 8.15 GB；特殊 token（0.98 MB/帧）和相机头 KV（0.26 MB/帧）不淘汰。仓库的 458.6 s 与 8.17 GB 只对应 20 个持久帧，满窗后更慢、内存约 14 GB（推算）。",
+      "evidence": "scripts/map2_flops.py（按形状计数）、kv_growth2.py（9/21/72 帧为 1.02/2.38/8.15 GB）；map2/port/cpu_infer.py:38-39,48；上游 lingbot-map-v2@27cf2bd camera_head.py:22-25、stream.py:159-160（非持久帧也做完整前向）；verify_cache.py 36 组对照通过",
+      "confidence": "confirmed_by_experiment",
+      "impact": "10 帧/s 需持续 37–39 TFLOP/s，机载 CPU 不可能；拉大关键帧间隔省内存不省时间。Map2 只能放在外部 GPU 上异步运行。"
+     },
+     {
+      "claim": "Map2 流式推理有 1024 个持久帧的硬上限，到顶直接报错并要求新开流，新流的尺度和原点任意。10 帧/s、关键帧间隔 5 时约 8.5 分钟到顶。",
+      "evidence": "上游 lingbot-map-v2@27cf2bd aggregator/stream.py:63-64；map2/results/manifest.json max_frames=1024、scene_scale=arbitrary",
+      "confidence": "confirmed_by_source",
+      "impact": "Map2 不能进定位主链；若用于语义或稠密补充，每段都要用雷达重新定尺度和原点。"
+     },
+     {
+      "claim": "四元数 xyzw、OpenCV camera-to-world、轴向深度、FLU 换轴全链路一致，未发现符号错误。光心当 ego 与官方演示一致，不是模型输入错误；但净空因此绕相机而非机身计算。真正的缺口是时间：视频与雷达无共同时钟，配准输出不带时间戳。",
+      "evidence": "fusion/prepare_replay.py:16,23,32；fusion/audit_replay.py:60；fusion/lidar/map.py:149；map2/compare.py:23-30；fusion/alignment/align.py:112-113,437-450；fusion/pipeline.py:85；上游 examples/demo.py:274-275,307",
+      "confidence": "confirmed_by_source",
+      "impact": "沿用现有轴约定即可；需要新增 T_base_camera（模型用相机、碰撞用机身）和统一时间戳字段。"
+     },
+     {
+      "claim": "直接投影要把颜色误差控制在约 3 cm（3 m 处），外参旋转误差需在 0.2–0.3° 内，同步误差在 5 ms 内。",
+      "evidence": "误差约为 r·(δθ + ω·δt)：3 m × 0.5° = 2.6 cm；3 m × 1 rad/s × 10 ms = 3.0 cm。行走角速度参考 audit-lidar.md E5（MuJoCo 仿真：有效值 0.34–0.85、最大 1.37 rad/s），真机待核实",
+      "confidence": "inferred",
+      "impact": "可直接作为标定与时间同步的验收指标，优先保证旋转外参和时间对齐，而不是平移外参。"
+     },
+     {
+      "claim": "Map2 与 COLMAP 的轨迹分歧更可能是 COLMAP 的全局解在转弯处错了，而不是 Map2 漂移。两者在第 1–33 帧间的相对旋转至少差 30°，而 Map2 在同一批帧对上与独立的两视图匹配相符。仓库文档没有提到旋转差这一列。",
+      "evidence": "map2/results/check.csv（旋转差 80.7° → 110.8°）与 map2/results/reprojection.csv；scripts/rot_disagree.py：24→32 帧相对旋转至少差 23.4°（约 171 px），Map2 重投影中位数 1.39 px、P90 2.91 px。COLMAP 模型未公开，无法最终证明",
+      "confidence": "inferred",
+      "impact": "“末尾相差 65%”不宜当作 Map2 漂移的证据。Map2 约 1.6 s 内的相对位姿可作短时视觉约束，长程尺度仍需雷达约束。"
+     },
+     {
+      "claim": "现有 99 项测试全部通过，fusion/ 语句覆盖 78.6%（不含 fusion/lidar），但关键数学有空白：A* 与净空无直接用例，漂移轨迹上的 Sim(3)、掠射与稀疏遮挡、整体偏移、曝光变化、地面起伏、edge_cache、fusion/lidar、map2/port、时间同步都没有测试。",
+      "evidence": "cd fusion && bash run.sh test（75+13+11 项 OK，本机）；coverage --branch：edge_plan.py 65%、edge_replay.py 32%、edge_cache.py 0%、bundle_edge.py 0%。本次补做 A* 暴力对照与 solve.py 数值 Jacobian，均通过",
+      "confidence": "confirmed_by_experiment",
+      "impact": "实时模块应优先补：可见性误拒与漏遮挡、整体偏移监测、不平地面、丢帧与乱序时间戳、过期预测丢弃、起点被困与真无路区分。"
+     }
+    ],
+    "open_questions": [
+     "仓库私有移动图上 A* 无路的原因占比未知。建议用 scripts/grid_grandtour.py 的方法统计 3–10 cm 低回波格、高回波格、地面点不足格和端点净空不足。",
+     "候选阶段损失中“相机没看到”与“被单帧门限拒绝”各占多少，需要 03 长片的逐门限计数（私有数据）。",
+     "03 长片有序点云的像素步长是否为 2，目前只是由 map2/show_map.py:36 推断。",
+     "COLMAP 与 Map2 分歧的最终裁定，需要未公开的 COLMAP 模型或外部真值。",
+     "G1 机载相机的型号、内外参、时钟来源和曝光时间戳含义，待实机核实。",
+     "G1 可跨越的障碍高度、制动距离、转向半径和行走时的机身包络，待实机核实。",
+     "局部规划器在 Orin、CUDA、MPS 上的实测延迟，以及对相机俯仰和约 63° 视场的适应性（官方样例相机水平、视场 90°），尚无数据。",
+     "公开办公室样本第 4 处隔断的 14.49 cm 误差是片内尺度漂移，还是只有 6 个雷达回波造成的立边定位误差，公开数据无法区分。",
+     "实验脚本和日志目前只在会话临时目录 /tmp/claude-0/s/952302915169/scratchpad/audit-fusion-nav/，是否移入仓库由主会话决定。"
+    ]
+   },
+   {
+    "key": "lingbot-navi-source",
+    "note_path": "/home/user/G1/docs/realtime/notes/lingbot-navi-source.md",
+    "summary": "公开的 LingBot-Navi 不能直接用于 G1。没有先验地图时，先由不调用模型的几何探索走 200 步（GOAT）或 1000 步（LingBot），用仿真深度和真值位姿建记忆；模型本身拒绝空记忆。输入只有磁盘上的 memory.npz、一张图和文本，没有视频流、时间戳和过期检查。模型不依赖 3DGS，但 LingBot 数据集的评测依赖。全局功能要跑完整 4B 模型；局部规划器只需 ViT 加 34 MB 头，可独立使用，但官方闭环没有用它，只取路线终点交给仿真器寻路。论文里换成学习型局部规划器后，成功率再掉 11–24 个百分点。雷达 SLAM 位姿可以代替图像定位，并能建单块记忆，去掉块间误差。源码只读 patch 中心一个深度像素：稀疏雷达原样投影只有 2–6% 的 patch 有效，按 patch 聚合后约 60%（合成数据）。旧雷达地图缺 2560 维特征，需用带位姿照片补抽。记忆一变就要整体重编码（Thor 上 1.9 万点约 3 s，论文），只能低频后台更新；默认 max_voxels 会占约 10 GB 内存。CPU 上一次图像定位估计 8–20 分钟，只能离线验证。G1 自带 D435i 下俯 47.6°，只看到近处地面，需加朝前相机。动态避障、到达复核、TensorRT 和训练代码均未公开，论文也没有真机结果。",
+    "key_findings": [
+     {
+      "claim": "无先验地图只在流程层面成立：无记忆时由纯几何 frontier 探索器先走 200（GOAT）/1000（LingBot）步建记忆，用仿真深度和真值位姿，不调用模型；模型自身拒绝空记忆。之后只在段结束（到达、失败重试、探索段结束）追加记忆块，行进中和每 2 m 周期重规划都不写记忆。",
+      "evidence": "nav/api.py:30-31；nav/model/joint.py:152-153；close_loop_test/common/policy/controller.py:805-837,839-849,617-618,330,741；close_loop_test/common/session.py:105,137；config/exp_config_goat.json:9、exp_config_lingbot.json:9",
+      "confidence": "confirmed_by_source",
+      "impact": "陌生环境的首次探索必须由我们自己的雷达 frontier/栅格规划完成，LingBot-Navi 只在已有记忆后参与目标定位与 frontier 建议。"
+     },
+     {
+      "claim": "官方闭环不测局部规划器和路线质量：只取全局 80 点路线的终点，中间由真值 navmesh 或真值占据图寻路。README 的 68.26/61.12/48.75/41.94% SR 属于这一组；论文中换成学习型局部规划器后，全集 SR 下降 10.8–23.7 个百分点（论文注明重建几何各组的恢复深度有已知问题）。",
+      "evidence": "controller.py:638-657；close_loop_test/goat/policy/habitat_follower.py:191；close_loop_test/lingbot/occupancy.py:41-55；论文 Table 3（63.71→52.92、60.27→36.61、61.28→40.76 等）",
+      "confidence": "confirmed_by_source",
+      "impact": "不能拿 README 成功率预估真机导航能力；本地路线跟踪与避障必须由雷达栅格加确定性规划器承担，学习型局部规划器只能作建议。"
+     },
+     {
+      "claim": "外部 SLAM 位姿可以直接代替图像定位：官方闭环自己把滤波后的位姿拼成 “The image pose is <|3d_pose|> at (…), quaternion_xyzw=(…).” 作为定位回答，再做坐标导航。位姿为相机 FLU、camera-to-world、xyzw。",
+      "evidence": "controller.py:180-184；nav/prompts.py:83-95,115-121；nav/feedback.py:19-52；spatial_memory/observations.py:29-33",
+      "confidence": "confirmed_by_source",
+      "impact": "雷达 SLAM 提供 current_pose，每次规划省去约 9 次完整前向，且不受图像定位误差影响。current_pose 必须是相机位姿而非机身位姿。"
+     },
+     {
+      "claim": "用雷达 SLAM 统一坐标系建单块记忆可以去掉模型预测的块间位姿误差，也避免重叠区域重复计点（块间不去重）。",
+      "evidence": "nav/model/joint.py:184-196（首块固定单位阵，其余块由 block_pose_head 预测）；spatial_memory/preparation.py:91-104；论文 Table 6：单块公共坐标系全局定位误差 0.259 m，多块 0.377 m（HM3D）",
+      "confidence": "claimed_by_paper",
+      "impact": "推荐用重力对齐的雷达地图系建单块记忆；回环修正后需按新位姿整体重算记忆点并换版本号。"
+     },
+     {
+      "claim": "prepare_observations 只读取每个 32×32 patch 中心的一个深度像素，不聚合、不检查最少有效数。合成 MID-360 点云原样投影，0.1–1 s 累积时只有 2.0–5.7% 的 patch 有效；按 patch 聚合后约 60%。",
+      "evidence": "spatial_memory/observations.py:54-75,152-163；实验 scripts/lidar_memory_path.py（合成房间，随机方向点云，非真实 Livox 花样，水平 640×480/HFOV90 相机）",
+      "confidence": "confirmed_by_experiment",
+      "impact": "应跳过深度图，直接用每个 patch 内最近表面层的雷达点构造 ObservationBatch（代码路径见笔记第 7 节）；论文 320×224（每帧 70 个 patch）召回仅降约 1 个百分点，说明聚合后密度足够。"
+     },
+     {
+      "claim": "倒装 MID-360 的最大仰角约 +7°，3 m 外高于约 1.6 m 的物体没有雷达深度，不会进入记忆，因此无法被目标定位。",
+      "evidence": "MID-360 倒装（g1_29dof_rev_1_0.urdf:572-575，rpy π）；实验中聚合后有效 patch 比例停在约 60%，与累积时间无关",
+      "confidence": "inferred",
+      "impact": "需要高处目标（标牌、吊灯、高架货物）时，要加深度相机或单目深度补齐；相机与雷达的安装角度需实机核实。"
+     },
+     {
+      "claim": "记忆一变就要整体重编码，公开 predict 每次还会重读 NPZ 并重新编码。论文 Jetson Thor（TensorRT）：18,846 点 3.0 s、37,692 点 8.0 s、56,538 点 15.7 s。generate_joint 留有 encoded_scenes 入口，但公开 API 没有传。",
+      "evidence": "nav/api.py:158-162,188-198；nav/generation.py:54-55,107-114；nav/model/joint.py:145-199；论文 Table 8–10",
+      "confidence": "confirmed_by_source",
+      "impact": "记忆更新只能低频（约 0.3–2 Hz 上限）放在后台，用版本号加双缓冲；不能放进控制环，本地避障必须与它解耦。"
+     },
+     {
+      "claim": "公开 PyTorch 代码没有提示侧 KV 缓存，每生成一个 token 都重算整段提示。单次请求完整前向次数：图像定位 9、坐标导航 6、目标定位 6n+3（n 个物体）、未找到约 16。论文 TensorRT 版直接填入固定模板文字，只需 5/2/4/3 次。",
+      "evidence": "nav/generation.py:173-179,303-352；scripts/prompt_tokens.py 用官方处理器计 token；论文 Table 9",
+      "confidence": "confirmed_by_experiment",
+      "impact": "要接近论文延迟，需要自己实现提示 KV 缓存和固定模板填充；公开代码不能直接当部署实现。"
+     },
+     {
+      "claim": "MemoryBuilder(max_voxels=500000)（闭环默认值）构造时就申请 2×50 万×2560 个 FP32，本机实测占用约 9.8 GB、耗时 5.6 s；自写 0.32 m 内存体素表每帧 300 个 patch 约 2.2 ms。",
+      "evidence": "spatial_memory/fusion.py:41；close_loop_test/config/exp_config_goat.json:6；实验 scripts/direct_batch.py（本机，有其他负载）",
+      "confidence": "confirmed_by_experiment",
+      "impact": "机载端必须把 max_voxels 降到 2–5 万，或使用自写存储，否则 16 GB 设备直接内存不足。"
+     },
+     {
+      "claim": "局部规划器可独立使用。输入：PIL 图、世界系位置与 xyzw 四元数、世界系路线 [N≥2,3]；输出：相机系 10 个路点 (10,3) 米、动作概率 (10,3)、到达概率 (10)，控制器只执行第 1 个动作（转 ±15° 或前进 ≤0.25 m）。ego 系即相机系；每步对最多 6 张图全部重跑 ViT；时间用步数×0.1 s 而非真实时钟。",
+      "evidence": "lingbot_navi/local_planner/api.py:81-134；controller.py:77-114；checkpoint.py:56-58；vision.py:162-187；检查点 route_config（history_frames=4，0.5 m/30°，窗口 −0.5…+4 m，16 点）",
+      "confidence": "confirmed_by_source",
+      "impact": "接入时必须缓存 ViT 特征（每步只算 1 张新图）、把俯仰相机转成水平虚拟相机、用真实时间戳；输出是离散动作，需转成 LocoClient 速度并经安全层检查。"
+     },
+     {
+      "claim": "G1 自带 D435i 在 URDF 中固定下俯 47.6°，只看到身前约 0.5–2.5 m 地面，超出论文训练俯仰增强范围（−30°…+15°），也会被官方闭环滤波器拒绝（前向轴倾斜 >2° 即丢弃）。",
+      "evidence": "unitree_ros 743b282 robots/g1_description/g1_29dof_rev_1_0.urdf:564-567（rpy 0 0.8307767 0，fixed）；close_loop_test/common/policy/localization_tf.py:66-80,145-156；论文附录 A",
+      "confidence": "confirmed_by_source",
+      "impact": "给 LingBot-Navi 供图需要一台朝前、近水平的相机并完成雷达外参标定；原装 D435i 更适合做落差和近处障碍检测。实际安装角度待实机核实。"
+     },
+     {
+      "claim": "权重 16.13 GB = BF16 9.08 GB + FP32 7.06 GB（其中 16 个空间块 6.88 GB）。空间块实际以 BF16 计算，存成 BF16 输出完全相同；但总量仍约 12.7 GB，CPU 上一次图像定位估计 8–20 分钟（高负载下测得的单层耗时推算）。",
+      "evidence": "safetensors 头（HTTP range 168,840 字节）；nav/model/ego_blocks/full_spatial.py:7-27；scripts/dtype_flow.py 差值 0.0；scripts/micro.py（load 9–13）",
+      "confidence": "confirmed_by_experiment",
+      "impact": "CPU 只适合离线功能验证；在线使用需要 24 GB 级 GPU（论文峰值 18.1 GiB BF16），Orin NX 16 GB 只能承载 ViT 加局部规划器。"
+     },
+     {
+      "claim": "公开代码缺少：到达复核/重定位、LingBot-Map 2.0 后端、TensorRT/FP8 代码、训练代码、动态避障；论文没有真机实验。",
+      "evidence": "全仓 grep recheck|relocat、tensorrt|onnx|fp8、optimizer|.backward( 均无对应实现；close_loop_test/common/map1/ 仅 Map 1.0；论文全文检索无真机实验",
+      "confidence": "confirmed_by_source",
+      "impact": "停止判断、复核、恢复、避障都要自研；无法按 G1 相机高度和俯仰微调模型。"
+     },
+     {
+      "claim": "论文口径与公开脚本不一致：GOAT 首次探索 200 步在论文中计入首个请求的 500 步预算，官方脚本用独立预算；LingBot 数据集相机高度论文写 1.25 m，代码为 1.5 m。",
+      "evidence": "close_loop_test/run.py:103-106；close_loop_test/common/session.py:112-124；close_loop_test/lingbot/environment.py:26；论文附录 B",
+      "confidence": "confirmed_by_source",
+      "impact": "用公开脚本复现的数字不能与论文表格直接比较，引用时须注明口径。"
+     },
+     {
+      "claim": "模型不依赖 3DGS，但 LingBot 数据集评测的 RGB 由 3DGS 渲染（深度来自网格），演示中的局部规划器也在 3DGS 中运行；GOAT 用网格渲染。",
+      "evidence": "close_loop_test/lingbot/render_worker.py:13-14,24-25；close_loop_test/goat/run.py:91；examples/demo.py:246-331",
+      "confidence": "confirmed_by_source",
+      "impact": "真机部署不需要 3DGS；若要复现官方 LingBot 评测，需要 3DGS 资产、CUDA 和 gsplat。"
+     }
+    ],
+    "open_questions": [
+     "单块雷达记忆（位姿与深度来自雷达 SLAM，特征来自 Qwen ViT）配合公开权重的目标定位召回率和路线误差未知，需要 24 GB 级 GPU 加真实同步的 RGB 与雷达数据验证。",
+     "学习型局部规划器在有俯仰、视场更窄（69°×42°）或高度不同的相机上的表现，论文和源码都没有数据。",
+     "LingBot 数据集代码使用 1.5 m 相机高度而论文写 1.25 m，原因未找到。",
+     "frontier 回答的完整文本格式未找到，只确认其中含一个 <|3d_center|>。",
+     "空闲 CPU 下的模型耗时未测得：机器一直有其他任务，现有 CPU 数字均在高负载下测得，只能看数量级。",
+     "G1 实机的 D435i 安装角度、MID-360 可用仰角、机载计算平台型号与显存：待实机核实。"
+    ]
+   },
+   {
+    "key": "lingbot-ecosystem",
+    "note_path": "/home/user/G1/docs/realtime/notes/lingbot-ecosystem.md",
+    "summary": "“蚂蚁最新 RGB 无先验地图导航”是 LingBot-Navi 1.0（2026-11-26，Apache-2.0），常与同日发布的 LingBot-Map 2.0 混淆：“单目 RGB”是后者的特点，“不用全局地图”是前者的特点。灵波没有公开只靠单目 RGB 就能在新环境直接导航的模型：Navi 首次进入新环境要靠非学习的前沿探索建记忆，需要米制深度和位姿。Map 2.0 只公开了纯因果权重，不含漂移修正（GCR），README 成绩不属于该权重，且禁止商用。Map2SLAM 是同团队的独立项目，基于 Map 1.0。没找到灵波模型在 G1 上的部署；灵波参与的 LHNav 上过 G1，但没放代码和权重。\n对 G1+MID-360+RGB：Navi 导航模型做异步语义层，放在 24 GB 以上局域网 GPU 或 Jetson Thor，用雷达位姿和聚合后的雷达深度建记忆；LingBot-Depth 补全版可选；Navi 局部规划器只做 Shadow 对照；不用 LingBot-Map 做位姿；定位、避障和安全层不放灵波模型。独立仿真评测里，端到端模型加只会刹停的安全罩反而更差，要有会绕行的雷达规划器，并加朝前的相机。最接近“RGB+语言→路点”的开放模型是 LightNav-0（非蚂蚁）。ASENA 已在 G1+倒装 MID-360 上做过无预建地图导航。本次没跑这些模型。",
+    "key_findings": [
+     {
+      "claim": "用户所说的模型是 LingBot-Navi 1.0，不是 LingBot-Map 2.0。灵波公开的模型里，没有一个能只靠单目 RGB 在没去过的环境里直接导航：Navi 首次进入时靠非学习的深度前沿探索建立记忆，模型本身拒绝空记忆。",
+      "evidence": "arXiv 2611.35914 摘要、§3.3、§4.2；lingbot-navi@3036732 close_loop_test/common/policy/init_explore.py:1-7（“Depth-based frontier exploration with Habitat waypoint execution”）；混淆来源为新闻稿 https://www.ithome.com/1/033/445.htm",
+      "confidence": "confirmed_by_source",
+      "impact": "陌生环境的首次探索必须由我们自己的雷达占据栅格加前沿搜索完成；官方实现绑定 Habitat 导航网格，不能直接搬。"
+     },
+     {
+      "claim": "LingBot-Navi 的宣传成绩 68.60%（GOAT-Bench 成功率）是“目标预测”模式，走路由仿真器寻路代劳。模型自己走是 56.09%；记忆几何换成 Map 1.0 后为 38.02%，换成 Map 2.0 为 47.92%。全部是仿真。",
+      "evidence": "论文表 3；close_loop_test/goat/run.py:92 写死 uses_navmesh_execution=True；各数字对应的数据集范围（全集或子集）见笔记 4.2",
+      "confidence": "confirmed_by_source",
+      "impact": "记忆的几何质量直接决定导航成绩，应当喂雷达几何而不是单目重建。引用官方数字时必须注明模式。"
+     },
+     {
+      "claim": "LingBot-Navi 的局部规划器没有深度或雷达输入，也不做碰撞检查；公开的闭环评测代码根本没有调用它。",
+      "evidence": "lingbot_navi/local_planner/api.py:62,82（step(image, *, position, rotation_xyzw)）；examples/demo.py:326（collision_model=\"none\"）；全仓库引用检索",
+      "confidence": "confirmed_by_source",
+      "impact": "只能做 Shadow 对照。局部避障必须由雷达规划器和安全层承担。"
+     },
+     {
+      "claim": "LingBot-Navi 在 Jetson Thor 上：18,846 点记忆编码 3.0 s，56,538 点涨到 15.7 s；目标描述请求 BF16 为 593 ms，原生算子 BF16 为 466 ms，FP8 为 361 ms；峰值显存 18.1–18.2 GiB（BF16）、14.3 GiB（FP8）。FP8 本身只省约 23%，常被引用的 39% 混入了实现改动。所用 TensorRT 引擎没有公开。",
+      "evidence": "arXiv 2611.35914 表 8、9、10 及表 9 前正文；全仓库搜索 tensorrt、onnx 无结果",
+      "confidence": "claimed_by_paper",
+      "impact": "只能异步低频运行，并限制活动记忆块数量。Orin NX 16 GB 放不下（推断）；需要 24 GB 以上局域网 GPU 或 Jetson Thor。FP8 路点最大偏差 32 cm，执行前必须再查碰撞。"
+     },
+     {
+      "claim": "“没有发布 GCR”指 Map 2.0 只公开了第一阶段纯因果权重：没有历史重整代码，也没有联合训练权重。README 的误差成绩来自未公开的联合训练权重，不是可下载权重的成绩。许可证为 CC BY-NC 4.0。",
+      "evidence": "lingbot-map-v2@27cf2bd lingbot_map2/utils/checkpoint.py:35-41（“this release accepts only pure causal LingBot-Map2 weights”）；benchmark/README.md:10-14；HF 模型卡；README.md:87-93 的 TODO 全部打勾且未提 GCR",
+      "confidence": "confirmed_by_source",
+      "impact": "不能把论文的低漂移当成可用能力，不作位姿主干。不要在公开权重上自行打开双向注意力：论文表 5 显示 KITTI 误差从 24.04 m 恶化到 72.28 m。"
+     },
+     {
+      "claim": "LingBot-Map 1.0 和 2.0 都只接收图像，接不了外部位姿、深度或内参；尺度任意；没有回环和重定位。2.0 最多 1024 个持久关键帧，超过要开新流，坐标系和尺度重新确定。",
+      "evidence": "lingbot-map@238d9d7 models/gct_base.py:287；lingbot-map-v2 models/gcr_stream.py:149-155（非 CUDA 直接报错）、aggregator/stream.py:59-64、README.md:406",
+      "confidence": "confirmed_by_source",
+      "impact": "无法直接用雷达、IMU 或固定外参约束它。要融合只能在外部做 Sim(3) 或尺度对齐，适合离线对照，不进实时链路。"
+     },
+     {
+      "claim": "可下载的 2.0 相对 1.0 的实际差别：主干从 DINOv2 ViT-L/14 换成 DINOv3 ViT-L/16，新增逐帧推送接口，KV 缓存少 57%–69%（窗口 64：10.15 降到 4.32 GiB；窗口 16：5.76 降到 1.79 GiB，部分来自更小的输入），许可证从 Apache-2.0 收紧为非商用。",
+      "evidence": "gct_base.py:43-45；checkpoint.py:17；README.md:385；aggregator/stream.py:59-80；KV 按两仓库 layers/flashinfer_cache.py 的分配公式计算，不含权重和激活，没有实测显存",
+      "confidence": "confirmed_by_source",
+      "impact": "对本项目而言，2.0 公开权重相对 1.0 没有明显优势；若做可发布的对照实验，1.0 的许可证更宽松。"
+     },
+     {
+      "claim": "Map2SLAM 既不是 Map 2.0 的一部分，也不是第三方作品，而是 LingBot-Map 团队的独立论文和仓库，建立在 Map 1.0 上。需要 1–2 张各 24 GB 以上的 GPU，无米制尺度，含 GPL-3.0 组件。",
+      "evidence": "arXiv 2611.11169；robbyant-research/map2slam@0fa0ffb README.md:14,22,326；输入只有图像文件夹或视频文件",
+      "confidence": "confirmed_by_source",
+      "impact": "只做离线对照。它的消融结果（回环不做几何校验时误差从 15.28 m 升到 71.83 m）说明我们的视觉回环也必须做几何校验。"
+     },
+     {
+      "claim": "HF 上 LingBot-Map 的 onnx 标签对应的是天空分割网络，不是重建模型。官方没有 ONNX 或 TensorRT 导出，也没有给 LingBot-Map 的 Jetson 或 CPU 数字。",
+      "evidence": "onnxruntime 1.32.0 打开 skyseg_batch.onnx（175,997,119 字节）：输入 [batch,3,320,320]，7 个输出均为 [batch,1,320,320]；本机 4 核 CPU 单帧中位 3874 ms（机器当时负载很高，只能当上限）",
+      "confidence": "confirmed_by_experiment",
+      "impact": "不存在可直接上 Jetson 或 CPU 的官方版本，部署要自己做导出和量化。"
+     },
+     {
+      "claim": "没有找到 LingBot-Navi 或 LingBot-Map 在 Unitree G1 或任何双足机器人上的部署。官方视频是轮式底盘加人形上身，未披露传感器、算力、位姿来源和频率。灵波参与的 LHNav 上过 G1，但仓库只有网页，而且每个场景要先重建并专门训练。",
+      "evidence": "https://technology.robbyant.com/lingbot-navi 首屏视频逐帧查看；robbyant-research/lhnav@99a690d；arXiv 2611.12136",
+      "confidence": "confirmed_by_source",
+      "impact": "G1 适配没有现成方案可抄，传感器、位姿、限速和安全接口都要自建并在实机上核实。"
+     },
+     {
+      "claim": "LingBot-Depth 稀疏补全版是灵波唯一能把外部米制深度当输入的模型，模型卡称可处理有效像素低于 5% 的深度。没有找到倒装 MID-360 数据上的验证，也没有官方速度。",
+      "evidence": "https://huggingface.co/robbyant/lingbot-depth-postrain-dc-vitl14 模型卡（Apache-2.0）",
+      "confidence": "claimed_by_paper",
+      "impact": "可选，用于在关键帧上给语义记忆增密。补出的深度可能虚构墙面，不得写入避障地图；先离线测误差和耗时。"
+     },
+     {
+      "claim": "最接近“单目 RGB + 一句话到路点、不要地图”的开放模型是 Light Origins 的 LightNav-0：4B，代码和权重均为 Apache-2.0，Jetson Thor 上 LLM 部分 FP8 为 178 ms，整环 4.5–4.8 Hz。没有 G1 真机数据，也没有避障层。",
+      "evidence": "lightnav-0@3015508 docs/JETSON_THOR.md:5-7,43-44、docs/DEPLOYMENT.md:150、robot_deploy/src/vln_mpc/README.md；arXiv 2608.30935",
+      "confidence": "claimed_by_paper",
+      "impact": "首选的 RGB 补充模型，先在仿真中试。其自带 MPC 角速度上限默认 3.0 rad/s，输出只能当几何路径，按 G1 限速重新配时，再过雷达规划器。"
+     },
+     {
+      "claim": "给端到端导航模型加一个只会减速或刹停的雷达安全罩，结果反而更差：无碰撞成功率从 6.7% 降到 4.2%，碰撞率从 70.8% 升到 75.8%，摔倒从 5 次增到 9 次；有预建地图的 Nav2 为 76.7%。全部是仿真，含 G1。",
+      "evidence": "https://arxiv.org/abs/2612.31680（共 540 次仿真，模型为 Alpamayo 2 Edge for Robotics）",
+      "confidence": "claimed_by_paper",
+      "impact": "安全层之外必须有会绕行的局部规划器，并把“被拦下”的状态反馈给上层模型，否则模型会一直朝障碍走。"
+     },
+     {
+      "claim": "相机安装几何对 RGB 导航模型影响很大：同一评测只把 G1 的相机改成模型训练时的配置，成功率从 8.3% 升到 43.3%（仿真）。G1 自带 D435i 下俯约 47.6°。细读过的 12 个 G1 视觉导航系统全都另装了相机，其中 8 个用 D455。",
+      "evidence": "arXiv 2612.31680 表 7；URDF 俯角见 /home/user/G1/docs/realtime/notes/g1-interfaces.md；12 个系统的清单见笔记 R27",
+      "confidence": "claimed_by_paper",
+      "impact": "需要加装朝前的相机，高度、俯角和视场尽量贴近所选模型的训练配置，并重新标定它与 MID-360 的外参。"
+     },
+     {
+      "claim": "“G1 + 倒装 MID-360 + RGB + 无先验地图语义导航”已有先例：ASENA 用这套硬件加 Jetson Thor 做了四个无预建地图演示，只有定性结果。智元 X-Nav 在双足人形 Lingxi X2 上验证了“RGB 模型给目标、雷达测距、里程计锚定、避障层绕行”的分工。",
+      "evidence": "arXiv 2609.39207 §4.6 与附录 A.5；arXiv 2611.17598 图 9、§5、§6",
+      "confidence": "claimed_by_paper",
+      "impact": "系统组合和这种分工都不能再当创新点，但证明路线可行。创新要落在误差界、有效性判据或拦截反馈这类机制上。"
+     },
+     {
+      "claim": "流式三维模型与 IMU 的紧耦合已有人做：VIStream 恢复了米制尺度，在 Jetson Thor 上模型 3.2 Hz、优化 9.9 Hz、跟踪 30 Hz，后端可换成 LingBot-Map。用雷达约束的版本，两篇 LingBot-Map 论文都列为未来工作。",
+      "evidence": "arXiv 2612.04142；arXiv 2611.36099 局限性一节；arXiv 2604.14141 未来方向一节",
+      "confidence": "claimed_by_paper",
+      "impact": "“用惯性抑制流式重建尺度漂移”不能再作为贡献；雷达约束版本可能仍有空间，立项前要继续查新。"
+     },
+     {
+      "claim": "最接近的两套公开 G1 代码，运动接口都不能照抄。SysNav 默认经 WebRTC 把 m/s 直接当摇杆量发送，节点里没有标定、定时器和断流停车；HoloAgent 的速度走命名管道，数据只有三个浮点数，没有时间戳和过期丢弃。",
+      "evidence": "sysnav 分支 unitree_g1@b9218d5 unitree_control.py:29,121-160 与 config/unitree_params.yaml；holoagent@4a050fb robots/unitree/src/g1_move/src/pubvel.cpp:7-14,23-27,67",
+      "confidence": "confirmed_by_source",
+      "impact": "我们的 G1 适配层必须自带指令时间戳、超时归零、只取最新指令和 Shadow Mode。它们的限速参数（0.6–0.75 m/s、0.35–0.70 rad/s）可作仿真初值，待实机核实。"
+     }
+    ],
+    "open_questions": [
+     "LingBot-Navi 官方视频里机器人的传感器、算力、位姿来源、控制频率和成功率均未披露。",
+     "Map 2.0 公开权重自身的精度官方没有给；GCR 和联合训练权重是否会发布，未找到计划。",
+     "LingBot-Depth 稀疏补全版在倒装 MID-360 深度上的误差和耗时未知，尤其是玻璃、空洞和高处，需要用自有数据离线测。",
+     "任何灵波模型或 LightNav 在 Orin NX 16 GB 上的速度与显存数据均未找到；Navi 的 PyTorch 版速度和峰值显存官方也没有给。",
+     "官方仓库的 GitHub Issues 没有查到：gh api 对 8 个 Robbyant 仓库都返回本会话无权限，没有绕过。只用网页和 HF 检索替代，可能漏掉用户报告的部署案例。",
+     "LightNav-0.5 的 check_prior 会拒绝 G1 限速这一结论，只来自读源码后手算。验证脚本的执行被权限系统拦下，没有重试，也没有换别的方式运行；它的 G1 MuJoCo 演示同样没有运行。",
+     "前视相机的选型、安装高度、俯角和视场待定，与所选模型训练配置的差距待实机核实。",
+     "G1 高层步态的转向死区和最小有效速度待实机核实；HoloAgent 代码把小转速抬到 0.3 rad/s（原地）或 0.1 rad/s（行走），只是间接线索。",
+     "G1 能否长期背负并供电 Jetson Thor 待实机核实；ASENA 和 EgoNav 有先例，但没有找到续航和负载数据。",
+     "ASENA 的代码仓库链接没有找到；NavFoM 和 RANGER 的代码也没有找到。"
+    ]
+   },
+   {
+    "key": "fusion-survey",
+    "note_path": "/home/user/G1/docs/realtime/notes/fusion-survey.md",
+    "summary": "推荐主链路用“雷达惯性定位 + 已知外参直接投影着色”，语义与空间记忆异步挂接。相机不进定位回路，LingBot-Map 不进实时链路。依据：KILVO 论文的 G1 真机数据上，仅雷达+IMU+概率平面地图平均误差 0.032 m，FAST-LIO2 为 0.204 m；FAST-LIVO2 相机断流会停掉里程计。\n\n用公开 G1 数据（非本项目真机）实测到 MID-360 三个问题，查过的开源配置都没处理：加速度计在 ±4 g 截断，每秒饱和 0.6~1.2 次；内置 IMU 时间戳比点云晚约 8.7 ms；约 1% 粘连点未被剔除。驱动无 PTP 时用主机时刻打戳，10 Hz 打包带来约 100 ms 延迟。\n\n原厂 D435i 下俯 47.6°，只覆盖雷达立体角 9~12%；彩色为卷帘快门且不能外触发。建议加装前视 D455。\n\nFAST-LIO2、FAST-LIVO2、R3LIVE 等是 GPL，核心需自研；MapClosures、nvblox、Dynablox、FreeDOM 可复用。\n\n未找到“人形+MID-360+RGB+全程真值”公开数据；GrandTour 最小任务约 430 MB 可先用。\n\n局限：没有编译运行任何 SLAM，精度均引自论文；各模块在 Orin NX 上的耗时只是预算，须实测。笔记含四路线对比、可实现公式、十个专项答案和待实机核实清单。",
+    "key_findings": [
+     {
+      "claim": "MID-360 内置加速度计的实际量程是 ±4 g，G1 行走和跑步都会饱和。",
+      "evidence": "公开数据 HR²-KILO（G1 真机）本机 CPU 分析，脚本 scripts/hr2_stats.py：spin.bag 58.2 s 内 69 次截断事件，run.bag 90.4 s 内 57 次，样本停在 ±3.99~4.00 g；GrandTour 的另一台 MID-360（ANYmal D）46 个样本也停在 ±4 g。HR²-KILO 自带配置 satu_acc: 30（config/mid360.yaml）因此永不触发。笔记 P13。",
+      "confidence": "confirmed_by_experiment",
+      "impact": "LIO 必须按单轴 0.99×4 g 判饱和并放大过程噪声或跳过该通道；IMU 噪声要比 FAST-LIO2 默认的 0.1 大（KILVO 用 acc 0.8 / gyr 0.5）。"
+     },
+     {
+      "claim": "同一物理时刻，MID-360 内置 IMU 的时间戳比点云晚约 8.7 ms；补偿后去畸变残差明显下降。",
+      "evidence": "HR²-KILO：spin +8.75 ms [8.32, 9.13]，run +8.63 ms [7.90, 9.53]；点到平面中位残差 spin 8.41 mm（不去畸变）→ 4.80 → 3.96 mm（补偿后），run 8.95 → 5.26 → 4.39 mm。独立检验（GrandTour，PTP/硬件时间戳，scripts/imu_closure.py）：内置 IMU 比 HG4930 晚 4.32 ms、比 ADIS 晚 5.78 ms、比 STIM320 晚 3.20 ms。估计只补旋转、未补平移，可能有毫秒级偏差。FAST-LIO2 config/mid360.yaml:5 该偏移为 0.0。笔记 P20。",
+      "confidence": "confirmed_by_experiment",
+      "impact": "IMU 时间戳减 8.7 ms（可配置）再用于去畸变；相机若只与内置 IMU 对齐，还要再加这 8.7 ms 才与点云对齐，否则 P95 角速度下差约 7.5 px。"
+     },
+     {
+      "claim": "MID-360 固件标记的粘连点离局部平面远 4~6 倍，但所有查过的开源实现都不剔除。",
+      "evidence": "HR²-KILO 静止段 15 帧累积：正常点中位 2.5~2.7 mm，粘连位=1 为 9.5~13.5 mm，占有效点约 1%。FAST_LIO/src/preprocess.cpp:116,165、faster-lio pointcloud_preprocess.cc:61、HR2-KILO preprocess.cpp:113 只检查 tag & 0x30；KILVO 与 FAST-LIVO2 主路径把过滤注释掉。",
+      "confidence": "confirmed_by_experiment",
+      "impact": "驱动层加 (tag & 0x0F)==0 过滤，几乎无代价，可减少物体边缘串色和假平面。"
+     },
+     {
+      "claim": "livox_ros_driver2 在没有 PTP/GPS 同步时用主机收包时刻打时间戳；默认 10 Hz 打包使最早的点到达时已约 100 ms 旧。",
+      "evidence": "livox_ros_driver2 2144554 src/comm/pub_handler.cpp GetEthPacketTimestamp；src/livox_ros_driver2.cpp:74（publish_freq 上限 100 Hz）；HR²-KILO 实测整帧比首点晚 101~105 ms 到达，点云包间隔 P1 9 µs / P99 1550 µs，理论 480 µs。驱动为 MIT 许可证。",
+      "confidence": "confirmed_by_source",
+      "impact": "启用 PTP 或改驱动保留设备时钟；publish_freq 提到 20~50 Hz，把攒包延迟从 100 ms 降到 20~50 ms。"
+     },
+     {
+      "claim": "G1 雷达与 D435 的外参在官方 URDF 中公开；原厂相机下俯 47.6°，单帧只覆盖雷达采样立体角的 9~12%。",
+      "evidence": "unitree_ros 743b282 robots/g1_description/g1_29dof_rev_1_0.urdf:562-576：mid360_link xyz(0.0002835,0.00003,0.428434) rpy(π,0.0511,0)；d435_link xyz(0.0576235,0.01753,0.42987) rpy(0,0.8308,0)。旧版 g1_29dof.urdf 与 unitree_rl_gym 把雷达写成正装；d435_link 是左红外坐标系。重叠由 overlap2.py 按立体角计算。",
+      "confidence": "confirmed_by_source",
+      "impact": "名义外参可直接作标定初值（矩阵见笔记 6.1）；仅靠原厂相机无法得到完整彩色地图，需要前视相机。"
+     },
+     {
+      "claim": "D435i 彩色流为卷帘快门且不能外触发，realsense-ros 图像时间戳是读出开始时刻而非曝光中点；D455 彩色为全局快门且可外触发。",
+      "evidence": "RealSense D400 手册 337029-017 §3.7.4（第 59 页）“For D435, D435i… only the depth sensor can be synced by an external trigger”，Table 3-49 与传感器属性表；librealsense 50d06ec src/metadata-parser.h:474-482、src/ds/ds-timestamp.cpp:65；realsense-ros 9603068 base_realsense_node.cpp:725-745。读出时间约 16.5 ms 为推断。",
+      "confidence": "confirmed_by_source",
+      "impact": "FAST-LIVO2 式硬同步在原厂相机上做不到；着色必须订阅 color/metadata 用实际曝光时长修正，并逐行插值位姿。加装相机优先选 D455（下俯 15~22° 可覆盖雷达立体角 22~23%）。"
+     },
+     {
+      "claim": "FAST-LIVO2 在没有图像时停止所有位姿更新，且用当前时间而非测量时间发布里程计。",
+      "evidence": "FAST-LIVO2 0d2c034 src/LIVMapper.cpp:887（if (img_buffer.empty() && img_en) return false;）与 :1340（ros::Time::now()）；视觉地图无任何 erase（src/vio.cpp）。论文 RK3588 上 75.9 ms/帧、内存均值 2.5 GB（arXiv 2501.13876）。",
+      "confidence": "confirmed_by_source",
+      "impact": "不采用紧耦合作主链路；着色做成独立线程、只取最新帧，所有输出必须带测量时刻。"
+     },
+     {
+      "claim": "G1 真机数据上，概率体素平面地图的纯雷达惯性方案明显优于 FAST-LIO2，且相机不是定位所必需。",
+      "evidence": "KILVO 论文 arXiv 2608.05647 表 V（15 段 G1）：FAST-LIO2 0.204 m，KILVO(LI) 0.032 m，KILVO(LIV) 0.019 m，KILVO(KIL，无相机) 0.018 m，FAST-LIVO2 0.024 m，R3LIVE 0.480 m。真值只有首尾相对位姿；各方法 IMU 噪声参数也不同。",
+      "confidence": "claimed_by_paper",
+      "impact": "自研 LIO 用迭代 ESKF + 概率体素平面 + LRU 有界哈希；腿部运动学作第二阶段的可选观测。"
+     },
+     {
+      "claim": "主流 LIV/LIO 实现多为 GPL-2.0，不能复制进 Apache-2.0 仓库；有一批宽松许可证部件可直接复用。",
+      "evidence": "逐仓库核对 LICENSE/README：GPL-2.0 有 FAST-LIO2、FAST-LIVO2、R3LIVE、VoxelMap、Faster-LIO、iG-LIO、KILVO、HR²-KILO、LI-Init、FAST-Calib，Point-LIO 本体 BSD 但含 GPL 部件；MIT 有 MapClosures、small_gicp、GLIM、DLIO、FreeDOM、elevation_mapping_cupy、direct_visual_lidar_calibration；Apache-2.0 有 nvblox；BSD-3 有 Dynablox、DUFOMap、RTAB-Map、voxblox。Scan Context 官方代码为 CC BY-NC-SA 4.0。",
+      "confidence": "confirmed_by_source",
+      "impact": "定位与着色核心按论文公式自研；GPL 项目只作外部程序对照。"
+     },
+     {
+      "claim": "MapClosures 是目前最合适的宽松许可证回环与旧地图重定位方案。",
+      "evidence": "prbonn/MapClosures 52736fa（MIT），自带 MapClosuresInterSession.hpp；论文（ICRA 2024）在 Livox Horizon 序列 F1 0.554，为表中唯一能工作的方法。室内 0.1~0.2 m 分辨率是推断，未测。",
+      "confidence": "claimed_by_paper",
+      "impact": "回环与跨任务地图复用走同一接口；配合子图锚定，回环后只移动子图位姿，不重算几何与颜色。"
+     },
+     {
+      "claim": "R3LIVE 和 FAST-LIVO2 的着色都没有遮挡检查，近景会把背景染成前景色。",
+      "evidence": "r3live 6143a38 pointcloud_rgbd.cpp:103-146 与 thread_render_pts_in_voxel；FAST-LIVO2 LIVMapper.cpp:1155-1175。按雷达-相机基线 6.6 cm、fx≈615 计算，前景 1 m、背景 3 m 时错误染色带宽约 27 px。",
+      "confidence": "confirmed_by_source",
+      "impact": "着色必须先用当前子图渲染深度做可见性检查，再做带曝光归一化的贝叶斯融合（公式见笔记 6.5）。"
+     },
+     {
+      "claim": "G1 机载 Orin NX 上，雷达惯性定位加 5 cm 局部高程图已有论文部署。",
+      "evidence": "arXiv 2603.07928：DLIO 100 Hz，点云 10 Hz、重投影 50 Hz，全部在 Orin NX 上；BeamDojo arXiv 2502.10363：FAST-LIO + 高程图 10 Hz。elevation_mapping_cupy 在 Jetson Xavier 上 10×10 m、4 cm、4.3 万点共 6.86 ms（arXiv 2204.12876）。",
+      "confidence": "claimed_by_paper",
+      "impact": "局部可通行性地图可行性风险低；可借鉴“10 Hz 更新 + 50 Hz 用高频位姿重投影”的结构。论文未给单独耗时，需在真机上测。"
+     },
+     {
+      "claim": "动态物体去除中，Dynablox 的“曾经空闲”规则最适合移植；FreeDOM 在 MID-360 上有直接数据。",
+      "evidence": "Dynablox（BSD-3，arXiv 2304.10049）：AMD 4800U 58.1 ms/帧，DOALS IoU 86%；FreeDOM（MIT，arXiv 2504.11073）：MID-360 15.7 ms/帧，i9-13900HX；DUFOMap（BSD-3，arXiv 2403.01449）：4 核 i7-8559U 20 Hz。均无 Orin NX 数字。",
+      "confidence": "claimed_by_paper",
+      "impact": "动态层限制在滚动窗口、0.1~0.2 m 体素内；玻璃附近需提高阈值以免误检。"
+     },
+     {
+      "claim": "LingBot-Map 2.0 流式版不适合进入 G1 机载实时链路。",
+      "evidence": "lingbot-map-v2 27cf2bd README:109,164（需 BF16 CUDA GPU）、:406（“Depth and translation have arbitrary scene scale”）；论文 arXiv 2611.36099 自述关键帧上下文线性增长，KITTI ATE 17.56 m；CC BY-NC 4.0。Orin NX 放不下是依据第三方自述 RTX 4090 显存 12~14 GB 的推断。",
+      "confidence": "confirmed_by_source",
+      "impact": "只作外部 GPU 的可选异步分支，位姿一律用雷达里程计，用雷达深度逐帧估计尺度。"
+     },
+     {
+      "claim": "没有找到“人形 + MID-360 + RGB + 全程真值”的公开数据集，但有可立即使用的替代组合。",
+      "evidence": "GrandTour（MIT，免登录）任务 2024-11-02-21-12-51 约 430 MB，含 MID-360、全局快门彩色、全站仪真值；HR²-KILO spin 250 MB / run 388 MB 可用 curl 下载；KILVO（G1 + D455）只有首尾真值，OneDrive 在本环境 403；GeoFlow-SLAM 公开了 G1 标定文件，但 G1 序列未上传。均已核查文件大小或下载样本。",
+      "confidence": "confirmed_by_source",
+      "impact": "先用 HR²-KILO 调 LIO，再用 GrandTour 测融合精度；G1 角速度 P95 是 ANYmal 的 3 倍以上，只用四足数据会低估难度。"
+     },
+     {
+      "claim": "高斯溅射类系统在 Orin NX 上要大幅降低分辨率才能实时。",
+      "evidence": "GS-LIVO（arXiv 2501.08672）在 Orin NX 16GB 上：图像 256×216、滑窗 2 万高斯，48.3 ms/帧，PSNR 23.52 dB；Gaussian-LIC2、LVI-GS、LIV-GaussMap 均使用桌面 RTX GPU。",
+      "confidence": "claimed_by_paper",
+      "impact": "机载不做高斯溅射，把 GPU 留给语义模型；离线或外部工作站可用于精修渲染。"
+     }
+    ],
+    "open_questions": [
+     "我们这台 G1 的雷达驱动是否启用 PTP、publish_freq 是多少，Orin NX 能否在 G1 内网作 PTP 主时钟（待实机核实）。",
+     "我们这台 MID-360 的内置 IMU 延迟是否同为约 8.7 ms；固件不同可能改变，需原地转动 30 s 用同样方法复测。",
+     "D435i 彩色流的实际读出时间，以及 FRAME_TIMESTAMP 对应首行还是中间行；两种解释相差约 8 ms。",
+     "G1 上能否读到 D435i 的曝光元数据（可能需要内核补丁或 RSUSB 后端）。",
+     "能否加装前视 D455，涉及供电、USB 带宽和安装位置；站立时原厂相机的实际离地高度也未知。",
+     "所有推荐模块在 Orin NX 上的真实耗时，以及与运动控制进程争抢 CPU 的情况；笔记中的数字只是预算。",
+     "手臂抬起或抓物时的自身点分布，公开 G1 数据没有覆盖。",
+     "MID-360 对玻璃和反光面的强度特征，没有找到公开验证结果。",
+     "KILVO 数据集的许可证和可用性；它是与本项目硬件最接近的基准，但只能在浏览器手动下载。",
+     "MapClosures 在室内 0.1~0.2 m 分辨率、G1 尺度下的召回与误检，尚未测试。",
+     "Point-LIO 论文的运行时数字未取得（出版社页面 403）。",
+     "临时脚本与已下载样本在 /tmp/claude-0/s/952302915169/scratchpad/fusion-survey/（scripts/ 与 data/），会随环境清理；若要复用 offset_fine.py、imu_closure.py、hr2_stats.py，需由主会话移入仓库。"
+    ]
+   },
+   {
+    "key": "g1-interfaces",
+    "note_path": "/home/user/G1/docs/realtime/notes/g1-interfaces.md",
+    "summary": "没有接触真机，实验都是本机仿真或回环。宇树官网打不开，相关内容取自搜索摘要，已标二手。\n控制：走路用 DDS 服务 sport 的 SetVelocity(vx,vy,wz,duration)。duration 是源码里唯一可见的看门狗；continous_move 会把它设成 10 天，须禁用。返回 0 不代表在走，要用里程计核对。L2+B 即急停，机器人会倒，行走中可能要长按 5 秒。\n传感器：雷达、D435i、躯干 IMU 都固定在 torso_link 上，外参是常量，已给出名义值。原厂相机俯角 47.6°，几何计算显示大厅里只有约 11% 的雷达点能着色，且全是地面；彩色建图和 RGB 导航需要一台接近平视的相机。雷达应订阅原厂 DDS 话题，SDK 直连会抢走数据。\n软件：CycloneDDS 11.x 会让同话题的 0.10.2 进程段错误，而 Python 3.12 的 pip 和 ROS 2 Lyrical 默认都是 11.x，必须固定 0.10.x。\n仿真：官方 G1 策略已跑通，指令 0.5 m/s 实得 0.476，0.5 rad/s 实得 0.468，不跌倒。未改动的官方 LocoClient 能闭环驱动仿真机器人，代码在笔记附录 A、B。\n未找到：SetVelocity 上限、坡度与台阶能力、duration 到期后的真实动作。宣传册只写 2 m/s。",
+    "key_findings": [
+     {
+      "claim": "高层走路只需 DDS RPC 服务 sport 的 SetVelocity(vx, vy, omega, duration)，API 7105，单位 m/s、m/s、rad/s、s，duration 默认 1 s。Move(continous_move=True) 会把 duration 设为 864000 s（10 天）。源码里看不到其他掉线保护。",
+      "evidence": "unitree_sdk2@30c53f3 include/unitree/robot/g1/loco/g1_loco_api.hpp:11,14,57-74；g1_loco_client.hpp:164,232-236；unitree_sdk2_python@814556d unitree_sdk2py/g1/loco/g1_loco_client.py:71,151-153",
+      "confidence": "confirmed_by_source",
+      "impact": "适配层以 10–20 Hz 重发，duration 取 0.3–0.5 s，并在代码里禁止 continous_move。第三方包 hucebot/g1pilot 的 loco_client.py:253 就用了 continous_move=True，不要照抄。"
+     },
+     {
+      "claim": "在“到期清零”的假设下，仿真客户端以 0.5 m/s 行走时突然静默，duration=0.4 s 还会走 0.33–0.37 m，duration=1.0 s 走 0.59 m，continous 等价设置在 4 s 内走 1.90 m 且不停。",
+      "evidence": "本机仿真：sim_robot.py + 官方 LocoClient（sim_client.py），Python 3.12 + cyclonedds 0.10.5 + MuJoCo 4.2.0，隔离网络命名空间，domain 1；0.4 s 跑 3 次（0.326/0.341/0.366 m），另两种各 1 次。到期清零写在假服务里，不是固件行为。",
+      "confidence": "confirmed_by_experiment",
+      "impact": "定量说明 duration 要短。规划器的停车余量要同时计入 v×duration、制动距离和感知延迟。固件的真实行为必须上机测。"
+     },
+     {
+      "claim": "RPC 返回 0 只表示请求被受理，不表示机器人在走。有用户报告固件 1.5.3 在 FSM 802 下 SetVelocity 和 SetFsmId(500) 都返回 0 但机器人不动。FSM 501/801/802 的含义只有二手来源。",
+      "evidence": "用户报告（二手）：https://github.com/unitreerobotics/unitree_sdk2_python/issues/170；FSM 命名来自第三方文档镜像的搜索摘要；源码只在 g1_arm_action_error.hpp:12-14 提到 500/501/801",
+      "confidence": "inferred",
+      "impact": "FSM 白名单要做成可配置（默认 500、501），并持续比较指令速度与里程计速度，不符就停用。"
+     },
+     {
+      "claim": "官方 SDK 的写端是 RELIABLE、读端是 BEST_EFFORT，都是 KEEP_LAST 1、VOLATILE，sport 的请求与应答话题也一样。RPC 请求紧挨着连发会静默丢失。",
+      "evidence": "实验 qos_probe.py 读取 DDS 内建话题；burst.py 每批 200 条无间隔连发，0.10.2 收到 100/200（最后收到第 160 条，最新指令也丢了），0.10.5 收到 70/200；间隔 ≥1 ms 时 200/200",
+      "confidence": "confirmed_by_experiment",
+      "impact": "速度指令要周期重发，切换状态的请求要逐条等应答，停车时连发 3 次零速。ROS 2 侧传感器订阅用 best effort、深度 1–5。"
+     },
+     {
+      "claim": "MID-360、D435、躯干 IMU 都固定在 torso_link 上，外参是常量，不随腿和腰变化。雷达倒装体现为 rpy 的 roll=π。旧版 URDF 是正装，不能用。例外是 G1+（g1_pl），雷达和相机在可动的头上。",
+      "evidence": "unitree_ros@743b282 robots/g1_description：23 个 URDF 中 17 个倒装且 mid360_joint 数值完全相同（xyz 0.0002835 0.00003 0.428434，rpy 3.14159 0.0511207 0），5 个旧版正装，g1_pl 另一套；d435_joint xyz 0.0576235 0.01753 0.42987，rpy 0 0.8307767 0",
+      "confidence": "confirmed_by_source",
+      "impact": "融合和定位以 torso_link 为主坐标系，雷达与相机之间不需要正运动学；腰关节 12–14 只用于换算到 pelvis。启动时读 mode_machine 选对 URDF。"
+     },
+     {
+      "claim": "名义 T_mid360_d435(link)：t=(0.057192, -0.017500, -0.004364) m，q_xyzw=(0.924974, 0, 0.380029, 0)，基线 0.060 m。深度光学系的投影矩阵在笔记 3.3 节。",
+      "evidence": "extrinsics.py 由官方 URDF 计算。URDF 推出的站立雷达高 1.242 m，与仓库实测 1.235 m 相差 7 mm。d435_link 是否为深度原点属推断（realsense-ros 的 _d435.urdf.xacro:55 有相同的 0.0175 m 偏移）。",
+      "confidence": "confirmed_by_source",
+      "impact": "可作在线标定初值，去掉人工地标。0.5° 装配误差在 3 m 处约 26 mm，所以仍需标定；彩色相机外参以 pyrealsense2 读数为准。"
+     },
+     {
+      "claim": "原厂头部相机光轴俯角 47.6°，彩色画面只覆盖正前方约 0.49–2.48 m 的地面，看不到水平方向。10×8×3 m 大厅里约 11.2% 的雷达点落入彩色画面，全部是地面。",
+      "evidence": "几何计算 fov_overlap.py：官方 URDF 位姿 + 厂家标称视场（彩色 69°×42°，MID-360 垂直 -7°…+52°），躯干直立、平地、不计遮挡。CMU MRSD 2026 A 队网页也写原厂俯角 47.6°，并改装到 22.3°（二手）。",
+      "confidence": "inferred",
+      "impact": "颜色覆盖率首先受安装角限制，不是算法问题；LingBot-Navi 假设的平视视角也不成立。需要加装或重装接近平视的相机，属于硬件决策。"
+     },
+     {
+      "claim": "MID-360 的点云和 IMU 目的地址是雷达内的单一主机配置，用户用 Livox SDK 直连会让原厂 lidar_driver 收不到数据。可并行的做法是订阅原厂 DDS 话题 rt/utlidar/cloud_livox_mid360 和 rt/utlidar/imu_livox_mid360。",
+      "evidence": "livox-sdk2@c0796f0 include/livox_lidar_def.h:461-462；仓库 docs/early-experiments.md:27 记录过停原厂驱动、采集后恢复接收地址。话题名来自 support.unitree.com 的搜索摘要（二手），六个官方代码仓库里出现 0 次。",
+      "confidence": "confirmed_by_source",
+      "impact": "默认订阅 DDS 话题，不碰雷达配置。代价是 10 Hz 整帧约 100 ms 的积累延迟。要更低延迟只能独占直连，或上机验证 SDK2 的组播功能。"
+     },
+     {
+      "claim": "IMUState_ 的四元数顺序是 w,x,y,z，且消息没有时间戳。MID-360 内置 IMU 加速度单位是 g。其外参为 IMU 原点在雷达系 (0.011, 0.02329, -0.04412) m，无旋转；换到躯干系 t=(0.013524, -0.023260, 0.471934) m。",
+      "evidence": "unitree_sdk2 include/unitree/idl/hg/IMUState_.hpp:24-28；g1/common/terminations.hpp:21-26；livox_ros_driver2 src/lddc.cpp:493-495；hku-mars/FAST_LIO config/mid360.yaml:21；换算脚本 imu_ext.py",
+      "confidence": "confirmed_by_source",
+      "impact": "适配层入口先换成 xyzw。激光惯性里程计以 MID-360 内置 IMU 为主，躯干 IMU 作冗余。直立静止时该 IMU 应读约 (-0.051, 0, -0.999) g，可作开机自检。"
+     },
+     {
+      "claim": "CycloneDDS 11.x 端点与 0.10.2 端点在同一话题上使用 LowState_ 时，0.10.2 一侧会段错误退出，包括链接官方预编译库的 C++ 发布程序。机器人固件用的是 0.10.2。",
+      "evidence": "隔离命名空间实验 netns_crash.sh：官方 C++ 发布 + py 11.1.1 订阅，退出码 139，3/3；py 0.10.2 订阅 + py 11.1.1 发布，139，2/2。官方 C++ 订阅端对 11.1.1 发布端未崩（0，2/2）。固件版本见 unitree_ros2/README.md:48。",
+      "confidence": "confirmed_by_experiment",
+      "impact": "加入 domain 0 前必须断言 cyclonedds 版本以 0.10. 开头。机器人上的服务是否会因此崩溃只是推断，不要拿真机去验证。"
+     },
+     {
+      "claim": "ROS 2 Humble、Jazzy、Kilted 固定 CycloneDDS 0.10.x；Lyrical 是 11.0.x，Rolling 是 11.1.x，Foxy 是 0.7.x。PyPI 的 0.10.x 轮子只到 Python 3.10 且没有 aarch64；3.12 上可以源码编译 0.10.5，与官方 0.10.2 库双向互通。",
+      "evidence": "ros2/ros2 各分支 ros2.repos；pypi.org JSON（2026-12-23）；实验：3.12 + 源码编译 0.10.5 与官方 C++ 0.10.2 的 LowState_ 双向各 3/3 正常。rmw 层互通未测。",
+      "confidence": "confirmed_by_source",
+      "impact": "ROS 2 选 Humble 或 Jazzy，避开 Lyrical。推荐把 G1 适配层做成独立的 Python 3.10 + cyclonedds 0.10.2 进程；Orin 上要源码编译。"
+     },
+     {
+      "claim": "官方预训练策略 motion.pt（145,745 B，在 unitree_rl_gym 仓库里，BSD-3-Clause）可无显示器运行。vx=0.5 实得 0.476 m/s，wz=0.5 实得 0.468 rad/s，各 10 s 不跌倒；雷达处角速度 RMS 0.39/0.59 rad/s，加速度 RMS 4.0/3.3 m/s²，主频 1.25/2.5/5 Hz；速度约 40–100 倍实时。",
+      "evidence": "仿真 run_walk.py，MuJoCo 4.2.0，g1_12dof；与官方 deploy_mujoco.py 对比 5000 步 qpos 最大差 1.9e-7；torch 2.16 没有 torch.jit.load，已改用不依赖 torch 的加载器，与 torch 最大差 2.1e-5",
+      "confidence": "confirmed_by_experiment",
+      "impact": "主会话可直接用笔记附录 A 做闭环仿真。只能用 12DoF 模型，29DoF 模型直接套用会倒。这是演示策略，不是原厂运控，步态和制动数据不能当真机参数。"
+     },
+     {
+      "claim": "用官方 Python SDK 的 Server 类做假 sport 服务，加上该策略，未改动的官方 LocoClient 能闭环驱动仿真机器人，并收到真机同名的 LowState_ 和 Odometry_。unitree_mujoco 只支持低层控制，没有 sport 服务、雷达和相机。",
+      "evidence": "实验：笔记附录 A、B 的代码从笔记中提取后运行通过，40/40 返回码为 0，RPC 往返 p50 0.8–0.9 ms（本机回环）；unitree_mujoco@1eb6642 readme.md:14",
+      "confidence": "confirmed_by_experiment",
+      "impact": "编码、超时、看门狗、接管逻辑都能在没有真机时测试。仿真固定用 domain 1，避免误发到真机的 domain 0。"
+     },
+     {
+      "claim": "遥控器 L2+B 进入阻尼，是公开的软件急停，机器人会失去平衡倒下。官方 PDF 写运控状态下长按 5 秒才进入阻尼保护。组合键随固件变化。",
+      "evidence": "宇树官方 PDF https://oss-global-cdn.unitree.com/static/c3528aa1c357498a8589d7198890f9ae.pdf（图标为肉眼识读）；G1 quick_start 页搜索摘要（二手）；40 字节手柄布局见 unitree_joystick.hpp:17-54",
+      "confidence": "confirmed_by_source",
+      "impact": "核实前不能把遥控器当瞬时急停。软件保护只做速度清零后静默，不自动调用 Damp。摇杆或按键一动就停止下发并闭锁。"
+     },
+     {
+      "claim": "Python SDK 有几处坑：Damp/Start/StopMove/Move 不返回错误码；超时请求不会从字典里清除；缺少 hg 版 SportModeState_ 和 sensor_msgs Imu_ 类型；没有对端时每次调用都阻塞到超时。",
+      "evidence": "unitree_sdk2_python@814556d g1_loco_client.py:119-170；rpc/request_future.py:43-46；core/channel.py:130-141；实验 loco_fail.py：无服务时返回 3102，阻塞 0.30 s，5/5 个 future 残留",
+      "confidence": "confirmed_by_source",
+      "impact": "适配层只用 SetVelocity 和 SetFsmId 并检查返回码；RPC 放独立线程，超时设 0.1–0.2 s；缺失的消息类型要自己定义。"
+     },
+     {
+      "claim": "官方尺寸 1320×450×200 mm、约 35 kg。模型推算：手臂下垂时宽 0.40 m、略外张时 0.55 m，脚长 0.208 m、宽 0.076 m。公开速度只有 2025 年宣传册的 2 m/s，未找到坡度和台阶的官方数值。只有 EDU 支持二次开发。",
+      "evidence": "https://www.unitree.com/g1/（2026-12-23 抓取）；世界机器人大会网站托管的《G1宣传册中文》PDF；envelope.py 读取官方 g1_29dof_rev_1_0.xml 外观网格",
+      "confidence": "confirmed_by_source",
+      "impact": "规划轮廓建议 0.40×0.60 m 矩形再加 0.10–0.15 m 膨胀，首次上机限速 0.3 m/s。过 0.8 m 门要对中并放下手臂。坡度、台阶先向宇树确认，不要自行试。"
+     }
+    ],
+    "open_questions": [
+     "duration 到期、进程被杀或拔网线后，真机是站定、继续踏步还是继续走？多久停下？源码看不出，必须在用户授权下上机测。",
+     "行走中按 L2+B 是立即进入阻尼，还是要长按 5 秒？这决定人工急停的反应时间。",
+     "本项目这台机器的 mode_machine、固件版本和 ai_sport 版本是多少？常规走路时 fsm_id 是 500、501 还是 802？SetVelocity 在该状态下是否真的生效？",
+     "遥控器和 SDK 同时下发速度时谁优先？SDK 关闭了 lease，源码里没有仲裁逻辑。",
+     "SetVelocity 的上限、最小有效速度、加速度限制和 SetSpeedMode 各档含义都没有官方说明。",
+     "坡度、台阶和门槛能力没有找到任何官方数值。",
+     "rt/odommodestate 在 G1 上的消息类型是什么？仓库脚本按 SportModeState_ 订阅，A2 的官方文档写成 IMUState_，两者冲突。",
+     "rt/state_estimator/odom_torso 和 odom_pelvis 的坐标系、漂移量，以及是否依赖雷达，都没有资料。",
+     "原厂 DDS 点云和 IMU 的时间戳用的是雷达时钟还是机载计算机时钟？这决定时间同步方案。",
+     "头壳支柱对 MID-360 的真实遮挡有多大？模型计算忽略了头壳。",
+     "MID-360 改用组播后，原厂 lidar_driver 能否继续工作？这决定能否既低延迟直连又保留原厂服务。",
+     "需要用户决定：是否加装或重装一台接近平视的相机。只用原厂头部相机，墙面和远处目标不会有颜色，RGB 导航也看不到前方。",
+     "ROS 2 的 rmw_cyclonedds（Lyrical/Rolling，11.x）是否同样会让 0.10.2 进程崩溃？未测，目前按危险处理。"
+    ]
+   },
+   {
+    "key": "deploy-latency",
+    "note_path": "/home/user/G1/docs/realtime/notes/deployment-latency.md",
+    "summary": "无真机、无 GPU，Jetson 与 RTX 耗时均为推算或他人实测。\n1. 局部规划器能放进 G1 的 Orin NX，前提是逐图缓存：640×480 每步推算 90–150 ms，约 5 Hz；不缓存仅视觉塔就要 0.5–0.64 s。背景中“667 MB FP32”应为 BF16。\n2. 全局模型放不进 16 GB：BF16 峰值 18.07 GiB；FP8 为 14.28 GiB，但 Orin 不支持 FP8。需 AGX Orin 64GB、Thor 或局域网 GPU。\n3. 空间记忆排在问题之前，是可精确复用的前缀。但官方接口每次请求都重算，Edge-LLM 的 KV 复用又拒绝视觉双向注意力，需自行拆图。记忆一变几乎全部重算（Thor 3.0 s），应后台重建、按版本切换。\n4. 推理 120 ms 时，控制器用到的观测年龄 P50/P95 为 197/268 ms（时序仿真），必须只取最新帧。官方局部规划器用步数推算时间，要改成真实采集时刻。\n5. 坐标重锚定、过期作废、到点刹停都有先例。未找到的是：针对学习模型轨迹、计入其误差随年龄增长的拒绝条件。\n6. 推荐方案 D：机载做定位、障碍、安全和局部规划，局域网 GPU 异步跑全局模型；传 JPEG，不传特征或 KV。安全链路目标 P95 ≤ 120 ms，只用 CPU，不依赖网络。\nPC2 系统版本与可用资源待实机核实。",
+    "key_findings": [
+     {
+      "claim": "视觉塔为 24 层、hidden 1024、MLP 4096、16 头、patch 16、2×2 合并，共 333,514,240 参数；640×480 一张图为 300 个 token、443 GMAC（887 GFLOP）。轨迹头为 4 层、宽 384、856.8 万参数，6 张图约 25 GMAC。任务背景中的“667 MB FP32”有误，667 MB 是 BF16，FP32 为 1.33 GB。",
+      "evidence": "HF config.json 的 vision_config；lingbot-navi 3036732 lingbot_navi/local_planner/head.py；参数量由公式与实例化模型两种方式核对一致；MAC 由 scripts/flops.py 解析计算。用同一套解析式除以论文表 10 三个点数的耗时，Thor 利用率为 16.4%/18.2%/18.5%，基本恒定",
+      "confidence": "confirmed_by_source",
+      "impact": "局部规划器的时间几乎全花在视觉塔上，优化重点是少跑视觉塔，不是压缩轨迹头。"
+     },
+     {
+      "claim": "做逐图特征缓存后，局部规划器每步只需编码 1 张新图。640×480 每步估计：Orin NX 89–147 ms，AGX Orin 42–54 ms，Thor 13–22 ms。不缓存时 6 张图仅视觉塔在 Orin NX 上就要 507–642 ms。",
+      "evidence": "由 TensorRT Edge-LLM 公开基准换算（Qwen3.5-4B 同一视觉塔，265 token：Orin NX 73.3 ms、AGX Orin 34.3 ms、Thor 10.9 ms，页面未写功耗档）https://nvidia.github.io/TensorRT-Edge-LLM/0.11.1/user_guide/performance/performance-benchmarks.html 。官方代码每步全部重编码：local_planner/api.py:114。本仓库 fusion/results/local_planner.csv：缓存后 62/62 步动作一致，航点最大差 0.0019 mm",
+      "confidence": "inferred",
+      "impact": "G1 自带 Orin NX 上按 5 Hz 设计局部规划器，会占一半到四分之三的 GPU；10 Hz 不可行。必须实现按帧号的 GPU 特征缓存。"
+     },
+     {
+      "claim": "全局模型不能在 Orin NX 16GB 上运行：BF16 峰值显存 18.07–18.16 GiB；FP8 为 14.28 GiB，但 Orin 不支持 FP8 模型计算；自行拼 INT4 方案也要另加约 9.8 GiB，与系统、LIO、地图合计约 15.5–19 GB。",
+      "evidence": "LingBot-Navi 论文 arXiv 2611.35914 表 8、9；Edge-LLM 0.12.1 支持矩阵原文 “Jetson Orin does not run FP8 or FP4 model compute”；INT4 预算为推算（笔记 §6.3）",
+      "confidence": "inferred",
+      "impact": "全局模型必须放在 AGX Orin 64GB、Thor 或局域网 GPU 上异步运行；机载只保留局部规划器与传统规划。RTX 4060 8GB 也装不下，工作站需 24 GB 显存起。"
+     },
+     {
+      "claim": "空间记忆 token 排在图像和问题之前，其 KV 只取决于记忆本身，可跨图像、跨指令复用；但官方 LingBotNavi.predict() 没有传入缓存，每个请求都重新编码，且每生成一个 token 都整段重跑 32 层。",
+      "evidence": "navigation_transformer/checkpoint.py:33（memory_only_shared_prefix）；model/ego_blocks/backbone.py:246-256、291-325；generation.py:54-55、107-114 有缓存入口；api.py:158、188 未传；model/joint.py:350-380 与 backbone.py:375-379（cache_params=None）",
+      "confidence": "confirmed_by_source",
+      "impact": "直接用官方 Python 接口，Thor 上每个请求会多花约 3 s。接入时应自己持有 encoded_scenes 与 scene_memory_cache，按记忆版本缓存。"
+     },
+     {
+      "claim": "前缀复用和增量解码在结构上是精确的，条件是缓存边界不切在图像中间；修改任何一个记忆块，从第 2 级起所有块的 KV 都会变，无法增量追加记忆。",
+      "evidence": "scripts/prefix_test.py：未修改的官方 EgoBlockQwen35、8 层微型随机权重。追加文字或 78 个轨迹查询后前缀输出差 0；增量解码与整段重算最大差 2.4e-7；改图像末 token 使图像首 token 变 5.3e-3；改第 3 块后第 1、2 块第 1 级不变、第 2 级改变。真实权重未测",
+      "confidence": "confirmed_by_experiment",
+      "impact": "空间记忆应做成带版本号的后台重建加原子切换（论文：18.8k 点 Thor 3.0 s、A6000 1.9 s），不能每帧更新。真实权重上线前仍要量航点偏移。"
+     },
+     {
+      "claim": "现成推理框架不能直接复用 LingBot-Navi 的前缀：TensorRT Edge-LLM 的 KV 复用拒绝视觉双向注意力，且没有任何框架支持它的空间记忆编码器。Edge-LLM、vLLM、SGLang、llama.cpp、ORT GenAI、OpenVINO 都支持标准 Qwen3.5；NanoLLM 已停更。",
+      "evidence": "https://nvidia.github.io/TensorRT-Edge-LLM/0.12.1/user_guide/features/kv-cache-reuse.html （“Vision-bidirectional attention or block diffusion → Rejected”）；backbone.py:257-268；各框架核对的 commit 见笔记 §2.1",
+      "confidence": "confirmed_by_source",
+      "impact": "需要自己导出 5 个引擎：视觉塔、记忆编码、提示 prefill、单 token 解码、轨迹查询加流匹配，可参照 Edge-LLM 的 π0.5 拆图例程。"
+     },
+     {
+      "claim": "G1 PC2 的系统版本决定可用工具链：Edge-LLM 要 JetPack 7.2，MPS 要 6.1+，Super 档要 6.2+，NITROS 要 6+，ONNX Runtime 现成 GPU 包只有 JetPack 6 的目录。第三方资料显示出厂镜像可能是 JetPack 5.1.1（CUDA 11.4、TensorRT 8.5.2）。",
+      "evidence": "https://developer.nvidia.com/embedded/jetpack-sdk-511 ；https://pypi.jetson-ai-lab.io/ （只有 jp6 与 sbsa 目录）；镜像版本来自第三方转载的文件名，未经实机确认",
+      "confidence": "inferred",
+      "impact": "上机第一步先查 /etc/nv_tegra_release。若为 5.1.1，局部规划器走 ONNX 转 TensorRT 8.5，能否导出待验证；社区不建议刷机。"
+     },
+     {
+      "claim": "观测年龄约为推理耗时的 1.6–2.2 倍：推理 P50/P95 为 120/150 ms、相机 30 Hz、只取最新帧时，控制器所用结果的年龄 P50/P95/最大为 197/268/345 ms；M1 Pro 现状（671/731 ms）为 1110/1440/1640 ms；FIFO 队列运行 60 s 后年龄 P50 达 24 s。",
+      "evidence": "scripts/age_sim.py，纯时序仿真，推理耗时为输入假设，不含曝光与传输",
+      "confidence": "confirmed_by_experiment",
+      "impact": "所有感知和推理队列长度设为 1，延迟指标统计“使用时的观测年龄”而不是 FPS。Orin NX 上学习轨迹年龄目标 P95 ≤ 350 ms，超过 500 ms 作废。"
+     },
+     {
+      "claim": "官方局部规划器用“步数 × 固定间隔”推算时间戳并作为帧龄送入模型，参考图也按步数刷新，step() 没有真实时间参数。",
+      "evidence": "lingbot-navi 3036732 local_planner/api.py:100、:101、:109",
+      "confidence": "confirmed_by_source",
+      "impact": "异步丢帧后，模型看到的帧龄会系统性出错。实时适配层必须改写 step()，传入真实采集时刻。"
+     },
+     {
+      "claim": "局部规划器、全局请求和空间记忆特征都读取同一冻结视觉塔的 pooler_output，相机统一为 640×480 且精度一致时，一次前向可供三处使用。",
+      "evidence": "local_planner/vision.py:168；navigation_transformer/prompts.py:152-155；spatial_memory/features.py（默认画布 640×480）；local_planner/checkpoint.py:87 强制核对视觉权重指纹。两份权重逐位相同未下载核对",
+      "confidence": "confirmed_by_source",
+      "impact": "视觉编码应做成独立服务，按帧号发布特征，避免三个模块重复计算每张 443 GMAC。"
+     },
+     {
+      "claim": "旧轨迹的 SE(2) 重锚定、按年龄作废、到点刹停都已有先例，Staleness Deadlines（2026-11，仅仿真）还给出共形保证。未找到针对学习模型开环轨迹、同时计入其误差随年龄增长、记忆与地图版本不一致的拒绝判据。",
+      "evidence": "AsyncShield 2604.24086（去掉重锚定成功率 76.7% → 36.7%，仿真）；X-Nav 2611.17598；DiffWAM 2609.39763；NeuroSafeNav 2612.10030；Staleness Deadlines https://arxiv.org/abs/2611.26858 （全文已读：计划来自图规划器，机器人与行人状态已知）",
+      "confidence": "inferred",
+      "impact": "不要把重锚定、超时或有效期证书当创新点。应先用回放数据标定“航点误差随观测年龄”的曲线，这是工程和论文都缺的一项。"
+     },
+     {
+      "claim": "大模型与感知共用 GPU 会明显变慢：AGX Orin 上 Qwen3-4B 空载 10.0 tok/s，加 30 帧/秒感知负载后为 5.9 tok/s。Orin 上没有可靠的 GPU 隔离：MIG 只在 Thor，green context 官方只宣布给 Thor。",
+      "evidence": "https://arxiv.org/abs/2611.26858 §4；https://developer.nvidia.com/blog/whats-new-in-cuda-toolkit-13-0-for-jetson-thor-unified-arm-ecosystem-and-more ；https://docs.nvidia.com/cuda/cuda-programming-guide/04-special-topics/green-contexts.html",
+      "confidence": "claimed_by_paper",
+      "impact": "障碍检测与制动必须只靠 CPU 就能完成。单独测出的模型耗时不能直接用于整机预算，要带负载测。"
+     },
+     {
+      "claim": "视觉塔不能直接做 INT8：DINOv2-B 朴素 INT8 使 ImageNet 从 83.26 降到 19.20，专门的 PTQ 方法可恢复到 82.6–83.0。LingBot-Navi 用 FP8 时，全局路线偏移均值/P95/最大为 10.9/28.2/32.2 cm，局部为 1.6/5.9/11.6 cm。",
+      "evidence": "https://arxiv.org/abs/2510.04547 表 2；LingBot-Navi 论文表 9",
+      "confidence": "claimed_by_paper",
+      "impact": "默认 FP16/BF16。量化验收看航点偏移的 P95 和最大值；FP8 全局路线偏移与机器人安全余量同量级，执行前必须再查碰撞。"
+     },
+     {
+      "claim": "跨机应传 JPEG，不传视觉特征或 KV：640×480 视觉特征 1.54 MB/张，约为 JPEG（按 2 bit/像素假设约 77 KB）的 20 倍；记忆 KV 一次 4.9 Gbit。方案 D 上行约 3–20 Mbps，轨迹回传约 0.04 Mbps。",
+      "evidence": "scripts/bounds.py 按公式计算，JPEG 压缩率为假设值",
+      "confidence": "inferred",
+      "impact": "局域网带宽不是瓶颈，抖动和断网才是。远端自己编码记忆，机载按断网可独立运行设计。"
+     },
+     {
+      "claim": "ROS 2 loaned messages 对我们不可用：rmw_cyclonedds 不支持，PointCloud2 和 Image 等变长类型也不支持。同进程用 intra-process 加 unique_ptr，跨进程自建共享内存环形缓冲；IMU 队列不能设为 1。",
+      "evidence": "https://docs.ros.org/en/humble/How-To-Guides/Configure-ZeroCopy-loaned-messages.html ；https://docs.ros.org/en/humble/Tutorials/Demos/Intra-Process-Communication.html ；共享内存方案与具体队列深度为我的建议",
+      "confidence": "confirmed_by_source",
+      "impact": "雷达、图像处理节点尽量放进同一组件容器。图像 KEEP_LAST 1，IMU KEEP_LAST 约 200；机器人 DDS 域与局域网通信分开。"
+     },
+     {
+      "claim": "更快的远程 GPU 不一定带来更高成功率：TIC-VLA 在 Go2 真机上，Orin NX 25 W 动作 120 ms、VLM 4.8 s，成功率 0.75；笔记本 RTX 4060 为 0.85；远程 A6000 更快但只有 0.80。每任务仅 5 次，样本小。",
+      "evidence": "https://arxiv.org/abs/2602.02459 表 3",
+      "confidence": "claimed_by_paper",
+      "impact": "支持方案 D 的分工：快回路留在机载，局域网 GPU 只做慢速全局推理。"
+     }
+    ],
+    "open_questions": [
+     "待实机核实：G1 PC2 的 JetPack 版本、功耗档、GPU 实际频率，以及原厂服务占用的 CPU、内存、GPU（未找到公开数字）。",
+     "待实机核实：D435i 从曝光到帧可用的真实延迟（预算按 35/50 ms 估计）；运控对速度指令的响应滞后与制动减速度（停车距离按假设的 1 m/s² 计算）。",
+     "待实机核实：机器人 Wi-Fi 的往返时延、抖动和丢包。",
+     "Orin NX 上局部规划器的真实耗时与功耗没有任何实测，本文全部为推算；所引用的 Edge-LLM 基准页未写功耗档，换算有约 25% 的不确定性。",
+     "LingBot-Navi 航点误差随观测年龄的增长曲线未知，它是有效性检查的关键输入，需要用回放数据标定。",
+     "降低输入画布、JPEG 压缩、INT8 量化对 LingBot-Navi 航点偏移和闭环成功率的影响没有公开数据。",
+     "增量解码与前缀复用只用微型随机权重验证过结构，真实权重在 BF16/FP16 下的路线偏移待测。",
+     "视觉塔能否在 JetPack 5.1.1 自带的 TensorRT 8.5.2 上成功导出，待验证。",
+     "论文 Thor 单步 95 ms 所用的分辨率和图像数未说明；“未做逐图缓存”是我的推断。",
+     "未找到 Orin NX 上运行 VLM 的瓦数实测；InternVLA-N1 独立技术报告全文未能下载。",
+     "§5.3 的“未找到”只代表本次检索范围，最终以 novelty-search.md 的查重结论为准，该文件仍在更新。"
+    ]
+   },
+   {
+    "key": "novelty",
+    "failed": true
+   }
+  ],
+  "verdict": null
+ }
+}

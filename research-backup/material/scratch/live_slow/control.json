@@ -1,0 +1,105 @@
+{
+ "status": {
+  "index": 499,
+  "mode": "arrived",
+  "safety": "latched",
+  "reasons": [
+   "lidar_timeout",
+   "imu_timeout",
+   "robot_state_lost"
+  ],
+  "drift_sigma": 0.0,
+  "goal_sigma": 0.0,
+  "fsm_id": 500,
+  "adapter": null,
+  "events": [
+   [
+    23799.957,
+    "armed"
+   ],
+   [
+    23799.957,
+    "init -> active"
+   ],
+   [
+    23849.357,
+    "active -> hold (imu_timeout)"
+   ],
+   [
+    23850.257,
+    "latched robot_state_lost"
+   ],
+   [
+    23850.257,
+    "hold -> latched (lidar_timeout, imu_timeout, robot_state_lost)"
+   ]
+  ],
+  "lost": {}
+ },
+ "stages_ms": {
+  "guard_jitter": {
+   "n": 3232,
+   "p50": 0.127,
+   "p95": 0.231,
+   "p99": 0.592,
+   "max": 2.344
+  },
+  "safety": {
+   "n": 3232,
+   "p50": 1.644,
+   "p95": 2.683,
+   "p99": 4.041,
+   "max": 11.178
+  },
+  "scan_transport": {
+   "n": 553,
+   "p50": 18.675,
+   "p95": 23.49,
+   "p99": 27.249,
+   "max": 31.523
+  },
+  "wait_for_imu": {
+   "n": 553,
+   "p50": 0.023,
+   "p95": 0.039,
+   "p99": 0.072,
+   "max": 0.176
+  },
+  "lio": {
+   "n": 553,
+   "p50": 2.306,
+   "p95": 3.154,
+   "p99": 3.74,
+   "max": 10.899
+  },
+  "scan_to_local_map": {
+   "n": 553,
+   "p50": 38.199,
+   "p95": 45.416,
+   "p99": 48.789,
+   "max": 55.007
+  },
+  "local_map": {
+   "n": 499,
+   "p50": 15.713,
+   "p95": 19.654,
+   "p99": 21.164,
+   "max": 22.488
+  },
+  "local_plan": {
+   "n": 590,
+   "p50": 12.061,
+   "p95": 15.887,
+   "p99": 18.602,
+   "max": 21.259
+  },
+  "observation_age": {
+   "n": 2470,
+   "p50": 93.548,
+   "p95": 133.609,
+   "p99": 136.097,
+   "max": 136.234
+  }
+ },
+ "events": {}
+}

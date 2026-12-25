@@ -1,0 +1,14 @@
+r=150 mm: pairs 109044, endpoint lacks clearance 94.0%, both endpoints fine but disconnected 5.4%, solvable 0.6%
+r=200 mm: pairs 109138, endpoint lacks clearance 96.6%, both endpoints fine but disconnected 3.1%, solvable 0.2%
+r=300 mm: pairs 108619, endpoint lacks clearance 99.3%, both endpoints fine but disconnected 0.7%, solvable 0.0%
+one blocked 5 cm cell removes 44 centre cells at r=150 mm (away from the border)
+one blocked 5 cm cell removes 68 centre cells at r=200 mm (away from the border)
+one blocked 5 cm cell removes 136 centre cells at r=300 mm (away from the border)
+P(cell blocked by floor noise alone) for n returns per 5 cm cell, sigma_z:
+  sigma 8 mm: n=4: 0.04%, n=8: 0.07%, n=20: 0.18%, n=100: 0.88%
+  sigma 10 mm: n=4: 0.54%, n=8: 1.07%, n=20: 2.67%, n=100: 12.64%
+  sigma 12 mm: n=4: 2.46%, n=8: 4.86%, n=20: 11.71%, n=100: 46.36%
+  sigma 15 mm: n=4: 8.79%, n=8: 16.82%, n=20: 36.89%, n=100: 89.99%
+  sigma 20 mm: n=4: 24.16%, n=8: 42.49%, n=20: 74.91%, n=100: 99.90%
+A* on 400x400 cells (20 m square), forced detour: 932 steps, 0.31 s; clearance 0.02 s
+A* on 800x800 cells (40 m square), forced detour: 1932 steps, 1.73 s; clearance 0.12 s

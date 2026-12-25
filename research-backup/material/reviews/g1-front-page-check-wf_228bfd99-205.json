@@ -1,0 +1,1204 @@
+{
+ "name": "g1-front-page-check",
+ "summary": "Five independent readers check the new GitHub front page before it goes to main: numbers (twice), links, an outside reader, pictures and licences",
+ "result": [
+  {
+   "key": "numbers_zh",
+   "findings": [
+    {
+     "where": "/home/user/wt/main/README.md:55, /home/user/wt/main/README.en.md:55, and the matching row in /home/user/wt/main/BENCHMARKS.md section 5",
+     "quote": "只用雷达时 10 次全部碰到，加上原厂深度相机后 10 次全部绕开",
+     "problem": "True for code f74d335 only. With the published code the LiDAR-only robot hit the object 8 times out of 10, not 10. BENCHMARKS.md shows a third, older result (1 arrived, 9 touched, 5 fell).",
+     "evidence": "/tmp/claude-0/s/952302915169/scratchpad/final/r2/near.txt (finished 10:10 UTC, seeds 1000-1009): 'low without 10 runs, 2 arrived, 8 touched, 7 fell' and 'low with 10 runs, 10 arrived, 0 touched'. r1 near.txt: 10 of 10 touched, 6 fell; with camera 10 of 10 arrived.",
+     "severity": "wrong",
+     "fix": "zh: 在脚前放 8–20 厘米高的东西再起步，只用雷达时 10 次碰到 8 次，加上原厂深度相机后 10 次全部绕开。 | en: With something 8–20 cm high placed there before the first step, the robot hit it 8 times out of 10 with the LiDAR alone and avoided it 10 times out of 10 with the factory depth camera. | BENCHMARKS row: 到达 2，碰到 8，其中摔倒 7 | 到达 10，碰到 0"
+    },
+    {
+     "where": "/home/user/wt/main/README.md:119, /home/user/wt/main/README.en.md:119; the same remedy is named in ARCHITECTURE.md:320 and BENCHMARKS.md:194",
+     "quote": "目前只能靠人标出禁行区 / For now a person has to mark such areas.",
+     "problem": "The software has no way to mark an area as off limits, so the described workaround does not exist.",
+     "evidence": "Searching realtime/ for 禁行, no-go, keep-out, forbidden, zone and polygon finds nothing. The mapping process accepts only goto, explore, find, cancel, save and status (realtime/runtime/processes.py, _request). GlobalGrid has no such method and the viewer has only camera buttons. ARCHITECTURE.md:320 itself says 没有专门处理.",
+     "severity": "wrong",
+     "fix": "zh: **玻璃和镜面**会让雷达穿透或看到虚像。目前没有专门处理，软件里也还不能标禁行区，只能避开这些地方。 | en: **Glass and mirrors** let the laser through or show things that are not there. Nothing handles them yet, and areas cannot be marked as off limits, so such places have to be avoided."
+    },
+    {
+     "where": "/home/user/wt/main/docs/images/realtime/overview.{zh,en}.{light,dark}.svg, bottom line (last text in overview() of /home/user/wt/main/docs/figures/charts.py)",
+     "quote": "实线是每台机器人上都有的部分。虚线是可选的模型和还没有在真机上走通的一步。 / Solid: always on the robot. Dashed: optional models, and the one step that has not been tried on a real robot.",
+     "problem": "Says that only one step is untested on a real robot, so everything else would have been tried. Nothing has.",
+     "evidence": "README.md:7 '没有在真机上运行过'; BENCHMARKS.md states that there is no experiment on a real robot; docs/realtime/g1-adapter.md '没有接触过真机'.",
+     "severity": "wrong",
+     "fix": "zh: 实线是必需的部分，虚线是可选的模型和发给真机的指令。整套系统都还没有在真机上运行过。 | en: Solid: required. Dashed: optional models, and commands to a real robot. None of it has run on a real robot yet."
+    },
+    {
+     "where": "/home/user/wt/main/README.md:23, /home/user/wt/main/README.en.md:23",
+     "quote": "走 20 秒，不用标定板，与数据集标定差 0.06–0.11°",
+     "problem": "This is the result of one good 20-second stretch (40-60 s). Other stretches of the same recording are worse, and the page itself gives 0.13° in line 42.",
+     "evidence": "docs/realtime/calibration.md 4.1 is the single stretch 40-60 s. Table 4.2 covers six stretches: mean and spread per axis combine to about 0.12° for one camera and 0.21° for the other (my calculation from the table). Table 4.3 gives 0.06-0.22°. /tmp/claude-0/s/952302915169/scratchpad/show/found.txt: (-0.123, 0.003, 0.043)° = 0.13°.",
+     "severity": "wrong",
+     "fix": "zh: 走 20 秒，不用标定板，与数据集标定差约 0.1–0.2° | en: 20 s of walking, no target, about 0.1–0.2° from the dataset's calibration"
+    },
+    {
+     "where": "/home/user/wt/main/README.md:28, /home/user/wt/main/README.en.md:28, with /home/user/wt/main/BENCHMARKS.md sections 5 and 6",
+     "quote": "测试条件、失败的次数和复现命令都在实测数据里",
+     "problem": "Not true yet. BENCHMARKS.md still shows the older 24/24, 23/23 and 1/9 results. The office runs from new starting points, the contact with a pedestrian and the present low-object result are missing.",
+     "evidence": "BENCHMARKS.md sections 5 and 6 compared with /tmp/claude-0/s/952302915169/scratchpad/final/r1_f74d335 and final/r2. Finished in r2 at 10:18 UTC: office 40 of 40 arrived, no contact, no fall, median path 12.9 m (seeds 1000-1039); low objects as in the first finding; step-down edge 10 of 10 with and without the camera.",
+     "severity": "wrong",
+     "fix": "Put the final r2 tables, with the falls, into BENCHMARKS.md sections 5 and 6 before publishing. The sentence can then stay as it is. zh: 测试条件、失败的次数和复现命令都在[实测数据](BENCHMARKS.md)里。 | en: Test conditions, failures and the commands to repeat every test are in the [measurements](BENCHMARKS.md)."
+    },
+    {
+     "where": "/home/user/wt/main/docs/figures/README.md, row calibration.*.webp, and /home/user/wt/main/BENCHMARKS.md:117",
+     "quote": "标定只用前 20 s / 用前 20 s 自动标定",
+     "problem": "The calibration did not use the first 20 s but the stretch from 30 to 50 s of the recording. That stretch lies inside the 70 s on which the photos are scored, and 5 of the 71 held-out photos were also used for the calibration. They were held out of the colouring only.",
+     "evidence": "Session record of the call: calibrate.py found.npz 2.0 30 20 (arguments OUT DEG START LENGTH). The image cache holds 510 photos = (30+20+1)*10. Repeating its selection gives 37 photos between no. 301 and 497, as many as found.txt reports, and nos. 350, 420, 430, 470 and 480 are also held out. The same comparison on a separate stretch is in docs/realtime/calibration.md:259 (26.88 against 26.89 dB).",
+     "severity": "wrong",
+     "fix": "zh: 标定只用第 30–50 秒 (figures/README.md); 用第 30–50 秒自动标定 (BENCHMARKS.md) | en: calibrated with seconds 30–50 only. These two files are in Chinese only; README line 42 can keep 20 秒行走数据."
+    },
+    {
+     "where": "/home/user/wt/main/docs/figures/README.md, row map-growth.webp",
+     "quote": "全程，体素 3 cm，每 0.4 s 融合一张照片，每 4 s 画一帧",
+     "problem": "The animation does not show the whole recording. It stops at 308 s of 344 s.",
+     "evidence": "/tmp/claude-0/s/952302915169/scratchpad/show/compose.py keeps only frames up to index 153. The last frame reads '308 s 160 m 2.57 M voxels'. grow3.npz covers 344.4 s and 164.9 m.",
+     "severity": "wrong",
+     "fix": "zh: 前 308 秒（整段 344 秒），体素 3 cm，每 0.4 s 融合一张照片，每 4 s 画一帧 | en: first 308 of 344 seconds, 3 cm voxels, one photo fused every 0.4 s, one frame every 4 s"
+    },
+    {
+     "where": "/home/user/wt/main/ARCHITECTURE.md:321 (README.md:120 is right)",
+     "quote": "仿真中 5 mm 细绳在 2 m 外只有约三成被标为障碍",
+     "problem": "Wrong source. The rope result comes from the real quadruped recording. No rope was ever simulated.",
+     "evidence": "BENCHMARKS.md:189 labels the same numbers 真实·四足; research-log.md item 24; raw log /tmp/claude-0/s/952302915169/scratchpad/rope_1.txt (0.68, 0.41, 0.27). realtime/simulation contains no rope.",
+     "severity": "wrong",
+     "fix": "zh: 真实录制（四足机器人）里，5 mm 细绳在 2 m 外只有约三成被标为障碍。 | en: in a real quadruped recording, a 5 mm rope more than 2 m away was marked as an obstacle in only about three scans out of ten."
+    },
+    {
+     "where": "/home/user/wt/main/README.md:54, /home/user/wt/main/README.en.md:54",
+     "quote": "换新起点后出现过一次接触，是行人走进了已经站住的机器人 / after it had stopped",
+     "problem": "The number of new starting points is missing, and the robot had not stopped: it had not left its starting place yet.",
+     "evidence": "r1 loop_crossing_0.txt: 7 new starts (seeds 100-106), 6 clean, seed 103 touched by walker_0 at 6.67-7.12 s (robot speed 0.03 m/s) and 7.99-8.25 s, no fall. r2 at 10:18 UTC: 6 of 6 without contact, still running. Older code had 28 of 30 without contact (research-log.md item 49).",
+     "severity": "misleading",
+     "fix": "zh: 换 7 个新起点再试，有 1 次被行人撞上，那时机器人还没离开起点。 | en: With 7 new starting points there was one contact: a pedestrian walked into the robot before it had left its starting place. | Replace both numbers with the r2 counts when that run has finished."
+    },
+    {
+     "where": "/home/user/wt/main/README.md:93, /home/user/wt/main/README.en.md:93, first sentence",
+     "quote": "不撞人、不摔倒只依赖雷达、IMU 和关节状态 / Not hitting anyone and not falling depend only on LiDAR, IMU and joint data.",
+     "problem": "Reads like a guarantee and contradicts line 55: with these sensors alone the robot hits low objects at its feet and falls.",
+     "evidence": "README.md:55; r2 near.txt: 8 of 10 touched and 7 fell without the depth camera.",
+     "severity": "misleading",
+     "fix": "zh: 定位、避障和停车只用雷达、IMU 和关节状态，脚前的矮物要另加深度相机。 | en: Localisation, avoidance and stopping use only LiDAR, IMU and joint data. Low objects at the feet also need the depth camera."
+    },
+    {
+     "where": "/home/user/wt/main/README.md:34, /home/user/wt/main/README.en.md:34, and BENCHMARKS.md section 3",
+     "quote": "整段录制留出 334 张这样的照片，与地图对比的峰值信噪比是 23.8 dB",
+     "problem": "Only coloured map points are compared, and the brightness of each photo is matched to the map first. Readers will take the number for the whole-picture value used in papers, which is a harder test.",
+     "evidence": "realtime/benchmarks/fusion_grandtour.py:74 keeps only points with at least two views. realtime/cpp/src/color_map.cpp:326-343 estimates a gain per colour channel from this photo before the comparison. show/whole.txt: 23.778 dB, 334 photos.",
+     "severity": "misleading",
+     "fix": "zh: 整段录制留出 334 张这样的照片。只比较地图里有颜色的点，并先校正每张照片的亮度，峰值信噪比是 23.8 dB。 | en: Over the whole recording, 334 photos were held out like this one. Compared only at the coloured points of the map, after matching the brightness of each photo, they reach a peak signal-to-noise ratio of 23.8 dB. | Add the same condition to BENCHMARKS.md section 3."
+    },
+    {
+     "where": "/home/user/wt/main/README.md:42 (and the pictures in lines 32 and 40), /home/user/wt/main/README.en.md:42",
+     "quote": "留出照片的峰值信噪比从 22.1 dB 回到 25.1 dB，直接用数据集的标定是 25.2 dB",
+     "problem": "These numbers come from other data than the 23.8 dB a few lines above: the first 70 s, 71 photos and 2 cm voxels instead of the whole recording, 334 photos and 3 cm. Without that, 25.2 dB and 23.8 dB for the same calibration contradict each other. The page never says that both comparison pictures use 2 cm voxels, while the default is 5 cm.",
+     "evidence": "BENCHMARKS.md:114-117; close.npz, close_wrong.npz and close_found.npz in /tmp/claude-0/s/952302915169/scratchpad/show (voxel 0.02, 71 held out); whole.npz (voxel 0.03, 334 held out); realtime/cpp/include/g1rt/color_map.hpp:27 voxel = 0.05.",
+     "severity": "misleading",
+     "fix": "zh: 前 70 秒里留出的 71 张照片，峰值信噪比从 22.1 dB 回到 25.1 dB，直接用数据集的标定是 25.2 dB。两组对比图的体素都是 2 厘米。 | en: The 71 photos held out of the first 70 seconds went from 22.1 dB back to 25.1 dB. The dataset's own calibration reaches 25.2 dB. Both comparison pictures use 2 cm voxels."
+    },
+    {
+     "where": "/home/user/wt/main/README.md:38 and 42, /home/user/wt/main/README.en.md:38 and 42",
+     "quote": "相机装歪了，走一段就能自己改正 / A crooked camera corrects itself after a short walk; 左图故意把相机转歪 2°",
+     "problem": "By default the running system only warns and keeps the old calibration. The picture comes from a separate calibration run. The starting value must be within about 3°. Nobody turned a camera either: the stored calibration was changed, as the English text says and the Chinese text does not.",
+     "evidence": "realtime/runtime/app.py:435 default 'watch'; docs/realtime/calibration.md section 5.4 and section 4.1 (3° converges, 4° does not); show/real.py multiplies T_imu_cam by a 2° rotation; show/calibrate.py calls refine().",
+     "severity": "misleading",
+     "fix": "zh heading: 相机装歪了，走一段就能算出偏差; text: 左图故意把相机的标定改错 2°，……右图先用 20 秒行走数据自动标定（起始偏差须在约 3° 以内），剩余误差 0.13°。 | en heading: A short walk shows how far the camera is off; text: On the right the system first calibrated itself with 20 seconds of walking, which left an error of 0.13°. The starting value has to be within about 3°."
+    },
+    {
+     "where": "/home/user/wt/main/README.md:73, /home/user/wt/main/README.en.md:73, last sentence",
+     "quote": "只有把它的答案当参考、由雷达规划器决定怎么走，才在晚到 1.2 秒时仍然全部到达",
+     "problem": "The comparison without a model is missing. The robot arrives just as often and as fast without one, so the test shows that the hint does no harm, not that it helps.",
+     "evidence": "/tmp/claude-0/s/952302915169/scratchpad/md/eval.jsonl recounted: no model 10 of 10, hint 10/10/10. BENCHMARKS.md section 8: median 66.0 s without a model, 67.0-67.1 s with the hint.",
+     "severity": "misleading",
+     "fix": "Add after the sentence. zh: 不用模型也是 10 次全部到达，用时几乎一样，所以这种用法不添乱，但还看不出好处。 | en: Without a model the robot also arrived 10 times out of 10 in almost the same time, so the hint does no harm but has shown no benefit yet."
+    },
+    {
+     "where": "/home/user/wt/main/README.md:26 and 64, /home/user/wt/main/README.en.md:26 and 64",
+     "quote": "从雷达看到，到放行指令 / From LiDAR scan to released command",
+     "problem": "The time starts at the END of a scan. The first points of that scan are up to 100 ms older, so 'seen by the LiDAR to command' is longer than the numbers given.",
+     "evidence": "BENCHMARKS.md section 7: '雷达帧结束 → 指令放行 90/138/150/190' and '一帧里最早的点还要再早 100 ms'.",
+     "severity": "misleading",
+     "fix": "zh, table: 从一帧雷达扫完，到放行指令; line 64, add: 一帧里最早的点还要再早 100 毫秒。 | en, table: From the end of a LiDAR scan to the released command; line 64, add: The first points of a scan are up to 100 ms older still."
+    },
+    {
+     "where": "/home/user/wt/main/README.md:25, /home/user/wt/main/README.en.md:25",
+     "quote": "在没去过的办公室找灭火器，10 次找到 9 次",
+     "problem": "All ten searches began at the same place and differed only in the noise, with a limit of 240 s. The reader will think of ten different situations.",
+     "evidence": "/tmp/claude-0/s/952302915169/scratchpad/fo/multi2.jsonl: task 'new', 10 runs, all with start [0, 0, 0], 9 found, median 156 s. BENCHMARKS.md:373-378: '10 次都从同一位置出发，只有噪声不同', '没找到的 3 次都是时间用完'.",
+     "severity": "misleading",
+     "fix": "zh: 没有地图，每次从同一处出发找灭火器，10 次在 240 秒内找到 9 次 | en: 9 of 10 searches for a fire extinguisher within 240 s, all from the same starting point, without a map"
+    },
+    {
+     "where": "/home/user/wt/main/README.md:14 (also the alt text in line 11), /home/user/wt/main/README.en.md:14, and /home/user/wt/main/docs/figures/README.md",
+     "quote": "右下角是它当时拍到的画面 / the inset is what its camera saw at that moment; 个别时刻沿用上一张",
+     "problem": "17 of the 77 frames show an older photo, because photos with people in them were replaced by the previous one. That is more than 个别时刻.",
+     "evidence": "/tmp/claude-0/s/952302915169/scratchpad/show/compose.py, set 'people' and variable 'held'; counted over the 77 frames of the animation.",
+     "severity": "misleading",
+     "fix": "zh: 右下角是它的相机画面，有人入镜时停在上一张; figures/README.md: 77 帧里有 17 帧沿用上一张 | en: the inset is its camera picture, held on the previous photo while people are in view"
+    },
+    {
+     "where": "/home/user/wt/main/README.md:7 and 114, /home/user/wt/main/README.en.md:7 and 114",
+     "quote": "下面的结果来自公开的真实录制和仿真 / The results below come from public recordings of real robots and from simulation",
+     "problem": "The office map with 2,048,386 points further down comes from the project's own recording, which is not public. The Chinese line 114 does not say whose recording it is.",
+     "evidence": "NOTICE excludes the office data and recordings; docs/offline-fusion.md '仓库不提供原始视频、完整雷达录制'; README.en.md:114 says 'our office'; examples/office.npz is a different, small sample.",
+     "severity": "misleading",
+     "fix": "zh line 7: 实时系统的结果来自公开的真实录制和仿真，每一项都写明来源。 zh line 114: 上图是我们自己录的办公室（录制未公开），共 2,048,386 个雷达点，其中 23.8% 找到了可以复核的照片颜色。 | en line 7: The results of the real-time system come from public recordings of real robots and from simulation, and each one names its source. en line 114: The picture shows 2,048,386 measured points of our own office (recording not public), 23.8% of which received a photo colour that can be checked."
+    },
+    {
+     "where": "/home/user/wt/main/docs/images/realtime/overview.{zh,en}.{light,dark}.svg, adapter box (docs/figures/charts.py)",
+     "quote": "断联后机器人自行归零 / silence stops the robot; 急停和接管随时有效 / E-stop always works",
+     "problem": "States the behaviour of the real robot as a fact. It was tested only against a simulated robot, and the project's own checklists still list it as open.",
+     "evidence": "ARCHITECTURE.md section 7: '运动服务端 duration 到期后停止（行为待实机核实）'. docs/realtime/g1-adapter.md section 6: '固件是否真的会停待实机核实', section 7: open items on a lost remote control, on how long L2+B must be held, and on who wins when remote and program both send.",
+     "severity": "misleading",
+     "fix": "zh: 断联后应自行停下，待核实; 急停或接管时停发指令 | en: stop on silence untested; obeys E-stop, takeover"
+    },
+    {
+     "where": "/home/user/wt/main/docs/figures/README.md, third bullet under the museum pictures",
+     "quote": "为了看清室内，动图里不画 1.6 m 以上的部分",
+     "problem": "The limit is 1.6 m above the LiDAR, not above the floor. Everything up to about 2.5 m above the floor is drawn.",
+     "evidence": "/tmp/claude-0/s/952302915169/scratchpad/show/hero.py:32 keeps z < 1.6 in the map frame, whose zero is the LiDAR at the start. In whole.npz the floor along the path lies at -0.72 to -0.96 m.",
+     "severity": "misleading",
+     "fix": "zh: 为了看清室内，动图里不画离地约 2.5 m 以上的部分 | en: parts more than about 2.5 m above the floor are left out of the animation"
+    },
+    {
+     "where": "/home/user/wt/main/README.md:24 and 53, /home/user/wt/main/README.en.md:24 and 53",
+     "quote": "35 个从没用过的起点全部到达，没有碰撞，路程中位 11 米",
+     "problem": "Only the starting points are new. The layout and the goal are fixed and were used during development. The three bullets in lines 53-55 also do not say that they are simulated. The numbers are right for f74d335 and are now replaced by the finished run of the published code.",
+     "evidence": "realtime/simulation/world.py, office(): fixed walls, furniture and goal (11.3, 2.4). realtime/benchmarks/closed_loop_batch.py replaces only world.start. r1: 35 of 35, median 11.24 m. r2, finished: 40 of 40, no contact, no fall, median 12.9 m.",
+     "severity": "unclear",
+     "fix": "zh line 53: **仿真办公室**，有门洞和家具，布局和目标点调试时用过。从 40 个没用过的起点出发全部到达，没有碰撞，路程中位 13 米。 zh line 24: 40 个新起点全部到达，没有碰撞 | en line 53: **Simulated office** with doors and furniture. Layout and goal were used during development. From 40 starting points never used before, the robot always arrived without a collision, over a median of 13 metres. en line 24: 40 of 40 new starting points, no collision | Lines 54 and 55: begin with 同样在仿真里 / also simulated."
+    },
+    {
+     "where": "/home/user/wt/main/README.md:51, /home/user/wt/main/README.en.md:51",
+     "quote": "163 秒后走到灭火器前确认，位置误差 0.1 米 / confirms it, 0.1 m from the true position",
+     "problem": "The last picture shows 170 s, because its clock starts at power-on and not with the search. The English can be read as the robot standing 0.1 m from the extinguisher; it stands 1.45 m away, and 0.1 m is the error of the computed position. The simulated detector is not mentioned here.",
+     "evidence": "docs/images/realtime/closed-loop-still.webp shows '170 s'. show/find0.txt: time_s 169.8, duration_s 163.0, error_m 0.096, robot_to_thing_m 1.45.",
+     "severity": "unclear",
+     "fix": "zh: 从开始找起 163 秒，它走到灭火器前，由模拟的检测器确认，算出的位置差 0.1 米，途中没有碰撞。 | en: 163 seconds after the search began it stands in front of the extinguisher, and the simulated detector confirms it. The computed position is off by 0.1 m, and there was no collision on the way."
+    },
+    {
+     "where": "/home/user/wt/main/README.md:73, /home/user/wt/main/README.en.md:73",
+     "quote": "给它的路线被堵住时，56% 的预测仍然撞过去",
+     "problem": "No source and no sample size, although line 7 promises a source for every result.",
+     "evidence": "BENCHMARKS.md:297-298: 真实·四足, 44 places.",
+     "severity": "unclear",
+     "fix": "zh: 在四足机器人的真实录制里试了 44 处，给它的路线被堵住时，56% 的预测仍然撞过去 | en: at 44 places in a real quadruped recording, 56% of its predictions still ran into the obstacle when the given route was blocked"
+    },
+    {
+     "where": "/home/user/wt/main/README.md:93, /home/user/wt/main/README.en.md:93, second sentence",
+     "quote": "相机坏了，只是地图不再上色 / the map simply stops gaining colour",
+     "problem": "The search for objects by name also needs the camera and stops too.",
+     "evidence": "realtime/runtime/search.py:183, 396 and 432: after silent_time = 90 s without an answer the search ends as UNCONFIRMED. ARCHITECTURE.md section 7 says the same for a silent detector.",
+     "severity": "unclear",
+     "fix": "zh: 相机坏了，地图不再上色，也不能按名字找东西，走路不受影响。 | en: If the camera fails, the map gains no more colour and searches by name stop, but walking is not affected."
+    },
+    {
+     "where": "/home/user/wt/main/docs/images/realtime/overview.{zh,en}.{light,dark}.svg, headings of the two process boxes (docs/figures/charts.py)",
+     "quote": "被杀后重启，从存盘恢复 / restarts from its stored map; 别的进程卡住也照常工作 / runs on if the others stall",
+     "problem": "The stored map exists only when the program is started with --autosave, which is off by default. If the adapter process stalls, the control process gets no sensor data and stops the robot.",
+     "evidence": "realtime/runtime/app.py:442 (--autosave without a default) and Revival, lines 265-302. ARCHITECTURE.md section 3 (the adapter supplies IMU, scans and robot state) and section 7 (no scan for 0.30 s: hold).",
+     "severity": "unclear",
+     "fix": "zh: 被杀后重启，可从存盘恢复; 建图或模型卡住也照常工作 | en: restarts, can reload its saved map; runs on if mapping stalls"
+    },
+    {
+     "where": "/home/user/wt/main/README.md:20, /home/user/wt/main/README.en.md:20",
+     "quote": "六段路线，误差 1.1–9.1 厘米",
+     "problem": "The kind of error is not named. It is an average over the route after the best alignment, while the next row gives the error at the end point. The two rows cannot be compared.",
+     "evidence": "BENCHMARKS.md section 1: 'ATE 为棱镜位置误差的均方根，刚体对齐……略偏乐观'.",
+     "severity": "unclear",
+     "fix": "zh: 六段路线，均方根误差 1.1–9.1 厘米 | en: 1.1–9.1 cm RMS error on six routes"
+    },
+    {
+     "where": "/home/user/wt/main/README.md:36, /home/user/wt/main/README.en.md:36",
+     "quote": "多次看到的颜色取一致的部分 / the odd ones are left out",
+     "problem": "Colours that disagree are not removed. They get a small weight.",
+     "evidence": "realtime/cpp/src/color_map.cpp:444-445: 'if (diff * diff > lim2) wgt *= lim2 / (diff * diff) * 0.25f;'",
+     "severity": "cosmetic",
+     "fix": "zh: 多次看到的颜色加权平均，差得多的几乎不算 | en: where several views disagree, the odd ones count very little"
+    },
+    {
+     "where": "/home/user/wt/main/README.md:97, /home/user/wt/main/README.en.md:97",
+     "quote": "CMake、Ninja、C++17 编译器和 Eigen（Ubuntu 上是 `apt install cmake ninja-build g++ libeigen3-dev`）",
+     "problem": "Ninja is not used. The build takes CMake's default on Linux, which needs make. The first command also needs git.",
+     "evidence": "realtime/run.sh:42-43 calls 'cmake -S ... -B ...' without -G and then 'cmake --build'. CMAKE_GENERATOR is set nowhere in the repository.",
+     "severity": "cosmetic",
+     "fix": "zh: 准备好 Linux、git、[uv](https://docs.astral.sh/uv/)、CMake、make、C++17 编译器和 Eigen（Ubuntu 上是 `apt install git cmake make g++ libeigen3-dev`）。 | en: only Linux with git, [uv](https://docs.astral.sh/uv/), CMake, make, a C++17 compiler and Eigen (on Ubuntu `apt install git cmake make g++ libeigen3-dev`)."
+    },
+    {
+     "where": "/home/user/wt/main/ARCHITECTURE.md:205 against README.md:73",
+     "quote": "局部规划器的轨迹怎么用，比较过六种",
+     "problem": "README and the chart speak of five ways. The sixth row of the table is the run without a model, which is not a way to use one.",
+     "evidence": "BENCHMARKS.md:309-316 and md/eval.jsonl: five ways plus 'none'.",
+     "severity": "cosmetic",
+     "fix": "zh: 局部规划器的轨迹怎么用，比较过五种，另有不用模型的对照 | en: five ways to use the local planner's path were compared, plus runs without a model"
+    }
+   ],
+   "checked_ok": [
+    "Line numbers are those of /home/user/wt/main/README.md. L5, L7: LiDAR, IMU and leg joints are enough for localisation and avoidance; the wall-clock runs used 4 x86 cores and no GPU; the robot interface starts in shadow mode and needs --live and further conditions to move anything.",
+    "L14: MID-360 mounted upside down on a quadruped, 3 cm voxels in the animation and 5 cm by default, 160 m at the last frame, path computed by this system without the dataset's reference poses, pictures rendered afterwards.",
+    "L20: 1.11, 1.71, 2.13, 3.00, 8.01 and 9.12 cm in BENCHMARKS.md section 1 and the research log.",
+    "L21: show/corridor.txt gives 426.2 m, 1.335 m at the end and 0.009 m after the place was recognised; real G1 recording.",
+    "L22, L84 and the dropout chart: recounted from the raw logs, 61, 11, 6 and 4 of 68 before and 68 of 68 now for 0.2, 0.6, 1.0 and 2.0 s; the criterion (3 s later, 10 cm, 3°) matches dropout.py. After more than 2 s the odometry starts anew, the old map is put aside and an operator has to release the robot (ARCHITECTURE.md:154, deployment.md:237).",
+    "L24, L53 for code f74d335: 35 of 35 arrived, no contact, no fall, median 11.24 m. The published code gives 40 of 40, no contact, no fall, median 12.9 m.",
+    "L25: 9 of 10 found, median 156 s, confirmed in the raw log fo/multi2.jsonl; simulated detector is named in the table.",
+    "L32-34: photo 440 was not used for the map; 334 photos and 23.778 dB; number 6, spokes and film strip are visible where the text says.",
+    "L36: shape from the LiDAR only, surfaces hidden in a photo stay uncoloured from that photo, no neural network, no frame-by-frame registration.",
+    "L42: 22.125, 25.054 and 25.167 dB, 0.13° left, 20 s of data; the robot walked 5.2 m in that stretch; by default the monitor only warns.",
+    "L51: search 163.0 s, error 0.096 m, no collision, about 15.5 times real speed, walls drawn up to 0.42 m above the floor.",
+    "L54: three pedestrians, two of which never give way (world.py); 23 of 23 with starts that were also used for tuning, as the text says.",
+    "L55: the floor is invisible to the LiDAR within about 0.86-0.9 m; with the depth camera 10 of 10 in both evaluations.",
+    "L61, L64 and the latency chart: recomputed as the worst of three runs, 2.5, 12.2, 18.0, 42.1 and 89.8 ms, P95 138, P99 150, maximum 190 ms; simulation and 4 CPU cores are named; about half of the last row is waiting.",
+    "L70, L73, L75 and the model chart: recounted from md/eval.jsonl, hint 10/10/10, from the pose of the picture 10/9/8, from arrival 7/9/4, held velocity 8/7/0, stop if invalid 5/6/0; no pedestrians, ideal predictor and tuning starts are stated; 936 ms per step on 4 CPU threads; the suggested route is only displayed by default.",
+    "L93: the robot follows its last route for at most 5 s when mapping hangs (guidance_timeout = 5.0), a lost remote model does not affect walking, and the listed protections exist in the code.",
+    "L99-108: the commands, the options and port 8765 exist; no part of realtime/ needs a graphics driver.",
+    "L114 and docs/images/office-coverage.png: 486,630 of 2,048,386 points = 23.8%.",
+    "L118: no real robot, no Orin NX, no GPU timing; the anchor to the checklist in deployment.md exists. The anchors for ARCHITECTURE.md sections 5.3 and 7 exist too.",
+    "L120: raw log rope_1.txt gives 0.27 at 2-2.5 m from the real recording. The rope is 7 to 8 pixels thick in photo 440 at a measured distance of 0.8-0.9 m, which is 5 to 6 mm, so 5 毫米粗 is right.",
+    "L121, L122: agree with BENCHMARKS.md and ARCHITECTURE.md.",
+    "L142: NOTICE and datasets.md agree with the licences named in the text.",
+    "The labels in latency, model-delay and dropout SVGs match the CSV files in docs/figures/data and the text, in both languages; light and dark versions carry the same text; the published animations are identical to the rendered originals."
+   ],
+   "not_checked": [
+    "The pedestrian runs of the published code: 6 finished at 10:18 UTC, all without contact, the rest still running. The map recognition runs of the same evaluation were not compared, because README gives no number for them.",
+    "External links and the licence texts on other websites (no network access used). Agreement was checked only inside the repository.",
+    "The setup, build, download and simulation commands were read but not executed, as instructed.",
+    "Values confirmed only in BENCHMARKS.md or the research log and not in raw logs of the final code: 2.13, 3.00, 8.01 and 9.12 cm in L20 (older logs show 2.18, 3.00, 12.25 and 9.18), 56% and 936 ms in L73.",
+    "The statement that the simulated IMU is less noisy than the real one (L118) was compared with the documents only, not measured again."
+   ]
+  },
+  {
+   "key": "numbers_en",
+   "findings": [
+    {
+     "where": "/home/user/wt/main/README.en.md:54, README.md:54 (pedestrians); BENCHMARKS.md:226",
+     "quote": "With new starting points there was one contact, when a pedestrian walked into the robot after it had stopped. / 换新起点后出现过一次接触，是行人走进了已经站住的机器人。",
+     "problem": "The number of runs is missing (r1: 1 of only 7). With the published code there are already 2 contacts in 26 runs, and the robot fell in one of them; the page mentions no fall. The r1 contact did not happen after the robot had stopped but before its first step, and the r1 starting points were not new.",
+     "evidence": "r1 loop_crossing_0.txt, seed 103: contact at 6.665 s; its trace (crossing_103.npz) shows the first non-zero command at 6.3 s and less than 0.07 m of movement. The start poses of seeds 100-106 are identical in scratchpad/b2_crossing.txt and rr4b.txt of 23 Dec, which have contacts at seeds 103 and 109 (the 22/24 of BENCHMARKS.md:226). r2 at 10:25, 26 of 40 runs: contact at seeds 1009 and 1014, seed 1014 'fallen': true. In both traces the robot stopped about 1 s earlier on the walking line of walker_0, who never gives way (robot speed at contact 0.08 and 0.04 m/s).",
+     "severity": "wrong",
+     "fix": "With the final r2 counts (at 10:25: 2 contacts, 1 fall in 26 runs): EN 'In 40 runs from new starting points, pedestrians walked into the robot 2 times. Both times it had stopped in the way of someone who never gives way, and once it fell.' ZH '换 40 个新起点再跑，有 2 次被行人撞到：机器人停在了从不让路的行人要走的路上，其中 1 次摔倒。' If r1 stays: EN 'In 7 more runs there was one with contact: a pedestrian walked into the robot before it had taken its first step.' ZH '另外 7 次里有 1 次接触：机器人还没起步，行人就走到了它身上。' BENCHMARKS.md:226: replace by the r2 result in the same words."
+    },
+    {
+     "where": "/home/user/wt/main/README.en.md:55, README.md:55 (low objects); BENCHMARKS.md:200",
+     "quote": "the robot hit it 10 times out of 10 with the LiDAR alone and avoided it 10 times out of 10 with the factory depth camera / 只用雷达时 10 次全部碰到，加上原厂深度相机后 10 次全部绕开",
+     "problem": "Agrees with r1, but the finished r2 run of the published code gives 8 of 10, and BENCHMARKS.md, which the page names as its source, says 9 of 10. That most contacts end in a fall is not said on the front page.",
+     "evidence": "final/r2/near.txt (near.done exists): 'low without 10: arrived 2, touched 8, fell 7; low with 10: arrived 10, touched 0, fell 0'. r1: touched 10, fell 6. BENCHMARKS.md:200: 到达 1，碰到 9，其中摔倒 5.",
+     "severity": "wrong",
+     "fix": "EN 'the robot hit it 8 times out of 10 with the LiDAR alone and fell 7 times. With the factory depth camera it avoided it 10 times out of 10.' ZH '只用雷达时 10 次里碰到 8 次，摔倒 7 次；加上原厂深度相机后 10 次全部绕开。' BENCHMARKS.md:200: '到达 2，碰到 8，其中摔倒 7'."
+    },
+    {
+     "where": "/home/user/wt/main/README.en.md:51, README.md:51",
+     "quote": "After 163 seconds it stands in front of the extinguisher and confirms it, 0.1 m from the true position / 163 秒后走到灭火器前确认，位置误差 0.1 米",
+     "problem": "The English sentence says that the robot stands 0.1 m from the true position. 0.1 m is the error of the reported extinguisher position; the robot stands 1.45 m away. The 163 s count from the start of the search, the last frame of the animation shows 170 s.",
+     "evidence": "scratchpad/show/find0.txt: 'error_m': 0.096, 'robot_to_thing_m': 1.45, 'duration_s': 163.0, 'time_s': 169.8. The still picture is labelled '170 s 34 m'.",
+     "severity": "wrong",
+     "fix": "EN '163 seconds after the search began it stands 1.5 m in front of the extinguisher and confirms it. The position it reports is 0.1 m off, and there was no collision.' ZH '开始寻找 163 秒后，它在灭火器前 1.5 米处确认，报出的位置误差 0.1 米，途中没有碰撞。'"
+    },
+    {
+     "where": "/home/user/wt/main/docs/figures/charts.py:199, legend of docs/images/realtime/overview.{en,zh}.{light,dark}.svg",
+     "quote": "Solid: always on the robot. Dashed: optional models, and the one step that has not been tried on a real robot. / 实线是每台机器人上都有的部分。虚线是可选的模型和还没有在真机上走通的一步。",
+     "problem": "Says that everything except one step has been tried on a real robot. Nothing has.",
+     "evidence": "README.en.md:7 'it has not run on a real robot yet'; BENCHMARKS.md:10 '没有任何真机实验'.",
+     "severity": "wrong",
+     "fix": "EN 'Solid: runs in simulation and on recordings. Dashed: optional models, and the link to a real G1, not tried yet.' ZH '实线：已在仿真和录制数据上运行。虚线：可选的模型，和还没有试过的真机接口。'"
+    },
+    {
+     "where": "/home/user/wt/main/README.en.md:40 (alt text) and :42, README.md:40 and :42; docs/images/realtime/calibration.{en,zh}.webp",
+     "quote": "The number is doubled and the tyre smears onto the wall ... number and spokes are clear again / 车号出现重影，轮胎的颜色抹到了墙上 ... 车号和轮辐恢复清晰",
+     "problem": "The picture does not show this. The 6 has a single outline in both halves and the wheel is equally blurred in both. What differs: on the left the orange of the body lies on the tyre, and orange and grey specks lie on the wall beside the wheel.",
+     "evidence": "Enlarged crops of both halves and a brightness profile across the number (one dark stroke on each side of the 6 in both halves); wheel crops show no difference in sharpness.",
+     "severity": "wrong",
+     "fix": "EN text: 'The orange of the body smears onto the tyre, and specks of it land on the wall behind.' EN alt: 'Left: ... the orange of the body smears onto the tyre and the wall. Right: fused after the system calibrated itself, the colours are back in place.' ZH text: '车身的橙色抹到了轮胎上，后面的墙上也沾了几点。' ZH alt: '左：……车身的橙色抹到轮胎和墙上。右：系统自己标定后再融合，颜色回到原位。'"
+    },
+    {
+     "where": "/home/user/wt/main/BENCHMARKS.md:32-34 (changed in 61e4f96/2cb692a)",
+     "quote": "spin 0.09 cm, run 0.46 cm, short_corridor 0.73 cm",
+     "problem": "These are the results without the 8.7 ms clock correction. The command given for this table (line 410, '--offset 0.0087') gives the old values. The fourth row, long_corridor, is with the correction, so the table now mixes two settings.",
+     "evidence": "My runs with the published code: --offset 0.0087 gives 0.11 / 0.48 / 0.84 cm; --offset 0 gives 0.09 / 0.46 / 0.74 cm. The logs with 0.09/0.46/0.73 are scratchpad/rg_r8_*.txt and rg_r9_*.txt, made by regs.sh, which passes no --offset. research-log.md:214 has 0.84 / 0.48 / 0.11.",
+     "severity": "wrong",
+     "fix": "Restore 0.11 cm, 0.48 cm and 0.84 cm. Or keep the new values and add: ZH '前三行没有补偿雷达时间偏移（不带 --offset）' EN 'the first three rows are without the clock correction (no --offset)'."
+    },
+    {
+     "where": "/home/user/wt/main/BENCHMARKS.md:117; docs/figures/README.md:17",
+     "quote": "转歪 2° 后用前 20 s 自动标定 / 标定只用前 20 s",
+     "problem": "The calibration used seconds 30 to 50 of the recording, not the first 20 seconds.",
+     "evidence": "I repeated the calibration with the window 30-50 s: exactly the same error vector, 37 keyframes, 276 pairs and 12 iterations as in the log of the picture run. The number of cached pictures (510) also fits a run that ends at 50 s.",
+     "severity": "wrong",
+     "fix": "ZH '用第 30–50 s 这 20 s 自动标定' and '标定只用第 30–50 s'. EN 'calibrated with seconds 30 to 50'."
+    },
+    {
+     "where": "/home/user/wt/main/ARCHITECTURE.md:321",
+     "quote": "仿真中 5 mm 细绳在 2 m 外只有约三成被标为障碍",
+     "problem": "Wrong source. The value was measured on a real recording, not in simulation; the front page (line 120) says 'in real data'.",
+     "evidence": "BENCHMARKS.md:189: '5 mm 级围栏绳被标成障碍 … 2–2.5 m 0.27 | 真实·四足'; research-log entry 24.",
+     "severity": "wrong",
+     "fix": "ZH '真实录制（四足）里，5 mm 级的围栏绳在 2–2.5 m 处只有约三成的帧被标为障碍' EN 'in a real quadruped recording, a 5 mm barrier rope 2–2.5 m away was marked as an obstacle in about 30% of the scans'"
+    },
+    {
+     "where": "/home/user/wt/main/docs/realtime/calibration.md:372 (new paragraph)",
+     "quote": "机器人自己的手臂占画面约 8% 以上时，标定没错也可能在 22–75 s 报“完全对不上” … （真实·四足图像里画上手臂试出）",
+     "problem": "Two sources are mixed. The 22 s come from simulation, not from real pictures, and in simulation 4% was already enough.",
+     "evidence": "review2/cam/real_hands.txt (real pictures): 4% no alarm, 8% after 74.2 s, 15% after 29.9 s. review2/cam/next5.txt and next3.txt (simulation): 8% after 21.9/22.4 s (factory camera) and 68.0 s (forward camera), 4% after 68.7 s, 15% after 39 s.",
+     "severity": "wrong",
+     "fix": "ZH '机器人自己的手臂入画时，标定没错也可能报“完全对不上”，不会因此换用错误的值。在图像里画上手臂试过：真实·四足图像，占画面 8% 时 74 s 报警，15% 时 30 s，4% 时没有；仿真，占 4%–15% 时 22–69 s 报警。' EN 'With the robot's own arms in view, a correct calibration can be reported as not fitting; it is not replaced. Tested with arms painted into the pictures: real quadruped pictures, alarm after 74 s at 8% of the picture and 30 s at 15%, none at 4%; simulation, after 22–69 s at 4–15%.'"
+    },
+    {
+     "where": "/home/user/wt/main/README.en.md:24 and :53, README.md:24 and :53",
+     "quote": "All 35 starting points that had never been used before were completed without a collision, over a median of 11 metres. / 35 个从没用过的起点全部到达，没有碰撞，路程中位 11 米。",
+     "problem": "The numbers agree with r1 (35/35, no collision, median 11.24 m), but six of the 35 starts had been used the day before to tune the ways of using model answers. The r2 starts are really new, and the office part of r2 is finished.",
+     "evidence": "scratchpad/md/tune.jsonl: 96 runs with seeds 100-105, start poses identical to r1; realtime/benchmarks/model_delay.py:37 'starts 100-105'. final/r2/loop_office_0..3.txt (all .done): seeds 1000-1039, 40/40 arrived, 0 collisions, 0 falls, median path 12.89 m, smallest clearance 0.317 m.",
+     "severity": "misleading",
+     "fix": "Table: EN '40 of 40 new starting points, no collision' ZH '40 个新起点全部到达，没有碰撞'. Text: EN 'All 40 starting points, none of them used before, were completed without a collision, over a median of 13 metres.' ZH '40 个从没用过的起点全部到达，没有碰撞，路程中位 13 米。'"
+    },
+    {
+     "where": "/home/user/wt/main/README.en.md:93, README.md:93",
+     "quote": "Not hitting anyone and not falling depend only on LiDAR, IMU and joint data. If the camera fails, the map simply stops gaining colour. / 不撞人、不摔倒只依赖雷达、IMU 和关节状态。相机坏了，只是地图不再上色。",
+     "problem": "Reads as if these three sensors were enough not to hit anything and not to fall. Line 55 of the same page says that with the LiDAR alone the robot hits low objects. A search for an object also cannot go on without pictures.",
+     "evidence": "final/r2/near.txt: LiDAR alone 8 of 10 touched, 7 fell. ARCHITECTURE.md section 7 and realtime/runtime/search.py (silent_time 90 s): without new results the search ends as 'unconfirmed'.",
+     "severity": "misleading",
+     "fix": "EN 'Localisation and obstacle avoidance do not need the colour camera, a model or the network. If the camera fails, the map gains no more colour, and a search for an object ends as unconfirmed.' ZH '定位和避障不需要彩色相机、模型和网络。相机坏了，地图不再上色，正在进行的找东西任务会以“未确认”结束。'"
+    },
+    {
+     "where": "/home/user/wt/main/README.en.md:119, README.md:119; ARCHITECTURE.md:320; BENCHMARKS.md:194",
+     "quote": "For now a person has to mark such areas. / 目前只能靠人标出禁行区。",
+     "problem": "The software has no way to mark an area, so the advice cannot be followed.",
+     "evidence": "No code for keep-out areas anywhere in realtime/ (searched for keep out, no go, zone, forbid, 禁行). The commands of realtime.runtime.app are run, control, mapping, camera, status, arm, disarm, cancel, goto, explore, find, save, record, play, info.",
+     "severity": "misleading",
+     "fix": "EN 'There is no protection against this yet, and such areas cannot be marked in the map, so the robot has to be kept away from them.' ZH '目前没有专门处理，也还不能在地图里标出禁行区，只能不让机器人靠近。' ARCHITECTURE.md:320 and BENCHMARKS.md:194: add ZH '（禁行区标注还没有实现）' EN '(marking such areas is not implemented yet)'."
+    },
+    {
+     "where": "/home/user/wt/main/README.en.md:23, README.md:23; BENCHMARKS.md:136",
+     "quote": "20 s of walking, no target, within 0.06–0.11° of the dataset's calibration / 走 20 秒，不用标定板，与数据集标定差 0.06–0.11°",
+     "problem": "The range is too narrow. The runs that converged lie between 0.03° and 0.15°, and the example on the same page (line 42) has 0.13°. It is also not said that the calibration only works if the start is at most about 3° off.",
+     "evidence": "docs/realtime/calibration.md section 4.1: 0.03-0.11° (hdr_front) and 0.09-0.15° (alphasense); 3° converges, 4° does not, with either camera.",
+     "severity": "misleading",
+     "fix": "EN '20 s of walking, no target, 0.03–0.15° from the dataset's calibration, if the start is at most 3° off' ZH '走 20 秒，不用标定板，起始偏差不超过 3° 时，与数据集标定差 0.03–0.15°'. BENCHMARKS.md:136: '0.03–0.15°'."
+    },
+    {
+     "where": "/home/user/wt/main/README.en.md:11 and :14, README.md:11 and :14; docs/figures/README.md:15 and :21",
+     "quote": "the inset is what its camera saw at that moment / 右下角是它当时拍到的画面; 个别时刻沿用上一张; 全程",
+     "problem": "In 17 of the 77 frames the inset is an older photo, 4 to 20 s old, because photos with people were replaced. docs/figures/README.md calls this 'a few moments' and says that the animation covers the whole recording, but it ends at 308 s of 344 s.",
+     "evidence": "scratchpad/show/compose.py replaces frames of the list 'people'; applied to grow3.npz, 17 of 77 frames use an earlier photo, for example frames 23-31 all show t = 43.9 s. The last frame is labelled 308 s, 160 m.",
+     "severity": "misleading",
+     "fix": "EN l.14 'and the inset is a photo from its camera. Where people were in view, the last photo without people is shown.' EN l.11 '... the inset shows a photo from the robot's camera'. ZH l.14 '右下角是它的相机拍到的画面，有人入镜时沿用上一张没有人的。' ZH l.11 '右下角是机器人相机拍到的画面'. docs/figures/README.md: '前 308 s（全程 344 s）' and '77 帧里有 17 帧沿用较早的一张，最多差约 20 s'."
+    },
+    {
+     "where": "/home/user/wt/main/README.en.md:25, README.md:25",
+     "quote": "9 of 10 searches for a fire extinguisher in an unknown office / 在没去过的办公室找灭火器，10 次找到 9 次",
+     "problem": "All ten searches start at the same place and differ only in the noise. A reader takes them for ten different situations.",
+     "evidence": "BENCHMARKS.md, below the table of the search tasks: '“第一次找”的 10 次都从同一位置出发，只有噪声不同'.",
+     "severity": "misleading",
+     "fix": "EN '9 of 10 searches for a fire extinguisher in an unknown office, all from the same starting point' ZH '在没去过的办公室找灭火器，10 次找到 9 次，起点相同'"
+    },
+    {
+     "where": "/home/user/wt/main/README.en.md:73-75, README.md:73-75",
+     "quote": "Only one still arrived every time with answers 1.2 seconds late: the answer is a hint, and the LiDAR planner decides where to walk. / 只有把它的答案当参考、由雷达规划器决定怎么走，才在晚到 1.2 秒时仍然全部到达。",
+     "problem": "The comparison without a model is missing. The LiDAR planner alone also arrives 10 times out of 10 and is as fast, so the hint has brought no gain so far. Without this the section reads as if the model helped.",
+     "evidence": "BENCHMARKS.md:311 '不用模型 | 10 / 0 / 66.0', and 67.1 / 67.1 / 67.0 s with the hint. With pedestrians (lines 328-337): without a model 40 runs and no fall, with the hint 60 runs and 3 falls.",
+     "severity": "misleading",
+     "fix": "Add at the end of l.73: EN 'Without any model the LiDAR planner also arrived 10 times out of 10, so the hint has brought no gain yet.' ZH '不用模型时，雷达规划器同样 10 次全到，所以这种参考目前还没有带来好处。'"
+    },
+    {
+     "where": "/home/user/wt/main/README.en.md:28, README.md:28 against BENCHMARKS.md sections 3, 6 and 11",
+     "quote": "Test conditions, failures and the commands to repeat every test are in the measurements. / 测试条件、失败的次数和复现命令都在实测数据里。",
+     "problem": "Not true for several numbers of the page. BENCHMARKS.md section 6 has 24/24 and 23/23 but not the 35 office runs or the new pedestrian runs, and section 11 has no command for the 23.8 / 22.1 / 25.1 / 25.2 dB runs. Only the English text says 'every test'.",
+     "evidence": "BENCHMARKS.md section 6 table and lines 400-430; realtime/benchmarks/fusion_grandtour.py exists but is not listed; the programs that made the museum pictures (scratchpad/show/*.py) are not in the repository.",
+     "severity": "misleading",
+     "fix": "EN 'Test conditions, failures and commands are in the [measurements](BENCHMARKS.md).' ZH '测试条件、失败的次数和命令见[实测数据](BENCHMARKS.md)。' Put the r2 results into section 6 at the same time as on the front page. Section 3, below the new table: ZH '画这几张图的程序没有入库；最接近的命令是 `bash realtime/run.sh bench fusion_grandtour <mission>`，取帧方式不同。' EN 'The programs for these pictures are not in the repository; the closest command is `bash realtime/run.sh bench fusion_grandtour <mission>`, which selects the photos differently.'"
+    },
+    {
+     "where": "/home/user/wt/main/README.en.md:5 (differs from README.md:5)",
+     "quote": "Localisation and obstacle avoidance use only the LiDAR, the IMU and the leg joints. Four x86 cores keep up in real time without a GPU.",
+     "problem": "In Chinese the four cores refer to localisation and avoidance. In English they are a sentence of their own and cover everything, also finding objects. A real object detector does not keep up on this CPU; the simulation used a simulated one.",
+     "evidence": "README.md:5 '定位和避障只靠雷达、IMU 和腿部关节，4 核 x86 CPU 就能实时跑'; BENCHMARKS.md section 8: '每张新图（本机 CPU，2 线程，有负载）P50 约 3.7 s'.",
+     "severity": "misleading",
+     "fix": "EN 'Localisation and obstacle avoidance use only the LiDAR, the IMU and the leg joints, and run in real time on four x86 cores without a GPU.' ZH stays '定位和避障只靠雷达、IMU 和腿部关节，4 核 x86 CPU 就能实时跑，不需要 GPU。'"
+    },
+    {
+     "where": "/home/user/wt/main/docs/figures/charts.py:159, 167, 186, 188 (labels in overview.{en,zh}.*.svg)",
+     "quote": "restarts from its stored map / 被杀后重启，从存盘恢复; calibrates itself / 外参自动标定; silence stops the robot / 断联后机器人自行归零; E-stop always works / 急停和接管随时有效",
+     "problem": "Four labels promise more than is true by default or has been tested. The map is restored only if --autosave is given. The camera is only checked, a new calibration is adopted only with --camera-monitor adopt. That the robot stops by itself when the link breaks is unverified firmware behaviour. 'Always works' has never been tested on a robot, and the English label leaves out the manual takeover.",
+     "evidence": "realtime/runtime/app.py:442 (--autosave has no default) and :435 (--camera-monitor default 'watch'); ARCHITECTURE.md:277 '运动服务端 duration 到期后停止（行为待实机核实）'.",
+     "severity": "misleading",
+     "fix": "EN 'restarts by itself', 'checked for knocks', 'zero speed when commands stop', 'E-stop and manual takeover'. ZH '被杀后自动重启'、'自动检查有没有碰歪'、'收不到指令就发零速'、'急停和人工接管'."
+    },
+    {
+     "where": "/home/user/wt/main/BENCHMARKS.md section 6 and README.en.md/README.md:24, 53-55, once r2 replaces r1",
+     "quote": "(new numbers from final/r2)",
+     "problem": "r2 runs the code of commit 777308d. At 10:23 commit a3b9898 changed the planner and the safety gate on the research branch. If the page is published with that code, the numbers again belong to an older version and should say so.",
+     "evidence": "The running processes have PYTHONPATH=/home/user/wt/eval, HEAD 777308d; realtime/ in the candidate is identical to it. 'git diff 2cb692a a3b9898 --stat' lists navigation/navigator.py, safety/supervisor.py, runtime/search.py and simulation/closed_loop.py.",
+     "severity": "unclear",
+     "fix": "BENCHMARKS.md section 6: ZH '用提交 777308d 测得' EN 'measured with commit 777308d'"
+    },
+    {
+     "where": "/home/user/wt/main/README.en.md:26 and :64, README.md:26 and :64",
+     "quote": "From LiDAR scan to released command / 从雷达看到，到放行指令",
+     "problem": "The time is counted from the end of a scan. A scan takes 100 ms, so an obstacle measured at its beginning is up to 100 ms older. BENCHMARKS.md says so, the front page does not, and the Chinese row even says 'from the moment the LiDAR sees it'.",
+     "evidence": "BENCHMARKS.md:247 '一帧里最早的点还要再早 100 ms'; chart label 'End of scan to command'.",
+     "severity": "unclear",
+     "fix": "Table: EN 'From the end of a LiDAR scan to the released command' ZH '从雷达一帧结束，到放行指令'. Add to l.64: EN 'A point from the start of the scan is up to 100 ms older.' ZH '一帧里最早的点还要再早 100 毫秒。'"
+    },
+    {
+     "where": "/home/user/wt/main/README.en.md:34, README.md:34",
+     "quote": "Compared with the map, they reach a peak signal-to-noise ratio of 23.8 dB. / 与地图对比的峰值信噪比是 23.8 dB。",
+     "problem": "The comparison covers only map points that already had a colour from at least two photos, after the brightness of the photo was matched. A reader assumes whole pictures.",
+     "evidence": "realtime/benchmarks/fusion_grandtour.py, FusionRun.frame: 's = s[s[:, 10] >= 2]' on the output of ColorMap.evaluate, which first estimates the brightness of the photo.",
+     "severity": "unclear",
+     "fix": "EN 'Compared at map points that already had a colour, after matching the brightness, they reach a peak signal-to-noise ratio of 23.8 dB.' ZH '在已经有颜色的地图点上、对齐亮度之后比较，峰值信噪比是 23.8 dB。'"
+    },
+    {
+     "where": "/home/user/wt/main/README.en.md:42, README.md:42",
+     "quote": "The held-out photos went from 22.1 dB back to 25.1 dB. The dataset's own calibration reaches 25.2 dB. / 留出照片的峰值信噪比从 22.1 dB 回到 25.1 dB，直接用数据集的标定是 25.2 dB。",
+     "problem": "These numbers come from another run than the 23.8 dB a few lines above: the first 70 s, 2 cm voxels, 71 photos. Without this it looks as if the self-calibrated map were better than the map of the whole recording.",
+     "evidence": "BENCHMARKS.md section 3, new table: 71 photos, 2 cm, 70 s against 334 photos, 3 cm, 345 s.",
+     "severity": "unclear",
+     "fix": "Add: EN 'These are the first 70 seconds with 2 cm voxels and 71 held-out photos, so the numbers cannot be compared with the 23.8 dB above.' ZH '这里是前 70 秒、2 厘米体素、71 张留出照片，不能与上面的 23.8 dB 直接比较。'"
+    },
+    {
+     "where": "/home/user/wt/main/README.en.md:7, :53-55, :73, README.md same lines",
+     "quote": "each one names its source / 每一项都写明来源",
+     "problem": "The 56% in l.73 has no source in the text, and the three points in l.53-55 do not say that they are simulation.",
+     "evidence": "BENCHMARKS.md:297-298: 56%, 真实·四足，44 处. Points 1-3 are from r1/r2, MuJoCo simulation.",
+     "severity": "unclear",
+     "fix": "l.73: EN '... at 44 places of a real quadruped recording, 56% of its predictions still run into the obstacle' ZH '……在真实四足录制的 44 处，56% 的预测仍然撞过去'. Before l.53: EN 'All three in simulation:' ZH '以下三项都是仿真：'"
+    },
+    {
+     "where": "/home/user/wt/main/BENCHMARKS.md:93 (section 2)",
+     "quote": "关掉擦除重跑，终值 128 万体素（多 6%） … （峰值 181 万）",
+     "problem": "The table above now shows the new run (1.18 million voxels at the end), but this point still refers to the earlier run (1.20 million at the end, 1.81 million at the peak). 1.28 against 1.18 is 8%, and the peak of the new run is 1.93 million.",
+     "evidence": "scratchpad/show/corridor.txt: 1,930,039 voxels at t = 720 s, 1,179,153 at the end. The diff of 61e4f96 changes only the table.",
+     "severity": "unclear",
+     "fix": "ZH '关掉擦除重跑，终值 128 万体素，比此前那次运行的 120 万多 6% … （那次的峰值是 181 万，这次 193 万）' EN 'without erasing, 1.28 million voxels at the end, 6% more than the 1.20 million of the earlier run ... (peak 1.81 million then, 1.93 million now)'"
+    },
+    {
+     "where": "/home/user/wt/main/BENCHMARKS.md:172-177 (section 4, second table)",
+     "quote": "没有变化 404 / 480 …；旁边站两个人、多关一扇门 271 / 480",
+     "problem": "This table was measured before the rule was changed twice on 24 Dec, while one row of the table above it was updated to the new rule (252 / 251 / 1). A reader takes both for the same version.",
+     "evidence": "scratchpad/relo2/score.txt of 00:57 gives exactly 404 / 0 / 76 and 271 / 0 / 209. The new row is from review2/odo/findings.md:72-73, '251/1/228 with the fix'; the rule was changed in a6a4c36 and 777308d.",
+     "severity": "unclear",
+     "fix": "ZH '这张表是改规则之前量的（2026-12-24 凌晨）。' EN 'Measured before the last change of the rule (early on 2026-12-24).' Or replace it by the relocalisation part of r2."
+    },
+    {
+     "where": "/home/user/wt/main/NOTICE",
+     "quote": "The pictures in docs/images/realtime that show the car museum (map-growth*, fusion.*, calibration.*) were computed and rendered from LiDAR, IMU and camera data",
+     "problem": "fusion.* (top left) and the inset of map-growth* are original photographs of the dataset, only reduced in size, not rendered. The licence of the new charts and their data is not stated. The title still names only the offline work.",
+     "evidence": "docs/images/realtime/fusion.en.webp shows photo 440 of hdr_front; map-growth.webp shows a camera photo at the lower right. NOTICE does not mention docs/images/realtime/*.svg or docs/figures.",
+     "severity": "unclear",
+     "fix": "EN add 'fusion.* and the inset of map-growth* also contain photographs of the dataset, reduced in size.' and 'The charts (*.svg) and docs/figures are part of the software.' Title: 'G1 — real-time mapping and navigation, LiDAR and phone video mapping'. ZH (meaning) 'fusion.* 和 map-growth* 右下角的小图还包含数据集的原始照片，已缩小。' '图表（*.svg）和 docs/figures 属于本软件。'"
+    },
+    {
+     "where": "/home/user/wt/main/README.en.md:38",
+     "quote": "A crooked camera corrects itself after a short walk",
+     "problem": "Four lines later the text says that by default the system only warns. The Chinese heading says 'can' (就能).",
+     "evidence": "README.en.md:42 'by default it only warns'; realtime/runtime/app.py:435 default 'watch'.",
+     "severity": "cosmetic",
+     "fix": "EN 'A crooked camera can correct itself after a short walk' ZH unchanged '相机装歪了，走一段就能自己改正'"
+    },
+    {
+     "where": "/home/user/wt/main/README.en.md:32, :34, :40, README.md:32, :34, :40",
+     "quote": "wheel spokes / 轮辐",
+     "problem": "The wheel has no spokes. The photo shows a disc wheel with slots.",
+     "evidence": "Photo 440 at the top left of docs/images/realtime/fusion.en.webp, enlarged.",
+     "severity": "cosmetic",
+     "fix": "EN 'the wheel' or 'wheel rim' ZH '轮毂'"
+    },
+    {
+     "where": "/home/user/wt/main/README.en.md:97, README.md:97 (also docs/realtime/deployment.md:41, realtime/README.md:9)",
+     "quote": "CMake, Ninja, a C++17 compiler and Eigen (on Ubuntu `apt install cmake ninja-build g++ libeigen3-dev`)",
+     "problem": "The build does not use Ninja. It uses the default of CMake on Linux, which needs make.",
+     "evidence": "realtime/run.sh, 'build': 'cmake -S ... -B ... -DPython_EXECUTABLE=... -DCMAKE_BUILD_TYPE=Release' without -G, and no CMAKE_GENERATOR anywhere.",
+     "severity": "cosmetic",
+     "fix": "EN 'CMake, make, a C++17 compiler and Eigen (on Ubuntu `apt install cmake make g++ libeigen3-dev`)' ZH 'CMake、make、C++17 编译器和 Eigen（Ubuntu 上是 `apt install cmake make g++ libeigen3-dev`）'"
+    },
+    {
+     "where": "/home/user/wt/main/README.en.md:14, README.md:14",
+     "quote": "The frames were rendered after the run. / 画面在建图后渲染。",
+     "problem": "The speed is given for the simulated animation (about 15 times) but not for this one, and that everything above 1.6 m is left out is only said in docs/figures/README.md.",
+     "evidence": "One frame for every 4 s, 110 ms a frame: about 36 times real speed. docs/figures/README.md:15 and :21.",
+     "severity": "cosmetic",
+     "fix": "EN 'About 36 times real speed, without the parts above 1.6 m. The frames were rendered after the run.' ZH '约 36 倍速，不画 1.6 米以上的部分。画面在建图后渲染。'"
+    },
+    {
+     "where": "/home/user/wt/main/README.en.md:7, README.md:7; charts.py:186",
+     "quote": "By default the interface to the robot only records commands and sends none. / 真机接口默认只记录指令、不下发。",
+     "problem": "By default nothing is recorded either: the commands are checked and dropped. They are written down only with --log.",
+     "evidence": "realtime/g1_adapter/__main__.py:174: '--log', 'append every command and decision to this JSONL file', no default.",
+     "severity": "cosmetic",
+     "fix": "EN 'By default the interface to the robot only checks commands and sends none.' ZH '真机接口默认只检查指令、不下发。'"
+    },
+    {
+     "where": "/home/user/wt/main/ARCHITECTURE.md:205",
+     "quote": "局部规划器的轨迹怎么用，比较过六种",
+     "problem": "The front page and the chart say five ways. The sixth row in BENCHMARKS.md is the run without a model.",
+     "evidence": "BENCHMARKS.md section 8: one row '不用模型' and five ways to use it; README.en.md:73 'five ways'.",
+     "severity": "cosmetic",
+     "fix": "ZH '比较过五种，另有一组不用模型作对照' EN 'five ways were compared, plus a control without a model'"
+    },
+    {
+     "where": "/home/user/wt/main/realtime/requirements.txt:2",
+     "quote": "see docs/realtime/g1-adapter.md and docs/realtime/notes/lingbot-local-bridge.md",
+     "problem": "The second file does not exist on main.",
+     "evidence": "docs/realtime/notes/ is only on the research branch; this is the only reference in the candidate that was not turned into a full link.",
+     "severity": "broken",
+     "fix": "EN 'see docs/realtime/g1-adapter.md and docs/realtime/notes/lingbot-local-bridge.md on the branch claude/g1-realtime-navigation' ZH '（后一份在研究分支 claude/g1-realtime-navigation 上）'"
+    }
+   ],
+   "checked_ok": [
+    "Candidate = commit 2cb692a for the documents, and realtime/ is identical to 777308d, the code that r2 runs.",
+    "1.1-9.1 cm on six routes: equal to BENCHMARKS section 1. Repeated the lowest and the highest with the published code: 0.0111 m and 0.0913 m. Logs rg_r9_* confirm 1.71 and 3.00 cm.",
+    "1.3 m after 426 m, 0.9 cm after recognising the place, and all values of the first table in BENCHMARKS section 2 (404/82/66/26, 1.335 m, 2.01 deg, 0.10 deg, 1.18 million voxels, 221 MB, 1.0 GB, 484 s, 2.3 s) = scratchpad/show/corridor.txt.",
+    "68 of 68 after 2 s: logs drop_z_new_both.txt and drop_y_new_both.txt (26+16+26). Repeated with the published code on run and spin: 27/27 and 16/16. Before the repair 61/11/6/4; criterion 10 cm and 3 degrees after 3 s = benchmarks/dropout.py.",
+    "r1: office 35/35 without collision, median 11.24 m; low objects 10/10 against 0/10; one pedestrian contact. The numbers on the page agree with r1.",
+    "Latency numbers in text, alt text, CSV and chart are the same as BENCHMARKS section 7 (90/138/150/190 ms; three runs of about 50 s, worst of three).",
+    "Colour numbers 23.8, 334, 22.1, 25.1, 25.2 dB and 0.13 deg = raw logs of the picture runs. Photo 440 was held out. The new table in BENCHMARKS section 3 is right except for 'first 20 s'.",
+    "Model chart, CSV and alt text = BENCHMARKS section 8 (10 of 10 against 8, 4, 0, 0 at 1.2 s). 0.9 s = median 936 ms. 56% at 44 places. By default the route of a model is only displayed.",
+    "27% rope at 2-2.5 m is from the real quadruped recording; 5 mm agrees with my measurement in photo 415 (about 5.5 mm).",
+    "Blind floor of about 0.9 m, objects of 8-20 cm placed before the first step, three pedestrians of whom two never give way, 23/23 with starts used in development.",
+    "Museum animation: 160 m, 3 cm voxels, default 5 cm, rendered afterwards. Simulated animation: about 15 times real speed, walls cut at 0.42 m, the robot looks into all four rooms (two of them through the doors).",
+    "5 s without a route and then stop; more than 2 s without sensors restarts the odometry and needs a release by the operator; behaviour in blank corridors; identical rooms cannot be told apart.",
+    "BENCHMARKS section 4, first table: 338/268/70, 398/398/0 and 51 of 85 = scratchpad/relo2/score.txt; 252/251/1 = review2/odo/findings.md:72-73.",
+    "New paragraph in BENCHMARKS section 1: prism path 138.8 m, three gaps of together 104 s, about 165 m really walked (recomputed).",
+    "New sentences in ARCHITECTURE.md against the code: clock (6e-4, five stamps, 0.5 s, two windows of 30 s), camera monitor (0.3 deg, 5 ms, 5 s), 4.5 m, clocks pause while held, 0.42/0.55 m and 85%, 2.5 rad/s over 0.1 s, 0.25 s in the adapter.",
+    "Shadow mode, camera monitor and following of a model are off or passive by default, as the page says; port 8765 and all commands in the quick start exist.",
+    "Offline part: 2,048,386 points, 445,326 + 41,304 = 486,630 = 23.8%; colours and labels of office-coverage.png/.en.png agree with the text.",
+    "All relative links and anchors in README, BENCHMARKS, ARCHITECTURE, SYSTEM_AUDIT, NOTICE, docs/realtime, docs/figures and the offline guides point to existing files and headings.",
+    "NOTICE: file patterns match; GrandTour CC BY-SA 4.0 on its official site (Hugging Face says MIT, datasets.md says so); authors and arXiv number agree with the requested citation; Unitree copyright line and BSD-3; LingBot commits and licence files exist; no weights, raw videos or full LiDAR recordings in the candidate.",
+    "English and Chinese compared statement by statement: apart from line 5, 'every test' in line 28, the wording of line 51 and the E-stop label they say the same. Light and dark pictures have identical texts, and the chart numbers are identical in both languages."
+   ],
+   "not_checked": [
+    "Raw logs behind the latency table (BENCHMARKS section 7): compared with the table only.",
+    "The final r2 numbers for pedestrians, ledge, corridor, object search, faults and relocalisation: still running at 10:25 (26 of 40 pedestrian runs done).",
+    "The accuracy of the four routes between the lowest and the highest was not repeated, and neither were the 'largest after small changes' values.",
+    "The dropout test was repeated only for 2 s on run and spin, not on short_corridor and not for the other lengths.",
+    "Commit a3b9898 (10:23) and the edits in the working copy of /home/user/G1 after it.",
+    "SYSTEM_AUDIT.md, docs/realtime/hardware.md and the parts of the topic documents that did not change since 777308d, apart from the passages quoted above.",
+    "External links other than arXiv 2602.18164, the GrandTour site and its Hugging Face page."
+   ]
+  },
+  {
+   "key": "links",
+   "findings": [
+    {
+     "where": "BENCHMARKS.md:415",
+     "quote": "bash realtime/run.sh bench calibration_grandtour <mission>",
+     "problem": "The command does not run as written: the first argument must be the name of an experiment, and --cache and --out are required.",
+     "evidence": "Parsed with the program's own argparse in a copy of the candidate: 'calibration_grandtour.py: error: argument experiment: invalid choice: ... (choose from 'basin', 'repeat', 'scratch', 'stream', 'map', 'fusion', 'cost')'. The replacement was parsed the same way without an error.",
+     "severity": "broken",
+     "fix": "zh: bash realtime/run.sh bench calibration_grandtour basin <mission> --cache <仓库外目录> --out basin.jsonl\nen: bash realtime/run.sh bench calibration_grandtour basin <mission> --cache <directory outside the repository> --out basin.jsonl"
+    },
+    {
+     "where": "BENCHMARKS.md:423 (same mistake in the docstring realtime/benchmarks/lingbot_local.py:3-4)",
+     "quote": "bash realtime/run.sh bench lingbot_local latency <mission>     # 第 8 节，需要权重",
+     "problem": "The command stops with an error because --scene, the file written by the 'prepare' step, is required. The docstring uses an option --mission M that does not exist; the mission is a positional argument.",
+     "evidence": "Output: 'lingbot_local.py latency: error: the following arguments are required: --scene'. The replacements below, including the two docstring lines, were parsed without an error. The weights and the source folder are read from LINGBOT_NAVI_WEIGHTS and LINGBOT_NAVI_SOURCE (lingbot_local.py:322-323).",
+     "severity": "broken",
+     "fix": "zh: bash realtime/run.sh bench lingbot_local prepare <mission> --out scene.npz && bash realtime/run.sh bench lingbot_local latency <mission> --scene scene.npz   # 第 8 节，需要 PyTorch，并设好 LINGBOT_NAVI_WEIGHTS 与 LINGBOT_NAVI_SOURCE\nen: same command, comment: # section 8, needs PyTorch; set LINGBOT_NAVI_WEIGHTS and LINGBOT_NAVI_SOURCE\nDocstring lines 3-4: replace '--mission M' by 'M --scene scene.npz' directly after 'latency'."
+    },
+    {
+     "where": "docs/realtime/visualization.md:10, 11, 121 and docs/realtime/calibration.md:115",
+     "quote": "python -I -m realtime.visualization.demo sim office --camera forward",
+     "problem": "With 'python -I' the current directory is not searched, so these four commands fail with any interpreter except the one that run.sh setup creates. The two pages do not say which interpreter to use.",
+     "evidence": "System python3 from the repository root: 'Error while finding module specification for 'realtime.visualization.demo' (ModuleNotFoundError: No module named 'realtime')'. It works only with realtime/.venv/bin/python, because run.sh:39 writes g1rt.pth into that environment.",
+     "severity": "broken",
+     "fix": "zh and en, visualization.md:10, 11, 121: replace 'python -I -m' by 'realtime/.venv/bin/python -I -m'.\ncalibration.md:115: bash realtime/run.sh bench calibration_grandtour basin <任务目录> --camera hdr_front --cache <仓库外目录> --out basin.jsonl   (en: <mission> and <directory outside the repository>)"
+    },
+    {
+     "where": "README.md:28 and README.en.md:28 (statements concerned: README.md:24, 53, 54, 55 and the same lines in README.en.md)",
+     "quote": "测试条件、失败的次数和复现命令都在[实测数据](BENCHMARKS.md)里。 / Test conditions, failures and the commands to repeat every test are in the [measurements](BENCHMARKS.md).",
+     "problem": "The linked page does not contain several of the simulation results shown on the front page, and for the low objects it gives a different number. A reader who follows the link cannot confirm them.",
+     "evidence": "Front page: 35 new starting points, all reached, median 11 m (lines 24, 53). BENCHMARKS.md:220 has 24 random starts, 24/24, 15.5 m; the number 35 is nowhere in it. Front page line 55: 10 of 10 hit with the LiDAR alone. BENCHMARKS.md:200: '到达 1，碰到 9，其中摔倒 5'; docs/realtime/deployment.md:91: '10 次里 9 次'. Front page line 54: one contact with new starting points. BENCHMARKS.md:226 (22/24, older code) and :337 (28/30) report two contacts each. BENCHMARKS.md is the same file in the research repository, so the newer runs are not written down there either.",
+     "severity": "misleading",
+     "fix": "Best: add the new runs with conditions and commands to BENCHMARKS.md sections 5 and 6 (and correct deployment.md:91) before publishing. Otherwise use the numbers that are there:\nzh: 24 个起点全部到达，没有碰撞 / 只用雷达时 10 次碰到 9 次 / 换 24 个新起点时有两次接触，都是行人走进了已经站住的机器人\nen: 24 of 24 starting points, no collision / hit it 9 times out of 10 with the LiDAR alone / with 24 new starting points there were two contacts, both when a pedestrian walked into the standing robot"
+    },
+    {
+     "where": "docs/realtime/lingbot-analysis.md:400 and :207",
+     "quote": "第一名命中 6/10（灵波 8/10），前三名 10/10，查询约 8 ms / ATE 1.2–9.3 cm",
+     "problem": "Older numbers that contradict BENCHMARKS.md. (Outside the link check, noticed while comparing the pages.)",
+     "evidence": "BENCHMARKS.md, table under '按名字找物体': first answer right 7, among the first three 9, one query about 10 ms, for the same recording and the same criterion. BENCHMARKS.md:19-24: ATE from 1.11 to 9.12 cm. lingbot-analysis.md:3 is dated 2026-12-23, the table in BENCHMARKS.md is newer.",
+     "severity": "misleading",
+     "fix": "zh: 第一名命中 7/10（灵波 8/10），前三名 9/10，查询约 10 ms / ATE 1.1–9.1 cm\nen: the first answer is right for 7 of 10 (LingBot 8 of 10), one of the first three for 9 of 10, about 10 ms per query / ATE 1.1–9.1 cm"
+    },
+    {
+     "where": "docs/realtime/deployment.md:40",
+     "quote": "git clone https://github.com/Nyarlathoteppppp/G1 && cd G1 && git checkout claude/g1-realtime-navigation",
+     "problem": "The deployment manual on main sends the reader to the research branch, although the code is on main and the front page installs from main.",
+     "evidence": "The front page and realtime/README.md do not name a branch; realtime/ with all files needed for this block is in the candidate.",
+     "severity": "misleading",
+     "fix": "zh and en: git clone https://github.com/Nyarlathoteppppp/G1 && cd G1"
+    },
+    {
+     "where": "README.md:97, README.en.md:97 (same apt line in realtime/README.md:9 and docs/realtime/deployment.md:41)",
+     "quote": "CMake、Ninja、C++17 编译器和 Eigen（Ubuntu 上是 `apt install cmake ninja-build g++ libeigen3-dev`） / CMake, Ninja, a C++17 compiler and Eigen (on Ubuntu `apt install cmake ninja-build g++ libeigen3-dev`)",
+     "problem": "Ninja is named as a requirement but is not used by the build. Make is used and is not named.",
+     "evidence": "realtime/run.sh:42 calls cmake without -G. The CMakeCache.txt of a finished build made with the front-page steps says CMAKE_GENERATOR:INTERNAL=Unix Makefiles and CMAKE_MAKE_PROGRAM=/usr/bin/gmake. Ubuntu's cmake package only recommends make.",
+     "severity": "misleading",
+     "fix": "zh: CMake、Make、C++17 编译器和 Eigen（Ubuntu 上是 `apt install cmake make g++ libeigen3-dev`）\nen: CMake, Make, a C++17 compiler and Eigen (on Ubuntu `apt install cmake make g++ libeigen3-dev`)"
+    },
+    {
+     "where": "SYSTEM_AUDIT.md:3 and docs/realtime/lingbot-analysis.md:3",
+     "quote": "对应任务书第一节，交付物 1。 / 对应任务书第二节、第四节，交付物 2。",
+     "problem": "Refers to an internal task description that is not published (CLAUDE.md is not in the candidate).",
+     "evidence": "grep for 任务书 and 交付物 in the candidate; no file in it explains the words.",
+     "severity": "unclear",
+     "fix": "zh and en: delete both sentences and keep only the date (更新：2026-12-23。 / Updated: 2026-12-23.)."
+    },
+    {
+     "where": "docs/realtime/lingbot-analysis.md:15",
+     "quote": "1. **用户说的模型是 LingBot-Navi 1.0**（2026-11-26 开源）。",
+     "problem": "Answers a question from a private conversation. A reader does not know who 用户 is or what was said.",
+     "evidence": "The page does not contain the question.",
+     "severity": "unclear",
+     "fix": "zh: 1. **灵波的导航模型是 LingBot-Navi 1.0**（2026-11-26 开源）。\nen: 1. **Robbyant's navigation model is LingBot-Navi 1.0** (released 2026-11-26)."
+    },
+    {
+     "where": "docs/realtime/lingbot-analysis.md:129",
+     "quote": "笔记建议“必须改成真实采集时刻”，这一条应降级。同事的开环对比（GrandTour 四足，44 个窗口，本机 CPU，未完成）显示影响很小：",
+     "problem": "Internal discussion about a note and a colleague's work that the reader cannot see.",
+     "evidence": "docs/realtime/notes/ is not in the candidate and nothing is linked here.",
+     "severity": "unclear",
+     "fix": "zh: 开环对比（GrandTour 四足，44 个窗口，本机 CPU，未完成）显示影响很小：\nen: An unfinished open-loop comparison (GrandTour quadruped, 44 windows, our CPU) shows little effect:"
+    },
+    {
+     "where": "docs/realtime/lingbot-analysis.md:410",
+     "quote": "官方 GitHub Issues 里的部署案例（本会话没有访问权限）",
+     "problem": "本会话 is an internal word.",
+     "evidence": "grep for 会话 in the candidate.",
+     "severity": "unclear",
+     "fix": "zh: 官方 GitHub Issues 里的部署案例（调研时无法访问）\nen: deployment reports in the official GitHub issues (not accessible during this study)"
+    },
+    {
+     "where": "docs/realtime/calibration.md:302",
+     "quote": "真实数据的脚本在会话临时目录，没有入库。",
+     "problem": "Mentions a temporary folder of a work session that means nothing to a reader.",
+     "evidence": "grep for 会话 in the candidate.",
+     "severity": "unclear",
+     "fix": "zh: 真实数据的脚本没有收进仓库。\nen: The scripts for the real data are not in the repository."
+    },
+    {
+     "where": "SYSTEM_AUDIT.md:258",
+     "quote": "改动都很小，但会破坏已发布结果的逐字节一致性，需用户决定",
+     "problem": "需用户决定 is a note between the author and the owner of the project.",
+     "evidence": "Read in the table of section 8.",
+     "severity": "unclear",
+     "fix": "zh: 改动都很小，但会破坏已发布结果的逐字节一致性\nen: both changes are small, but published results would no longer be reproduced byte for byte"
+    },
+    {
+     "where": "docs/realtime/deployment.md:259",
+     "quote": "完成一项就把结果写进 [research-log.md](https://github.com/Nyarlathoteppppp/G1/blob/claude/g1-realtime-navigation/research-log.md)。",
+     "problem": "An instruction for the project's own work. A reader cannot write to that file. The link itself works.",
+     "evidence": "The file exists only on the research branch.",
+     "severity": "unclear",
+     "fix": "zh: 每完成一项就记下结果。\nen: Write down the result of every item."
+    },
+    {
+     "where": "docs/realtime/lingbot-analysis.md:213 and :215",
+     "quote": "研究日志第 22 条",
+     "problem": "Refers to the research log without a link. The log is not on main and is not linked anywhere on this page.",
+     "evidence": "research-log.md is not among the 328 files of the candidate; grep for research-log in lingbot-analysis.md finds nothing. Entry 22 exists in the log on the research branch.",
+     "severity": "unclear",
+     "fix": "zh: [研究日志](https://github.com/Nyarlathoteppppp/G1/blob/claude/g1-realtime-navigation/research-log.md)第 22 条\nen: entry 22 of the [research log](https://github.com/Nyarlathoteppppp/G1/blob/claude/g1-realtime-navigation/research-log.md)"
+    },
+    {
+     "where": "realtime/requirements.txt:2 and realtime/vision/lingbot_global.py:326",
+     "quote": "# see docs/realtime/g1-adapter.md and docs/realtime/notes/lingbot-local-bridge.md. / (two views, see lingbot-global-bridge.md)",
+     "problem": "Code comments point to files that are not on main.",
+     "evidence": "docs/realtime/notes does not exist in the candidate. Both files exist on the branch claude/g1-realtime-navigation.",
+     "severity": "unclear",
+     "fix": "requirements.txt:2: # see docs/realtime/g1-adapter.md and docs/realtime/lingbot-analysis.md.\nlingbot_global.py:326: (two views, see docs/realtime/notes/lingbot-global-bridge.md on the research branch)\n(English comments, no Chinese version)"
+    },
+    {
+     "where": "realtime/README.md:74",
+     "quote": "| `visualization/` | 浏览器三维界面 |",
+     "problem": "docs/realtime/visualization.md, the manual of the browser view, is linked from no page, so a reader does not find it.",
+     "evidence": "Link graph over all 33 Markdown files: starting from both front pages, only docs/realtime/visualization.md and docs/figures/README.md are never reached. The second one is shown by GitHub when its folder is opened, so it needs no link.",
+     "severity": "unclear",
+     "fix": "zh: | `visualization/` | 浏览器三维界面，见 [visualization.md](../docs/realtime/visualization.md) |\nen: | `visualization/` | 3D view in the browser, see [visualization.md](../docs/realtime/visualization.md) |"
+    },
+    {
+     "where": "fusion/README.md:1 and fusion/docs/跨场地融合.md:3",
+     "quote": "[中文首页](../README.md) | [English README](../README.en.md) ... / [中文首页](../../README.md)",
+     "problem": "The links work, but the front page is now about the real-time system. The introduction to the offline workflow that these links were meant for has moved to docs/offline-fusion.md.",
+     "evidence": "Compared the front page of origin/main (23a9099) with the new README.md and docs/offline-fusion.md. Both files under fusion/ are unchanged.",
+     "severity": "unclear",
+     "fix": "fusion/README.md:1: [离线流程介绍](../docs/offline-fusion.md) | [English](../docs/offline-fusion.en.md)\nfusion/docs/跨场地融合.md:3: [离线流程介绍](../../docs/offline-fusion.md)   (en label: Offline workflow)"
+    },
+    {
+     "where": "docs/offline-fusion.md:39",
+     "quote": "这是另一次采集的小型公开样本，和首页移动底图分开计算。 左上是",
+     "problem": "The text was on the front page before. The base map it means is now on this page, not on the front page. There is also a stray space after the full stop. The English page does not have this phrase.",
+     "evidence": "The picture of the moving base map is in docs/offline-fusion.md; the new README.md no longer shows it.",
+     "severity": "cosmetic",
+     "fix": "zh: 这是另一次采集的小型公开样本，和上面的移动底图分开计算。左上是\nen: no change needed"
+    },
+    {
+     "where": "realtime/benchmarks/semantic_objects.py:3, realtime/benchmarks/semantic_grandtour.py:3, realtime/tests/test_calibration.py:25, realtime/tests/test_semantic_memory.py:18",
+     "quote": "W=/home/user/work/semantic_memory/out / UNITREE = Path(\"/home/user/ref/unitreerobotics/unitree_ros/robots/g1_description\") / OFFICIAL = Path(\"/home/user/robbyant/lingbot-navi\")",
+     "problem": "Left-over local paths. The first two are shown to the user by -h. The tests are skipped when the path is missing, so they never run on another computer.",
+     "evidence": "Lines read in the candidate. test_calibration.py has skipif(not UNITREE.exists()), test_semantic_memory.py calls pytest.skip when OFFICIAL is missing. test_lingbot_local.py:375 already reads LINGBOT_NAVI_SOURCE from the environment.",
+     "severity": "cosmetic",
+     "fix": "Benchmarks: W=~/semantic\ntest_semantic_memory.py:18: OFFICIAL = Path(os.environ.get(\"LINGBOT_NAVI_SOURCE\", \"lingbot-navi\"))\ntest_calibration.py:25: UNITREE = Path(os.environ.get(\"UNITREE_ROS\", \"unitree_ros\")) / \"robots/g1_description\"\n(import os in both tests; code, no Chinese version)"
+    }
+   ],
+   "checked_ok": [
+    "(1) All 515 relative links, images and srcset entries in the 33 Markdown files: the target exists in the candidate with the same upper and lower case. All 7 links to a heading resolve. The 27 #L links in docs/method.md point at the intended lines. No file points at a section of the old front page.",
+    "Heading anchors were compared with GitHub's own rendering of the research branch: equal, except for one heading in datasets.md that nobody links to.",
+    "(2) All 29 links to blob or tree/claude/g1-realtime-navigation exist on that branch on GitHub. All commit hashes named in the documents exist there. The numbered sections of the notes and the numbered log entries that are referred to exist, and so do the section numbers inside the candidate (including section 6 of the field guide and section 3 of the probe report).",
+    "(3) External links that can be reached from here answer 200 and show the expected content: arXiv 2602.18164 and 2611.35914v1 with both anchors, Creative Commons BY-SA 4.0, uv, NVIDIA, DeepSeek guide, GrandTour site (licence and citation agree with NOTICE), Hugging Face, ModelScope, raw.githubusercontent files and main.zip. The dataset files and the four Google Drive files of datasets.md exist with the documented names and sizes. All pinned package versions exist on PyPI.",
+    "Links to other github.com repositories were checked in local clones: the commits, files and line ranges exist (lingbot-navi, lingbot-map-v2, lingbot-map, Map2SLAM, unitree_rl_gym, cyclonedds branch releases/0.10.x).",
+    "(4) Every realtime command in both front pages, realtime/README.md, docs/realtime/*.md and BENCHMARKS.md was passed through the program's own option parser: all are accepted, except the two in BENCHMARKS.md that are reported. The mention of 'bench lio_grandtour' in realtime/README.md:47 leaves out the mission but is a mention, not a command to copy.",
+    "Offline commands in docs/offline-fusion*.md, docs/method.md, docs/early-experiments.md, SYSTEM_AUDIT.md, examples/METHOD.md and fusion/**: all options and files exist. The options in map2/** exist in the scripts and in the upstream program at the pinned commit.",
+    "docs/figures/charts.py, run in a copy, writes the 16 published SVG files again without a difference. All of them are valid and refer to nothing outside the file.",
+    "The Python examples in realtime/README.md, visualization.md and calibration.md use names and arguments that exist.",
+    "(5) and (6) Apart from the findings, every file name in backticks or comments that is not in the candidate is an output of a program or an upstream file. No TODO, placeholder, scratchpad or wt/ path was found.",
+    "(7) Both front pages: 6 <picture> elements with light and dark or reduced-motion variants are kept by GitHub and their srcset is rewritten correctly. All 9 images per page have alt texts. Tables are well formed. In all 33 files there is no **bold** that stays literal, no unclosed code block and no accidental strike-through. The diagram in ARCHITECTURE.md renders.",
+    "README.md and README.en.md have the same 32 links in the same order, the same images in their language versions, tables of the same size, the same 14 headings and the same commands."
+   ],
+   "not_checked": [
+    "Pages of other github.com repositories: 403 in this sandbox. Commits, files and lines were checked in local clones instead.",
+    "Commands were only parsed (options, module and file names), not run to the end. This includes everything that needs a robot, a camera, a GPU, a dataset or model weights.",
+    "realtime.vision.export_onnx: its options could not be shown because PyTorch is not installed here.",
+    "Some offline scripts need plyfile, which is missing here. Their options were checked with an empty stand-in for that package.",
+    "GitHub's real rendering was seen for the research branch only. Nine documents were changed after the last push; for these only my own emulation of GitHub's rendering was used.",
+    "The DeepSeek API address in the code was not called. Only its guide page was opened.",
+    "Whether the numbers are correct was not checked, except where a link promises evidence and the linked page says something else."
+   ]
+  },
+  {
+   "key": "reader",
+   "findings": [
+    {
+     "where": "/home/user/wt/main/README.md:24 and :53, /home/user/wt/main/README.en.md:24 and :53, against BENCHMARKS.md:220",
+     "quote": "35 个从没用过的起点全部到达，没有碰撞，路程中位 11 米。 / All 35 starting points that had never been used before were completed without a collision, over a median of 11 metres.",
+     "problem": "This number is in no published document, although line 28 sends the reader to BENCHMARKS.md for the conditions. BENCHMARKS.md reports something else: 24 random starts, 24/24, median 15.5 m. The 35 runs come from a round with older code that was stopped early. Nothing tells the reader that the office layout and the goal are always the same. 'Starting points were completed' is not English.",
+     "evidence": "grep for 35 in BENCHMARKS.md, ARCHITECTURE.md, SYSTEM_AUDIT.md, docs/ and realtime/README.md finds no such result, only the two front pages have it. BENCHMARKS.md:220: 随机 24 个, 24/24, 15.5 m. Scratchpad final/r1_f74d335/loop_office_0..3.txt: 10+10+10+5 runs (seeds 100-134), all arrived, median 11.24 m, and the last file has no summary line. /home/user/G1/NEXT_STEPS.md:8 says the published numbers share their starts with the debugging and will be replaced. The new round (final/r2, seeds from 1000) was still running at 10:14 UTC: 36 of 36 office runs without contact so far. realtime/simulation/world.py:167-169: one fixed office, 14 x 7 m, four rooms, one fixed goal.",
+     "severity": "wrong",
+     "fix": "Put the finished round with commit and seeds into BENCHMARKS.md section 6 and use exactly those figures here. Until then use the published ones. zh L24: 24 个随机起点全部到达，没有碰撞 | zh L53: **办公室**，14 × 7 米，四个房间，布局和目标点固定。24 个随机起点全部到达，没有碰撞，路程中位 15.5 米，这些起点调试时用过。 | en L24: 24 of 24 random starting points, no collision | en L53: **Office**, 14 × 7 m with four rooms, always the same layout and goal. The robot arrived from all 24 random starting points without a collision, over a median of 15.5 metres. These starting points had been used during development."
+    },
+    {
+     "where": "/home/user/wt/main/README.md:55, /home/user/wt/main/README.en.md:55",
+     "quote": "只用雷达时 10 次全部碰到，加上原厂深度相机后 10 次全部绕开。 / the robot hit it 10 times out of 10 with the LiDAR alone and avoided it 10 times out of 10 with the factory depth camera.",
+     "problem": "The two documents linked from this page say 9 of 10, not 10 of 10. The page also leaves out that the robot fell in many of these runs.",
+     "evidence": "BENCHMARKS.md:200: 到达 1，碰到 9，其中摔倒 5; with camera 到达 10，碰到 0. docs/realtime/deployment.md:91: 仿真 10 次里 9 次. The 10 of 10 (6 falls) is from the stopped round (final/r1_f74d335/near.txt). The finished run of the new round (final/r2/near.txt) gives 8 of 10 with 7 falls. All three batches together: 27 of 30 hit and 18 falls without the camera, 0 of 30 with it.",
+     "severity": "wrong",
+     "fix": "zh: 在脚前放 8–20 厘米高的东西再起步，仿真 30 次，只用雷达时碰到 27 次、摔倒 18 次，加上原厂深度相机后一次没碰到。 | en: With something 8–20 cm high placed there before the first step, the robot hit it in 27 of 30 simulated runs and fell in 18 with the LiDAR alone. With the factory depth camera it never touched it. | Put the same totals into BENCHMARKS.md section 5 and deployment.md:91. If only the published batch is to count: 10 次里碰到 9 次 / 9 times out of 10."
+    },
+    {
+     "where": "/home/user/wt/main/docs/images/realtime/overview.{zh,en}.{light,dark}.svg, note at the bottom (shown at README.md:88-91, README.en.md:88-91)",
+     "quote": "实线是每台机器人上都有的部分。虚线是可选的模型和还没有在真机上走通的一步。 / Solid: always on the robot. Dashed: optional models, and the one step that has not been tried on a real robot.",
+     "problem": "Both readers understood this as: everything else has already run on a real robot, on several of them in the Chinese version. That contradicts line 7 of the page. Pictures are often passed on without the page around them.",
+     "evidence": "Text of the SVG files. README.md:7: 没有在真机上运行过. docs/realtime/hardware.md, second line of the introduction: 本项目没有 Orin NX、GPU 或真机.",
+     "severity": "wrong",
+     "fix": "zh: 实线是必需的部分，虚线是可选的模型和发给 G1 的最后一步。整套系统还没有在真机上运行过。 | en: Solid: required. Dashed: optional models, and the last step to the G1. None of this has run on a real robot yet."
+    },
+    {
+     "where": "/home/user/wt/main/README.md:93, /home/user/wt/main/README.en.md:93 (same gap in ARCHITECTURE.md:278)",
+     "quote": "不撞人、不摔倒只依赖雷达、IMU 和关节状态。相机坏了，只是地图不再上色。 / Not hitting anyone and not falling depend only on LiDAR, IMU and joint data. If the camera fails, the map simply stops gaining colour.",
+     "problem": "The page contradicts itself on a safety point. Line 55 says that low objects at the feet are hit without the depth camera, and line 25 needs a camera to find things. 'Not hitting anyone and not falling' also sounds like a guarantee, and the English sentence is clumsy.",
+     "evidence": "realtime/README.md:61: 没有相机 … 看不到脚前约 0.8 m 以内的矮物. realtime/runtime/search.py:183 and :396: a search ends as unconfirmed 90 s after the last answer. docs/realtime/deployment.md, table in section 9: without the depth camera, new low objects are left to the LiDAR alone. BENCHMARKS.md:335: in simulation the robot was knocked over in both contacts with pedestrians.",
+     "severity": "wrong",
+     "fix": "zh: 行走、避障和停车只需要雷达、IMU 和关节数据。彩色相机坏了，地图不再上色，找东西会中断。深度相机坏了，看不到脚前新出现的矮物。 | en: Walking, avoiding obstacles and stopping need only LiDAR, IMU and joint data. Without the colour camera the map gains no more colour and a search ends. Without the depth camera, new low objects at the feet go unseen."
+    },
+    {
+     "where": "/home/user/wt/main/docs/images/realtime/overview.{zh,en}.{light,dark}.svg, box 适配层 / Adapter",
+     "quote": "断联后机器人自行归零 / 急停和接管随时有效 | silence stops the robot / E-stop always works",
+     "problem": "Two safety statements are given as facts, while the manuals list both as still to be checked on a robot. The emergency stop of the remote control also makes the robot collapse, so 'always works' is the wrong message.",
+     "evidence": "docs/realtime/deployment.md:13: 急停是 L2+B（走路时可能要按住约 5 s，待实机核实); :14: 急停会让机器人失去支撑倒下. ARCHITECTURE.md:277: 运动服务端 duration 到期后停止（行为待实机核实). docs/realtime/g1-adapter.md:159: 固件是否真的会停待实机核实.",
+     "severity": "wrong",
+     "fix": "zh: 断联后应停下（未验证） and 急停或接管后闭锁 | en: silence should stop it (untested) and locks after E-stop or takeover"
+    },
+    {
+     "where": "/home/user/wt/main/README.md:40 and :42, /home/user/wt/main/README.en.md:40 and :42 (picture calibration.*.webp)",
+     "quote": "车号出现重影，轮胎的颜色抹到了墙上。 / The number is doubled and the tyre smears onto the wall.",
+     "problem": "The picture does not show a doubled number. Both readers looked for it and saw one equally blurred 6 on both sides. What can be seen is orange from the car body on the tyre, and orange and grey specks on the wall beside it. A reader who cannot find what the text describes will distrust the rest.",
+     "evidence": "I enlarged the number six times in both halves of calibration.zh.webp (x 325-435 and 1155-1265, y 140-250): one single 6 each, and brightness lines across it show the same strokes on both sides. The area around the tyre at three times (English file) shows the orange smear on the tyre and the specks on the wall on the left only.",
+     "severity": "wrong",
+     "fix": "zh L42: 左图故意把相机转歪 2°，车身的橙色沾到轮胎上，旁边的墙面多出橙色和灰色斑点。 | zh alt: 左：相机转歪 2 度后直接融合，车身的橙色沾到轮胎和墙上。右：标定后再融合，轮胎边缘和墙面干净了 | en L42: On the left the camera calibration was deliberately turned by 2°. Orange from the car body gets onto the tyre, and orange and grey specks appear on the wall beside it. | en alt: Left: fused with the camera turned by 2 degrees, orange from the car body gets onto the tyre and the wall. Right: fused after calibration, the tyre edge and the wall are clean"
+    },
+    {
+     "where": "/home/user/wt/main/README.md:5, :25 and :51, /home/user/wt/main/README.en.md:5, :25 and :51",
+     "quote": "仿真，模拟检测器 / Simulation, simulated detector (and line 5: 不需要 GPU / without a GPU)",
+     "problem": "'Simulated detector' means nothing to an outsider, and line 51, next to the animation, does not mention it at all. A reader therefore believes that the robot recognised the extinguisher itself, on four CPU cores. In fact recognition was simulated and answered within half a second, all ten runs start at the same place, and the real model needs several seconds per picture on this CPU. The test of the real model on a real recording, which an expert would ask for, is not on the page.",
+     "evidence": "realtime/simulation/detector.py:23: latency (0.5, 0.05) s, and the animation was recorded with this SimDetector (scratchpad show/record.py:16). BENCHMARKS.md:364: OWLv2 on this CPU P50 about 3.7 s and P95 about 15 s per picture. BENCHMARKS.md:360: on the museum recording the right object came first for 7 of 10. BENCHMARKS.md:378: 模拟检测器走近后不会再认错 … 10 次都从同一位置出发.",
+     "severity": "misleading",
+     "fix": "zh L25, source: 仿真，同一起点，识别由程序模拟 | zh L51, add: 识别由程序模拟，约半秒给出结果。真实模型在这台 CPU 上每张图约要 4 秒，在博物馆录制里问 10 样东西，7 样排在第一。 | en L25, source: Simulation, same start each time, recognition simulated | en L51, add: Recognition was simulated and answered within about half a second. The real model needs about 4 seconds per picture on this CPU. Asked for 10 things in the museum recording, it ranked the right one first for 7. | For line 5 see the finding on the title."
+    },
+    {
+     "where": "/home/user/wt/main/README.md:116-122, /home/user/wt/main/README.en.md:116-122 (missing item)",
+     "quote": "还没做到的 / What does not work yet",
+     "problem": "Nowhere does the page say that a stock G1 cannot make this coloured map: it needs an additional camera facing forward. It also does not say that coloured mapping was never tried on G1 data, because the public G1 recordings contain no camera. For somebody who owns a G1 this is the most important missing fact.",
+     "evidence": "docs/realtime/hardware.md:8: 必须加一台前视相机 … 地图 1 m 以上完全没有颜色. BENCHMARKS.md:123: factory camera colours 18% of the map and 0% between 1 and 2 m. docs/realtime/datasets.md:30: HR²-KILO（真实 G1，MID-360 倒装，无相机). The simulation runs with --camera forward.",
+     "severity": "misleading",
+     "fix": "zh: **原装 G1 要另加一台朝前的相机。** 原厂相机朝下看，1 米以上没有颜色。公开的 G1 录制没有相机，彩色建图只在四足机器人的录制和仿真里试过。[选型](docs/realtime/hardware.md) | en: **A stock G1 needs an extra camera facing forward.** The factory camera looks down, so nothing above 1 m gets a colour. The public G1 recordings contain no camera, so coloured mapping has only been tried on a quadruped's recording and in simulation. [Hardware (ZH)](docs/realtime/hardware.md)"
+    },
+    {
+     "where": "/home/user/wt/main/README.md:73, /home/user/wt/main/README.en.md:73",
+     "quote": "只有把它的答案当参考、由雷达规划器决定怎么走，才在晚到 1.2 秒时仍然全部到达。 / Only one still arrived every time with answers 1.2 seconds late: the answer is a hint, and the LiDAR planner decides where to walk.",
+     "problem": "The most important comparison is missing. Without any model the robot also arrives 10 times out of 10, in practically the same time. The bold sentence makes the reader think that the model helps.",
+     "evidence": "BENCHMARKS.md:311: 不用模型 10 / 0 / 66.0 at every delay; line 316: the hint 10 / 0 / 67.1. BENCHMARKS.md:337: with pedestrians 28 of 30 without a model and 27 of 30 with the hint. /home/user/G1/research-log.md:433: 所以“只作参考”安全，也因此几乎没有用处.",
+     "severity": "misleading",
+     "fix": "Add after the bold sentence. zh: 不用模型时也是 10 次全部到达，用时几乎相同，所以模型目前还没有带来好处。 | en: Without any model the robot also arrived 10 times out of 10 in almost the same time, so the model brings no gain yet."
+    },
+    {
+     "where": "/home/user/wt/main/README.md:54, /home/user/wt/main/README.en.md:54",
+     "quote": "换新起点后出现过一次接触，是行人走进了已经站住的机器人。 / With new starting points there was one contact, when a pedestrian walked into the robot after it had stopped.",
+     "problem": "One contact in how many runs? It was one of 7, in the round that was stopped early. The published document reports two contacts in 24 runs from new starting points. A number without its total looks like an attempt to hide something.",
+     "evidence": "final/r1_f74d335/loop_crossing_0.txt: 7 runs (seeds 100-106), 6 without contact; seed 103 touched by walker_0 while the robot moved at 0.03 m/s. BENCHMARKS.md:226: 旧版代码在另外 24 个新起点上为 22/24，两次失败是行人撞上已经站住的机器人.",
+     "severity": "misleading",
+     "fix": "Until the finished round is published. zh: 23 个起点全部到达，但这些起点调试时用过。换 24 个新起点（旧版代码），22 次没有接触，另外 2 次是行人撞上已经站住的机器人。 | en: The robot arrived from all 23 starting points, but these had been used during development. From 24 new ones (older code) it arrived 22 times without contact. In the other two a pedestrian walked into the robot after it had stopped."
+    },
+    {
+     "where": "/home/user/wt/main/README.md:3 and :5, /home/user/wt/main/README.en.md:3 and :5",
+     "quote": "宇树 G1 实时建图与自主导航 … 把激光雷达和相机合成一张彩色三维地图 … 也不用人工选对应点 / Unitree G1: real-time mapping and navigation … merges LiDAR and camera into one coloured 3D map … nobody picks matching points by hand",
+     "problem": "An outsider does not learn from either page that the G1 is a humanoid robot. The data are merged, not the devices. 'Picks matching points by hand' cannot be understood without knowing the older offline method. The last sentence covers localisation and avoidance only, but reads as if finding objects also ran without a GPU.",
+     "evidence": "grep for humanoid, biped, 人形 and 双足: no hit in README.md and README.en.md. Both readers stumbled over the last half of the second sentence before opening any other file. BENCHMARKS.md:231 and :243-247: mapping with the camera runs on the same four cores without a lost scan. BENCHMARKS.md:364: the recognition model does not.",
+     "severity": "unclear",
+     "fix": "zh title: 宇树 G1 人形机器人：实时建图与自主导航 | zh L5: **机器人边走边把激光雷达和相机的数据合成一张彩色三维地图，在没去过的地方自己找路、找东西。** 不用提前扫描场地、贴标记，也不用人工对齐两种数据。定位、建图和避障在 4 核 x86 CPU 上就能实时跑，不需要 GPU。按名字认东西要另外跑一个识别模型。 | en title: Unitree G1 humanoid robot: real-time mapping and navigation | en L5: **While it walks, the robot merges LiDAR and camera data into one coloured 3D map, and it finds its way and finds objects in places it has never seen.** It needs no scan beforehand, no markers and no alignment by hand. Localisation, mapping and obstacle avoidance run in real time on four x86 cores without a GPU. Recognising objects by name takes a separate model."
+    },
+    {
+     "where": "/home/user/wt/main/README.md:38, /home/user/wt/main/README.en.md:38",
+     "quote": "相机装歪了，走一段就能自己改正 / A crooked camera corrects itself after a short walk",
+     "problem": "The last sentence of the same section says the opposite: while running, the system only warns by default. The picture was made by calibrating on the first 20 seconds of the recording and then building the map again. In English it also sounds as if the camera moved by itself.",
+     "evidence": "README.md:42: 默认只报警; README.en.md:42: by default it only warns. realtime/README.md:61: 默认只报警（--camera-monitor watch|adopt|off). Scratchpad show/calibrate.py, first line: Camera calibration from 20 s of the public recording, started from an extrinsic rotation that is DEG wrong.",
+     "severity": "misleading",
+     "fix": "zh: 相机装歪了，走 20 秒就能重新标定 | en: A misaligned camera can be recalibrated in a 20-second walk"
+    },
+    {
+     "where": "/home/user/wt/main/README.md:26 and :64, /home/user/wt/main/README.en.md:26 and :64",
+     "quote": "从雷达看到，到放行指令 / From LiDAR scan to released command",
+     "problem": "The time starts when a scan is complete, not when the LiDAR sees something. The first points of a scan are 100 ms older, so an obstacle can be up to 100 ms older than the table suggests. The document says so, the front page does not. 放行指令 and 'released command' are not understandable without the architecture.",
+     "evidence": "BENCHMARKS.md:241: 雷达帧结束 → 指令放行 90 / 138 / 150 / 190; :247: 一帧里最早的点还要再早 100 ms. The label in the chart is right (End of scan to command).",
+     "severity": "misleading",
+     "fix": "zh L26: 从雷达扫完一帧到得出指令 | zh L64, add: 一帧里最早的点还要再早 100 毫秒。 | en L26: From the end of a LiDAR scan to the command | en L64, add: The first points of a scan are another 100 ms older."
+    },
+    {
+     "where": "/home/user/wt/main/README.md:23, /home/user/wt/main/README.en.md:23 (same range in BENCHMARKS.md:136)",
+     "quote": "走 20 秒，不用标定板，与数据集标定差 0.06–0.11° / 20 s of walking, no target, within 0.06–0.11° of the dataset's calibration",
+     "problem": "The page's own example 19 lines further down has 0.13°, which is outside this range. An expert notices this at once. 'Within 0.06–0.11°' is also not a possible phrase in English.",
+     "evidence": "README.md:42: 剩余误差 0.13°. docs/realtime/calibration.md:129 (2° wrong at the start): 0.05° and 0.13°; :136: 0.03°; :147: 0.15°; :168: 平均差在旋转上 ≤ 0.15° … 不能说谁更准.",
+     "severity": "misleading",
+     "fix": "zh: 走 20 秒，不用标定板，与数据集标定差约 0.1° | en: 20 s of walking, no target, about 0.1° from the dataset's calibration | BENCHMARKS.md:136: 0.03–0.15°"
+    },
+    {
+     "where": "/home/user/wt/main/README.md:7 and :114, /home/user/wt/main/README.en.md:7 and :114",
+     "quote": "下面的结果来自公开的真实录制和仿真 … 其中 23.8% 找到了可以复核的照片颜色 / The results below come from public recordings of real robots and from simulation … 23.8% of which received a photo colour that can be checked",
+     "problem": "Line 7 is not true for the office map in line 114: that is an own recording which is not public. 'A photo colour that can be checked' leaves open who checks what. It means that at least two photos agree on the colour.",
+     "evidence": "fusion/results/README.md:3: 原始录制、完整地图和机位记录留在本地. README.en.md:114: our office. fusion/sitefusion/paint.py:68-74: a point is kept only if another photo, at least two frames away, shows the same colour within 36 of 255 levels.",
+     "severity": "misleading",
+     "fix": "zh L7: 实时系统的结果来自公开的机器人录制和仿真，每一项都写明来源。 | zh L114: 图中是我们自己录的一间办公室，录制不公开。2,048,386 个雷达点里，23.8% 的颜色得到至少两张照片印证。 | en L7: The results of the real-time system come from public recordings of real robots and from simulation, and each one names its source. | en L114: The picture shows an office we recorded ourselves, and the recording is not public. Of its 2,048,386 LiDAR points, 23.8% have a colour on which at least two photos agree."
+    },
+    {
+     "where": "/home/user/wt/main/README.md:66 (Chinese only)",
+     "quote": "大模型答得慢，也不耽误走路",
+     "problem": "大模型 makes a Chinese reader think of a large language model. The section is about LingBot-Navi's local planner with 34 MB of weights, and the chart uses an ideal predictor in place of a model. The English heading (A slow model …) is right.",
+     "evidence": "docs/realtime/lingbot-analysis.md:36: 权重 34 MB. README.md:75: 用知道路线的理想预测器代替模型.",
+     "severity": "misleading",
+     "fix": "zh: 模型算得慢，也不耽误走路 | en: no change"
+    },
+    {
+     "where": "/home/user/wt/main/README.md:95-108, /home/user/wt/main/README.en.md:95-108",
+     "quote": "用浏览器打开 http://127.0.0.1:8765，就能看到地图随机器人行走长出来。 / Open http://127.0.0.1:8765 in a browser and watch the map grow as the robot walks.",
+     "problem": "Missing for somebody who wants to try it: time and disk space, that the web page exists only in Chinese, that the program and the page end by themselves once the object is found, and what --detector color means. A visitor who opens the page three minutes later finds nothing and believes it is broken.",
+     "evidence": "Trial of these commands by another reviewer in a fresh copy: build 2 min 38 s (quick/log.txt); .venv 458 MB, third_party 195 MB, cpp/build 34 MB, repository 18 MB (du); quick/sim.txt ends with [145.69] robot ended with code 0; realtime/runtime/app.py:381 leaves the loop when the simulated robot has finished. realtime/visualization/viewer.html:2 has lang zh-CN and no other language, and the screenshot quick/view1.png shows Chinese labels only.",
+     "severity": "unclear",
+     "fix": "zh: 编译约 3 分钟，全部文件约占 700 MB。最后一条命令运行时，用浏览器打开 `http://127.0.0.1:8765`，就能看到地图随机器人行走长出来。约两分半后找到灭火器，程序自动退出。`--detector color` 按颜色认东西，代替识别模型。 | en: The build takes about 3 minutes, and everything together needs about 700 MB. While the last command runs, open `http://127.0.0.1:8765` (the page is in Chinese) and watch the map grow as the robot walks. After about two and a half minutes the robot finds the extinguisher and the program ends. `--detector color` recognises objects by colour, in place of a model."
+    },
+    {
+     "where": "/home/user/wt/main/README.md:20-21, /home/user/wt/main/README.en.md:20-21",
+     "quote": "六段路线，误差 1.1–9.1 厘米 … 走 426 米后偏了 1.3 米，认出旧地方后剩 0.9 厘米 / 1.1–9.1 cm error on six routes … 1.3 m off after 426 m, 0.9 cm once it recognises the place",
+     "problem": "Which error, and over which distance? 0.9 cm after 426 m looks too good to an expert as long as it is not said that this is only the difference between start and end of the walk. That recording has no measured true path, so the number says nothing about the map in between.",
+     "evidence": "BENCHMARKS.md:15-24: root mean square of the position error, routes of 49, 97, 139, 154, 182 and 219 m. BENCHMARKS.md:78: 首尾误差. realtime/benchmarks/long_run.py, description at the top: the last keyframes are registered against the first ones, that is the error of the map where the robot has come back.",
+     "severity": "unclear",
+     "fix": "zh L20: 六段 49–219 米的路线，位置误差 1.1–9.1 厘米（均方根） | zh L21: 走 426 米回到起点，首尾差 1.3 米，认出起点后差 0.9 厘米 | en L20: 1.1–9.1 cm position error (RMS) on six routes of 49–219 m | en L21: Back at the start after 426 m, 1.3 m off, 0.9 cm once it recognises the place"
+    },
+    {
+     "where": "/home/user/wt/main/README.md:34 and :42, /home/user/wt/main/README.en.md:34 and :42",
+     "quote": "与地图对比的峰值信噪比是 23.8 dB … 从 22.1 dB 回到 25.1 dB / they reach a peak signal-to-noise ratio of 23.8 dB … went from 22.1 dB back to 25.1 dB",
+     "problem": "Reader B does not know whether 23.8 dB is good or bad. Reader A wonders why the example with a wrongly mounted camera (25.1) is better than the main result (23.8). The reason is a different setting that is not mentioned. It is also not said that only points with a colour in the map are compared.",
+     "evidence": "BENCHMARKS.md:114-117: whole 345 s, 3 cm voxels, 334 photos, 23.78 dB, median absolute error 0.0192; first 70 s, 2 cm voxels, 71 photos, 25.17 / 22.13 / 25.05 dB. realtime/benchmarks/fusion_grandtour.py:73-77: only points seen by at least two other photos are compared, colours on a scale of 0 to 1.",
+     "severity": "unclear",
+     "fix": "zh L34: 整段录制留出 334 张这样的照片。地图上有颜色的点与照片相差 2%（中位），峰值信噪比 23.8 dB。 | zh L42: 只看前 70 秒、体素 2 厘米时，留出照片的峰值信噪比从 22.1 dB 回到 25.1 dB， … | en L34: Over the whole recording, 334 photos were held out like this one. Where the map has a colour, it differs from them by 2% of the brightness range (median), a peak signal-to-noise ratio of 23.8 dB. | en L42: Over the first 70 seconds, with 2 cm voxels, the held-out photos went from 22.1 dB back to 25.1 dB."
+    },
+    {
+     "where": "/home/user/wt/main/README.md:51, /home/user/wt/main/README.en.md:51",
+     "quote": "163 秒后走到灭火器前确认，位置误差 0.1 米 / After 163 seconds it stands in front of the extinguisher and confirms it, 0.1 m from the true position",
+     "problem": "The sentence reads as if the robot stood 0.1 m away from something. Meant is the position it reports for the extinguisher; the robot itself stops 1.45 m in front of it. And the clock in the animation ends at 170 s, not at 163 s, which looks like a mistake.",
+     "evidence": "Scratchpad show/find0.txt: error_m 0.096, robot_to_thing_m 1.45, duration_s 163.0. Last frame of closed-loop.webp: 170 s, 34 m, 找到灭火器, found it.",
+     "severity": "unclear",
+     "fix": "zh: 接到任务 163 秒后，它停在灭火器前 1.5 米处确认，报出的位置差 0.1 米（画面里的时钟早约 7 秒开始）。 | en: 163 seconds after it got the task, it stops 1.5 m in front of the extinguisher and confirms it. The position it reports is 0.1 m off. (The clock in the picture starts about 7 seconds earlier.)"
+    },
+    {
+     "where": "/home/user/wt/main/docs/images/realtime/dropout.{zh,en}.*.svg (legend), README.md:22, :81 and :84, README.en.md:22, :81 and :84",
+     "quote": "修复前 / Before the repair; 断 2 秒，68 处全部接上 / 68 of 68 places after 2 s without data",
+     "problem": "Repair of what? Both readers first thought that a sensor had been repaired. It means an earlier version of this software. The table row is hard to read on its own: 'places' and 接上 are explained only 60 lines further down.",
+     "evidence": "Legend in the SVG files. README.md:84 and README.en.md:84 explain the test, but not the second series of dots.",
+     "severity": "unclear",
+     "fix": "zh legend: 早先的版本 | zh L84, add: 灰点是本系统早先的版本。 | zh L22: 雷达和 IMU 断 2 秒，68 次全部恢复定位 | en legend: Earlier version | en L84, add: The grey dots show an earlier version of this system. | en L22: Position recovered in 68 of 68 cuts of 2 s | Change 修复前 and 'before the repair' in the alt texts in the same way."
+    },
+    {
+     "where": "/home/user/wt/main/docs/images/realtime/model-delay.{zh,en}.*.svg (labels), README.md:73, README.en.md:73",
+     "quote": "Turned into a velocity and held / Tracked from where the answer arrives / Tracked from the picture, or stop / Tracked from the pose of the picture / Across: how late the answer is. Up: arrivals without contact, of 10",
+     "problem": "The five labels cannot be understood without the document. One cannot tell who tracks what from where, and 'Across … Up …' is not how an axis is named in English. The text says 'five ways' but does not say that they are the five lines of the chart.",
+     "evidence": "Texts of the SVG files. The meaning is in BENCHMARKS.md:312-316: velocity command held until the next prediction; follow the route from the present position; from the position of the photo; the same, stop if implausible; low-weight hint for the LiDAR planner.",
+     "severity": "unclear",
+     "fix": "en labels: One speed command, held until the next answer / Follow it from where the robot is now / Follow it from where the photo was taken, stop if implausible / Follow it from where the photo was taken / Only a hint, the LiDAR planner decides | en axis: Horizontal: delay of the answer. Vertical: arrivals without contact, out of 10 | zh label: 从拍图时的位置跟踪，路线不合理就停 | zh L73: 所以这里比较了图中的五种用法。 | en L73: We therefore compared the five ways shown in the chart."
+    },
+    {
+     "where": "/home/user/wt/main/README.md:64 and :73, /home/user/wt/main/README.en.md:64 and :73",
+     "quote": "按墙钟计时 … 每格取最差的一次 … 在本机 CPU 上 / measured by the wall clock … every cell shows the worst of the three … Robbyant's … On our CPU",
+     "problem": "墙钟 is a literal translation of 'wall clock' and not normal Chinese. 'Cell' and 格 refer to a table, but the reader sees a chart. 本机 and 'our CPU' do not say which computer. English readers do not know who Robbyant is, while the Chinese page explains it (蚂蚁灵波).",
+     "evidence": "Reading of both pages. The computer is named two paragraphs earlier (4 核 x86 CPU, four x86 cores).",
+     "severity": "cosmetic",
+     "fix": "zh L64: 仿真机器人加真实的多进程程序，按实际时间运行，4 核 x86 CPU。跑三次，每次约 50 秒，每个数取三次里最差的。 | zh L73: 它的局部规划器在同一台 4 核 CPU 上一步要 0.9 秒以上 | en L64: A simulated robot with the real processes, running in real time on four x86 cores. Three runs of about 50 seconds, and every number is the worst of the three. | en L73: [LingBot-Navi](https://github.com/Robbyant/lingbot-navi) from Robbyant (Ant Group) predicts the next stretch of a route from images. On the same four-core CPU one step of its local planner takes 0.9 seconds or more"
+    },
+    {
+     "where": "/home/user/wt/main/docs/images/realtime/overview.{zh,en}.{light,dark}.svg (other labels)",
+     "quote": "被杀后重启，从存盘恢复 / 安全门 / Loops, finding itself again / drops what moved / walking never waits",
+     "problem": "Several labels are programmer's slang or word for word translations. 被杀 is about a process, but the reader thinks of the robot. 安全门 is first of all a door in Chinese. 'Loops, finding itself again', 'drops what moved' and 'walking never waits' are not understandable English.",
+     "evidence": "Texts of the SVG files. Both readers stopped at these labels when looking at the rendered page.",
+     "severity": "cosmetic",
+     "fix": "zh: 崩溃后重启，从存盘恢复 / 安全检查 | en: Recognises old places, corrects the map / removes people who left / walking does not wait for it / Safety check (for Safety gate)"
+    },
+    {
+     "where": "/home/user/wt/main/README.md:1 and :14, /home/user/wt/main/README.en.md:1 and :14",
+     "quote": "[实测数据] [真机部署] / [Measurements (ZH)] [Deployment (ZH)]; Voxels are 3 cm wide, the default is 5 cm.",
+     "problem": "实测数据 and 真机部署 stand above the sentence that nothing has run on a real robot, and make a Chinese reader expect tests on a real robot. The English page never says that ZH means Chinese. The sentence about the voxels joins two sentences with a comma, and 'voxel' is not explained.",
+     "evidence": "README.md:1, :14, :28 and :129; README.en.md:1 and :14. BENCHMARKS.md contains many simulation results.",
+     "severity": "cosmetic",
+     "fix": "zh L1, L28, L129: 测试数据; zh L1: 真机部署手册 | zh L14: 地图格子（体素）边长 3 厘米，默认 5 厘米。画面是建图后渲染的。 | en L1: [Test results (ZH)] and [Deployment guide (ZH)], and add once at the end of the line: ZH = in Chinese | en L14: The map cells (voxels) are 3 cm wide here and 5 cm by default. The frames were rendered after the run."
+    }
+   ],
+   "checked_ok": [
+    "20-second test, both readers, 1012 px light and 390 px dark: it is clear what the project is, that it has not run on a real robot, and that the results come from recordings and simulation. The disclaimer stands before the first picture and is worded plainly.",
+    "Both pages say the same: compared section by section by reading, and the numbers by script. The only differences are words instead of digits, such as 三次 and three.",
+    "Order is sensible: what it is, status, picture, table of results with source, details, try it, limits, documents, licence. No section seemed superfluous to either reader.",
+    "Rendered at 1012 px light and 390 px dark in both languages: no broken picture and no sideways scrolling. Chart texts are small on a phone but legible when enlarged.",
+    "British spelling is consistent. The only American forms are the option --detector color and file or link names (LICENSE, licenses).",
+    "No advertising words in either language. The section on what does not work yet is honest and easy to understand, apart from the missing camera item.",
+    "Numbers that agree with BENCHMARKS.md: 1.1–9.1 cm; 426 m, 1.3 m, 0.9 cm; 68 of 68 and 61/11/6/4; 334 photos and 23.8 dB; 22.1/25.1/25.2 dB and 0.13°; 9 of 10 searches; 23 of 23 crossing; 90/138/150/190 ms and all other values in the latency chart; 0.9 s and 56% for LingBot-Navi; the values in the delay chart; 27% for the rope; 2,048,386 points and 23.8%.",
+    "Opening animation: understandable without text, first frame is the finished map. Its script processes the scans in order and fuses one photo every 0.4 s, as in the running system, so 逐帧处理 / scan by scan is right.",
+    "The pedestrian contact in the first round happened as described: the robot moved at 0.03 m/s when the pedestrian reached it.",
+    "Quick start: the commands exist in realtime/run.sh and worked in another reviewer's trial in a fresh copy, whose logs I read: setup and build ended with code 0, and the robot found the extinguisher.",
+    "/home/user/wt/main and /home/user/G1 were not changed by me. The temporary preview file that page.js writes into /home/user/G1 is gone. My own files are only below /tmp/claude-0/s/952302915169/scratchpad/pub_review/reader/."
+   ],
+   "not_checked": [
+    "Results of the evaluation round that is still running (scratchpad final/r2). The figures in the findings on the office, the low objects and the pedestrians should be taken from the finished round.",
+    "Links and anchors, licence statements and the names of the dataset's authors.",
+    "The page on GitHub itself; I only saw the local rendering with page.js.",
+    "Whether every picture was made as described. I looked at the scripts of the opening animation, the calibration picture and the recording for the search animation, not at the others.",
+    "Whether the proposed labels fit into the boxes of the SVG pictures.",
+    "Quick start on another computer: download times and other Linux versions. I did not run it myself.",
+    "Documents behind the links beyond the passages cited in the findings.",
+    "Clones on Windows or macOS."
+   ]
+  },
+  {
+   "key": "pictures",
+   "findings": [
+    {
+     "where": "docs/images/realtime/map-growth.webp, inset bottom right, frames 10, 30 and 75 (counted from 0; clock 40 s, 120 s, 300 s); docs/figures/README.md:21",
+     "quote": "右下角的小图选的是没有人的时刻，个别时刻沿用上一张。",
+     "problem": "People are visible in three inset pictures, although the picture notes say the moments without people were chosen. Nobody is recognisable: the figures are a few pixels wide or cut off at the edge.",
+     "evidence": "I enlarged every inset and compared it with the original photo. Frame 10 (photo 455): a standing man in dark clothes in the left background. Frame 30 (photo 1255): sleeve, leg and shoe at the right edge and a blurred dark figure at the left edge. Frame 75 (photo 3055): trousers and boots behind the yellow survey tripod. Frames 35-38, 66-68 and 72-74 show only a few pixels behind the tripod. The list `people` in /tmp/claude-0/s/952302915169/scratchpad/show/compose.py lacks shots 19, 59 and 149. The still picture shows no person. The figures in suits (frames 20, 75-77, still) are exhibits.",
+     "severity": "wrong",
+     "fix": "Add 19, 59 and 149 to `people` in compose.py and rebuild map-growth.webp. Then line 21, zh: 「右下角的小图避开了看得出有人的时刻，77 帧里有 20 帧沿用上一张。」 en: \"The inset leaves out moments in which a person can be made out; 20 of the 77 frames repeat the previous picture.\" Without a rebuild, zh: 「右下角的小图尽量避开有人的时刻，个别画面里仍有认不出的人影；77 帧里有 17 帧沿用上一张。」 en: \"The inset avoids people where possible; a few pictures still show unrecognisable figures. 17 of the 77 frames repeat the previous picture.\""
+    },
+    {
+     "where": "docs/images/realtime/overview.{zh,en}.{light,dark}.svg, line below the diagram (docs/figures/charts.py:199)",
+     "quote": "实线是每台机器人上都有的部分。虚线是可选的模型和还没有在真机上走通的一步。 / Solid: always on the robot. Dashed: optional models, and the one step that has not been tried on a real robot.",
+     "problem": "\"The one step that has not been tried on a real robot\" says that all the other steps were tried on one. Nothing was. \"Always on the robot\" is also wrong for the colour camera, which is drawn solid: a suitable camera has to be added.",
+     "evidence": "README.md:7 and README.en.md:7 say it has not run on a real robot. docs/realtime/hardware.md:8: 「必须加一台前视相机。」 In the SVG the camera box and its arrow are solid.",
+     "severity": "wrong",
+     "fix": "zh: 「实线是必需的部分，虚线是可选的模型和默认不下发的指令。整套系统还没有在真机上运行过。」 en: \"Solid: needed. Dashed: optional models, and commands that are not sent by default. Nothing here has run on a real robot yet.\" Then run docs/figures/charts.py again."
+    },
+    {
+     "where": "docs/images/realtime/overview.*.svg, box 适配层 / Adapter (docs/figures/charts.py:186 and 188)",
+     "quote": "断联后机器人自行归零 / silence stops the robot; 急停和接管随时有效 / E-stop always works",
+     "problem": "Two safety properties of the real robot are stated as facts, while the documents mark both as not yet verified.",
+     "evidence": "docs/realtime/g1-adapter.md:159 (kill -9, power or network loss): 「靠 duration 到期。固件是否真的会停待实机核实」. ARCHITECTURE.md:277: 「行为待实机核实」. docs/realtime/deployment.md:13: the emergency stop may have to be held for about 5 s while walking, 「待实机核实」. Known from the software: commands carry a duration of 0.4 s (g1-adapter.md:120), and an emergency stop or takeover latches the software until an operator releases it (ARCHITECTURE.md:271).",
+     "severity": "misleading",
+     "fix": "Third line, zh: 「指令 0.4 秒后过期」 en: \"commands expire in 0.4 s\". Last line, zh: 「急停或接管后锁定」 en: \"locks after an E-stop\". Both fit into the box."
+    },
+    {
+     "where": "README.md:51, README.en.md:51 (closed-loop.webp); lists README.md:118 and README.en.md:118",
+     "quote": "仿真里的 G1 第一次走进这间办公室，任务是找灭火器。 / The simulated G1 enters this office for the first time and looks for a fire extinguisher.",
+     "problem": "The simulated robot carries an extra forward-facing camera that a G1 does not have, and object detection is simulated. Neither front page mentions the camera at all, and the caption does not mention the simulated detector (only the result table does). A reader concludes that a standard G1 could do this.",
+     "evidence": "The recording script of this run uses camera=\"forward\" and SimDetector (/tmp/claude-0/s/952302915169/scratchpad/show/record.py:15-16). docs/realtime/hardware.md:8: the factory camera looks down by 47.6° and sees only the floor 0.5-2.5 m ahead, so a forward camera 「必须加」. A search for 前视, 加装, 原厂相机 and forward, added camera, extra camera in both README files finds nothing.",
+     "severity": "misleading",
+     "fix": "Full caption that also covers the other points about this picture below. zh: 「**仿真里的 G1 加装了前视相机，第一次走进这间办公室找灭火器。** 它边建图边去看还没拍到的地方（暗蓝色），约 170 秒后走到灭火器前确认，报告的位置差 0.1 米，途中没有碰撞。物体检测是模拟的。青线是走过的路，白线是当前路线，橙圈是目标，都画在最上层。约 15 倍速，墙只画到 0.4 米高。」 en: \"**A simulated G1 with an added forward camera looks for a fire extinguisher in an office it has never seen.** While it builds the map, it walks to places the camera has not seen yet (dark blue). After about 170 seconds it stands in front of the extinguisher and confirms it. The position it reports is 0.1 m off, and there was no collision on the way. Object detection is simulated. Teal is the path walked, white the current route, the orange circle the target, all drawn on top of the map. About 15 times real speed, with walls drawn only up to 0.4 m.\" Add to the list of limits, zh: 「**要加装一台前视相机**。原厂相机朝下，只看得到脚前 0.5–2.5 米的地面。」 en: \"**A forward camera has to be added.** The factory camera looks down and sees only the floor 0.5–2.5 m ahead.\""
+    },
+    {
+     "where": "docs/images/realtime/model-delay.*.svg; README.md:73-75, README.en.md:73-75",
+     "quote": "只有把它的答案当参考、由雷达规划器决定怎么走，才在晚到 1.2 秒时仍然全部到达。 / Only one still arrived every time with answers 1.2 seconds late: the answer is a hint, and the LiDAR planner decides where to walk.",
+     "problem": "The chart leaves out the baseline of the same test. Without any model the robot also arrived 10 times out of 10, and slightly faster. The best line therefore shows that the hint does no harm, not that the model helps.",
+     "evidence": "BENCHMARKS.md:311, same 10 starts: 「不用模型 | 10 / 0 / 66.0 | 同左 | 同左」; as a hint 10 / 0 / 67.1 s at every delay. With pedestrians (BENCHMARKS.md:328 and following) 10 of 10 without a model against 9, 9 and 10 with the hint. ARCHITECTURE.md:205 speaks of six compared ways, the chart shows five.",
+     "severity": "misleading",
+     "fix": "Add to line 75, zh: 「完全不用模型时同样 10 次全部到达，所以这张图只说明怎样用才不添乱，不说明模型有帮助。」 en: \"Without any model the robot also arrived 10 times out of 10, so the chart shows how to use late answers without harm, not that the model helps.\""
+    },
+    {
+     "where": "README.md:34, README.en.md:34 (fusion.*.webp); BENCHMARKS.md:97",
+     "quote": "与地图对比的峰值信噪比是 23.8 dB。 / Compared with the map, they reach a peak signal-to-noise ratio of 23.8 dB.",
+     "problem": "The conditions of this number are missing. Each held-out photo is first matched to the map in brightness (one factor per colour channel, estimated from that same photo), and only surfaces that already have a colour are compared, not the whole photo. Both make the number higher than a plain picture comparison. No document on main says so.",
+     "evidence": "realtime/cpp/src/color_map.cpp:329-343 estimates the gain from the frame being scored, line 425 applies it to the prediction. realtime/benchmarks/fusion_grandtour.py:73-78 scores only samples from voxels with at least 2 views. BENCHMARKS.md:97 says only 「留出帧不参与融合，PSNR 越高越好」; a search for 增益 and 亮度 there finds only a row of the ablation table.",
+     "severity": "misleading",
+     "fix": "Full caption that also covers the other points about this picture below. zh: 「左上是照片，左下只有雷达，右边是融合后的地图。照片里的车号、车轮和墙上的胶片图案，在地图里都落在正确的位置，而这张照片**没有参与融合**。这张图和下一张用 2 厘米体素，比默认的 5 厘米细。整段录制（3 厘米体素）留出 334 张这样的照片，调平整张亮度后在有颜色的表面上比较，峰值信噪比是 23.8 dB。」 en: \"Top left is the photo, bottom left the LiDAR alone, right the fused map. The number on the car, the wheel and the film strip on the wall sit where they belong, and **this photo was not used to build the map**. This picture and the next use 2 cm voxels, finer than the default of 5 cm. Over the whole recording, with 3 cm voxels, 334 photos were held out like this one. Compared on coloured surfaces, after matching the overall brightness of each photo, they reach a peak signal-to-noise ratio of 23.8 dB.\" BENCHMARKS.md:97, zh: 「留出帧先按三个颜色通道各估一个亮度系数，只比较看过两次以上的体素。」 en: \"Each held-out frame is first matched with one brightness factor per colour channel, and only voxels seen at least twice are compared.\""
+    },
+    {
+     "where": "README.md:23, README.en.md:23 against the calibration caption README.md:42, README.en.md:42; BENCHMARKS.md:136",
+     "quote": "走 20 秒，不用标定板，与数据集标定差 0.06–0.11° / 20 s of walking, no target, within 0.06–0.11° of the dataset's calibration",
+     "problem": "The caption of the calibration picture gives 0.13° for 20 seconds of walking, outside the range in the table of the same page. The range comes from a single 20-second window and is not even complete for that window.",
+     "evidence": "docs/realtime/calibration.md, section 4.1 (window 40-60 s): converged runs reach 0.03-0.11° for hdr_front and 0.09-0.15° for alphasense. Section 4.2 (six windows): from the listed means and standard deviations I get root mean squares of 0.12° and 0.21°. The pictured run is off by 0.13° (/tmp/claude-0/s/952302915169/scratchpad/show/found.txt: -0.123, 0.003, 0.043).",
+     "severity": "misleading",
+     "fix": "README, zh: 「走 20 秒，不用标定板，与数据集标定差约 0.1–0.2°」 en: \"20 s of walking, no target, within about 0.1–0.2° of the dataset's calibration\". BENCHMARKS.md:136, zh: 「0.03–0.15°（同一段 20 s）；换六个时间段，均方根 hdr 0.12°、alphasense 0.21°」 en: \"0.03–0.15° (one 20 s window); over six windows the root mean square is 0.12° (hdr) and 0.21° (alphasense)\"."
+    },
+    {
+     "where": "README.md:32-42, README.en.md:32-42 (fusion.*.webp and calibration.*.webp)",
+     "quote": "体素边长 3 厘米，系统默认是 5 厘米。 / Voxels are 3 cm wide, the default is 5 cm. (stated only for the first picture)",
+     "problem": "Both close-ups were made with 2 cm voxels and about 4 photos per second. The default is 5 cm, and the running system takes one photo every 0.4 s. The page does not say so, although it states at the top that four cores keep up in real time. The 23.8 dB in the same caption belong to a third setting (3 cm).",
+     "evidence": "close.npz: voxel = 0.02; close.txt: 282 photos fused in 70 s; docs/figures/README.md:16 and BENCHMARKS.md:115-117: 体素 2 cm. According to the logs, the three runs behind these pictures needed 60-77 s for the first 60 s of recording, scoring included, so real time is not shown for this setting.",
+     "severity": "misleading",
+     "fix": "zh: 「这张图和下一张用 2 厘米体素，比默认的 5 厘米细。整段录制（3 厘米体素）留出 334 张……」 en: \"This picture and the next use 2 cm voxels, finer than the default of 5 cm. Over the whole recording, with 3 cm voxels, 334 photos …\" (contained in the full caption proposed for README.md:34)."
+    },
+    {
+     "where": "README.md:11 and 14, README.en.md:11 and 14 (map-growth.webp)",
+     "quote": "右下角是它当时拍到的画面 / the inset is what its camera saw at that moment",
+     "problem": "In 17 of the 77 frames the inset is an older picture, because the previous one was kept while people were in view.",
+     "evidence": "compose.py keeps the last picture for every shot in `people`; 17 of these shots are drawn (frames 12-16, 26-29, 32, 33, 48, 53, 56-58, 61). At 64 s the picture shown is 20 s old. docs/figures/README.md:21 calls this 「个别时刻」.",
+     "severity": "wrong",
+     "fix": "End of the caption from the teal line on, which also adds the speed and the cut. zh: 「青线是系统自己算出的路线，白点是机器人，右下角是它拍到的画面，有人入镜时沿用上一张。体素边长 3 厘米，系统默认是 5 厘米。画面在建图后渲染，约 36 倍速，离地约 2.5 米以上不画。」 en: \"The teal line is the path the system computed, the white dot is the robot, and the inset is its camera picture; where people came into view, the previous one stays. Voxels are 3 cm wide, the default is 5 cm. The frames were rendered after the run, at about 36 times real speed and without anything higher than about 2.5 m.\" Alt text, zh: 「右下角是机器人拍到的画面」 en: \"the inset shows pictures from the robot's camera\"."
+    },
+    {
+     "where": "docs/figures/README.md:15 and 21",
+     "quote": "全程，体素 3 cm…… / 动图里不画 1.6 m 以上的部分",
+     "problem": "Two facts about the first animation are wrong. It does not show the whole recording, and the cut is not 1.6 m above the floor.",
+     "evidence": "The last frame shows 308 s, the recording ends at 343.9 s (grow3.npz; compose.py stops at shot 153). hero.py removes voxels above z = 1.6 m in the map frame, whose zero is the starting height of the LiDAR. The floor lies at z = -0.92 m (most common height of voxels near the path in close.npz, same recording and frame), so the cut is about 2.5 m above the floor.",
+     "severity": "wrong",
+     "fix": "Line 15, zh: 「前 308 s（录制长 344 s），体素 3 cm……」 en: \"first 308 s of 344 s, 3 cm voxels …\". Line 21, zh: 「动图里不画离地约 2.5 m 以上的部分」 en: \"the animation leaves out everything higher than about 2.5 m above the floor\"."
+    },
+    {
+     "where": "README.md:32, 34, 40; README.en.md:32, 34, 40 (fusion.*.webp and calibration.*.webp)",
+     "quote": "轮辐 / the wheel spokes; 车号和轮辐恢复清晰 / number and spokes are clear again",
+     "problem": "The wheel has no spokes. It is a steel disc with slots and holes, and the map shows only a mottled surface there. \"Clear again\" also promises too much: the 6 on the right is still soft, and the wheel looks alike in both panels. What really disappears is the second edge of the 6 and the orange and grey smear beside the tyre.",
+     "evidence": "Photo 440 and both maps enlarged side by side: slots and holes in the photo, none resolved in the maps; orange specks on the stand and a grey rim right of the tyre only in the left panel.",
+     "severity": "wrong",
+     "fix": "Lines 32 and 34, zh: replace 「轮辐」 with 「车轮」; en: replace \"the wheel spokes\" with \"the wheel\". Line 40, zh: 「……右：系统自己标定后再融合，车号的重影和墙上的颜色都消失了」 en: \"… Right: fused after the system calibrated itself, the double edge of the number and the smear on the wall are gone\"."
+    },
+    {
+     "where": "README.md:51, README.en.md:51 against closed-loop.webp and closed-loop-still.webp",
+     "quote": "163 秒后走到灭火器前确认 / After 163 seconds it stands in front of the extinguisher",
+     "problem": "The clock in the picture shows 169 s when \"found it\" first appears and 170 s in the last frame and in the still. A reader sees two different numbers for the same event.",
+     "evidence": "find0.txt: duration_s 163.0 counts from the start of the task, which began at about 5.7 s on the clock; time_s 169.8. The label in the picture reads \"170 s  34 m  找到灭火器 found it\".",
+     "severity": "misleading",
+     "fix": "zh: 「约 170 秒后走到灭火器前确认」 en: \"After about 170 seconds it stands in front of the extinguisher and confirms it\" (contained in the full caption above)."
+    },
+    {
+     "where": "README.en.md:51",
+     "quote": "it stands in front of the extinguisher and confirms it, 0.1 m from the true position",
+     "problem": "The sentence reads as if the robot stood 0.1 m from the extinguisher. It stands 1.45 m away; 0.1 m is the error of the position it reports. The Chinese text (位置误差 0.1 米) is clear.",
+     "evidence": "find0.txt: error_m 0.096, robot_to_thing_m 1.45.",
+     "severity": "unclear",
+     "fix": "en: \"The position it reports is 0.1 m off, and there was no collision on the way.\" zh: 「报告的位置差 0.1 米，途中没有碰撞」"
+    },
+    {
+     "where": "closed-loop.webp and closed-loop-still.webp, desk at the top left",
+     "quote": "青线是走过的路 / Teal is the path walked",
+     "problem": "The teal line runs across the desk top, as if the robot had walked over or through the desk. It walked behind it. The lines are drawn over everything, also over things that should hide them.",
+     "evidence": "The recorded path passes at y = 3.05-3.09 m, the desk covers y = 1.8-2.6 m (realtime/simulation/world.py). simframes.py draws the lines on the finished map without a depth test. The run has no collision and a smallest clearance of 0.35 m (find0.txt).",
+     "severity": "misleading",
+     "fix": "Best: draw the hidden part dashed or not at all. Otherwise in the caption, zh: 「线都画在最上层，桌子后面的一段也看得见」 en: \"the lines are drawn on top, so the stretch behind the desk shows as well\"."
+    },
+    {
+     "where": "README.md:51, README.en.md:51 (closed-loop.webp)",
+     "quote": "一边去看还没拍到过的墙面 …… 墙体只画下半截 / walks to surfaces its camera has not seen yet … with the walls cut low",
+     "problem": "The dark blue areas are not explained, although they are the key to the animation: measured by the LiDAR, not yet seen by the camera. 「下半截」 (lower half) is also not right: 0.42 m of 2.7 m are drawn.",
+     "evidence": "simframes.py colours voxels without a photo colour dark blue and cuts walls at 0.42 m; world.py:88 gives a wall height of 2.7 m. Only docs/figures/README.md:21 explains the colour, and only for the museum.",
+     "severity": "unclear",
+     "fix": "zh: 「去看还没拍到的地方（暗蓝色）」, 「墙只画到 0.4 米高」 en: \"walks to places the camera has not seen yet (dark blue)\", \"with walls drawn only up to 0.4 m\" (contained in the full caption above)."
+    },
+    {
+     "where": "README.md:14, README.en.md:14 (map-growth.webp)",
+     "quote": "画面在建图后渲染。 / The frames were rendered after the run.",
+     "problem": "The caption gives neither the speed-up nor the removed ceiling. The simulation caption gives its speed. Without it, the growing map can be taken for something close to real speed.",
+     "evidence": "One frame per 4 s of recording, shown for 0.11 s, is about 36 times real speed. Everything above z = 1.6 m in the map, about 2.5 m above the floor, is left out (hero.py).",
+     "severity": "unclear",
+     "fix": "zh: 「画面在建图后渲染，约 36 倍速，离地约 2.5 米以上不画。」 en: \"The frames were rendered after the run, at about 36 times real speed and without anything higher than about 2.5 m.\""
+    },
+    {
+     "where": "docs/images/realtime/model-delay.*.svg (docs/figures/charts.py, model_delay)",
+     "quote": "Four grey lines, labelled only at the right end",
+     "problem": "All four other uses have the same grey, width and marker. Two lines meet at 9 (0.7 s) and two end at 0 (1.2 s), so nobody can tell which line belongs to which label at 0.2 s. On a white page this grey is also weak.",
+     "evidence": "Seen in both languages and themes at 1012 px. Data: 10,9,8 / 7,9,4 / 8,7,0 / 5,6,0. Contrast of `rest` #a4afba on white is 2.2:1, below the usual 3:1 for lines (dark theme 3.6:1).",
+     "severity": "unclear",
+     "fix": "Give each grey line its own dash pattern (for example solid, 7 5, 2 4, 10 4 2 4), draw a short sample of it in front of its label, and use a darker grey in the light theme, for example #7d8894 (3.6:1). The texts can stay."
+    },
+    {
+     "where": "docs/images/realtime/model-delay.en.*.svg (docs/figures/charts.py:117-118)",
+     "quote": "Tracked from the pose of the picture; Tracked from where the answer arrives; Turned into a velocity and held; Tracked from the picture, or stop",
+     "problem": "The English labels are hard to understand without the source, above all \"Tracked from the picture, or stop\". The Chinese labels are clear.",
+     "evidence": "Chinese original of the last label: 「从拍图时的位置跟踪，不合格就停」, which means the route is followed from where the photo was taken and the robot stops if the route fails a check.",
+     "severity": "unclear",
+     "fix": "en: \"Followed from where the photo was taken\"; \"Followed from where the answer arrived\"; \"Turned into one speed and held\"; \"From the photo, stop if the check fails\". zh: no change."
+    },
+    {
+     "where": "README.md:64, README.en.md:64 (latency.*.svg under the heading 从看到障碍到发出指令 / From seeing an obstacle to sending a command)",
+     "quote": "所以最后一行有一半左右是等待。 / so about half of the bottom row is waiting.",
+     "problem": "The heading promises the time from seeing an obstacle, but the 90 ms start at the end of a scan. An obstacle hit at the beginning of a scan is up to 100 ms older. The measurements say so, the front page does not.",
+     "evidence": "BENCHMARKS.md:247: 「一帧里最早的点还要再早 100 ms」. The row label in the chart, \"End of scan to command\", is correct.",
+     "severity": "unclear",
+     "fix": "Add after that sentence, zh: 「一帧里最早的点还要再早 100 毫秒。」 en: \"The first points of a scan are up to 100 ms older.\""
+    },
+    {
+     "where": "All pictures of the front pages at 390 px page width; fusion.*.webp and its caption README.md:34, README.en.md:34",
+     "quote": "照片，没有参与融合 / Photo, not used for the map (labels inside the pictures)",
+     "problem": "On a phone the text in the pictures is too small to read, and the caption of the fusion picture does not say which panel is which. Only the invisible alt text does.",
+     "evidence": "At 358 px picture width: fusion and calibration labels 5-6 px, their credit 3 px, animation labels 7.5 px with a 4.5 px second line, chart text 5-6 px (seen in my renderings at 390 px).",
+     "severity": "cosmetic",
+     "fix": "Name the panels in the caption, zh: 「左上是照片，左下只有雷达，右边是融合后的地图。」 en: \"Top left is the photo, bottom left the LiDAR alone, right the fused map.\" If the pictures are rebuilt anyway, use labels about 1.5 times larger."
+    },
+    {
+     "where": "realtime/tests/test_semantic_memory.py:18; realtime/tests/test_calibration.py:25; realtime/benchmarks/semantic_grandtour.py:3; realtime/benchmarks/semantic_objects.py:3",
+     "quote": "OFFICIAL = Path(\"/home/user/robbyant/lingbot-navi\"); UNITREE = Path(\"/home/user/ref/unitreerobotics/unitree_ros/robots/g1_description\"); W=/home/user/work/semantic_memory/out",
+     "problem": "Paths of the development machine. Nothing private, but the tests are skipped for everybody else, even for readers who set the variable that the documentation names.",
+     "evidence": "realtime/README.md:103 tells readers to set LINGBOT_NAVI_SOURCE. test_lingbot_local.py:375 uses it, test_semantic_memory.py does not. The tests skip when the fixed folder is missing (lines 244 and 441; test_calibration.py:398).",
+     "severity": "cosmetic",
+     "fix": "Code: OFFICIAL = Path(os.environ.get(\"LINGBOT_NAVI_SOURCE\", \"/nonexistent\")); UNITREE = Path(os.environ.get(\"G1_DESCRIPTION\", \"/nonexistent\")); in both docstrings W=DIR. Add to realtime/README.md:103, zh: 「G1 模型的对照测试要设 `G1_DESCRIPTION`（unitree_ros 里的 `robots/g1_description`）」 en: \"the comparison with the G1 model needs `G1_DESCRIPTION` (`robots/g1_description` of unitree_ros)\"."
+    },
+    {
+     "where": "docs/figures/README.md:20",
+     "quote": "每个体素画成一个小圆片，颜色就是地图里存的颜色。",
+     "problem": "This does not hold for the coloured panels of the fusion and calibration pictures. Voxels without a photo colour are left out there, while the animation draws them in dark blue.",
+     "evidence": "closeup.py draws the coloured panels only from voxels with views >= 1. For photo 440 the nearest voxel has no colour on about 7% of the visible surface. These are scattered specks and hide nothing important.",
+     "severity": "cosmetic",
+     "fix": "Add, zh: 「融合图和标定图里，没有照片颜色的体素不画（约占可见表面的 7%）。」 en: \"In the fusion and calibration pictures voxels without a photo colour are left out (about 7% of the visible surface).\""
+    }
+   ],
+   "checked_ok": [
+    "Privacy: no person in fusion.*, calibration.*, map-growth-still.webp and the remaining inset pictures; faces, exhibits and licence plates were already pixelated by the dataset and are illegible; no names or readable screens of living persons.",
+    "Office pictures: office-coverage.png, office-coverage.en.png, office-registration.png and office-viewer.png are byte-identical to origin/main (same blob hashes), so they reveal nothing new. Their numbers add up (486,630 + 1,561,756 = 2,048,386; 23.8%), and the colours match both alt texts.",
+    "First animation: every frame shows the map as it was at that moment, not the final map revealed step by step. 308 s, 160 m, 2.57 M voxels and 3 cm agree with the data, and the path is the system's own estimate.",
+    "Closed loop: about 15 times real speed (1.7 s per 0.11 s), 34 m, position error 0.096 m, no collision, and teal, white and orange as captioned. The run is ordinary, not a chosen best one (163 s against a median of 156 s, 34 m against 29 m).",
+    "Fusion and calibration comparisons: same viewpoint, crop, geometry and processing in all panels. Photo 440 really was held out and scores below the median. Left panel exactly 2° off, right calibrated from the first 20 s, and 23.8 / 22.1 / 25.1 / 25.2 dB, 334 photos and 0.13° agree with the logs.",
+    "Charts: all values in latency, model-delay and dropout agree with the CSV files, BENCHMARKS.md and both alt texts. Chinese and English pictures differ only in their labels.",
+    "Layout at 1012 and 390 px in light and dark: all pictures load, no text overlaps or is cut off, no sideways scrolling. The drawings also hold with Inter and with Arial-like widths.",
+    "Contrast: text in the charts reaches at least 4.8:1 on every background in both themes.",
+    "Colour-blind readers (red-green simulation): path and route of the closed loop stay distinguishable by width, shape and position; the charts also use position and numbers.",
+    "Animations: no jumps or flicker apart from the intended cut after the first picture, far below the limit for flashing content. Still versions are offered to readers who switched animation off.",
+    "Sizes: 2.68 MB and 1.71 MB for the animations, 145 kB or less for the other new pictures, 4-8 kB for the drawings, about 5 MB for a whole page. No metadata in any picture, no scripts or links in the SVG files.",
+    "Licences: GrandTour credit with CC BY-SA 4.0 inside the pictures, in both README files and in NOTICE with authors, link and changes; Unitree model (BSD-3-Clause) in the picture, in both README files and in NOTICE.",
+    "Whole candidate: no passwords, keys, tokens or e-mail addresses. Network addresses are only local, example or Unitree default ones. No new data files except three small CSV files with results.",
+    "Third-party code: 164 new source files compared line by line with 8,944 files of local upstream clones (LingBot, Unitree, FAST-LIO family, Livox and others). Only the textbook quaternion formula and single common lines match. viewer.html loads nothing from outside."
+   ],
+   "not_checked": [
+    "The real display on GitHub, in its mobile app and in Safari. I rendered a copy with markdown-it, the GitHub style sheet and Chromium. In particular I did not verify that GitHub keeps the rule for reduced motion.",
+    "The fonts Segoe UI, SF Pro and Noto Sans in the drawings, because they are not installed here.",
+    "The licence statement on the GrandTour website and possible rights in the museum exhibits and films shown on the wall screens.",
+    "Copies of code from projects without a local clone on this machine; no web search was done.",
+    "No benchmark, simulation or test was run again. Numbers were compared with logs, scripts and BENCHMARKS.md only.",
+    "Statements on the front pages that do not concern the pictures, and the other documents apart from the passages quoted here."
+   ]
+  }
+ ]
+}

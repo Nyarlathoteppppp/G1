@@ -1,0 +1,17 @@
+x 2.0 robot 0.0 seed 0: walks again 1 times, neither listed nor in the map 2 scans, in the map after 1.2000000000000002 s, fastest 0.58
+x 2.0 robot 0.0 seed 1: walks again 1 times, neither listed nor in the map 2 scans, in the map after 1.2000000000000002 s, fastest 0.97
+x 2.0 robot 0.1 seed 0: walks again 1 times, neither listed nor in the map 1 scans, in the map after 1.2000000000000002 s, fastest 0.82
+x 2.0 robot 0.1 seed 1: walks again 2 times, neither listed nor in the map 2 scans, in the map after 1.2000000000000002 s, fastest 1.00
+x 1.2 robot 0.0 seed 0: walks again 1 times, neither listed nor in the map 2 scans, in the map after 1.1000000000000005 s, fastest 0.78
+x 1.2 robot 0.0 seed 1: walks again 2 times, neither listed nor in the map 3 scans, in the map after 1.1000000000000005 s, fastest 0.84
+x 1.2 robot 0.1 seed 0: walks again 0 times, neither listed nor in the map 1 scans, in the map after 1.2000000000000002 s, fastest 0.21
+x 1.2 robot 0.1 seed 1: walks again 3 times, neither listed nor in the map 3 scans, in the map after 1.2000000000000002 s, fastest 0.71
+x 3.5 robot 0.0 seed 0: walks again 0 times, neither listed nor in the map 1 scans, in the map after 1.0 s, fastest 0.07
+x 3.5 robot 0.0 seed 1: walks again 0 times, neither listed nor in the map 1 scans, in the map after 1.4000000000000004 s, fastest 0.12
+x 3.5 robot 0.1 seed 0: walks again 0 times, neither listed nor in the map 1 scans, in the map after 1.0 s, fastest 0.14
+x 3.5 robot 0.1 seed 1: walks again 2 times, neither listed nor in the map 3 scans, in the map after 1.0 s, fastest 0.67
+x 5.0 robot 0.0 seed 0: walks again 0 times, neither listed nor in the map 0 scans, in the map after 0.10000000000000009 s, fastest 0.00
+x 5.0 robot 0.0 seed 1: walks again 0 times, neither listed nor in the map 0 scans, in the map after 0.10000000000000009 s, fastest 0.00
+x 5.0 robot 0.1 seed 0: walks again 0 times, neither listed nor in the map 0 scans, in the map after 0.10000000000000009 s, fastest 0.00
+x 5.0 robot 0.1 seed 1: walks again 0 times, neither listed nor in the map 0 scans, in the map after 0.10000000000000009 s, fastest 0.00
+ALL [13 22]

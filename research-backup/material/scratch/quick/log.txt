@@ -1,0 +1,78 @@
+10:00:52
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+Using CPython 3.12.3 interpreter at: /usr/bin/python3.12
+Creating virtual environment at: realtime/.venv
+Activate with: source realtime/.venv/bin/activate
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+Using Python 3.12.3 environment at: realtime/.venv
+Resolved 28 packages in 632ms
+Installed 28 packages in 86ms
+ + apsw==3.55.0.0
+ + backports-zstd==1.9.0
+ + donfig==0.8.1.post1
+ + glfw==2.11.1
+ + google-crc32c==1.9.1
+ + iniconfig==2.3.1
+ + lz4==4.4.5
+ + msgspec==0.23.0
+ + mujoco==4.2.0
+ + mujoco-core==4.2.0
+ + mujoco-studio==4.2.0
+ + mujoco-studio-wasm==4.2.0
+ + numcodecs==0.18.0
+ + numpy==2.5.5
+ + opencv-python-headless==5.1.0.95
+ + packaging==26.4
+ + pluggy==1.7.0
+ + pybind11==3.1.0
+ + pygments==2.21.1
+ + pyopengl==4.0.0
+ + pytest==9.2.0
+ + pyyaml==6.0.5
+ + rosbags==0.11.11
+ + ruamel-yaml==0.19.1
+ + scipy==1.18.1
+ + typing-extensions==4.16.0
+ + websockets==17.4
+ + zarr==3.4.2
+
+real	0m0.944s
+user	0m0.162s
+sys	0m0.156s
+setup exit 0
+-- The CXX compiler identification is GNU 13.3.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Found Python: /tmp/claude-0/s/952302915169/scratchpad/quick/G1/realtime/.venv/bin/python (found version "3.12.3") found components: Interpreter Development.Module 
+-- Performing Test HAS_FLTO_AUTO
+-- Performing Test HAS_FLTO_AUTO - Success
+-- Found pybind11: /tmp/claude-0/s/952302915169/scratchpad/quick/G1/realtime/.venv/lib/python3.12/site-packages/pybind11/include (found version "3.1.0")
+-- Found OpenMP_CXX: -fopenmp (found version "4.5") 
+-- Found OpenMP: TRUE (found version "4.5")  
+-- Configuring done (1.0s)
+-- Generating done (0.0s)
+-- Build files have been written to: /tmp/claude-0/s/952302915169/scratchpad/quick/G1/realtime/cpp/build
+[  7%] Building CXX object CMakeFiles/_core.dir/src/bind_color_map.cpp.o
+[ 15%] Building CXX object CMakeFiles/_core.dir/src/bind_local_map.cpp.o
+[ 23%] Building CXX object CMakeFiles/_core.dir/src/bind_planner.cpp.o
+[ 30%] Building CXX object CMakeFiles/_core.dir/src/bind_pose_graph.cpp.o
+[ 38%] Building CXX object CMakeFiles/_core.dir/src/bind_scene.cpp.o
+[ 46%] Building CXX object CMakeFiles/_core.dir/src/bindings.cpp.o
+[ 53%] Building CXX object CMakeFiles/_core.dir/src/color_map.cpp.o
+[ 61%] Building CXX object CMakeFiles/_core.dir/src/depth.cpp.o
+[ 69%] Building CXX object CMakeFiles/_core.dir/src/lio.cpp.o
+[ 76%] Building CXX object CMakeFiles/_core.dir/src/local_map.cpp.o
+[ 84%] Building CXX object CMakeFiles/_core.dir/src/planner.cpp.o
+[ 92%] Building CXX object CMakeFiles/_core.dir/src/pose_graph.cpp.o
+[100%] Linking CXX shared module _core.cpython-312-x86_64-linux-gnu.so
+[100%] Built target _core
+built /tmp/claude-0/s/952302915169/scratchpad/quick/G1/realtime/_core.cpython-312-x86_64-linux-gnu.so
+
+real	2m37.876s
+user	2m52.077s
+sys	0m5.504s
+build exit 0
+10:03:31

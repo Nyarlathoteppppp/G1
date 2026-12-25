@@ -1,0 +1,49 @@
+# calibration progress
+- 开工 15:50。已读: core/config/color_map.cpp/grandtour/fusion_ablation/查重C8。
+- 正在做: 数据探查 -> online.py
+- kinematics.py 完成；FK 对 MuJoCo 官方 MJCF 50 组随机角最大差 1.4e-6。发现: "锁腰"型号只锁 roll/pitch，yaw 仍是活动关节 -> body_from_joints 总需要 yaw。
+- 图像缓存 work/calibration/cache/*.npy（前1500帧半分辨率）；explore.py / probe.py 为探查脚本。
+- 负结果(hdr 40-60s, 3cm): calibration_sums 用在“同一外参持续刷新的地图”上几乎无响应(注入0.5度旋转/3cm，估计只变化<0.05度/<0.3cm)，因为地图随之被涂错，H 只含当前帧雅可比 J_cur 而非 J_cur-J_map；且 naive 标准差≈0 严重过自信。
+- 对策: pairs.py = 跨视角关键帧对光度残差, J=J_B-J_A(差分雅可比), log高通金字塔, sandwich 协方差; online.py 递推器同时接受 calibration_sums(仅当参考地图由可信标定涂色时有效) 与 pairs 的法方程。
+- pairs.py/state.py 写好(雅可比符号已修正)。hdr 40-60s 44关键帧: 从真值出发停在 0.04°/0.31cm/1.4ms；从 1°,1°,1°,3cm×3,20ms 出发单调收敛但每步只减约30%(梯度误差使H偏大)。正在试 ESM/IV 型 H 加速。
+- IV 型 H(Ja^T W Jb) + 白化特征分解截断 + 关键帧聚类 sandwich 协方差 => refine() 二次收敛。hdr 40-60s 三个起点(真值/+1°3cm20ms/-1°3cm-50ms)收敛到同一处: 旋转差<=0.10°, cam x -0.9..-1.1cm, z -0.35..-0.52cm, dt +0.4..1.3ms; cam y(竖直)近乎不可观(噪声梯度H会误报可观: 最小特征值 9e6 vs 9e3)。
+- 下一步: online.py 加流式 PairTracker; benchmarks/calibration_grandtour.py; 测试; 文档。
+- online.py 流式 CameraTracker 可用(起点 +1°3cm20ms, 10 s 内旋转<0.7°、30 s 内<0.17°)。弱可观方向判据: 方差比 max_ratio + 曲率显著性 min_t*noise(弱工具变量检验)。正在调阈值(points_per_sample, min_t)。p4.py=批量 p5.py=流式。机器负载约20(别的任务), 计时须标注。
+- benchmarks/calibration_grandtour.py 写好(basin/repeat/stream/map/fusion, 断点续跑)。运行: work/calibration/exp.sh <exp> <camera> [...]; 结果 results.jsonl。
+- map 实验完成(results.jsonl): 自涂地图响应≈0(-0.12..0.08), 参考地图(alphasense 标定涂色)响应 0.27-0.5(旋转/时间), 平移仅 0.1-0.3。
+- 后台 q1.sh(hdr) q2.sh(alphasense): basin->stream->repeat->fusion。
+- coarse.py 完成: hdr 四个30s窗口无初值, 旋转误差各轴<=0.63°, 时间 3.6-4.7ms(对数据集标定)。脚本 c1.py。
+- 正在写 tests/test_calibration.py(合成纹理房间); 之后 benchmark 增加 coarse 端到端实验。
+- 测试 15 项全过(负载>10 时 60s, 正在缩短)。solve_observable 改为在“数据解处”算散布; 旧结果 results_v0.jsonl 作废(结论同), q1/q2 已用新代码重启 -> results.jsonl。
+- 待做: benchmark 加 coarse 端到端实验; 写 docs/realtime/calibration.md; 汇总表。
+- 文档初稿已写(docs/realtime/calibration.md)，含占位 @@MAP@@ @@RESULTS@@ 待填。basin 结果: 总旋转<=3°(每轴1.73°)全部收敛到同一点(散布<0.05°,<0.6cm,<1.3ms), 4°/6° 不收敛但会报告不可观(不误报)。show.py 看结果。
+- 正在做: G1 几何的合成可观性对比 g1obs.py (仿真)。
+- g1obs.log (仿真, 理想纹理/位姿): 原厂俯视与前视相机在 G1 步态摆动下 7 个量都可观, 误差<=0.1°/1cm。
+- basin 时间边界: hdr -50ms 单独注入不收敛(报 sigma 12.7ms), ±100ms 两相机都不收敛(报不可观); 其余 <=50ms 收敛。平移 10cm: hdr 收敛, alphasense 不收敛(报不可观)。
+- 等 q1/q2 (stream/repeat/fusion) 与 q1b/q2b(scratch)。之后跑 cost, fusion --estimate, 填文档表。
+- stream: 无敲击时全部收敛(<=0.3° 用 6-20 s, <=0.15° 用 13-31 s, 时间<3ms 约9-11 s)。knock 检测未触发(bug: 需要 settled 同时成立) -> 改为 _armed 锁存 + 仅最细层监测；要用新代码重跑 stream。
+- repeat 完成(6 窗口×2起点×2相机)。knock 检测改为在次细层(level 2)用最近12关键帧单独求解(细层在 1° 外只会爬行); stream2.jsonl 重跑中(替代 results.jsonl 里的 stream)。
+- 粗层监测在 alphasense 误报(53.5s) -> 增加确认: 提议外参须使最细层残差中位数降到 0.97 以下才算安装改变。stream2.jsonl 重跑中。fusion(results.jsonl) 进行中。
+- fusion 结论: PSNR 随标定误差单调下降(hdr 26.89->23.26 @2°), 但 reproj_p50 反而变小、覆盖率几乎不变 => 验收用 PSNR, 不能用 reproj/覆盖率(文档 5.3 要改)。
+- knock 仿真方式错误(monitor 里 at 未同步)，改用 KnockedOdometry 包装(真正让外参在 t_k 改变); alphasense 53.5s 误报仍在查。
+- knock: 两组独立关键帧连续确认才算改变 -> alphasense 误报消除; 真实数据 1°敲击(KnockedOdometry=MovedCamera) hdr 24 s 后确认。最终 stream 结果 -> stream3.jsonl (在跑)。之后 cost + fusion --estimate, 填文档。
+- 重复性(6 窗口): 旋转 std 0.03-0.13°, x/z 0.35-0.93cm, 时间 0.8-2.1ms, 大于旧下限 -> floor 提到 0.1°/8mm/2ms, change_sigma 3。stream3 用新值重跑(q3.sh: stream+fusion estimate+cost)。results.jsonl 中 basin/repeat/scratch 的 sigma 用旧下限(0.05°/4mm/1.5ms)。tab.py 出表。
+- stream3/fusion estimate/cost 全部完成; fill.py 已写入文档结构, fill2.py 填表(@@ 占位)
+- 检测器参数是在 40-100 s 上调的; 100-160 s 作留出验证 -> heldout.jsonl (hh.log/ha.log)，结果无论好坏都写入文档，不再调参。
+- 注意: alphasense 40-100 s 的两次无敲击运行在 suspect 状态下数据用尽(59.5 s), 误报未必真的被排除 -> 跑 --length 90 核实 (longrun.jsonl)
+- 完成: 误报已由 longrun.jsonl 证实(alphasense mix_large 79.9 s)，写入文档 4.4 与第 9 节; 缓存已删; 等待主会话提交。
+## 对抗复核（review/）
+- 17:20 起。已通读代码文档；15 测试复现通过(20.9 s)。
+- 已证实严重缺陷(仿真 review/fail.py)：收敛后敲击 6°/12°、相机时钟跳 80 ms、镜头被遮、图像强噪声、点云为空时，所有关键帧被代价门限丢弃，health 一直是 converged。拟修：连续拒绝/长期无信息 -> suspect/tracking，附 age。
+- 接口问题：MapServer.on_image 不使用 cam.time_offset/readout_time；PoseHistory 默认只有 5 s，标定窗口要 25 s；PairConfig 默认 max_partners=6 而所有实验用 4；g1.factory_camera 640x480 用 69° 视场(16:9 的值)。
+- 图像缓存重建 review/mkcache.py（用完要删）。
+- online.py: _report/_refused/informed/stale_after=10 已加; coarse.py: limit 1.0+lead 判据已加(真实 G1 陀螺 gait.py: 旧代码 0.7 s 偏移 spin 4/4 报 ok 却错 712 ms)。待做: 真实数据 4/8° 敲击验证(knock.py), 补测试, 改文档。
+- 真实数据 4° 敲击(hdr, 旧判据): changes [], 从不报 suspect -> 代价门限 3x 在真实数据上无效(大误差时残差只涨 1.5x)。正加 PairSums.mismatch(相对无关图块的比值)判据, mism.py 测分布。
+- mismatch 判据已加(max_mismatch 0.85)，15 测试过；knock.py 在跑(knock_hdr2/knock_a2.log)。下一步: 默认 max_partners=4, 输入检查, 补测试, imu_delay 实验, 文档。
+- 又修: unobservable 方向曾停在粗层漂移值(alphasense repeat/60/0 cam y 2.75 cm)，hold_unobservable 现令其回到起始值；PairConfig 默认 max_partners=4；图像尺寸/时间顺序检查。MovedCamera 原来忽略时间分量，已改。
+- 真实数据(knock_hdr2.log): 4°/8° 敲击现在 3-3.6 s 后报 suspect。80ms 那行无效(MovedCamera 缺陷)，待重跑 knock2.py。
+- 待做: 重跑 stream 40-100(两相机)->review/stream4.jsonl, 核对文档 4.4; imu 偏移实验; 补测试; 文档。
+- 20 测试过(负载17时68 s, 负载低时需复测)。knock2.py/stream4 在后台(q.sh)；之后跑 imu.py(IMU 时间戳改正 8.7ms 对精标定的影响)，再改文档。
+- stream4.jsonl(新代码, 40-100 s) 与 stream3 逐项一致(旋转/时间/changes 相同)，仅 alphasense cam y 不再漂移; 无敲击 8 次没有新增误报。knock2: 2°与30/80ms 只报 suspect 不确认也不修正。imu.py 在跑 -> imu.log。正在改文档。
+- 复核完成: 文档已改, 缓存已删, imu.log 结论: 改正 8.7 ms 后 hdr 时间差 1.7 -> -0.2 ms。21 测试通过。等主会话提交。
+- 测试再缩短: 21 passed, CPU 20.6 s, 负载10时墙钟 67 s

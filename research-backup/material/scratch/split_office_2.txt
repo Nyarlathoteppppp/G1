@@ -1,0 +1,12 @@
+{"scene": "office", "seed": 2, "success": true, "mode": "arrived", "safety": "active", "time_s": 36.6, "path_m": 12.88, "goal_distance_m": 0.228, "collisions": [], "fallen": false, "min_clearance_m": 0.352, "min_pedestrian_gap_m": null, "mean_speed": 0.383, "observation_age_ms_p50_p95": [190, 190], "odometry": {"rmse_cm": 0.62, "sigma_final_cm": 0.3, "max_cm": 2.29, "final_cm": 1.02, "rot_rmse_deg": 0.132}, "core": {"scans": 310, "keyframes": 11, "color_voxels": 177094, "colored": 54518, "mode": "arrived", "safety": "active", "blind_directions": 0, "drift_sigma": 0.001, "map_mb": 24.07}, "timeline": [[5.71, "goto"], [35.41, "arrived"]], "safety_events": [[6.16, "init -> ready"], [6.18, "armed"], [6.18, "ready -> active"]], "wall_s": 38.3}
+stage                           n      p50      p95      p99      max  ms
+lio                           364     2.30     6.75     7.17    10.16
+safety                       1816     1.04     4.85     5.52     6.99
+local_map                     310    21.14    30.82    33.07    36.28
+map_insert                    310     4.88    10.58    20.56    25.22
+color_fusion                   63     3.15     8.08     8.88     9.04
+local_plan                    309    12.94    18.13    20.46    21.72
+global_plan                   154     0.02    31.18    37.39    47.61
+loop_detect                    11     0.01     0.03     0.04     0.04
+image_replaced                 26
+exit 0

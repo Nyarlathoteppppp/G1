@@ -1,0 +1,1 @@
+{'mode': 'goto', 'time_s': 22.0, 'collisions': [{'t': 20.512, 'until': 21.082, 'what': 'walker_2', 'approach': -0.43, 'speed': 0.54}], 'fallen': False, 'min_pedestrian_gap_m': 0.078}

@@ -1,0 +1,3 @@
+http://127.0.0.1:8831/
+{"scene": "office", "success": false, "mode": "goto", "time_s": 40.0, "path_m": 11.49, "wall_s": 69.9, "lag_s": 29.79}
+{"live_view_ms": {"n": 439, "p50": 5.538, "p95": 15.686, "p99": 26.174, "max": 34.212}, "events": {"image_replaced": 26}, "sent_bytes": {"HELLO": 287, "POSE": 13272, "SCENE": 198136, "STATUS": 28353, "LOCAL_GRID": 1021511, "TRAJECTORY": 16320, "GLOBAL_GRID": 31360, "BLOCKS": 8125912, "DELETE": 64}, "blocks": 1828, "points": 136885, "colored": 55579, "skipped": 3026, "pending": 0, "clients": 0, "store_mb": 1.4, "loadavg": [16.94, 15.19, 15.57]}

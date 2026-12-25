@@ -1,0 +1,13 @@
+{"scene": "office", "seed": 0, "success": false, "mode": "goto", "safety": "latched", "time_s": 75.0, "path_m": 7.59, "goal_distance_m": 8.376, "collisions": [], "fallen": false, "min_clearance_m": 0.796, "min_pedestrian_gap_m": null, "mean_speed": 0.105, "observation_age_ms_p50_p95": [190, 190], "odometry": {"rmse_cm": 119.43, "sigma_final_cm": 84.4, "max_cm": 135.54, "final_cm": 131.75, "rot_rmse_deg": 10.095, "disputed_scans": 24, "conflict_scans": 7}, "core": {"scans": 638, "keyframes": 4, "color_voxels": 152513, "colored": 0, "mode": "goto", "safety": "latched", "blind_directions": 0, "drift_sigma": 0.001, "goal_sigma": 0.844, "map_mb": 20.5}, "timeline": [[5.71, "goto"], [19.71, "waiting"], [20.01, "goto"], [20.51, "waiting"], [20.81, "goto"], [38.71, "waiting"], [38.81, "recovery"], [41.31, "goto"]], "safety_events": [[6.16, "init -> ready"], [6.18, "armed"], [6.18, "ready -> active"], [18.1, "active -> hold (imu_timeout)"], [20.36, "latched localisation"], [20.36, "hold -> latched (localisation)"]], "wall_s": 87.4}
+stage                           n      p50      p95      p99      max  ms
+lio                           742     2.50     7.36     9.91    24.37
+safety                       3736     0.77     5.73     6.47    13.73
+local_map                     688    24.13    38.23    41.51    87.01
+map_insert                    638     7.11    14.27    18.46    26.04
+global_plan                   347     0.02    68.09    73.71    78.22
+local_plan                    693    14.34    25.33    32.47    40.98
+loop_detect                     4     0.02     0.06     0.07     0.07
+imu_gap                         1
+odometry_conflict               7
+map_paused                     50
+odometry_disputed              24

@@ -1,0 +1,135 @@
+{
+ "status": {
+  "index": 925,
+  "mode": "idle",
+  "safety": "hold",
+  "reasons": [
+   "robot_state_lost",
+   "lidar_timeout",
+   "imu_timeout"
+  ],
+  "drift_sigma": 0.002,
+  "goal_sigma": 0.0,
+  "fsm_id": 500,
+  "adapter": {
+   "shadow": false,
+   "reasons": [],
+   "sent": 1276,
+   "last_code": 0,
+   "rpc_ms_p95": 2.08
+  },
+  "events": [
+   [
+    21668.224,
+    "armed"
+   ],
+   [
+    21672.024,
+    "active -> hold (robot_state_lost)"
+   ],
+   [
+    21672.744,
+    "hold -> active"
+   ],
+   [
+    21677.924,
+    "active -> hold (imu_timeout)"
+   ],
+   [
+    21681.884,
+    "latched localisation"
+   ],
+   [
+    21681.884,
+    "hold -> latched (localisation)"
+   ],
+   [
+    21687.004,
+    "armed"
+   ],
+   [
+    21687.004,
+    "latched -> active"
+   ],
+   [
+    21688.104,
+    "armed"
+   ],
+   [
+    21740.244,
+    "active -> hold (imu_timeout)"
+   ]
+  ],
+  "lost": {
+   "scan": 0
+  }
+ },
+ "stages_ms": {
+  "guard_jitter": {
+   "n": 5524,
+   "p50": 0.118,
+   "p95": 0.232,
+   "p99": 0.665,
+   "max": 6.039
+  },
+  "safety": {
+   "n": 5524,
+   "p50": 0.899,
+   "p95": 2.17,
+   "p99": 3.95,
+   "max": 9.279
+  },
+  "scan_transport": {
+   "n": 1038,
+   "p50": 26.579,
+   "p95": 33.177,
+   "p99": 36.373,
+   "max": 48.36
+  },
+  "wait_for_imu": {
+   "n": 1038,
+   "p50": 0.025,
+   "p95": 0.043,
+   "p99": 0.084,
+   "max": 0.214
+  },
+  "lio": {
+   "n": 1038,
+   "p50": 2.129,
+   "p95": 3.109,
+   "p99": 4.542,
+   "max": 8.883
+  },
+  "scan_to_local_map": {
+   "n": 1038,
+   "p50": 45.319,
+   "p95": 57.031,
+   "p99": 62.36,
+   "max": 85.561
+  },
+  "local_map": {
+   "n": 925,
+   "p50": 13.45,
+   "p95": 19.973,
+   "p99": 23.309,
+   "max": 28.136
+  },
+  "local_plan": {
+   "n": 1193,
+   "p50": 0.066,
+   "p95": 13.815,
+   "p99": 15.595,
+   "max": 28.003
+  },
+  "observation_age": {
+   "n": 4261,
+   "p50": 100.435,
+   "p95": 140.54,
+   "p99": 140.62,
+   "max": 180.492
+  }
+ },
+ "events": {
+  "odometry_restarted": 1
+ }
+}

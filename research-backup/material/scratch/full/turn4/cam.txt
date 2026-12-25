@@ -1,0 +1,106 @@
+.....................F.......F........................F.F.F..F.......... [ 64%]
+........................................                                 [100%]
+=================================== FAILURES ===================================
+________ test_somebody_at_the_edge_of_a_shadow_does_not_seem_to_swerve _________
+
+    def test_somebody_at_the_edge_of_a_shadow_does_not_seem_to_swerve():
+        """The robot glides along, and with it the shadow of a pillar. Nobody has ever looked at the place that comes out of it, so the half of the
+        person that is there was not counted, and the other half drifts to one side. The planner then walks past on the wrong one."""
+        w = hall(Walker([(0.9, 3.0), (0.9, -2.7)], speed=1.2, start=0.5, loop=True))
+        w.cylinder(0.51, -1.73, 0.0, 0.25, 2.5)
+        aside, turned = [], 0.5 + 5.7 / 1.2
+        for t, local, p, v in watch(w, turned + 1.6, velocity=(0.1, 0.0)):
+            if t > 1.5 and not 0 <= t - turned < 0.3:
+                k = nearest(local, p[0])
+                aside.append([k.position[0] - p[0][0], k.velocity[0]])
+>       assert np.abs(aside).max(0) == pytest.approx([0, 0], abs=0.15) and np.abs(aside).max(0)[0] < 0.08
+E       assert (array([0.0505..., 0.35807515]) == approx([0 ± 0.15, 0 ± 0.15])
+E         
+E         comparison failed. Mismatched elements: 1 / 2:
+E         Max absolute difference: 0.3580751524978092
+E         Max relative difference: 1.0
+E         Index | Obtained           | Expected
+E         1     | 0.3580751524978092 | 0 ± 0.15)
+
+realtime/tests/test_people.py:95: AssertionError
+____________________ test_somebody_who_stops_is_an_obstacle ____________________
+
+    def test_somebody_who_stops_is_an_obstacle():
+        for t, local, p, v in watch(hall(Walker([(2.5, -2.0), (2.5, 0.5)], speed=1.0, start=1.0)), 4.6):
+            pass
+>       assert (np.linalg.norm(obstacles(local) - p[0], axis=1) < 0.3).sum() > 5
+E       AssertionError: assert np.int64(0) > 5
+E        +  where np.int64(0) = <built-in method sum of numpy.ndarray object at 0x7f7e0ad02070>()
+E        +    where <built-in method sum of numpy.ndarray object at 0x7f7e0ad02070> = array([7.67210858, 5.69264877, 5.70799877, 5.7237444 , 5.7398824 ,\n       7.96280415, 7.92598574, 7.88931239, 7.672434...7564281, 4.3784986 ,\n       4.38078189, 4.38705482, 4.39559439, 4.41262394, 4.68468249,\n       4.70279172, 6.88521968]) < 0.3.sum
+E        +      where array([7.67210858, 5.69264877, 5.70799877, 5.7237444 , 5.7398824 ,\n       7.96280415, 7.92598574, 7.88931239, 7.672434...7564281, 4.3784986 ,\n       4.38078189, 4.38705482, 4.39559439, 4.41262394, 4.68468249,\n       4.70279172, 6.88521968]) = <function norm at 0x7f7e21573270>((array([[-2.925, -4.925],\n       [ 4.225, -4.925],\n       [ 4.275, -4.925],\n       [ 4.325, -4.925],\n       [ 4.375, -4... [ 2.925,  4.875],\n       [ 3.075,  4.875],\n       [ 4.175,  4.875],\n       [ 4.225,  4.875],\n       [-2.775,  4.925]]) - array([2.5, 0.5])), axis=1)
+E        +        where <function norm at 0x7f7e21573270> = <module 'numpy.linalg' from '/home/user/venvs/rt/lib/python3.12/site-packages/numpy/linalg/__init__.py'>.norm
+E        +          where <module 'numpy.linalg' from '/home/user/venvs/rt/lib/python3.12/site-packages/numpy/linalg/__init__.py'> = np.linalg
+E        +        and   array([[-2.925, -4.925],\n       [ 4.225, -4.925],\n       [ 4.275, -4.925],\n       [ 4.325, -4.925],\n       [ 4.375, -4... [ 2.925,  4.875],\n       [ 3.075,  4.875],\n       [ 4.175,  4.875],\n       [ 4.225,  4.875],\n       [-2.775,  4.925]]) = obstacles(<realtime._core.LocalMap object at 0x7f7e0e8b2130>)
+
+realtime/tests/test_people.py:157: AssertionError
+______ test_does_not_step_behind_somebody_who_may_come_back[0.9-1.0-1.6] _______
+
+distance = 0.9, speed = 1.0, turn = 1.6
+
+    @pytest.mark.parametrize("distance, speed, turn", [(0.9, 1.0, 1.6), (1.1, 1.0, 1.9), (0.8, 1.2, 2.2), (0.9, 0.8, 1.5)])
+    def test_does_not_step_behind_somebody_who_may_come_back(distance, speed, turn):
+        """He walks past in front of the robot, and `turn` metres further on he turns round. Whoever is in the middle of his way then does not get
+        out of it any more: it takes the robot about three seconds to cross."""
+>       assert cross(0.8, distance, speed, turn=turn)[0] > 0.05
+E       assert 0.03313031181968315 > 0.05
+
+realtime/tests/test_people.py:322: AssertionError
+______ test_does_not_step_behind_somebody_who_may_come_back[0.8-1.2-2.2] _______
+
+distance = 0.8, speed = 1.2, turn = 2.2
+
+    @pytest.mark.parametrize("distance, speed, turn", [(0.9, 1.0, 1.6), (1.1, 1.0, 1.9), (0.8, 1.2, 2.2), (0.9, 0.8, 1.5)])
+    def test_does_not_step_behind_somebody_who_may_come_back(distance, speed, turn):
+        """He walks past in front of the robot, and `turn` metres further on he turns round. Whoever is in the middle of his way then does not get
+        out of it any more: it takes the robot about three seconds to cross."""
+>       assert cross(0.8, distance, speed, turn=turn)[0] > 0.05
+E       assert 0.015096543915432248 > 0.05
+
+realtime/tests/test_people.py:322: AssertionError
+__________________ test_goes_on_behind_somebody_who_has_left ___________________
+
+    def test_goes_on_behind_somebody_who_has_left():
+        """There is no point in waiting until he is out of sight."""
+        low, q = cross(0.8, 0.9, 1.0, seconds=6.5)
+>       assert q[0] > 0.5
+E       assert np.float64(0.3568905688887096) > 0.5
+
+realtime/tests/test_people.py:328: AssertionError
+________________________ test_makes_up_its_mind[0.8-2] _________________________
+
+speed = 0.8, seed = 2
+
+    @pytest.mark.parametrize("seed", range(4))
+    @pytest.mark.parametrize("speed", [0.8, 1.2])
+    def test_makes_up_its_mind(speed, seed):
+        """Somebody walks straight towards the robot. One side is as good as the other, and with every new measurement another one looks better.
+        The legs need a second to follow, so a robot that changes its mind gets nowhere."""
+        low, q, said = meeting(lambda t, seen: (np.array([5.5 - speed * t, 0.0]), np.array([-speed, 0.0])), (0.0, 0.0, 0.0), (6.0, 0.0), 6.5 / speed, walking=0.0, noise=0.025, seed=seed)
+        side = np.sign(said[np.abs(said[:, 1]) > 0.12, 1])
+>       assert low > 0.15 and (np.diff(side) != 0).sum() <= 1
+E       assert (0.43961776987589585 > 0.15 and np.int64(2) <= 1)
+E        +  where np.int64(2) = <built-in method sum of numpy.ndarray object at 0x7f7e0ab70c90>()
+E        +    where <built-in method sum of numpy.ndarray object at 0x7f7e0ab70c90> = array([ 0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,  2., -2.,  0.,\n        0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,\n        0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.]) != 0.sum
+E        +      where array([ 0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,  2., -2.,  0.,\n        0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,\n        0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.]) = <function diff at 0x7f7e21596cf0>(array([-1., -1., -1., -1., -1., -1., -1., -1., -1., -1., -1.,  1., -1.,\n       -1., -1., -1., -1., -1., -1., -1., -1., -1., -1., -1., -1., -1.,\n       -1., -1., -1., -1., -1., -1., -1., -1., -1., -1., -1., -1., -1.,\n       -1.]))
+E        +        where <function diff at 0x7f7e21596cf0> = np.diff
+
+realtime/tests/test_people.py:338: AssertionError
+============================= slowest 5 durations ==============================
+6.86s setup    realtime/tests/test_camera_monitor.py::test_a_failing_tracker_is_reported_and_the_map_goes_on
+5.77s call     realtime/tests/test_near_field.py::test_mounting_is_corrected_with_the_floor_that_both_see
+3.73s call     realtime/tests/test_camera.py::test_camera_process_publishes_stamped_images_and_opens_the_camera_again
+3.51s setup    realtime/tests/test_camera_monitor.py::test_a_correct_calibration_raises_no_alarm_and_stays
+3.48s call     realtime/tests/test_people.py::test_somebody_who_turns_round_is_known_to_walk_all_the_time
+=========================== short test summary info ============================
+FAILED realtime/tests/test_people.py::test_somebody_at_the_edge_of_a_shadow_does_not_seem_to_swerve
+FAILED realtime/tests/test_people.py::test_somebody_who_stops_is_an_obstacle
+FAILED realtime/tests/test_people.py::test_does_not_step_behind_somebody_who_may_come_back[0.9-1.0-1.6]
+FAILED realtime/tests/test_people.py::test_does_not_step_behind_somebody_who_may_come_back[0.8-1.2-2.2]
+FAILED realtime/tests/test_people.py::test_goes_on_behind_somebody_who_has_left
+FAILED realtime/tests/test_people.py::test_makes_up_its_mind[0.8-2] - assert ...
+6 failed, 106 passed in 85.88s (0:01:25)

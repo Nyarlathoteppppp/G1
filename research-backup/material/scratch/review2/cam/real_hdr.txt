@@ -1,0 +1,15 @@
+camera hdr_front 1920 1280 equidistant readout 0.0 images 3408 span 340.7
+[0.7:0:0:adopt] 39.9: camera 0 (hdr_front): mounting or clock differ from the calibration in use by 0.7 deg, 0.4 cm, +1 ms
+[0:0:12:adopt] 40.4: camera 0 (hdr_front): mounting or clock differ from the calibration in use by 0.1 deg, 0.7 cm, -9 ms
+[0.7:0:0:adopt] 268.5: camera 0 (hdr_front): calibration changed by 0.64 deg, 0.5 cm, +2.1 ms
+[0:0:12:adopt] 268.5: camera 0 (hdr_front): calibration changed by 0.13 deg, 0.6 cm, -9.6 ms
+wall 295 s; untrusted packets 0
+0:0:0:adopt {"name": "hdr_front", "state": "converged", "deviation": {"deg": 0.11, "cm": 0.5, "ms": 2.0}, "sigma": {"deg": 0.1, "cm": 0.8, "ms": 2.0}, "finding": null, "for_s": null, "warning": false, "reasons": [], "age_s": 5.7, "changes_s_ago": [], "keyframes": 570, "replaced": 1, "cpu_s": 48.9, "adopted": [], "problem": null}
+   estimate error after settling: rot deg p50/p95/max [0.11 0.14 0.15] time ms p5/p50/p95 [1.  1.5 2.2] states {'tracking': 38, 'suspect': 12, 'converged': 574, 'collecting': 17} found {'None': 641}
+   error of the calibration in use at the end: deg 0.0 cm [0. 0. 0.] ms 0.0
+0.7:0:0:adopt {"name": "hdr_front", "state": "converged", "deviation": {"deg": 0.03, "cm": 0.1, "ms": -0.1}, "sigma": {"deg": 0.1, "cm": 0.8, "ms": 2.0}, "finding": null, "for_s": null, "warning": false, "reasons": [], "age_s": 5.7, "changes_s_ago": [], "keyframes": 570, "replaced": 1, "cpu_s": 49.8, "adopted": [{"t": 1731338396.19, "change": "0.64 deg, 0.5 cm, +2.1 ms", "file": null}], "problem": null}
+   estimate error after settling: rot deg p50/p95/max [0.11 0.14 0.15] time ms p5/p50/p95 [1.  1.4 2.2] states {'tracking': 39, 'suspect': 41, 'converged': 544, 'collecting': 17} found {'None': 186, 'moved': 455}
+   error of the calibration in use at the end: deg 0.142 cm [-0.38  0.01 -0.33] ms 2.13
+0:0:12:adopt {"name": "hdr_front", "state": "converged", "deviation": {"deg": 0.03, "cm": 0.1, "ms": -0.2}, "sigma": {"deg": 0.1, "cm": 0.8, "ms": 2.0}, "finding": null, "for_s": null, "warning": false, "reasons": [], "age_s": 5.7, "changes_s_ago": [], "keyframes": 570, "replaced": 1, "cpu_s": 49.8, "adopted": [{"t": 1731338396.19, "change": "0.13 deg, 0.6 cm, -9.6 ms", "file": null}], "problem": null}
+   estimate error after settling: rot deg p50/p95/max [0.1  0.13 0.14] time ms p5/p50/p95 [1.7 2.1 2.5] states {'tracking': 40, 'suspect': 41, 'converged': 543, 'collecting': 17} found {'None': 187, 'moved': 454}
+   error of the calibration in use at the end: deg 0.134 cm [-0.46  0.01 -0.34] ms 2.35

@@ -1,0 +1,13 @@
+points 393203, truly visible from >=1 frame 108253
+perfect pose, depth, exposure                  cand/visible  93.9%  kept/visible  74.6%  kept/cand  79.4%  wrong colour among kept   7.9%  nearest neighbour from another frame 82.9%  median reported gap 0.38 cm  (5s)
+depth: per-frame scale 1% + smooth noise 1%    cand/visible  88.8%  kept/visible  65.9%  kept/cand  74.2%  wrong colour among kept   8.7%  nearest neighbour from another frame 61.8%  median reported gap 0.59 cm  (5s)
+depth: per-frame scale 2% + smooth noise 2%    cand/visible  80.0%  kept/visible  52.6%  kept/cand  65.7%  wrong colour among kept   8.6%  nearest neighbour from another frame 52.6%  median reported gap 0.96 cm  (6s)
+depth: per-frame scale 4% + smooth noise 4%    cand/visible  60.1%  kept/visible  25.0%  kept/cand  41.5%  wrong colour among kept   8.4%  nearest neighbour from another frame 46.8%  median reported gap 1.37 cm  (5s)
+constant map-frame offset 5 cm (x,y)           cand/visible  84.1%  kept/visible  64.8%  kept/cand  77.1%  wrong colour among kept  16.4%  nearest neighbour from another frame 75.6%  median reported gap 1.84 cm  (4s)
+constant map-frame offset 10 cm (x,y)          cand/visible  52.4%  kept/visible  40.5%  kept/cand  77.3%  wrong colour among kept  33.0%  nearest neighbour from another frame 81.4%  median reported gap 0.58 cm  (4s)
+constant map-frame offset 20 cm (x,y)          cand/visible  47.9%  kept/visible  37.3%  kept/cand  77.9%  wrong colour among kept  57.2%  nearest neighbour from another frame 82.1%  median reported gap 0.51 cm  (5s)
+constant yaw error 1 deg                       cand/visible  68.3%  kept/visible  50.4%  kept/cand  73.8%  wrong colour among kept  24.9%  nearest neighbour from another frame 78.3%  median reported gap 0.78 cm  (4s)
+independent per-frame jitter 3 cm, 0.5 deg     cand/visible  85.9%  kept/visible  55.3%  kept/cand  64.4%  wrong colour among kept  13.3%  nearest neighbour from another frame 55.4%  median reported gap 0.60 cm  (4s)
+exposure: independent per-frame uniform +-0.5 EV cand/visible  93.9%  kept/visible  73.4%  kept/cand  78.2%  wrong colour among kept   7.8%  nearest neighbour from another frame 83.0%  median reported gap 0.37 cm  (4s)
+exposure: independent per-frame uniform +-1.0 EV cand/visible  93.9%  kept/visible  67.8%  kept/cand  72.1%  wrong colour among kept   7.3%  nearest neighbour from another frame 82.9%  median reported gap 0.36 cm  (3s)
+exposure: slow drift -1..+1 EV over the clip   cand/visible  93.9%  kept/visible  74.3%  kept/cand  79.1%  wrong colour among kept   7.8%  nearest neighbour from another frame 83.0%  median reported gap 0.37 cm  (4s)

@@ -1,0 +1,21 @@
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+forward 0 / 1251 elapsed_s 0.1
+forward 500 / 1251 elapsed_s 16.8
+forward 1000 / 1251 elapsed_s 41.2
+gap 0.0 s starting at t=30/56/90 s: ['ATE 3.3 max 5.6 cm']
+forward 0 / 1246 elapsed_s 0.1
+forward 500 / 1246 elapsed_s 23.3
+forward 1000 / 1246 elapsed_s 48.2
+forward 0 / 1246 elapsed_s 0.0
+forward 500 / 1246 elapsed_s 21.9
+forward 1000 / 1246 elapsed_s 44.5
+forward 0 / 1246 elapsed_s 0.1
+forward 500 / 1246 elapsed_s 27.8
+forward 1000 / 1246 elapsed_s 56.3
+gap 0.5 s starting at t=30/56/90 s: ['ATE 3.3 max 5.6 cm', 'ATE 3.3 max 5.6 cm', 'ATE 3.3 max 5.6 cm']
+forward 0 / 1241 elapsed_s 0.1
+forward 500 / 1241 elapsed_s 23.2
+forward 1000 / 1241 elapsed_s 51.4
+forward 0 / 1241 elapsed_s 0.1
+forward 500 / 1241 elapsed_s 25.8
+forward 1000 / 1241 elapsed_s 58.2

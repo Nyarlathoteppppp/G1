@@ -1,0 +1,16 @@
+1013 {'mode': 'arrived', 'time_s': 33.2, 'path_m': 9.6, 'collisions': [], 'fallen': False, 'min_pedestrian_gap_m': 0.493, 'goal_distance_m': 0.251} 28.0 s
+1015 {'mode': 'arrived', 'time_s': 41.9, 'path_m': 12.14, 'collisions': [], 'fallen': False, 'min_pedestrian_gap_m': 0.503, 'goal_distance_m': 0.245} 36.5 s
+1019 {'mode': 'arrived', 'time_s': 33.6, 'path_m': 9.36, 'collisions': [], 'fallen': False, 'min_pedestrian_gap_m': 0.351, 'goal_distance_m': 0.259} 29.8 s
+1024 {'mode': 'arrived', 'time_s': 33.3, 'path_m': 11.44, 'collisions': [], 'fallen': False, 'min_pedestrian_gap_m': 0.637, 'goal_distance_m': 0.247} 28.8 s
+1026 {'mode': 'arrived', 'time_s': 50.6, 'path_m': 13.71, 'collisions': [{'t': 34.703, 'until': 35.053, 'what': 'walker_2', 'approach': -0.06, 'speed': 0.06}], 'fallen': False, 'min_pedestrian_gap_m': 0.054, 'goal_distance_m': 0.267} 44.0 s
+1032 {'mode': 'arrived', 'time_s': 43.1, 'path_m': 11.68, 'collisions': [], 'fallen': False, 'min_pedestrian_gap_m': 0.56, 'goal_distance_m': 0.262} 38.3 s
+1033 {'mode': 'goto', 'time_s': 35.6, 'path_m': 10.32, 'collisions': [{'t': 34.873, 'until': 35.6, 'what': 'walker_2', 'approach': 0.03, 'speed': 0.04}], 'fallen': True, 'min_pedestrian_gap_m': 0.129, 'goal_distance_m': 2.135} 31.1 s
+1006 {'mode': 'arrived', 'time_s': 30.8, 'path_m': 11.68, 'collisions': [], 'fallen': False, 'min_pedestrian_gap_m': 0.611, 'goal_distance_m': 0.235} 194.0 s
+1030 {'mode': 'arrived', 'time_s': 32.2, 'path_m': 8.73, 'collisions': [], 'fallen': False, 'min_pedestrian_gap_m': 0.587, 'goal_distance_m': 0.249} 27.9 s
+1009 {'mode': 'arrived', 'time_s': 31.4, 'path_m': 9.28, 'collisions': [{'t': 8.14, 'until': 8.537, 'what': 'walker_0', 'approach': -0.06, 'speed': 0.08}], 'fallen': False, 'min_pedestrian_gap_m': 0.168, 'goal_distance_m': 0.251} 28.1 s
+1014 {'mode': 'goto', 'time_s': 23.6, 'path_m': 5.14, 'collisions': [{'t': 23.062, 'until': 23.6, 'what': 'walker_0', 'approach': 0.01, 'speed': 0.07}], 'fallen': True, 'min_pedestrian_gap_m': 0.164, 'goal_distance_m': 5.821} 20.7 s
+1031 {'mode': 'arrived', 'time_s': 25.8, 'path_m': 7.16, 'collisions': [{'t': 5.652, 'until': 6.232, 'what': 'walker_0', 'approach': -0.0, 'speed': 0.01}], 'fallen': False, 'min_pedestrian_gap_m': 0.157, 'goal_distance_m': 0.254} 39.4 s
+1036 {'mode': 'arrived', 'time_s': 50.8, 'path_m': 13.76, 'collisions': [{'t': 24.073, 'until': 24.453, 'what': 'walker_0', 'approach': -0.04, 'speed': 0.06}], 'fallen': False, 'min_pedestrian_gap_m': 0.184, 'goal_distance_m': 0.314} 117.1 s
+1038 {'mode': 'arrived', 'time_s': 21.7, 'path_m': 6.85, 'collisions': [], 'fallen': False, 'min_pedestrian_gap_m': 0.396, 'goal_distance_m': 0.253} 15.1 s
+1001 {'mode': 'arrived', 'time_s': 52.2, 'path_m': 15.14, 'collisions': [], 'fallen': False, 'min_pedestrian_gap_m': 0.446, 'goal_distance_m': 0.261} 52.5 s
+done

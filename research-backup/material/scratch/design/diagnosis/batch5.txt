@@ -1,0 +1,11 @@
+engineer 12:43 [tracker real]: contact runs 5/48   [seconds before the recorded contact: 2.9,2.3]  (hits/runs, median gap to the person)
+   1009: 0/4  0.23 | 0/4  0.21
+   1014: 1/4  0.02 | 2/4 -0.05
+   1031: 0/4  0.22 | 1/4  0.17
+   1033: 0/4  0.12 | 1/4  0.02
+   1036: 0/4  0.21 | 0/4  0.17
+   1038: 0/4  0.16 | 0/4  0.20
+turn engineer 12:43: 15/100 contact (15 %), deeper than 5 cm 13; by time of warning L/v 0-1.6 s: 7/10 1.6-2.0 s: 8/22 2.0-2.5 s: 0/34 2.5-4.5 s: 0/34; time p50 19.1 p95 21.8; not arrived 0   [1.54 s per run]
+turn weights only: 18/100 contact (18 %), deeper than 5 cm 18; by time of warning L/v 0-1.6 s: 8/10 1.6-2.0 s: 9/22 2.0-2.5 s: 1/34 2.5-4.5 s: 0/34; time p50 18.3 p95 20.7; not arrived 0   [1.33 s per run]
+turn prototype p_turn: 14/100 contact (14 %), deeper than 5 cm 13; by time of warning L/v 0-1.6 s: 6/10 1.6-2.0 s: 6/22 2.0-2.5 s: 2/34 2.5-4.5 s: 0/34; time p50 19.2 p95 21.6; not arrived 0   [1.97 s per run]
+turn prototype without p_turn: 15/100 contact (15 %), deeper than 5 cm 14; by time of warning L/v 0-1.6 s: 7/10 1.6-2.0 s: 7/22 2.0-2.5 s: 1/34 2.5-4.5 s: 0/34; time p50 18.7 p95 20.9; not arrived 0   [2.12 s per run]

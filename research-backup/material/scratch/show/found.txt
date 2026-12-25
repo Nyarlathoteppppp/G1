@@ -1,0 +1,5 @@
+{"start_error": [0.0, 2.0, -0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "error": [-0.123, 0.003, 0.043, -0.687, -0.051, -0.208, 2.409, 0.0], "sigma": [0.098, 0.106, 0.098, 0.811, 4.079, 0.803, 2.068, 0.0], "keyframes": 37, "pairs": 276, "iterations": 12, "seconds": 17.9}
+0 0 1 s
+300 988980 26 s
+600 1584497 66 s
+{"scans": 705, "frames": 282, "heldout_frames": 71, "heldout_psnr_db": 25.054, "heldout_mae": 0.0175, "heldout_corr": 0.8889, "voxels": 1841534, "voxels_2hits": 963234, "colored_1view": 0.6902, "colored_3views": 0.6493, "deviation_median": 0.0208, "map_MB": 208.3, "lio_ms_p50": 3.14, "insert_ms_p50": 3.31, "fuse_ms_p50": 53.69, "fuse_ms_p95": 162.48, "fuse_stage_ms": [4.39, 30.72, 19.3], "visible_median": 48791, "sigma_px_median": 4.27}

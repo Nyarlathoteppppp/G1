@@ -1,0 +1,171 @@
+{
+ "status": {
+  "things": 0,
+  "pictures": 14,
+  "answers": 13,
+  "detector": {
+   "state": "ready",
+   "pid": 14035,
+   "submitted": 14,
+   "results": 14,
+   "expired": 0,
+   "restarts": 0,
+   "timeouts": 0,
+   "crashes": 0,
+   "errors": 0,
+   "last_error": "",
+   "infer_ms_p50_p95": [
+    318.6,
+    1726.9
+   ]
+  },
+  "search": {
+   "phrase": "extinguisher",
+   "state": "cancelled",
+   "candidate": null,
+   "score": null,
+   "ruled_out": 0,
+   "things": 0,
+   "log": [
+    [
+     3.33,
+     "exploring"
+    ],
+    [
+     3.95,
+     "looking at 6.3 m of surface from (2.73, -0.32), 0.93 m/s, 39% seen"
+    ],
+    [
+     20.16,
+     "cancelled"
+    ]
+   ]
+  },
+  "cameras": {
+   "0": {
+    "name": "forward",
+    "state": "collecting",
+    "changes_s_ago": [],
+    "keyframes": 0,
+    "replaced": 0,
+    "cpu_s": 0.0,
+    "adopted": [],
+    "problem": null
+   }
+  },
+  "scans": 152,
+  "keyframes": 0,
+  "voxels": 16426,
+  "colored": 0,
+  "map_mb": 14.8,
+  "localised": false,
+  "position": [
+   -0.009,
+   0.006,
+   -0.513
+  ],
+  "mode": "idle",
+  "safety": "init",
+  "waiting_maps": 1,
+  "autosave": {
+   "age": 9.0,
+   "error": ""
+  },
+  "route": 0,
+  "lost_scans": 0,
+  "backlog": 7
+ },
+ "stages_ms": {
+  "live_view": {
+   "n": 103,
+   "p50": 12.942,
+   "p95": 106.66,
+   "p99": 157.234,
+   "max": 383.439
+  },
+  "map_insert": {
+   "n": 152,
+   "p50": 16.057,
+   "p95": 133.404,
+   "p99": 175.599,
+   "max": 220.114
+  },
+  "semantic_scan": {
+   "n": 152,
+   "p50": 1.885,
+   "p95": 232.392,
+   "p99": 459.823,
+   "max": 853.398
+  },
+  "scan_to_map": {
+   "n": 152,
+   "p50": 819.35,
+   "p95": 5339.881,
+   "p99": 6397.441,
+   "max": 7255.44
+  },
+  "semantic_step": {
+   "n": 86,
+   "p50": 0.454,
+   "p95": 91.603,
+   "p99": 148.382,
+   "max": 311.663
+  },
+  "semantic_view": {
+   "n": 28,
+   "p50": 15.138,
+   "p95": 445.017,
+   "p99": 979.763,
+   "max": 1161.583
+  },
+  "color_fusion": {
+   "n": 28,
+   "p50": 7.395,
+   "p95": 43.049,
+   "p99": 84.267,
+   "max": 96.827
+  },
+  "camera_monitor": {
+   "n": 17,
+   "p50": 246.489,
+   "p95": 859.451,
+   "p99": 947.187,
+   "max": 969.121
+  },
+  "global_plan": {
+   "n": 73,
+   "p50": 45.29,
+   "p95": 593.105,
+   "p99": 963.455,
+   "max": 1320.274
+  },
+  "store_copy": {
+   "n": 4,
+   "p50": 96.149,
+   "p95": 170.421,
+   "p99": 179.812,
+   "max": 182.16
+  },
+  "loop_detect": {
+   "n": 3,
+   "p50": 0.006,
+   "p95": 79.525,
+   "p99": 86.593,
+   "max": 88.36
+  },
+  "loop_optimize": {
+   "n": 1,
+   "p50": 0.185,
+   "p95": 0.185,
+   "p99": 0.185,
+   "max": 0.185
+  }
+ },
+ "events": {
+  "recognised": 1,
+  "resumed": 1,
+  "image_without_pose": 9,
+  "stored": 3,
+  "image_dropped": 9
+ }
+}

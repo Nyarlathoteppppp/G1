@@ -1,0 +1,1 @@
+{"scene": "office", "seed": 0, "success": false, "mode": "goto", "time_s": 60.0, "path_m": 12.94, "goal_distance_m": 2.07, "collisions": [[34.133, "wall"], [35.665, "wall"], [38.002, "wall"], [40.485, "wall"], [42.115, "wall"], [43.627, "wall"]], "min_clearance_m": 0.365}

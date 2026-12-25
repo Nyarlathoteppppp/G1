@@ -1,0 +1,1 @@
+{"scene": "crossing", "first": 3000, "runs": 200, "arrived": 200, "contact_runs": 5, "contacts": 5, "robot_walked_into": 0, "before_it_could_move": 4, "time_s_p50_p95": [24.9, 36.4], "path_m_p50": 7.9}

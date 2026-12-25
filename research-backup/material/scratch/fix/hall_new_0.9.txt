@@ -1,0 +1,5 @@
+{"width": 0.9, "switches": [], "success": false, "state": "not_found", "asked_at_s": 13.5, "ended_at_s": 22.6, "surfaces_seen": 0.38, "robot_when_asked": [0.69, -0.04, -0.03], "robot_at_the_end": [0.87, -0.05, -0.2], "largest_turn_deg": 11, "collisions": []}
+     0.8  exploring
+     7.4  looking again at what was seen before this task
+     8.0  not_found
+  mapped surface that has never been in a picture: 7.5 m between x = -3.9 and -0.5; largest distance to a wall on free ground 0.43 m

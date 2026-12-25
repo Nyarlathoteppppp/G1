@@ -1,0 +1,390 @@
+"""Deterministic closed-loop simulation of the complete stack.
+
+Physics, sensors and the software under test share one simulated clock. Every message is delivered after
+an explicit latency, so a run with the same seed gives the same result on any computer, and the effect of
+latency can be studied instead of being an accident of the machine load. The software is the same
+`RealtimeCore` that runs on live data.
+
+Everything reported here is simulation. It says nothing about the real robot beyond the logic.
+"""
+from __future__ import annotations
+
+import heapq
+import itertools
+import json
+import time
+from dataclasses import asdict, dataclass, field
+
+import numpy as np
+
+from realtime import _core
+from realtime.config import g1
+from realtime.geometry import inv, transform, wrap, yaw_of
+from realtime.navigation.navigator import Mode
+from realtime.runtime.core import CoreConfig, RealtimeCore
+from realtime.safety.supervisor import State
+from realtime.sensors.camera_file import named_camera
+
+from .robot import G1Robot
+from .sensors import ImuModel, Mid360, PoseHistory, SimCamera
+from .world import World
+
+
+@dataclass
+class Latency:
+    """Seconds, (mean, standard deviation). Defaults: Orin NX class estimates, to be replaced by measurements."""
+    lidar_transport: tuple = (0.008, 0.002)
+    perception: tuple = (0.040, 0.008)     # odometry + local map
+    camera: tuple = (0.045, 0.010)         # exposure to application
+    planning: tuple = (0.015, 0.004)       # local plan
+    command: tuple = (0.045, 0.010)        # RPC and reaction of the walking controller
+    model: tuple = (0.70, 0.03)            # learned local planner, M1 Pro measurement in fusion/results
+
+    def draw(self, name: str, rng: np.random.Generator) -> float:
+        m, s = getattr(self, name)
+        return max(0.2 * m, float(rng.normal(m, s)))
+
+
+@dataclass
+class Fault:
+    """kind: lidar_loss, imu_loss, camera_loss, model_loss, command_loss, slow_perception, takeover, estop, lost_map"""
+    kind: str
+    start: float
+    duration: float = 1.0
+    value: float = 0.3
+
+
+@dataclass
+class RunConfig:
+    seed: int = 0
+    max_time: float = 90.0
+    latency: Latency = field(default_factory=Latency)
+    camera: str = ""                       # "", "forward", "factory"
+    camera_size: tuple = (320, 240)
+    camera_rate: float = 5.0
+    plan_rate: float = 10.0
+    guard_rate: float = 50.0
+    background_rate: float = 5.0
+    command_duration: float = 0.4          # robot-side watchdog of the velocity command
+    auto_arm: float = 2.5                  # simulated operator arms the robot at this time
+    rearm: bool = False                    # ... and again after every latched fault, and repeats the task if it was dropped
+    legs: bool = True                      # joint angles are available for leg odometry
+    self_hits: bool = False                # cast rays against the robot mesh too (slow)
+    faults: tuple = ()
+    explore: bool = False
+    find: str = ""                         # name of a thing to go to; needs a camera and a detector
+    progress: bool = False
+
+
+class ClosedLoop:
+    def __init__(self, world: World, run: RunConfig | None = None, core: RealtimeCore | None = None, config: CoreConfig | None = None,
+                 predictor=None, detector=None, T_true_map: np.ndarray | None = None):
+        """`T_true_map`: where the frame of a stored map lies in the world, needed when `core` continues one."""
+        self.world, self.run_cfg = world, run or RunConfig()
+        r = self.run_cfg
+        self.rng = np.random.default_rng(r.seed)
+        self.robot = G1Robot(world)
+        self.scene, self.walker_ids = world.scene()
+        self.history = PoseHistory()
+        self.lidar = Mid360(np.random.default_rng(r.seed + 1))
+        self.imu = ImuModel(np.random.default_rng(r.seed + 2))
+        self.joint_offset = np.random.default_rng(r.seed + 4).normal(0, 0.01, 12)  # zero-position errors [rad]
+        self.core = core or RealtimeCore(config or g1.core_config())
+        self.camera = None
+        if r.camera:
+            self.camera = SimCamera(named_camera(r.camera, r.camera_size), np.random.default_rng(r.seed + 3))
+        self.predictor, self.detector = predictor, detector
+        if detector is not None:
+            self.core.map.look_with(detector.attach(self))
+        self._queue: list = []
+        self._order = itertools.count()
+        self._imu_out: list = []
+        self.trace: list = []
+        self.odom: list = []
+        self.timeline: list = []
+        self.min_clearance = np.inf
+        self.min_walker = np.inf
+        self.T_true_map, self.T_true_odom = T_true_map, None
+        self._task_given = False
+        self.search_config = None              # of `RunConfig.find`
+        self._session = self.core.front.session
+        self.path_length = 0.0
+        self.wall = 0.0
+        self.sim_errors: list = []
+
+    # ---- event queue --------------------------------------------------------------------------
+    def at(self, t: float, fn, *args) -> None:
+        heapq.heappush(self._queue, (t, next(self._order), fn, args))
+
+    def every(self, t: float, period: float, fn) -> None:
+        def tick():
+            fn()
+            self.at(self.robot.t + period, tick)
+        self.at(t, tick)
+
+    def fault(self, kind: str, t: float | None = None) -> Fault | None:
+        t = self.robot.t if t is None else t
+        return next((f for f in self.run_cfg.faults if f.kind == kind and f.start <= t < f.start + f.duration), None)
+
+    # ---- sensors ------------------------------------------------------------------------------
+    def _lidar(self) -> None:
+        t = self.robot.t
+        if t < 0.15 or self.fault("lidar_loss"):
+            return
+        for k, i in enumerate(self.walker_ids):
+            w = self.world.walkers[k]
+            self.scene.move(i, np.array([*w.position(), w.height / 2], np.float32))
+        scan = self.lidar.scan(self.scene, self.history, t, self._self_cast if self.run_cfg.self_hits else None)
+        l = self.run_cfg.latency
+        delay = l.draw("lidar_transport", self.rng) + l.draw("perception", self.rng)
+        slow = self.fault("slow_perception")
+        self.at(t + delay + (slow.value if slow else 0.0), self._on_scan, scan)
+
+    def _self_cast(self, origins: np.ndarray, dirs: np.ndarray) -> np.ndarray:
+        """Range to the robot's own meshes. All rays use the pose at the end of the scan, which is exact for
+        parts that move with the head and good enough for the legs."""
+        import mujoco
+
+        m, d = self.robot.model, self.robot.data
+        R, p = self.robot.imu_pose()
+        o = R @ g1.T_IMU_LIDAR[:3, 3] + p
+        n = len(dirs)
+        gid, dist = np.full(n, -1, np.int32), np.full(n, -1.0)
+        group = np.array([0, 1, 0, 0, 0, 0], np.uint8)
+        mujoco.mj_multiRay(m, d, o, dirs.reshape(-1).astype(float), group, 0, -1, gid, dist, None, n, 2.0)
+        out = np.where(dist > 0, dist, np.inf)
+        names = np.array(["head" in m.mesh(m.geom_dataid[g]).name if m.geom_type[g] == mujoco.mjtGeom.mjGEOM_MESH else False for g in range(m.ngeom)])
+        out[(gid >= 0) & names[np.maximum(gid, 0)]] = np.inf  # the sensor sits inside the head shell
+        return out
+
+    def _camera_tick(self) -> None:
+        t = self.robot.t
+        if t < 0.3 or self.fault("camera_loss"):
+            return
+        # Rows after the middle one are exposed later, so the image is rendered a moment afterwards.
+        self.at(t + self.camera.model.readout_time / 2 + 0.003, self._expose, t)
+
+    def _expose(self, t: float) -> None:
+        image, _ = self.camera.capture(self.scene, self.history, t)
+        self.at(t + self.run_cfg.latency.draw("camera", self.rng), self._on_image, t, image)
+
+    # ---- deliveries ---------------------------------------------------------------------------
+    def _flush_imu(self) -> None:
+        if self._imu_out:
+            self.core.on_imu(np.array(self._imu_out))
+            self._imu_out.clear()
+
+    def _on_scan(self, scan) -> None:
+        self._flush_imu()
+        out = self.core.on_scan(scan)
+        if out is None:
+            return
+        if out.lio.levelled and self.T_true_odom is None:
+            self.T_true_odom = self._true_pose(out.t) @ inv(np.asarray(out.lio.T_world_imu))
+            self.T_true_map = self.T_true_odom if self.T_true_map is None else self.T_true_map
+        if self.T_true_odom is not None and not self._task_given and self.core.backend.localised:
+            self._task_given = True
+            self._map_aligned()
+        if out.lio.levelled and self.core.front.session == self._session:
+            self.odom.append((out.t, np.asarray(out.lio.T_world_imu), self._true_pose(out.t), self.core.backend.T_map_odom.copy()))
+
+    def _true_pose(self, t: float) -> np.ndarray:
+        R, p = self.history.at(np.array([t]))
+        T = np.eye(4)
+        T[:3, :3], T[:3, 3] = R[0], p[0]
+        return T
+
+    def _map_aligned(self) -> None:
+        """The map frame is fixed now: hand over the task."""
+        if self.run_cfg.find:
+            self.core.map.find(self.run_cfg.find, self.robot.t, self.search_config)
+        elif self.run_cfg.explore:
+            self.core.nav.explore(self.world.target)
+        elif self.world.goal is not None:
+            self.core.nav.go_to(self.to_map(self.world.goal[:2]), None if self.world.goal[2] is None else self.world.goal[2] - yaw_of(self.T_true_map))
+
+    def to_map(self, xy) -> np.ndarray:
+        return transform(inv(self.T_true_map), np.array([[xy[0], xy[1], 0.0]]))[0, :2]
+
+    def to_world(self, xy) -> np.ndarray:
+        return transform(self.T_true_map, np.array([[xy[0], xy[1], 0.0]]))[0, :2]
+
+    def _on_image(self, t: float, image: np.ndarray) -> None:
+        self._flush_imu()
+        self.core.offer_image(0, self.camera.model, image, t)
+
+    def _background(self) -> None:
+        self.core.background(self.robot.t)
+
+    def _plan(self) -> None:
+        self._flush_imu()
+        out = self.core.plan(self.robot.t)
+        if out is not None:
+            self.at(self.robot.t + self.run_cfg.latency.draw("planning", self.rng), self.core.commit, out, self.robot.t)
+            if not self.timeline or self.timeline[-1][1] != out.mode.value:
+                self.timeline.append((round(self.robot.t, 2), out.mode.value))
+
+    def _guard(self) -> None:
+        self._flush_imu()
+        t = self.robot.t
+        if self.run_cfg.auto_arm and t >= self.run_cfg.auto_arm and self.core.safety.state is State.READY:
+            self.core.safety.arm(t)
+            self.run_cfg.auto_arm = 0.0
+        elif self.run_cfg.rearm and self.core.safety.state in (State.LATCHED, State.READY) and self.core.backend.localised and not self.run_cfg.auto_arm:
+            if self.core.safety.arm(t) and self.core.nav.goal is None:
+                self._map_aligned()
+        s = self.core.guard(t, estop=self.fault("estop") is not None, remote_active=self.fault("takeover") is not None)
+        active = s.state is State.ACTIVE
+        if active and not self.fault("command_loss"):
+            self.at(t + self.run_cfg.latency.draw("command", self.rng), self._execute, s.command.copy(), t)
+        elif not active:
+            self.at(t + self.run_cfg.latency.draw("command", self.rng), self._execute, np.zeros(3), t)
+
+    def _execute(self, command: np.ndarray, sent: float) -> None:
+        self.robot.command = command
+        self._last_command = self.robot.t
+
+    # ---- main loop ----------------------------------------------------------------------------
+    def run(self) -> dict:
+        r = self.run_cfg
+        start = time.perf_counter()
+        self._last_command = 0.0
+        self.every(0.2, self.lidar.period, self._lidar)
+        self.every(0.25, 1 / r.background_rate, self._background)
+        self.every(0.31, 1 / r.plan_rate, self._plan)
+        self.every(0.3, 1 / r.guard_rate, self._guard)
+        if self.camera is not None:
+            self.every(0.33, 1 / r.camera_rate, self._camera_tick)
+        if self.predictor is not None:
+            self.every(1.0, self.predictor.period, lambda: self.predictor.tick(self))
+        imu_sum, n = np.zeros(6), 0
+        last = self.robot.pose()[:2]
+        end_after = None
+        while self.robot.t < r.max_time:
+            self.robot.step()
+            t = self.robot.t
+            self.history.add(t, *self.robot.imu_pose())
+            imu_sum += self.robot.imu_reading()
+            n += 1
+            if n == 2:
+                if not self.fault("imu_loss"):
+                    self._imu_out.append([t - self.robot.dt / 2 + self.core.cfg.imu_delay, *self.imu.measure(imu_sum / 2)])  # stamped late, like the real one
+                imu_sum[:] = 0
+                n = 0
+            if r.legs and self.robot._n % 4 == 0:
+                self.core.on_feet(t, g1.feet_in_imu(self.robot.leg_angles() + self.joint_offset))
+            if t - self._last_command > r.command_duration:
+                self.robot.command = np.zeros(3)  # robot-side watchdog
+            while self._queue and self._queue[0][0] <= t + 1e-9:
+                _, _, fn, args = heapq.heappop(self._queue)
+                fn(*args)
+            if self.robot._n % 40 == 0:
+                p = self.robot.pose()
+                self.path_length += float(np.linalg.norm(p[:2] - last))
+                last = p[:2]
+                self.min_clearance = min(self.min_clearance, self.world.clearance(p))
+                for w in self.world.walkers:
+                    self.min_walker = min(self.min_walker, float(np.linalg.norm(w.position() - p[:2])) - w.radius)
+                nav, saf = self.core.last_nav, self.core.last_safety
+                self.trace.append((t, *p, *self.robot.velocity(), *self.robot.command, nav.speed_limit if nav else 0.0,
+                                   nav.time_to_collision if nav else 0.0, nav.observation_age if nav else 0.0))
+                if self.robot.fallen:
+                    break
+                if end_after is None and (self.search.done if self.search is not None else self.core.nav.mode in (Mode.ARRIVED, Mode.FAILED)):
+                    end_after = t + 1.0
+                if end_after is not None and t > end_after:
+                    break
+                if r.progress and self.robot._n % 4000 == 0:
+                    print(f"  t={t:5.1f} pos=({p[0]:.2f},{p[1]:.2f}) mode={self.core.nav.mode.value} safety={self.core.safety.state.value}"
+                          f" cmd={np.round(self.robot.command, 2)} {saf.reasons if saf else ''}", flush=True)
+        self.wall = time.perf_counter() - start
+        return self.report()
+
+    search = property(lambda self: self.core.map.search)
+
+    # ---- evaluation ---------------------------------------------------------------------------
+    def odometry_error(self) -> dict:
+        if len(self.odom) < 2:
+            return {}
+        e, a = [], []
+        for _, T, G, _ in self.odom:
+            D = inv(G) @ self.T_true_odom @ T
+            e.append(np.linalg.norm((self.T_true_odom @ T)[:3, 3] - G[:3, 3]))
+            a.append(np.arccos(np.clip((np.trace(D[:3, :3]) - 1) / 2, -1, 1)))
+        e, a = np.array(e), np.degrees(a)
+        return {"rmse_cm": round(float(np.sqrt((e ** 2).mean()) * 100), 2), "sigma_final_cm": round(self.core.last_scan.lio.position_sigma * 100, 1), "max_cm": round(float(e.max() * 100), 2),
+                "final_cm": round(float(e[-1] * 100), 2), "rot_rmse_deg": round(float(np.sqrt((a ** 2).mean())), 3),
+                "disputed_scans": self.core.lat.events("odometry_disputed"), "conflict_scans": self.core.lat.events("odometry_conflict")}
+
+    def map_error(self) -> float | None:
+        """Error of the position in the map at the end [cm]."""
+        p, b = self.core.map.packet, self.core.backend
+        if p is None or not b.localised or self.T_true_map is None:
+            return None
+        return round(float(np.linalg.norm((self.T_true_map @ b.T_map_odom @ p.T_odom_imu)[:3, 3] - self._true_pose(p.t)[:3, 3])) * 100, 1)
+
+    def report(self) -> dict:
+        p = self.robot.pose()
+        goal = self.world.goal
+        d = float(np.linalg.norm(p[:2] - np.asarray(goal[:2], float))) if goal is not None else None
+        mode = self.core.nav.mode
+        tr = np.array(self.trace) if self.trace else np.zeros((1, 13))
+        ages = tr[tr[:, 12] > 0, 12]
+        ok = mode is Mode.ARRIVED and not self.robot.fallen and not self.robot.collisions and (d is None or self.run_cfg.explore or d < 0.6)
+        found = {}
+        if self.search is not None:
+            s, items = self.search, [i for i in self.world.items if i.label == self.world.target]
+            at = None if s.target is None else transform(self.T_true_map, s.target.position[None])[0]
+            miss = None if at is None or not items else min(float(np.linalg.norm(at - np.asarray(i.center))) for i in items)
+            gap = min((float(np.linalg.norm(p[:2] - np.asarray(i.center[:2]))) for i in items), default=None)
+            ok = s.state.value == "found" and miss is not None and miss < 0.5 and not self.robot.fallen and not self.robot.collisions
+            found = {"search": s.status() | {"error_m": None if miss is None else round(miss, 3), "robot_to_thing_m": None if gap is None else round(gap, 2),
+                                             "duration_s": None if s.ended is None else round(s.ended - s.started, 1), "log": s.log}}
+        return found | {
+            "scene": self.world.name, "seed": self.run_cfg.seed, "success": bool(ok), "mode": mode.value, "safety": self.core.safety.state.value,
+            "time_s": round(self.robot.t, 1), "path_m": round(self.path_length, 2), "goal_distance_m": None if d is None else round(d, 3),
+            "collisions": self.robot.contacts[:6], "fallen": self.robot.fallen,
+            "min_clearance_m": round(float(self.min_clearance), 3), "min_pedestrian_gap_m": None if np.isinf(self.min_walker) else round(self.min_walker, 3),
+            "mean_speed": round(self.path_length / max(self.robot.t - 3.0, 1e-3), 3),
+            "observation_age_ms_p50_p95": [round(float(v) * 1e3) for v in np.percentile(ages, [50, 95])] if len(ages) else None,
+            "odometry": self.odometry_error(), "map_error_cm": self.map_error(), "core": self.core.status(), "timeline": self.timeline[:20],
+            "safety_events": self.core.safety.events[:20], "wall_s": round(self.wall, 1),
+        }
+
+
+def main() -> None:
+    import argparse
+
+    from .world import SCENES
+
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("scene", choices=sorted(SCENES))
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--max-time", type=float, default=90.0)
+    ap.add_argument("--camera", default="", choices=["", "forward", "factory"])
+    ap.add_argument("--start", type=float, nargs=3, metavar=("X", "Y", "YAW"), help="other start pose than the one of the scene")
+    ap.add_argument("--explore", action="store_true")
+    ap.add_argument("--self-hits", action="store_true")
+    ap.add_argument("--no-legs", action="store_true", help="no leg odometry")
+    ap.add_argument("--fault", action="append", default=[], metavar="KIND:START:DURATION[:VALUE]")
+    ap.add_argument("--rearm", action="store_true", help="the simulated operator arms again after latched faults")
+    ap.add_argument("--save", default=None, help="write trace and maps for plotting (.npz)")
+    ap.add_argument("--quiet", action="store_true")
+    a = ap.parse_args()
+    faults = tuple(Fault(p[0], *map(float, p[1:])) for p in (f.split(":") for f in a.fault))
+    world = SCENES[a.scene]()
+    world.start = tuple(a.start or world.start)
+    sim = ClosedLoop(world, RunConfig(a.seed, a.max_time, camera=a.camera, explore=a.explore, self_hits=a.self_hits, legs=not a.no_legs, faults=faults, rearm=a.rearm,
+                                                  progress=not a.quiet))
+    rep = sim.run()
+    print(json.dumps(rep, ensure_ascii=False, default=str))
+    print(sim.core.lat.table())
+    if a.save:
+        g = sim.core.grid
+        np.savez_compressed(a.save, trace=np.array(sim.trace), grid=g.state, grid_origin=g.origin, grid_cell=g.cell, local=sim.core.local.state,
+                            esdf=sim.core.local.esdf, local_origin=np.asarray(sim.core.local.grid_origin), T_true_map=sim.T_true_map,
+                            T_map_odom=sim.core.backend.T_map_odom, path=sim.core.nav._path if sim.core.nav._path is not None else np.zeros((0, 2)))
+
+
+if __name__ == "__main__":
+    main()

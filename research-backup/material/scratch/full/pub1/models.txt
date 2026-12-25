@@ -1,0 +1,52 @@
+.......F.connection closed: ConnectionError: the other end has closed the connection
+.........connection closed: ConnectionError: the other end has closed the connection
+...........................                            [100%]
+=================================== FAILURES ===================================
+___________________ test_errors_of_the_model_arrive_at_once ____________________
+
+host = <function host.<locals>.start at 0x7f0945a22fc0>
+
+    def test_errors_of_the_model_arrive_at_once(host):
+        h = host(args={"raise_on": 2, "crash_on": 3})
+        with remote(h.address, timeout=20.0) as m:
+            ask(m, n=1)
+            for n, words in ((2, "bad input"), (3, "exited with code")):
+                before, begin = m.lost, time.monotonic()
+                until(lambda: m.submit(np.zeros((8, 8, 3), np.uint8), time.monotonic(), n=n))
+                until(lambda: m.lost > before, 10)
+                assert words in m.last_error and time.monotonic() - begin < 5
+>               assert ask(m, n=1).info["n"] == 1
+                       ^^^^^^^^^^^
+
+realtime/tests/test_remote_model.py:167: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+realtime/tests/test_remote_model.py:58: in ask
+    return until(m.poll)
+           ^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+condition = <bound method SlowModel.poll of <realtime.vision.remote.RemoteModel object at 0x7f09459fba70>>
+seconds = 30.0
+
+    def until(condition, seconds=30.0):
+        end = time.monotonic() + seconds
+        while not (x := condition()):
+>           assert time.monotonic() < end, "too late"
+E           AssertionError: too late
+E           assert 9192.183333988 < 9192.181369146
+E            +  where 9192.183333988 = <built-in function monotonic>()
+E            +    where <built-in function monotonic> = time.monotonic
+
+realtime/tests/test_remote_model.py:50: AssertionError
+----------------------------- Captured stdout call -----------------------------
+connected: 127.0.0.1
+connection closed: ConnectionError: the other end has closed the connection
+============================= slowest 5 durations ==============================
+30.30s call     realtime/tests/test_remote_model.py::test_errors_of_the_model_arrive_at_once
+5.60s setup    realtime/tests/test_path_model.py::test_it_is_asked_with_pose_and_route_of_the_moment_of_the_picture
+2.37s call     realtime/tests/test_remote_model.py::test_a_link_that_falls_silent_costs_one_answer_and_no_model
+2.00s call     realtime/tests/test_remote_model.py::test_closing_does_not_wait_for_a_name_server
+1.66s call     realtime/tests/test_path_model.py::test_the_control_process_takes_predictions_of_its_own_odometry
+=========================== short test summary info ============================
+FAILED realtime/tests/test_remote_model.py::test_errors_of_the_model_arrive_at_once
+1 failed, 44 passed in 54.61s

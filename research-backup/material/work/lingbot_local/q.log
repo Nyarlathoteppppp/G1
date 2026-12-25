@@ -1,0 +1,2 @@
+WARNING:root:Please consider to run pre-processing before quantization. Refer to example: https://github.com/microsoft/onnxruntime-inference-examples/blob/main/quantization/image_classification/cpu/ReadMe.md 
+{'vision': PosixPath('/home/user/work/lingbot_local/onnx/vision_640x480_int8.onnx')} 38.37071657180786

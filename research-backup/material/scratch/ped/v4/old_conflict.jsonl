@@ -1,0 +1,60 @@
+{"scene": "conflict", "seed": 4000, "meetings": 8, "mode": "arrived", "time_s": 68.4, "path_m": 22.15, "contacts": [{"t": 66.78, "until": 67.74, "who": 0, "approach": -0.02, "allowed": true}], "gap_m": -0.377, "events": []}
+{"scene": "conflict", "seed": 4001, "meetings": 7, "mode": "arrived", "time_s": 63.9, "path_m": 21.71, "contacts": [], "gap_m": 0.211, "events": []}
+{"scene": "conflict", "seed": 4002, "meetings": 7, "mode": "arrived", "time_s": 61.1, "path_m": 21.61, "contacts": [], "gap_m": 0.053, "events": []}
+{"scene": "conflict", "seed": 4003, "meetings": 7, "mode": "arrived", "time_s": 62.1, "path_m": 21.18, "contacts": [], "gap_m": 0.137, "events": []}
+{"scene": "conflict", "seed": 4004, "meetings": 7, "mode": "arrived", "time_s": 63.2, "path_m": 21.59, "contacts": [{"t": 60.16, "until": 60.8, "who": 0, "approach": -0.03, "allowed": true}], "gap_m": -0.187, "events": []}
+{"scene": "conflict", "seed": 4005, "meetings": 6, "mode": "arrived", "time_s": 54.7, "path_m": 22.2, "contacts": [], "gap_m": 0.123, "events": []}
+{"scene": "conflict", "seed": 4006, "meetings": 8, "mode": "arrived", "time_s": 64.7, "path_m": 21.51, "contacts": [], "gap_m": 0.135, "events": []}
+{"scene": "conflict", "seed": 4007, "meetings": 7, "mode": "arrived", "time_s": 56.6, "path_m": 21.16, "contacts": [], "gap_m": 0.16, "events": []}
+{"scene": "conflict", "seed": 4008, "meetings": 7, "mode": "arrived", "time_s": 61.3, "path_m": 21.56, "contacts": [], "gap_m": 0.103, "events": []}
+{"scene": "conflict", "seed": 4009, "meetings": 7, "mode": "arrived", "time_s": 62.0, "path_m": 21.85, "contacts": [], "gap_m": 0.041, "events": []}
+{"scene": "conflict", "seed": 4010, "meetings": 7, "mode": "arrived", "time_s": 59.6, "path_m": 21.64, "contacts": [], "gap_m": 0.115, "events": []}
+{"scene": "conflict", "seed": 4011, "meetings": 7, "mode": "arrived", "time_s": 61.8, "path_m": 21.68, "contacts": [], "gap_m": 0.248, "events": []}
+{"scene": "conflict", "seed": 4012, "meetings": 7, "mode": "arrived", "time_s": 62.0, "path_m": 21.08, "contacts": [{"t": 36.46, "until": 36.6, "who": 0, "approach": -0.39, "allowed": true}], "gap_m": -0.011, "events": []}
+{"scene": "conflict", "seed": 4013, "meetings": 7, "mode": "arrived", "time_s": 61.3, "path_m": 22.31, "contacts": [], "gap_m": 0.026, "events": []}
+{"scene": "conflict", "seed": 4014, "meetings": 6, "mode": "arrived", "time_s": 55.5, "path_m": 21.36, "contacts": [], "gap_m": 0.05, "events": []}
+{"scene": "conflict", "seed": 4015, "meetings": 7, "mode": "arrived", "time_s": 63.9, "path_m": 21.76, "contacts": [], "gap_m": 0.186, "events": []}
+{"scene": "conflict", "seed": 4016, "meetings": 7, "mode": "arrived", "time_s": 56.3, "path_m": 21.46, "contacts": [], "gap_m": 0.085, "events": []}
+{"scene": "conflict", "seed": 4017, "meetings": 7, "mode": "arrived", "time_s": 63.0, "path_m": 21.85, "contacts": [], "gap_m": 0.142, "events": []}
+{"scene": "conflict", "seed": 4018, "meetings": 8, "mode": "arrived", "time_s": 69.9, "path_m": 21.62, "contacts": [], "gap_m": 0.219, "events": []}
+{"scene": "conflict", "seed": 4019, "meetings": 8, "mode": "arrived", "time_s": 69.4, "path_m": 23.17, "contacts": [], "gap_m": 0.056, "events": []}
+{"scene": "conflict", "seed": 4020, "meetings": 8, "mode": "arrived", "time_s": 64.8, "path_m": 21.26, "contacts": [], "gap_m": 0.235, "events": []}
+{"scene": "conflict", "seed": 4021, "meetings": 7, "mode": "arrived", "time_s": 62.6, "path_m": 21.1, "contacts": [], "gap_m": 0.078, "events": []}
+{"scene": "conflict", "seed": 4022, "meetings": 7, "mode": "arrived", "time_s": 61.8, "path_m": 21.88, "contacts": [], "gap_m": 0.2, "events": []}
+{"scene": "conflict", "seed": 4023, "meetings": 7, "mode": "arrived", "time_s": 62.1, "path_m": 21.3, "contacts": [], "gap_m": 0.121, "events": []}
+{"scene": "conflict", "seed": 4024, "meetings": 6, "mode": "arrived", "time_s": 54.6, "path_m": 21.52, "contacts": [], "gap_m": 0.142, "events": []}
+{"scene": "conflict", "seed": 4025, "meetings": 7, "mode": "arrived", "time_s": 63.2, "path_m": 21.54, "contacts": [], "gap_m": 0.152, "events": []}
+{"scene": "conflict", "seed": 4026, "meetings": 7, "mode": "arrived", "time_s": 61.2, "path_m": 21.7, "contacts": [], "gap_m": 0.324, "events": []}
+{"scene": "conflict", "seed": 4027, "meetings": 7, "mode": "arrived", "time_s": 62.1, "path_m": 21.25, "contacts": [], "gap_m": 0.232, "events": []}
+{"scene": "conflict", "seed": 4028, "meetings": 8, "mode": "arrived", "time_s": 69.7, "path_m": 22.02, "contacts": [], "gap_m": 0.103, "events": []}
+{"scene": "conflict", "seed": 4029, "meetings": 7, "mode": "arrived", "time_s": 62.3, "path_m": 22.39, "contacts": [], "gap_m": 0.022, "events": []}
+{"scene": "conflict", "seed": 4030, "meetings": 8, "mode": "arrived", "time_s": 69.4, "path_m": 21.99, "contacts": [{"t": 59.88, "until": 60.3, "who": 0, "approach": -0.05, "allowed": true}], "gap_m": -0.081, "events": []}
+{"scene": "conflict", "seed": 4031, "meetings": 8, "mode": "arrived", "time_s": 64.5, "path_m": 22.79, "contacts": [], "gap_m": 0.059, "events": []}
+{"scene": "conflict", "seed": 4032, "meetings": 7, "mode": "arrived", "time_s": 63.6, "path_m": 21.09, "contacts": [], "gap_m": 0.146, "events": []}
+{"scene": "conflict", "seed": 4033, "meetings": 7, "mode": "arrived", "time_s": 63.2, "path_m": 21.78, "contacts": [], "gap_m": 0.058, "events": []}
+{"scene": "conflict", "seed": 4034, "meetings": 8, "mode": "arrived", "time_s": 69.6, "path_m": 21.56, "contacts": [], "gap_m": 0.069, "events": []}
+{"scene": "conflict", "seed": 4035, "meetings": 7, "mode": "arrived", "time_s": 56.6, "path_m": 21.42, "contacts": [{"t": 35.98, "until": 36.6, "who": 0, "approach": -0.01, "allowed": true}], "gap_m": -0.187, "events": []}
+{"scene": "conflict", "seed": 4036, "meetings": 8, "mode": "arrived", "time_s": 69.9, "path_m": 21.68, "contacts": [], "gap_m": 0.239, "events": []}
+{"scene": "conflict", "seed": 4037, "meetings": 6, "mode": "arrived", "time_s": 55.6, "path_m": 21.55, "contacts": [], "gap_m": 0.115, "events": []}
+{"scene": "conflict", "seed": 4038, "meetings": 7, "mode": "arrived", "time_s": 61.6, "path_m": 21.41, "contacts": [], "gap_m": 0.21, "events": []}
+{"scene": "conflict", "seed": 4039, "meetings": 8, "mode": "arrived", "time_s": 70.0, "path_m": 21.76, "contacts": [], "gap_m": 0.284, "events": []}
+{"scene": "conflict", "seed": 4040, "meetings": 8, "mode": "arrived", "time_s": 69.3, "path_m": 21.49, "contacts": [], "gap_m": 0.259, "events": []}
+{"scene": "conflict", "seed": 4041, "meetings": 7, "mode": "arrived", "time_s": 60.1, "path_m": 21.18, "contacts": [], "gap_m": 0.072, "events": []}
+{"scene": "conflict", "seed": 4042, "meetings": 7, "mode": "arrived", "time_s": 59.8, "path_m": 21.1, "contacts": [], "gap_m": 0.268, "events": []}
+{"scene": "conflict", "seed": 4043, "meetings": 8, "mode": "arrived", "time_s": 68.5, "path_m": 21.82, "contacts": [], "gap_m": 0.053, "events": []}
+{"scene": "conflict", "seed": 4044, "meetings": 7, "mode": "arrived", "time_s": 61.0, "path_m": 21.73, "contacts": [], "gap_m": 0.263, "events": []}
+{"scene": "conflict", "seed": 4045, "meetings": 7, "mode": "arrived", "time_s": 62.7, "path_m": 21.27, "contacts": [], "gap_m": 0.259, "events": []}
+{"scene": "conflict", "seed": 4046, "meetings": 8, "mode": "arrived", "time_s": 69.7, "path_m": 21.68, "contacts": [], "gap_m": 0.094, "events": []}
+{"scene": "conflict", "seed": 4047, "meetings": 7, "mode": "arrived", "time_s": 62.4, "path_m": 21.2, "contacts": [], "gap_m": 0.127, "events": []}
+{"scene": "conflict", "seed": 4048, "meetings": 7, "mode": "arrived", "time_s": 63.9, "path_m": 21.68, "contacts": [{"t": 27.86, "until": 28.22, "who": 0, "approach": -0.02, "allowed": true}], "gap_m": -0.071, "events": []}
+{"scene": "conflict", "seed": 4049, "meetings": 8, "mode": "arrived", "time_s": 67.0, "path_m": 21.48, "contacts": [], "gap_m": 0.108, "events": []}
+{"scene": "conflict", "seed": 4050, "meetings": 6, "mode": "arrived", "time_s": 55.5, "path_m": 21.11, "contacts": [{"t": 19.86, "until": 20.26, "who": 0, "approach": -0.37, "allowed": true}], "gap_m": -0.029, "events": []}
+{"scene": "conflict", "seed": 4051, "meetings": 7, "mode": "arrived", "time_s": 62.2, "path_m": 21.49, "contacts": [], "gap_m": 0.092, "events": []}
+{"scene": "conflict", "seed": 4052, "meetings": 8, "mode": "arrived", "time_s": 68.7, "path_m": 21.53, "contacts": [], "gap_m": 0.285, "events": []}
+{"scene": "conflict", "seed": 4053, "meetings": 7, "mode": "arrived", "time_s": 60.2, "path_m": 21.67, "contacts": [], "gap_m": 0.23, "events": []}
+{"scene": "conflict", "seed": 4054, "meetings": 8, "mode": "arrived", "time_s": 68.6, "path_m": 21.63, "contacts": [], "gap_m": 0.106, "events": []}
+{"scene": "conflict", "seed": 4055, "meetings": 7, "mode": "arrived", "time_s": 61.9, "path_m": 22.36, "contacts": [], "gap_m": 0.005, "events": []}
+{"scene": "conflict", "seed": 4056, "meetings": 7, "mode": "arrived", "time_s": 60.7, "path_m": 21.24, "contacts": [], "gap_m": 0.064, "events": []}
+{"scene": "conflict", "seed": 4057, "meetings": 8, "mode": "arrived", "time_s": 64.9, "path_m": 21.18, "contacts": [], "gap_m": 0.022, "events": []}
+{"scene": "conflict", "seed": 4058, "meetings": 7, "mode": "arrived", "time_s": 63.8, "path_m": 21.53, "contacts": [], "gap_m": 0.222, "events": []}
+{"scene": "conflict", "seed": 4059, "meetings": 7, "mode": "arrived", "time_s": 61.9, "path_m": 21.66, "contacts": [], "gap_m": 0.18, "events": []}

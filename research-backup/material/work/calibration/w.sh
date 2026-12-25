@@ -1,0 +1,1 @@
+n=$(wc -l < /home/user/work/calibration/results.jsonl); for i in $(seq 23); do sleep 5; [ $(wc -l < /home/user/work/calibration/results.jsonl) -ge $((n+${1:-6})) ] && break; done; tail -n +$((n+1)) /home/user/work/calibration/results.jsonl | cut -c1-90

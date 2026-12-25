@@ -1,0 +1,5 @@
+[  7%] Building CXX object CMakeFiles/_core.dir/src/bind_planner.cpp.o
+[ 15%] Building CXX object CMakeFiles/_core.dir/src/planner.cpp.o
+[ 23%] Linking CXX shared module _core.cpython-312-x86_64-linux-gnu.so
+[100%] Built target _core
+Built target _core

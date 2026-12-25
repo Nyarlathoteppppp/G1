@@ -1,0 +1,169 @@
+{
+ "status": {
+  "things": 13,
+  "pictures": 12,
+  "answers": 12,
+  "detector": {
+   "state": "ready",
+   "pid": 4127,
+   "submitted": 12,
+   "results": 12,
+   "expired": 0,
+   "restarts": 0,
+   "timeouts": 0,
+   "crashes": 0,
+   "errors": 0,
+   "last_error": "",
+   "infer_ms_p50_p95": [
+    300.5,
+    530.1
+   ]
+  },
+  "cameras": {
+   "0": {
+    "name": "forward",
+    "state": "tracking",
+    "deviation": {
+     "deg": 0.27,
+     "cm": 0.3,
+     "ms": -0.6
+    },
+    "sigma": {
+     "deg": 0.11,
+     "cm": 0.8,
+     "ms": 2.2
+    },
+    "finding": null,
+    "for_s": null,
+    "warning": false,
+    "reasons": [],
+    "age_s": 1.1,
+    "changes_s_ago": [],
+    "keyframes": 37,
+    "replaced": 0,
+    "cpu_s": 1.8,
+    "adopted": [],
+    "problem": null
+   }
+  },
+  "scans": 267,
+  "keyframes": 12,
+  "voxels": 186103,
+  "colored": 57725,
+  "map_mb": 22.6,
+  "localised": true,
+  "position": [
+   10.583,
+   2.523,
+   -0.653
+  ],
+  "mode": "arrived",
+  "safety": "hold",
+  "waiting_maps": 0,
+  "autosave": {
+   "age": 3.9,
+   "error": ""
+  },
+  "route": 17,
+  "lost_scans": 0,
+  "backlog": 15
+ },
+ "stages_ms": {
+  "map_insert": {
+   "n": 267,
+   "p50": 9.451,
+   "p95": 52.07,
+   "p99": 83.555,
+   "max": 225.273
+  },
+  "semantic_scan": {
+   "n": 267,
+   "p50": 1.498,
+   "p95": 58.023,
+   "p99": 175.258,
+   "max": 426.797
+  },
+  "semantic_view": {
+   "n": 54,
+   "p50": 0.076,
+   "p95": 146.475,
+   "p99": 247.526,
+   "max": 281.269
+  },
+  "color_fusion": {
+   "n": 54,
+   "p50": 6.789,
+   "p95": 22.874,
+   "p99": 36.448,
+   "max": 42.546
+  },
+  "scan_to_map": {
+   "n": 267,
+   "p50": 97.608,
+   "p95": 478.767,
+   "p99": 1369.016,
+   "max": 2106.886
+  },
+  "semantic_step": {
+   "n": 124,
+   "p50": 0.009,
+   "p95": 31.346,
+   "p99": 54.077,
+   "max": 144.96
+  },
+  "camera_monitor": {
+   "n": 43,
+   "p50": 140.082,
+   "p95": 432.066,
+   "p99": 1060.871,
+   "max": 1381.383
+  },
+  "recognise": {
+   "n": 2,
+   "p50": 1108.563,
+   "p95": 1526.486,
+   "p99": 1563.634,
+   "max": 1572.922
+  },
+  "join": {
+   "n": 1,
+   "p50": 97.363,
+   "p95": 97.363,
+   "p99": 97.363,
+   "max": 97.363
+  },
+  "loop_detect": {
+   "n": 6,
+   "p50": 0.007,
+   "p95": 22.423,
+   "p99": 28.379,
+   "max": 29.868
+  },
+  "global_plan": {
+   "n": 96,
+   "p50": 0.037,
+   "p95": 110.861,
+   "p99": 505.541,
+   "max": 696.292
+  },
+  "store_copy": {
+   "n": 4,
+   "p50": 20.315,
+   "p95": 46.749,
+   "p99": 50.204,
+   "max": 51.068
+  },
+  "loop_optimize": {
+   "n": 1,
+   "p50": 0.364,
+   "p95": 0.364,
+   "p99": 0.364,
+   "max": 0.364
+  }
+ },
+ "events": {
+  "resumed": 1,
+  "recognised": 1,
+  "stored": 4
+ }
+}

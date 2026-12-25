@@ -1,0 +1,14 @@
+  t= 10.0 pos=(0.88,-0.17) mode=goto safety=active cmd=[0.25 0.01 0.06] ()
+  t= 20.0 pos=(3.71,-0.22) mode=goto safety=active cmd=[ 0.25  0.01 -0.04] ()
+  t= 30.0 pos=(6.66,-0.50) mode=goto safety=active cmd=[0.26 0.   0.2 ] ()
+  t= 40.0 pos=(9.32,0.21) mode=goto safety=active cmd=[0.25 0.02 0.18] ()
+  t= 50.0 pos=(10.96,2.32) mode=goto safety=active cmd=[ 0.12  0.01 -0.  ] ()
+{"scene": "office", "seed": 0, "success": true, "mode": "arrived", "safety": "active", "time_s": 51.4, "path_m": 13.29, "goal_distance_m": 0.266, "collisions": [], "fallen": false, "min_clearance_m": 0.384, "min_pedestrian_gap_m": null, "mean_speed": 0.275, "observation_age_ms_p50_p95": [190, 190], "odometry": {"rmse_cm": 0.51, "sigma_final_cm": 0.3, "max_cm": 2.06, "final_cm": 0.98, "rot_rmse_deg": 0.072, "disputed_scans": 0, "conflict_scans": 0}, "map_error_cm": 1.0, "core": {"scans": 458, "keyframes": 12, "color_voxels": 187903, "colored": 0, "mode": "arrived", "safety": "active", "blind_directions": 0, "drift_sigma": 0.001, "goal_sigma": 0.0, "map_mb": 22.46}, "timeline": [[5.71, "goto"], [50.21, "arrived"]], "safety_events": [[6.16, "init -> ready"], [6.18, "armed"], [6.18, "ready -> active"]], "wall_s": 68.2}
+stage                           n      p50      p95      p99      max  ms
+lio                           512     2.47     7.26    10.51    14.24
+safety                       2556     1.71     6.46    10.02    14.70
+local_map                     458    31.66    47.59    56.15    81.28
+map_insert                    458     8.01    15.63    24.32    46.00
+global_plan                   229     0.02    45.23    48.67    50.55
+local_plan                    457    17.28    30.37    36.21    45.48
+loop_detect                    12     0.01     0.04     0.05     0.05

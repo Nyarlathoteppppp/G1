@@ -1,0 +1,6 @@
+/tmp/claude-0/s/952302915169/scratchpad/snap.sh s8 /tmp/claude-0/s/952302915169/scratchpad/rg_r8_2024-11-11-16-14-23.txt realtime.benchmarks.lio_grandtour /home/user/data/grandtour/2024-11-11-16-14-23 
+/tmp/claude-0/s/952302915169/scratchpad/snap.sh s8 /tmp/claude-0/s/952302915169/scratchpad/rg_r8_2024-11-18-17-13-09.txt realtime.benchmarks.lio_grandtour /home/user/data/grandtour/2024-11-18-17-13-09 
+/tmp/claude-0/s/952302915169/scratchpad/snap.sh s8 /tmp/claude-0/s/952302915169/scratchpad/rg_r8_2024-11-02-21-12-51.txt realtime.benchmarks.lio_grandtour /home/user/data/grandtour/2024-11-02-21-12-51 
+/tmp/claude-0/s/952302915169/scratchpad/snap.sh s8 /tmp/claude-0/s/952302915169/scratchpad/rg_r8_spin.txt realtime.benchmarks.lio_bag /home/user/data/hr2kilo/spin.bag 
+/tmp/claude-0/s/952302915169/scratchpad/snap.sh s8 /tmp/claude-0/s/952302915169/scratchpad/rg_r8_run.txt realtime.benchmarks.lio_bag /home/user/data/hr2kilo/run.bag 
+/tmp/claude-0/s/952302915169/scratchpad/snap.sh s8 /tmp/claude-0/s/952302915169/scratchpad/rg_r8_short_corridor.txt realtime.benchmarks.lio_bag /home/user/data/hr2kilo/short_corridor.bag 

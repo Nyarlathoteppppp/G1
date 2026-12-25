@@ -1,0 +1,40 @@
+{"scene": "crossing", "seed": 1000, "mode": "arrived", "time_s": 22.8, "path_m": 7.06, "contacts": [], "gap_m": 0.139, "events": []}
+{"scene": "crossing", "seed": 1001, "mode": "arrived", "time_s": 41.4, "path_m": 13.05, "contacts": [], "gap_m": 0.075, "events": []}
+{"scene": "crossing", "seed": 1002, "mode": "arrived", "time_s": 23.3, "path_m": 6.74, "contacts": [], "gap_m": 0.929, "events": []}
+{"scene": "crossing", "seed": 1003, "mode": "arrived", "time_s": 15.5, "path_m": 4.29, "contacts": [], "gap_m": 2.162, "events": []}
+{"scene": "crossing", "seed": 1004, "mode": "arrived", "time_s": 36.5, "path_m": 12.83, "contacts": [], "gap_m": 0.06, "events": []}
+{"scene": "crossing", "seed": 1005, "mode": "arrived", "time_s": 17.3, "path_m": 4.13, "contacts": [], "gap_m": 0.255, "events": []}
+{"scene": "crossing", "seed": 1006, "mode": "arrived", "time_s": 29.6, "path_m": 11.22, "contacts": [], "gap_m": 0.404, "events": []}
+{"scene": "crossing", "seed": 1007, "mode": "arrived", "time_s": 18.2, "path_m": 5.14, "contacts": [], "gap_m": 2.067, "events": []}
+{"scene": "crossing", "seed": 1008, "mode": "arrived", "time_s": 29.3, "path_m": 9.87, "contacts": [], "gap_m": 0.362, "events": []}
+{"scene": "crossing", "seed": 1009, "mode": "arrived", "time_s": 23.8, "path_m": 7.06, "contacts": [{"t": 8.08, "until": 8.54, "who": 0, "approach": 0.0, "allowed": true}], "gap_m": -0.082, "events": []}
+{"scene": "crossing", "seed": 1010, "mode": "goto", "time_s": 90.0, "path_m": 15.08, "contacts": [], "gap_m": 0.131, "events": []}
+{"scene": "crossing", "seed": 1011, "mode": "arrived", "time_s": 15.3, "path_m": 4.05, "contacts": [], "gap_m": 0.861, "events": []}
+{"scene": "crossing", "seed": 1012, "mode": "arrived", "time_s": 16.7, "path_m": 4.28, "contacts": [], "gap_m": 1.318, "events": []}
+{"scene": "crossing", "seed": 1013, "mode": "arrived", "time_s": 29.8, "path_m": 9.49, "contacts": [], "gap_m": 0.333, "events": []}
+{"scene": "crossing", "seed": 1014, "mode": "arrived", "time_s": 29.4, "path_m": 9.7, "contacts": [], "gap_m": 0.644, "events": []}
+{"scene": "crossing", "seed": 1015, "mode": "arrived", "time_s": 29.7, "path_m": 10.27, "contacts": [], "gap_m": 0.344, "events": []}
+{"scene": "crossing", "seed": 1016, "mode": "arrived", "time_s": 15.5, "path_m": 4.29, "contacts": [], "gap_m": 1.85, "events": []}
+{"scene": "crossing", "seed": 1017, "mode": "arrived", "time_s": 20.4, "path_m": 5.8, "contacts": [], "gap_m": 0.285, "events": []}
+{"scene": "crossing", "seed": 1018, "mode": "arrived", "time_s": 36.3, "path_m": 12.35, "contacts": [], "gap_m": 0.439, "events": []}
+{"scene": "crossing", "seed": 1019, "mode": "arrived", "time_s": 31.8, "path_m": 9.64, "contacts": [], "gap_m": 0.089, "events": []}
+{"scene": "crossing", "seed": 1020, "mode": "arrived", "time_s": 15.2, "path_m": 3.33, "contacts": [], "gap_m": 0.141, "events": []}
+{"scene": "crossing", "seed": 1021, "mode": "arrived", "time_s": 22.5, "path_m": 5.54, "contacts": [], "gap_m": 0.162, "events": []}
+{"scene": "crossing", "seed": 1022, "mode": "arrived", "time_s": 23.4, "path_m": 6.07, "contacts": [], "gap_m": 0.544, "events": []}
+{"scene": "crossing", "seed": 1023, "mode": "arrived", "time_s": 18.4, "path_m": 5.21, "contacts": [], "gap_m": 2.034, "events": []}
+{"scene": "crossing", "seed": 1024, "mode": "arrived", "time_s": 36.4, "path_m": 11.67, "contacts": [], "gap_m": 0.044, "events": []}
+{"scene": "crossing", "seed": 1025, "mode": "arrived", "time_s": 14.9, "path_m": 3.87, "contacts": [], "gap_m": 1.979, "events": []}
+{"scene": "crossing", "seed": 1026, "mode": "arrived", "time_s": 36.5, "path_m": 11.91, "contacts": [], "gap_m": 0.509, "events": []}
+{"scene": "crossing", "seed": 1027, "mode": "arrived", "time_s": 16.2, "path_m": 4.62, "contacts": [], "gap_m": 0.245, "events": []}
+{"scene": "crossing", "seed": 1028, "mode": "arrived", "time_s": 36.3, "path_m": 12.32, "contacts": [], "gap_m": 0.199, "events": []}
+{"scene": "crossing", "seed": 1029, "mode": "arrived", "time_s": 29.1, "path_m": 7.94, "contacts": [{"t": 5.48, "until": 6.52, "who": 0, "approach": 0.04, "allowed": false}], "gap_m": -0.402, "events": []}
+{"scene": "crossing", "seed": 1030, "mode": "arrived", "time_s": 23.7, "path_m": 7.84, "contacts": [], "gap_m": 0.414, "events": []}
+{"scene": "crossing", "seed": 1031, "mode": "arrived", "time_s": 24.8, "path_m": 7.01, "contacts": [{"t": 5.62, "until": 6.58, "who": 0, "approach": -0.03, "allowed": false}], "gap_m": -0.234, "events": []}
+{"scene": "crossing", "seed": 1032, "mode": "arrived", "time_s": 30.9, "path_m": 10.72, "contacts": [{"t": 15.72, "until": 16.72, "who": 0, "approach": -0.08, "allowed": true}], "gap_m": -0.374, "events": []}
+{"scene": "crossing", "seed": 1033, "mode": "arrived", "time_s": 36.4, "path_m": 11.42, "contacts": [], "gap_m": 0.481, "events": []}
+{"scene": "crossing", "seed": 1034, "mode": "arrived", "time_s": 21.9, "path_m": 5.43, "contacts": [{"t": 12.66, "until": 13.0, "who": 2, "approach": -0.01, "allowed": true}], "gap_m": -0.052, "events": []}
+{"scene": "crossing", "seed": 1035, "mode": "arrived", "time_s": 24.0, "path_m": 6.44, "contacts": [], "gap_m": 0.867, "events": []}
+{"scene": "crossing", "seed": 1036, "mode": "arrived", "time_s": 30.2, "path_m": 10.13, "contacts": [], "gap_m": 0.308, "events": []}
+{"scene": "crossing", "seed": 1037, "mode": "arrived", "time_s": 29.4, "path_m": 9.88, "contacts": [], "gap_m": 0.045, "events": []}
+{"scene": "crossing", "seed": 1038, "mode": "arrived", "time_s": 19.3, "path_m": 6.28, "contacts": [], "gap_m": 0.193, "events": []}
+{"scene": "crossing", "seed": 1039, "mode": "arrived", "time_s": 18.7, "path_m": 5.09, "contacts": [], "gap_m": 1.469, "events": []}

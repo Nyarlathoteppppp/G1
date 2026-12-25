@@ -1,0 +1,3 @@
+http://127.0.0.1:8832/
+{"scans": 345, "lag_s": 17.11, "keyframes": 16, "color_voxels": 337601, "colored": 88463, "mode": "idle", "safety": "init", "blind_directions": 0, "drift_sigma": 0.001, "map_mb": 52.73}
+{"live_view_ms": {"n": 417, "p50": 6.661, "p95": 21.14, "p99": 28.448, "max": 107.217}, "events": {}, "sent_bytes": {"HELLO": 414, "STATUS": 34060, "POSE": 18144, "SCENE": 20312, "LOCAL_GRID": 3906741, "TRAJECTORY": 49860, "GLOBAL_GRID": 92561, "BLOCKS": 3880148, "DELETE": 192}, "blocks": 6566, "points": 209136, "colored": 88463, "skipped": 924, "pending": 0, "clients": 0, "store_mb": 2.2, "loadavg": [16.2, 16.35, 16.0]}

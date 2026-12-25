@@ -1,0 +1,143 @@
+{
+ "status": {
+  "index": 1638,
+  "mode": "goto",
+  "safety": "hold",
+  "reasons": [
+   "robot_state_lost",
+   "lidar_timeout",
+   "imu_timeout"
+  ],
+  "drift_sigma": 0.0,
+  "goal_sigma": 0.03,
+  "near_field": {
+   "state": "silent",
+   "tilt_deg": 0.0,
+   "lift_mm": 0.0,
+   "compared": 0,
+   "rms_mm": null
+  },
+  "fsm_id": 500,
+  "adapter": null,
+  "events": [
+   [
+    1839.002,
+    "hold -> active"
+   ],
+   [
+    1839.642,
+    "active -> hold (lidar_timeout)"
+   ],
+   [
+    1841.982,
+    "hold -> active"
+   ],
+   [
+    1843.242,
+    "active -> hold (lidar_timeout)"
+   ],
+   [
+    1847.988,
+    "hold -> active"
+   ],
+   [
+    1849.142,
+    "active -> hold (lidar_timeout)"
+   ],
+   [
+    1849.783,
+    "hold -> active"
+   ],
+   [
+    1852.043,
+    "active -> hold (lidar_timeout)"
+   ],
+   [
+    1852.782,
+    "hold -> active"
+   ],
+   [
+    1906.353,
+    "active -> hold (lidar_timeout)"
+   ]
+  ],
+  "lost": {
+   "imu": 0
+  }
+ },
+ "stages_ms": {
+  "guard_jitter": {
+   "n": 8594,
+   "p50": 0.135,
+   "p95": 2.441,
+   "p99": 6.908,
+   "max": 30.901
+  },
+  "safety": {
+   "n": 8594,
+   "p50": 1.374,
+   "p95": 4.605,
+   "p99": 8.53,
+   "max": 17.143
+  },
+  "scan_transport": {
+   "n": 1689,
+   "p50": 26.722,
+   "p95": 93.166,
+   "p99": 117.906,
+   "max": 189.538
+  },
+  "wait_for_imu": {
+   "n": 1689,
+   "p50": 0.02,
+   "p95": 0.031,
+   "p99": 0.071,
+   "max": 10.804
+  },
+  "lio": {
+   "n": 1689,
+   "p50": 2.321,
+   "p95": 11.311,
+   "p99": 20.063,
+   "max": 47.527
+  },
+  "scan_to_local_map": {
+   "n": 1689,
+   "p50": 58.977,
+   "p95": 257.589,
+   "p99": 370.073,
+   "max": 415.716
+  },
+  "near_field": {
+   "n": 1638,
+   "p50": 0.038,
+   "p95": 0.087,
+   "p99": 0.505,
+   "max": 16.115
+  },
+  "local_map": {
+   "n": 1638,
+   "p50": 26.133,
+   "p95": 83.496,
+   "p99": 101.486,
+   "max": 118.897
+  },
+  "local_plan": {
+   "n": 2009,
+   "p50": 6.902,
+   "p95": 28.009,
+   "p99": 38.471,
+   "max": 57.518
+  },
+  "observation_age": {
+   "n": 7388,
+   "p50": 116.16,
+   "p95": 182.328,
+   "p99": 262.255,
+   "max": 298.715
+  }
+ },
+ "events": {
+  "scan_skipped": 6
+ }
+}

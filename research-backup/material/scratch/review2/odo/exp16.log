@@ -1,0 +1,10 @@
+9 places closer than 2.0 m to a keyframe in sight were lost by the new rule
+places map 0 place 88, keyframe 1.6 m away | before: recognised with search 4, right | after: NOT RECOGNISED in 8 searches (0 gave a pose)
+places map 3 place 84, keyframe 0.1 m away | before: recognised with search 2, right | after: recognised with search 3, right
+places map 3 place 88, keyframe 1.8 m away | before: recognised with search 2, right | after: NOT RECOGNISED in 8 searches (0 gave a pose)
+places_changed map 0 place 88, keyframe 1.6 m away | before: NOT RECOGNISED in 8 searches (0 gave a pose) | after: NOT RECOGNISED in 8 searches (0 gave a pose)
+places_changed map 1 place 34, keyframe 1.9 m away | before: NOT RECOGNISED in 8 searches (4 gave a pose) | after: NOT RECOGNISED in 8 searches (2 gave a pose)
+places_changed map 1 place 88, keyframe 1.6 m away | before: NOT RECOGNISED in 8 searches (0 gave a pose) | after: NOT RECOGNISED in 8 searches (0 gave a pose)
+places_changed map 2 place 34, keyframe 1.9 m away | before: NOT RECOGNISED in 8 searches (3 gave a pose) | after: NOT RECOGNISED in 8 searches (3 gave a pose)
+places_changed map 3 place 84, keyframe 0.1 m away | before: NOT RECOGNISED in 8 searches (0 gave a pose) | after: NOT RECOGNISED in 8 searches (0 gave a pose)
+places_changed map 3 place 88, keyframe 1.8 m away | before: NOT RECOGNISED in 8 searches (0 gave a pose) | after: NOT RECOGNISED in 8 searches (0 gave a pose)

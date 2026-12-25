@@ -1,0 +1,2 @@
+odometry of 3320 scans in 27 s
+{"camera": "hdr_front", "from": 20.0, "case": "0", "knock_at": null, "said": [[36.5, "camera 0 (hdr_front): mounting or clock differ from the calibration in use by 0.1 deg, 1.2 cm, +6 ms"]], "changes": [], "first_converged": 36.6, "share": {"collecting": 0.02, "converged": 0.87, "suspect": 0.05, "tracking": 0.07}, "keyframes": 511, "final_error": [0.12, 0.68, 2.42], "max_rot_after_40s": 0.14, "problem": null, "cpu_s": 44.7}

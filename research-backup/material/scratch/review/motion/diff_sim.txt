@@ -1,0 +1,540 @@
+diff --git a/realtime/simulation/closed_loop.py b/realtime/simulation/closed_loop.py
+index 6884098..b387666 100644
+--- a/realtime/simulation/closed_loop.py
++++ b/realtime/simulation/closed_loop.py
+@@ -72,12 +72,14 @@ class RunConfig:
+     self_hits: bool = False                # cast rays against the robot mesh too (slow)
+     faults: tuple = ()
+     explore: bool = False
++    find: str = ""                         # name of a thing to go to; needs a camera and a detector
+     progress: bool = False
+ 
+ 
+ class ClosedLoop:
+     def __init__(self, world: World, run: RunConfig | None = None, core: RealtimeCore | None = None, config: CoreConfig | None = None,
+-                 predictor=None, detector=None):
++                 predictor=None, detector=None, T_true_map: np.ndarray | None = None):
++        """`T_true_map`: where the frame of a stored map lies in the world, needed when `core` continues one."""
+         self.world, self.run_cfg = world, run or RunConfig()
+         r = self.run_cfg
+         self.rng = np.random.default_rng(r.seed)
+@@ -92,6 +94,8 @@ class ClosedLoop:
+         if r.camera:
+             self.camera = SimCamera(named_camera(r.camera, r.camera_size), np.random.default_rng(r.seed + 3))
+         self.predictor, self.detector = predictor, detector
++        if detector is not None:
++            self.core.map.look_with(detector.attach(self))
+         self._queue: list = []
+         self._order = itertools.count()
+         self._imu_out: list = []
+@@ -100,7 +104,9 @@ class ClosedLoop:
+         self.timeline: list = []
+         self.min_clearance = np.inf
+         self.min_walker = np.inf
+-        self.T_true_map: np.ndarray | None = None
++        self._T_true_stored, self.T_true_odom = T_true_map, None
++        self._task_given = False
++        self.search_config = None              # of `RunConfig.find`
+         self._session = self.core.front.session
+         self.path_length = 0.0
+         self.wall = 0.0
+@@ -173,8 +179,10 @@ class ClosedLoop:
+         out = self.core.on_scan(scan)
+         if out is None:
+             return
+-        if out.lio.levelled and self.T_true_map is None:
+-            self.T_true_map = self._true_pose(out.t) @ inv(np.asarray(out.lio.T_world_imu))
++        if out.lio.levelled and self.T_true_odom is None:
++            self.T_true_odom = self._true_pose(out.t) @ inv(np.asarray(out.lio.T_world_imu))
++        if self.T_true_odom is not None and not self._task_given and (self.core.map.joined or self.run_cfg.explore or self.run_cfg.find):
++            self._task_given = True
+             self._map_aligned()
+         if out.lio.levelled and self.core.front.session == self._session:
+             self.odom.append((out.t, np.asarray(out.lio.T_world_imu), self._true_pose(out.t), self.core.backend.T_map_odom.copy()))
+@@ -187,7 +195,9 @@ class ClosedLoop:
+ 
+     def _map_aligned(self) -> None:
+         """The map frame is fixed now: hand over the task."""
+-        if self.run_cfg.explore:
++        if self.run_cfg.find:
++            self.core.map.find(self.run_cfg.find, self.robot.t, self.search_config)
++        elif self.run_cfg.explore:
+             self.core.nav.explore(self.world.target)
+         elif self.world.goal is not None:
+             self.core.nav.go_to(self.to_map(self.world.goal[:2]), None if self.world.goal[2] is None else self.world.goal[2] - yaw_of(self.T_true_map))
+@@ -201,8 +211,6 @@ class ClosedLoop:
+     def _on_image(self, t: float, image: np.ndarray) -> None:
+         self._flush_imu()
+         self.core.offer_image(0, self.camera.model, image, t)
+-        if self.detector is not None:
+-            self.detector.on_image(self, t, image)
+ 
+     def _background(self) -> None:
+         self.core.background(self.robot.t)
+@@ -221,7 +229,7 @@ class ClosedLoop:
+         if self.run_cfg.auto_arm and t >= self.run_cfg.auto_arm and self.core.safety.state is State.READY:
+             self.core.safety.arm(t)
+             self.run_cfg.auto_arm = 0.0
+-        elif self.run_cfg.rearm and self.core.safety.state in (State.LATCHED, State.READY) and self.core.backend.localised and not self.run_cfg.auto_arm:
++        elif self.run_cfg.rearm and self.core.safety.state in (State.LATCHED, State.READY) and self.core.map.joined and not self.run_cfg.auto_arm:
+             if self.core.safety.arm(t) and self.core.nav.goal is None:
+                 self._map_aligned()
+         s = self.core.guard(t, estop=self.fault("estop") is not None, remote_active=self.fault("takeover") is not None)
+@@ -281,7 +289,7 @@ class ClosedLoop:
+                                    nav.time_to_collision if nav else 0.0, nav.observation_age if nav else 0.0))
+                 if self.robot.fallen:
+                     break
+-                if self.core.nav.mode in (Mode.ARRIVED, Mode.FAILED) and end_after is None:
++                if end_after is None and (self.search.done if self.search is not None else self.core.nav.mode in (Mode.ARRIVED, Mode.FAILED)):
+                     end_after = t + 1.0
+                 if end_after is not None and t > end_after:
+                     break
+@@ -291,14 +299,23 @@ class ClosedLoop:
+         self.wall = time.perf_counter() - start
+         return self.report()
+ 
++    search = property(lambda self: self.core.map.search)
++
++    @property
++    def T_true_map(self) -> np.ndarray | None:
++        """Where the frame of the running map lies in the world. It becomes the frame of the stored map when both are joined."""
++        if not self.core.map.joined:
++            return self.T_true_odom if self.core.front.session == self._session else None      # another odometry frame, not measured
++        return self.T_true_odom if self._T_true_stored is None else self._T_true_stored
++
+     # ---- evaluation ---------------------------------------------------------------------------
+     def odometry_error(self) -> dict:
+         if len(self.odom) < 2:
+             return {}
+         e, a = [], []
+         for _, T, G, _ in self.odom:
+-            D = inv(G) @ self.T_true_map @ T
+-            e.append(np.linalg.norm((self.T_true_map @ T)[:3, 3] - G[:3, 3]))
++            D = inv(G) @ self.T_true_odom @ T
++            e.append(np.linalg.norm((self.T_true_odom @ T)[:3, 3] - G[:3, 3]))
+             a.append(np.arccos(np.clip((np.trace(D[:3, :3]) - 1) / 2, -1, 1)))
+         e, a = np.array(e), np.degrees(a)
+         return {"rmse_cm": round(float(np.sqrt((e ** 2).mean()) * 100), 2), "sigma_final_cm": round(self.core.last_scan.lio.position_sigma * 100, 1), "max_cm": round(float(e.max() * 100), 2),
+@@ -308,7 +325,7 @@ class ClosedLoop:
+     def map_error(self) -> float | None:
+         """Error of the position in the map at the end [cm]."""
+         p, b = self.core.map.packet, self.core.backend
+-        if p is None or not b.localised or self.T_true_map is None:
++        if p is None or self.T_true_map is None:
+             return None
+         return round(float(np.linalg.norm((self.T_true_map @ b.T_map_odom @ p.T_odom_imu)[:3, 3] - self._true_pose(p.t)[:3, 3])) * 100, 1)
+ 
+@@ -320,7 +337,16 @@ class ClosedLoop:
+         tr = np.array(self.trace) if self.trace else np.zeros((1, 13))
+         ages = tr[tr[:, 12] > 0, 12]
+         ok = mode is Mode.ARRIVED and not self.robot.fallen and not self.robot.collisions and (d is None or self.run_cfg.explore or d < 0.6)
+-        return {
++        found = {}
++        if self.search is not None:
++            s, items = self.search, [i for i in self.world.items if i.label == self.world.target]
++            at = None if s.target is None else transform(self.T_true_map, s.target.position[None])[0]
++            miss = None if at is None or not items else min(float(np.linalg.norm(at - np.asarray(i.center))) for i in items)
++            gap = min((float(np.linalg.norm(p[:2] - np.asarray(i.center[:2]))) for i in items), default=None)
++            ok = s.state.value == "found" and miss is not None and miss < 0.5 and not self.robot.fallen and not self.robot.collisions
++            found = {"search": s.status() | {"error_m": None if miss is None else round(miss, 3), "robot_to_thing_m": None if gap is None else round(gap, 2),
++                                             "duration_s": None if s.ended is None else round(s.ended - s.started, 1), "log": s.log}}
++        return found | {
+             "scene": self.world.name, "seed": self.run_cfg.seed, "success": bool(ok), "mode": mode.value, "safety": self.core.safety.state.value,
+             "time_s": round(self.robot.t, 1), "path_m": round(self.path_length, 2), "goal_distance_m": None if d is None else round(d, 3),
+             "collisions": self.robot.contacts[:6], "fallen": self.robot.fallen,
+diff --git a/realtime/simulation/detector.py b/realtime/simulation/detector.py
+new file mode 100644
+index 0000000..e326bb4
+--- /dev/null
++++ b/realtime/simulation/detector.py
+@@ -0,0 +1,180 @@
++"""Stand-in for the open-vocabulary detector in the closed-loop simulation.
++
++The boxes come from the true scene, so this says nothing about how well a network sees. It exists to test what the
++rest of the system does with late answers, missed things and wrong names. Two kinds of errors are built in: a thing
++that is far away may be missed, and it may look like another thing until the robot stands next to it.
++"""
++from __future__ import annotations
++
++import time
++import zlib
++from dataclasses import dataclass, field
++
++import numpy as np
++
++from realtime.semantic_memory.depth import ViewConfig, level_rotation
++from realtime.vision.open_vocabulary import COLUMNS, EMBED, Detections
++
++BACKGROUND = ("wall", "floor", "ceiling", "pit", "")
++
++
++@dataclass
++class DetectorConfig:
++    latency: tuple = (0.5, 0.05)     # exposure to answer: mean, standard deviation [s]
++    miss: float = 0.15               # share of the pictures in which a thing is not reported
++    spread: float = 0.35             # variation of the vector between two pictures of the same thing
++    looks_like: dict = field(default_factory=dict)       # {thing: other thing} it is confused with from afar
++    near_px: int = 110               # height in the picture from which on it is no longer confused
++    min_px: int = 12                 # smaller things are not reported
++
++
++def word_vector(name: str) -> np.ndarray:
++    """A fixed random direction per name. Different names are almost at right angles."""
++    v = np.random.default_rng(zlib.crc32(name.encode())).normal(size=EMBED)
++    return (v / np.linalg.norm(v)).astype(np.float32)
++
++
++class SimDetector:
++    """Same interface as `vision.open_vocabulary.RemoteDetector`, in simulated time."""
++
++    scale, shift = 4.5, -0.87        # equal names score about 0.6, different names 0.02
++
++    def __init__(self, config: DetectorConfig | None = None, seed: int = 0, view: ViewConfig | None = None):
++        self.cfg, self.rng, self.view = config or DetectorConfig(), np.random.default_rng(seed), view or ViewConfig(patch=16)
++        self.sim = None
++        self._ready: tuple | None = None
++        self._due = -np.inf
++        v = self.view
++        f = 0.5 * v.width / np.tan(np.deg2rad(v.hfov_deg) / 2)
++        self.step = 4
++        x, y = np.meshgrid(np.arange(self.step / 2, v.width, self.step), np.arange(self.step / 2, v.height, self.step))
++        r = np.stack([(x - v.width / 2) / f, (y - v.height / 2) / f, np.ones_like(x)], -1).reshape(-1, 3)
++        self._rays, self._shape, self._u, self._v = r / np.linalg.norm(r, axis=1, keepdims=True), x.shape, x.ravel(), y.ravel()
++
++    def attach(self, sim) -> "SimDetector":
++        self.sim = sim
++        return self
++
++    @property
++    def busy(self) -> bool:
++        return self._ready is not None
++
++    def submit(self, image: np.ndarray, t: float, phrases: list[str]) -> bool:
++        sim, c = self.sim, self.cfg
++        if sim.fault("detector_loss"):
++            return False
++        R, p = sim.history.at(np.array([t]))
++        X = sim.camera.model.T_imu_cam
++        Rc = R[0] @ X[:3, :3]
++        level = level_rotation(Rc, self.view.level)
++        seen = image.any(2)[self._v.astype(int), self._u.astype(int)]        # the canvas is black where the real camera sees nothing
++        _, prim, _ = sim.scene.cast((R[0] @ X[:3, 3] + p[0]).astype(np.float32)[None], (self._rays @ (Rc @ level).T).astype(np.float32), 12.0)
++        labels = [i.label for i in sim.world.items] + ["person"] * len(sim.walker_ids)
++        parts: dict[tuple, list] = {}
++        for k in np.unique(prim[(prim >= 0) & seen]):
++            if labels[k] in BACKGROUND:
++                continue
++            key = (labels[k], self._thing(sim.world.items, k))               # a table consists of several items
++            parts.setdefault(key, []).append((prim == k) & seen)
++        boxes, vectors, names = [], [], []
++        for (name, _), masks in parts.items():
++            m = np.any(masks, axis=0)
++            b = np.array([self._u[m].min(), self._v[m].min(), self._u[m].max(), self._v[m].max()]) + np.array([-1, -1, 1, 1]) * self.step / 2
++            tall = b[3] - b[1]
++            if min(b[2] - b[0], tall) < c.min_px or self.rng.random() < c.miss:
++                continue
++            v = word_vector(name)
++            if name in c.looks_like and tall < c.near_px:
++                v = 0.55 * v + word_vector(c.looks_like[name])
++            v = v / np.linalg.norm(v)
++            v = v + c.spread * self.rng.normal(size=EMBED) / np.sqrt(EMBED)
++            boxes.append(b), vectors.append(v / np.linalg.norm(v)), names.append(name)
++        n = len(boxes)
++        d = Detections(np.array(boxes, np.float32).reshape(-1, 4), np.full(n, 0.5, np.float32), np.array(vectors, np.float32).reshape(-1, EMBED),
++                       np.full(n, self.shift, np.float32), np.full(n, self.scale, np.float32))
++        self._ready = (t, d, {q: word_vector(q) for q in phrases})
++        self._due = sim.robot.t + max(0.02, float(self.rng.normal(*c.latency)))
++        return True
++
++    @staticmethod
++    def _thing(items, k: int) -> int:
++        """Items with one label that touch each other are one thing. Returns its first item."""
++        if k >= len(items):
++            return k
++        group, todo = {k}, [k]
++        while todo:
++            a = items[todo.pop()]
++            for j, b in enumerate(items):
++                if j not in group and b.label == a.label:
++                    half = [np.array([i.size[0], i.size[1]]) / 2 if i.shape == "box" else np.full(2, i.size[0]) for i in (a, b)]
++                    if (np.abs(np.array(a.center[:2]) - np.array(b.center[:2])) <= half[0] + half[1] + 0.02).all():
++                        group.add(j), todo.append(j)
++        return min(group)
++
++    def poll(self):
++        if self._ready is None or self.sim.robot.t < self._due:
++            return None
++        out, self._ready = self._ready, None
++        return None if self.sim.fault("detector_loss") else out
++
++
++class ColorModel:
++    """`realtime.vision.worker` model that finds the things of a simulated scene by their colour. With it the real processes
++    can be tried without the weights of a network. Things of similar colour are confused, like in life."""
++
++    def __init__(self, scene: str = "office", delay: float = 0.3, min_px: int = 60):
++        from .world import SCENES
++
++        self.delay, self.min_px, seen = delay, min_px, {}
++        for i in SCENES[scene]().items:
++            if i.label not in BACKGROUND:
++                seen.setdefault(i.label, np.sqrt(np.add(i.color_a, i.color_b)[::-1]))      # the pictures are gamma-corrected
++        self.labels, chroma = list(seen), np.array([c[:2] / c.sum() for c in seen.values()])
++        d = np.linalg.norm(np.stack(np.mgrid[0:256, 0:256], -1)[:, :, None] / 255.0 - chroma, axis=3)
++        self.table = np.where(d.min(2) < 0.04, d.argmin(2) + 1, 0).astype(np.uint8)        # share of blue, share of green -> label
++
++    def __call__(self, image: np.ndarray, header: dict) -> tuple[np.ndarray, dict]:
++        import cv2
++
++        start, x, rows = time.monotonic(), image.astype(np.int32), []
++        total = np.maximum(x.sum(2), 1)
++        which = self.table[x[:, :, 0] * 255 // total, x[:, :, 1] * 255 // total] * (total > 60)
++        phrases = [str(p) for p in header.get("texts", [])]
++        for k, name in enumerate(self.labels):
++            n, _, stats, _ = cv2.connectedComponentsWithStats((which == k + 1).astype(np.uint8), connectivity=8)
++            for bx, by, w, h, area in stats[1:n]:
++                if area >= self.min_px:
++                    rows.append([bx, by, bx + w, by + h, 0.5, SimDetector.shift, SimDetector.scale, *word_vector(name)])
++        texts = [[0.0] * 7 + word_vector(p).tolist() for p in phrases]
++        time.sleep(max(0.0, self.delay - (time.monotonic() - start)))
++        return np.array(texts + sorted(rows, key=lambda r: (r[0] - r[2]) * (r[3] - r[1]))[:32], np.float32).reshape(-1, COLUMNS), {"texts": phrases}
++
++
++class InlineDetector:
++    """A real network on the rendered pictures. It runs at once, its answer is handed over after the simulated latency."""
++
++    def __init__(self, net, latency: tuple = (0.5, 0.05), seed: int = 0):
++        self.net, self.latency, self.rng = net, latency, np.random.default_rng(seed)
++        self.sim, self._ready, self._due, self._texts = None, None, -np.inf, {}
++        self.keep: list = []
++
++    def attach(self, sim) -> "InlineDetector":
++        self.sim = sim
++        return self
++
++    @property
++    def busy(self) -> bool:
++        return self._ready is not None
++
++    def submit(self, image: np.ndarray, t: float, phrases: list[str]) -> bool:
++        if self.sim.fault("detector_loss"):
++            return False
++        new = [p for p in phrases if p not in self._texts]
++        if new:
++            self._texts.update(zip(new, self.net.texts(new)))
++        self._ready = (t, self.net.detect(image), {p: self._texts[p] for p in phrases})
++        self._due = self.sim.robot.t + max(0.02, float(self.rng.normal(*self.latency)))
++        self.keep = [(t, image.copy(), self._ready[1])] + self.keep[:7]
++        return True
++
++    poll = SimDetector.poll
+diff --git a/realtime/simulation/live_robot.py b/realtime/simulation/live_robot.py
+index ce234fa..0d7d00a 100644
+--- a/realtime/simulation/live_robot.py
++++ b/realtime/simulation/live_robot.py
+@@ -30,11 +30,11 @@ from .world import SCENES
+ 
+ 
+ class LiveRobot:
+-    def __init__(self, scene: str, seed: int = 0, camera: str = "", camera_size: tuple = (320, 240), camera_rate: float = 5.0, mission: bool = True,
++    def __init__(self, scene: str, seed: int = 0, camera: str = "", camera_size: tuple = (320, 240), camera_rate: float = 5.0, mission: bool = True, find: str = "",
+                  command_delay: float = 0.045, command_duration: float = 0.4, prefix: str = contract.PREFIX):
+         self.world = SCENES[scene]()
+         self.robot = G1Robot(self.world)
+-        self.prefix, self.mission = prefix, mission
++        self.prefix, self.mission, self.find = prefix, mission, find
+         self.delay, self.duration = command_delay, command_duration
+         self.imu_ring, self.scan_ring = contract.ring(contract.IMU, True, prefix), contract.ring(contract.SCAN, True, prefix)
+         self.robot_slot = contract.slot(contract.ROBOT, True, prefix=prefix)
+@@ -170,7 +170,7 @@ class LiveRobot:
+         """Gives the goal in map coordinates and arms once, and once more after every restart of the control process, as a
+         person would have to."""
+         session, mode, safety, arrived = None, None, None, None
+-        next_arm, T_true_odom, T_map_odom = 0.0, None, None
++        next_arm, next_look, T_true_odom, T_map_odom = 0.0, 0.0, None, None
+         while not self.stop.wait(0.005):
+             now = time.monotonic()
+             m = self.odom.read()
+@@ -187,7 +187,7 @@ class LiveRobot:
+             m = self.guidance.read()
+             if m is not None:
+                 g = Guidance.read(m[1])
+-                if g.session == session and g.localised:
++                if g.session == session and (g.localised or self.find):
+                     if T_map_odom is None:
+                         T = T_true_odom @ inv(g.T_map_odom)
+                         if self.T_true_map is None:
+@@ -198,7 +198,10 @@ class LiveRobot:
+                         self.goal_sent = False
+                     T_map_odom = g.T_map_odom
+             try:
+-                if T_map_odom is not None and not self.goal_sent and self.world.goal is not None:
++                if T_map_odom is not None and not self.goal_sent and self.find:
++                    self.goal_sent = bool(ask("mapping", {"do": "find", "phrase": self.find}, 1.0, self.prefix).get("ok"))
++                    self.events.append((round(now - self.t0, 2), f"asked for {self.find}"))
++                elif T_map_odom is not None and not self.goal_sent and self.world.goal is not None:
+                     g = self.world.goal
+                     x, y = transform(inv(self.T_true_map), np.array([[g[0], g[1], 0.0]]))[0, :2]
+                     yaw = None if g[2] is None else float(g[2] - yaw_of(self.T_true_map))
+@@ -217,14 +220,24 @@ class LiveRobot:
+                 if (r.mode, r.safety) != (mode, safety):
+                     mode, safety = r.mode, r.safety
+                     self.events.append((round(now - self.t0, 2), f"{mode} / {safety} {','.join(r.reasons)} {r.note}".strip()))
+-                if mode in ("arrived", "failed") and arrived is None:
++                if self.find:                        # the walk may end long before the search
++                    if self.goal_sent and now > next_look and arrived is None:
++                        next_look = now + 0.5
++                        try:
++                            s = ask("mapping", {"do": "status"}, 1.0, self.prefix).get("search")
++                        except OSError:
++                            continue
++                        if s is not None and s["state"] in ("found", "unconfirmed", "not_found", "cancelled"):
++                            arrived = now
++                            self.final = {"mode": "arrived" if s["state"] == "found" else "failed", "time_s": round(now - self.t0, 1), "search": s}
++                elif mode in ("arrived", "failed") and arrived is None:
+                     arrived = now
+                     self.final = {"mode": mode, "time_s": round(now - self.t0, 1)}
+             if arrived is not None and now - arrived > 1.0:
+                 self.stop.set()
+ 
+     def result(self) -> dict:
+-        p, goal = self.robot.pose(), self.world.goal
++        p, goal = self.robot.pose(), next((i.center for i in self.world.items if i.label == self.find), None) if self.find else self.world.goal
+         d = None if goal is None else float(np.linalg.norm(p[:2] - np.asarray(goal[:2], float)))
+         e = np.array([x[1] for x in self.errors]) if self.errors else np.zeros(1)
+         return {"scene": self.world.name, "success": bool(self.final and self.final["mode"] == "arrived" and not self.robot.collisions and not self.robot.fallen),
+@@ -250,10 +263,11 @@ def main(argv=None) -> None:
+     ap.add_argument("--camera", default="", help="forward, factory or a camera file")
+     ap.add_argument("--duration", type=float, default=90.0)
+     ap.add_argument("--no-mission", action="store_true", help="wait for goals and arming from the command line")
++    ap.add_argument("--find", default="", help="ask for this thing instead of giving the goal of the scene")
+     ap.add_argument("--prefix", default=contract.PREFIX)
+     ap.add_argument("--save", help="write the trace (.npz)")
+     a = ap.parse_args(argv)
+-    sim = LiveRobot(a.scene, a.seed, a.camera, mission=not a.no_mission, prefix=a.prefix)
++    sim = LiveRobot(a.scene, a.seed, a.camera, mission=not a.no_mission, find=a.find, prefix=a.prefix)
+     for s in (signal.SIGTERM, signal.SIGINT):
+         signal.signal(s, lambda *_: sim.stop.set())
+     try:
+diff --git a/realtime/tests/test_safety_and_planner.py b/realtime/tests/test_safety_and_planner.py
+index 3f12424..cab81bb 100644
+--- a/realtime/tests/test_safety_and_planner.py
++++ b/realtime/tests/test_safety_and_planner.py
+@@ -146,11 +146,13 @@ class Room:
+         self.state[max(j0, 0):j1, max(i0, 0):i1] = value
+         return self
+ 
+-    def plan(self, pose, goal, velocity=(0, 0, 0), **k):
++    def esdf(self):
+         from scipy.ndimage import distance_transform_edt
+ 
+-        esdf = (distance_transform_edt(self.state < 2) * self.cell).astype(np.float32)
+-        g = _core.Grid(self.state, esdf, self.cell, self.origin)
++        return (distance_transform_edt(self.state < 2) * self.cell).astype(np.float32)
++
++    def plan(self, pose, goal, velocity=(0, 0, 0), **k):
++        g = _core.Grid(self.state, self.esdf(), self.cell, self.origin)
+         f = _core.cost_to_go(g, np.array([goal], float), np.zeros(1, np.float32), _core.GridPlannerConfig())
+         return _core.plan_local(g, np.array(pose, float), np.array(velocity, float), f, **k)
+ 
+@@ -200,6 +202,42 @@ def test_waits_for_somebody_who_crosses():
+     assert gap.min() > 0.25
+ 
+ 
++def walk(room, start, goal_yaw, seconds):
++    """A robot that does what the local navigator says, on the way to a goal in the middle of the room."""
++    from types import SimpleNamespace
++
++    from realtime.navigation.navigator import Goal, LocalNavigator, NavigatorConfig
++    from realtime.runtime.messages import Guidance, LocalView
++
++    nav, q, v, goal = LocalNavigator(NavigatorConfig()), np.array(start, float), np.zeros(3), Goal(1, np.zeros(2), goal_yaw)
++    view = LocalView(0.0, room.state, np.zeros(room.state.shape, np.float32), room.esdf(), room.origin, SimpleNamespace(cell=room.cell, moving_speed=0.35), [])
++    for k in range(int(10 * seconds)):
++        R = np.array([[np.cos(q[2]), -np.sin(q[2])], [np.sin(q[2]), np.cos(q[2])]])
++        T = np.eye(4)
++        T[:2, :2], T[:2, 3] = R, q[:2]
++        nav.accept(Guidance(0.1 * k, np.eye(4), goal, np.array([q[:2], [0.0, 0.0]])))
++        out = nav.step(0.1 * k, view, T, v, 0.15)
++        v = v + (out.command - v) * np.array([0.25, 0.25, 0.5])
++        q += 0.1 * np.array([*(R @ v[:2]), v[2]])
++    return out.mode.value, q
++
++
++@pytest.mark.parametrize("x,y", [(0.5, 0.2), (0.55, 0.2), (0.55, 0.25)])
++@pytest.mark.parametrize("start", [-1.0, 0.4])
++def test_last_turn_is_finished_when_there_is_room(x, y, start):
++    """The way to look at something may lead between two posts. The robot likes to keep away from them, but it has 0.16 m
++    or more on every side and is only at the goal when it faces the right way."""
++    mode, q = walk(Room().box(x, y, x + 0.1, y + 0.1).box(x, -y - 0.1, x + 0.1, -y), (0, 0, start), 0.0, 5.0)
++    assert mode == "arrived" and abs(q[2]) < 0.21
++
++
++@pytest.mark.parametrize("start", [(-0.42, 0.0, -1.5), (-0.55, 0.0, -0.9), (0.0, 0.45, 0.0), (0.45, 0.1, 0.0), (-1.2, 0.0, 0.0)])
++def test_goal_is_reached_before_the_last_turn(start):
++    """A robot that turns too early has to walk the rest sideways, which it does not like either."""
++    mode, q = walk(Room(), start, -1.5, 9.0)
++    assert mode == "arrived" and np.hypot(*q[:2]) < 0.32 and abs(q[2] + 1.5) < 0.21
++
++
+ def test_drift_is_learned_and_removed():
+     d, drift = DriftObserver(), np.array([0.01, -0.03, 0.02])
+     command, v = np.array([0.0, 0.0, 0.3]), np.zeros(3)
+diff --git a/realtime/visualization/live.py b/realtime/visualization/live.py
+index ee8038a..d1ef5aa 100644
+--- a/realtime/visualization/live.py
++++ b/realtime/visualization/live.py
+@@ -128,6 +128,7 @@ class Trajectory:
+         self._map = np.zeros((capacity, 3), np.float32)
+         self.n = 0
+         self._T = np.eye(4)
++        self._backend = None
+ 
+     @property
+     def xyz(self) -> np.ndarray:
+@@ -136,6 +137,8 @@ class Trajectory:
+ 
+     def add(self, backend, p_odom: np.ndarray) -> bool:
+         """Returns whether the trajectory has changed."""
++        if backend is not self._backend:             # another map: the old keyframes are gone
++            self._backend, self.n = backend, 0
+         T_mo, frames = backend.T_map_odom, backend.keyframes
+         moved = not np.array_equal(self._T, T_mo)
+         if moved:
+@@ -399,6 +402,11 @@ class LiveView:
+             s["ended"] = True
+         if core.nav.goal is not None and core.nav.goal.label:
+             s["goal"] = core.nav.goal.label
++        server = getattr(core, "map", None)
++        if server is not None:
++            s["localised"] = server.joined
++            if server.search is not None:
++                s["search"] = server.search.status()
+         if nav is not None:
+             finite = lambda v: round(float(v), 3) if np.isfinite(v) else None         # JSON has no NaN
+             s.update(command=[finite(v) for v in nav.command], observation_age=finite(nav.observation_age), note=nav.note)
+diff --git a/realtime/visualization/viewer.html b/realtime/visualization/viewer.html
+index 37aaeb7..8139165 100644
+--- a/realtime/visualization/viewer.html
++++ b/realtime/visualization/viewer.html
+@@ -117,6 +117,8 @@ const BLUE = [0.2, 0.55, 0.93, 1], ORANGE = [0.906, 0.4, 0.141, 1], AQUA = [0, 0
+ 
+ // ---- text -------------------------------------------------------------------------------------
+ const MODE = {idle: '无任务', goto: '前往目标', explore: '搜索目标', arrived: '已到达', waiting: '等待通行', recovery: '脱困中', failed: '任务失败'};
++const SEARCH = {asking: '等待识别模型', exploring: '边探索边找', scanning: '转向还没看过的地方', looking: '去看得更清楚的位置', approaching: '走向候选', checking: '近处确认', found: '已找到',
++  unconfirmed: '已到候选旁，识别模型没有回答', not_found: '没有找到', cancelled: '已取消'};
+ const SAFETY = {
+   init: ['等待传感器', 'soft', 'ring'], ready: ['就绪，未授权运动', 'soft', 'ring'], active: ['允许运动', 'good', 'disc'],
+   hold: ['暂停，条件恢复后继续', 'warn', 'tri'], latched: ['已锁定，需人工解除', 'crit', 'square']};
+@@ -499,7 +501,10 @@ function showStatus() {
+   $('safety').style.color = `var(--${tone})`;
+   $('safety').innerHTML = `<svg viewBox="0 0 14 14" aria-hidden="true">${ICON[icon]}</svg><span>${text}</span>`;
+   const why = s.reasons.map(r => REASON[r] || r);
+-  if (s.goal) why.unshift('目标：' + s.goal);
++  const q = s.search;
++  if (q) why.unshift(`寻找“${q.phrase}”：${SEARCH[q.state] || q.state}` + (q.ruled_out ? `，已排除 ${q.ruled_out} 处` : ''));
++  else if (s.goal) why.unshift('目标：' + s.goal);
++  if (s.localised === false) why.push('还没有在旧地图里认出位置');
+   $('why').textContent = why.join('，');
+   const a = s.adapter;      // absent in simulations and replays
+   $('adapter').textContent = !a ? '' : (a.shadow ? '指令只记录，不下发：' : '指令正在下发') + (a.reasons || []).map(r => ADAPTER[r] || r).join('，');

@@ -1,0 +1,17 @@
+{
+ "name": "g1-build-modules",
+ "summary": "并行实现 G1 适配层、在线标定、三维可视化、LingBot 局部规划器接入与语义记忆，并逐一对抗复核",
+ "result": [
+  null,
+  null,
+  null,
+  {
+   "key": "lingbot",
+   "build": {
+    "local": null,
+    "global": null
+   },
+   "review": null
+  }
+ ]
+}

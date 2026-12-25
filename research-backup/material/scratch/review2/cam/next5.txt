@@ -1,0 +1,15 @@
+### hands in the lower corners, camera factory
+[hands 8 % swinging] 21.9: camera 0 (d435i_factory): the images do not fit the LiDAR points at all (large knock, clock step or dirty lens)
+[hands 8 %] 22.4: camera 0 (d435i_factory): the images do not fit the LiDAR points at all (large knock, clock step or dirty lens)
+scene office, seed 3: 110.0 s, 23.74 m, odometry 0.66 cm, wall 208 s
+hands 8 %             : off by 0.05 deg median, 0.08 max; adopted []; in use: off by 0.00 deg, +0.0 ms; state converged, finding None, reasons [], keyframes 169, problem None
+hands 8 % swinging    : off by 0.05 deg median, 0.47 max; adopted []; in use: off by 0.00 deg, +0.0 ms; state converged, finding None, reasons [], keyframes 169, problem None
+hands 4 % swinging    : off by 0.03 deg median, 0.08 max; adopted []; in use: off by 0.00 deg, +0.0 ms; state converged, finding None, reasons [], keyframes 169, problem None
+### hands in the lower corners, camera forward
+[hands 8 % swinging] 68.0: camera 0 (forward): the images do not fit the LiDAR points at all (large knock, clock step or dirty lens)
+[hands 4 % swinging] 68.7: camera 0 (forward): the images do not fit the LiDAR points at all (large knock, clock step or dirty lens)
+scene office, seed 3: 110.0 s, 23.83 m, odometry 0.67 cm, wall 190 s
+hands 8 %             : off by 0.04 deg median, 0.1 max; adopted []; in use: off by 0.00 deg, +0.0 ms; state converged, finding None, reasons [], keyframes 166, problem None
+hands 8 % swinging    : off by 0.05 deg median, 0.17 max; adopted []; in use: off by 0.00 deg, +0.0 ms; state converged, finding None, reasons [], keyframes 166, problem None
+hands 4 % swinging    : off by 0.13 deg median, 0.35 max; adopted []; in use: off by 0.00 deg, +0.0 ms; state converged, finding None, reasons [], keyframes 166, problem None
+finished

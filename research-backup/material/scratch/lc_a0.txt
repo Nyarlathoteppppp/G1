@@ -1,0 +1,1 @@
+x_mode=5 legs 0 scans 10851 path 540.8 end-start [-47.07  32.4    1.25] extent [120.1  63.4   1.9] sigma end 0.003 ignored 0.215 prof 1769 185 disputed 113 conflict 84 ms [2.98 5.75]

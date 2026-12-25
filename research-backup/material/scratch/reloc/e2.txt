@@ -1,0 +1,11 @@
+queries_changed maps [0, 1, 2, 3] ms per query p50 326 max 851
+nearest visible keyframe   0-1   m: n  150 accepted   90 wrong   0
+nearest visible keyframe   1-2   m: n   59 accepted   36 wrong   0
+nearest visible keyframe   2-4   m: n  112 accepted   80 wrong   5
+nearest visible keyframe   4-50  m: n   74 accepted   46 wrong   0
+nearest visible keyframe  50-100 m: n   85 accepted   12 wrong   1
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/952302915169/scratchpad/reloc_eval.py", line 27, in <module>
+    for r in R[ok&~good]: print('wrong: map %d query %d near %.1f inlier %.3f runner-up %.3f err %.2f m %.2f rad refused %d conflict %.2f common %.2f'%tuple(r))
+                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~
+TypeError: not all arguments converted during string formatting

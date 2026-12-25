@@ -1,0 +1,19 @@
+2024-11-02-21-12-51 keyframes 45 MB 1.1 loops tried 7 accepted 2
+ detect ms p50/max 9.2 12.0 last optimize ms 0.7
+ shifts cm [1.1, 1.1]  inlier [0.56, 0.64, 0.58, 0.61, 0.65, 0.58, 0.48] loc [0.164, 0.177, 0.168, 0.136, 0.119, 0.152, 0.144]
+ reloc n 14
+  ok=0 nearest 7.7 m | err 844.3 cm 85.40 deg | inlier 0.21 second 0.15 | 0.32 s
+  ok=0 nearest 5.0 m | err 2.0 cm 0.35 deg | inlier 0.31 second 0.00 | 0.26 s
+  ok=0 nearest 2.1 m | err 0.6 cm 0.21 deg | inlier 0.43 second 0.00 | 0.26 s
+  ok=0 nearest 0.1 m | err 0.5 cm 0.02 deg | inlier 0.58 second 0.00 | 0.26 s
+  ok=1 nearest 0.5 m | err 0.7 cm 0.13 deg | inlier 0.64 second 0.00 | 0.28 s
+  ok=0 nearest 0.8 m | err 0.7 cm 0.13 deg | inlier 0.55 second 0.19 | 0.25 s
+  ok=0 nearest 2.7 m | err 0.2 cm 0.14 deg | inlier 0.32 second 0.23 | 0.34 s
+  ok=0 nearest 9.5 m | err 1584.9 cm 49.03 deg | inlier 0.24 second 0.22 | 0.26 s
+  ok=0 nearest 12.1 m | err 1949.1 cm 90.08 deg | inlier 0.00 second 0.00 | 0.26 s
+  ok=0 nearest 8.7 m | err 1743.7 cm 115.01 deg | inlier 0.00 second 0.00 | 0.24 s
+  ok=0 nearest 2.0 m | err 0.6 cm 0.08 deg | inlier 0.29 second 0.23 | 0.23 s
+  ok=1 nearest 0.7 m | err 0.3 cm 0.10 deg | inlier 0.62 second 0.00 | 0.23 s
+  ok=1 nearest 0.4 m | err 0.3 cm 0.06 deg | inlier 0.65 second 0.00 | 0.24 s
+  ok=1 nearest 0.3 m | err 0.5 cm 0.04 deg | inlier 0.67 second 0.00 | 0.32 s
+ accepted 4 correct 4 false accepts 0 | near places (<2 m) 7 recalled 4

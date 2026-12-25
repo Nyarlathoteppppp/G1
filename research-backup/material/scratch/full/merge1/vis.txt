@@ -1,0 +1,42 @@
+.....................F.........s.....s...........ss..................... [ 97%]
+..                                                                       [100%]
+=================================== FAILURES ===================================
+______________________ test_complete_stack_in_simulation _______________________
+
+    def test_complete_stack_in_simulation():
+        pytest.importorskip("mujoco")
+        from realtime.simulation.closed_loop import ClosedLoop, RunConfig
+        from realtime.simulation.world import SCENES
+    
+>       sim = ClosedLoop(SCENES["crossing"](), RunConfig(0, 9.0, camera="forward"))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+realtime/tests/test_visualization.py:397: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+realtime/simulation/closed_loop.py:128: in __init__
+    self.robot = G1Robot(world)
+                 ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <realtime.simulation.robot.G1Robot object at 0x7fb046da0b90>
+world = World(items=[Item(shape='box', center=(5.0, 0.0, -0.05), size=(14.0, 10.0, 0.1), color_a=(0.45, 0.4, 0.34), color_b=(0...ive=False, radius=0.22, height=1.7, s=0.0)], start=(0.0, 0.0, 0.0), goal=(10.0, 0.0, None), target='', name='crossing')
+root = PosixPath('/home/user/wt/merge/realtime/third_party/unitree_rl_gym')
+
+    def __init__(self, world: World, root: Path = RL_GYM):
+        import mujoco
+    
+        self._mj = mujoco
+>       spec = mujoco.MjSpec.from_file(str(root / "resources/robots/g1_description/g1_12dof.xml"))
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ValueError: ParseXML: Error opening file '/home/user/wt/merge/realtime/third_party/unitree_rl_gym/resources/robots/g1_description/g1_12dof.xml'
+
+realtime/simulation/robot.py:37: ValueError
+============================= slowest 5 durations ==============================
+5.13s call     realtime/tests/test_calibration.py::test_tracker_converges_and_detects_a_moved_camera
+4.47s call     realtime/tests/test_calibration.py::test_refine_recovers_injected_error
+2.58s call     realtime/tests/test_calibration.py::test_tracker_withdraws_converged_when_images_stop_supporting_it
+1.82s call     realtime/tests/test_calibration.py::test_visual_rotations_from_images
+1.79s call     realtime/tests/test_visualization.py::test_complete_stack_in_simulation
+=========================== short test summary info ============================
+FAILED realtime/tests/test_visualization.py::test_complete_stack_in_simulation
+1 failed, 69 passed, 4 skipped in 31.03s

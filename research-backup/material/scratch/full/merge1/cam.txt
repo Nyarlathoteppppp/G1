@@ -1,0 +1,9 @@
+........................................................................ [ 98%]
+.                                                                        [100%]
+============================= slowest 5 durations ==============================
+4.65s setup    realtime/tests/test_camera_monitor.py::test_a_failing_tracker_is_reported_and_the_map_goes_on
+4.44s call     realtime/tests/test_near_field.py::test_mounting_is_corrected_with_the_floor_that_both_see
+3.73s call     realtime/tests/test_camera.py::test_camera_process_publishes_stamped_images_and_opens_the_camera_again
+2.82s setup    realtime/tests/test_camera_monitor.py::test_a_correct_calibration_raises_no_alarm_and_stays
+2.09s call     realtime/tests/test_people.py::test_person_who_turns_round_is_not_carried_on
+73 passed in 47.57s

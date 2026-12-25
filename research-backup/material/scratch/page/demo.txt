@@ -1,0 +1,3 @@
+http://127.0.0.1:8791/
+{"scene": "glass", "success": true, "mode": "arrived", "time_s": 30.4, "path_m": 10.05, "wall_s": 42.7, "lag_s": 12.3}
+{"live_view_ms": {"n": 341, "p50": 3.923, "p95": 12.485, "p99": 17.417, "max": 19.45}, "events": {}, "sent_bytes": {"HELLO": 143, "POSE": 5152, "SCENE": 92980, "STATUS": 13322, "LOCAL_GRID": 1037138, "TRAJECTORY": 10492, "GLOBAL_GRID": 14150, "BLOCKS": 6364784, "DELETE": 32}, "blocks": 1334, "points": 136605, "colored": 0, "skipped": 2454, "pending": 0, "clients": 0, "store_mb": 1.39, "loadavg": [7.81, 6.91, 6.49]}

@@ -1,0 +1,10 @@
+{"scene": "corridor", "seed": 0, "success": false, "mode": "arrived", "safety": "active", "time_s": 49.5, "path_m": 20.01, "goal_distance_m": 0.65, "collisions": [], "fallen": false, "min_clearance_m": 0.831, "min_pedestrian_gap_m": null, "mean_speed": 0.43, "observation_age_ms_p50_p95": [190, 190], "odometry": {"rmse_cm": 22.91, "sigma_final_cm": 75.4, "max_cm": 40.2, "final_cm": 40.11, "rot_rmse_deg": 0.072}, "core": {"scans": 439, "keyframes": 18, "color_voxels": 313545, "colored": 0, "mode": "arrived", "safety": "active", "blind_directions": 1, "drift_sigma": 0.22, "map_mb": 44.08}, "timeline": [[5.71, "goto"], [48.31, "arrived"]], "safety_events": [[6.16, "init -> ready"], [6.18, "armed"], [6.18, "ready -> active"]], "wall_s": 36.0}
+stage                           n      p50      p95      p99      max  ms
+lio                           493     3.00     7.07     7.79    11.33
+safety                       2461     0.40     0.64     4.51     6.51
+local_map                     439    17.04    22.20    24.95    26.55
+map_insert                    439     4.75     9.92    12.73    17.68
+global_plan                   220     0.01    32.72    40.10    42.76
+local_plan                    438    11.86    16.36    17.20    18.15
+loop_detect                     3     0.01     0.05     0.05     0.05
+exit 0

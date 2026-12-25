@@ -1,0 +1,13 @@
+operator exit 0 24 passed in 10.75s
+stored exit 0 29 passed in 21.69s
+search exit 0 52 passed in 44.50s
+vis exit 0 70 passed, 4 skipped in 40.76s
+runtime exit 0 45 passed in 35.86s
+lio exit 0 19 passed in 37.56s
+adapter exit 0 103 passed in 43.37s
+cam exit 0 74 passed in 59.55s
+faults exit 0 13 passed in 30.89s
+models exit 1 1 failed, 44 passed in 54.61s
+nav exit 0 96 passed, 1 skipped in 19.58s
+19
+done

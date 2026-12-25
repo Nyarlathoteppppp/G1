@@ -1,0 +1,6 @@
+{"scene": "office", "success": true, "mode": "arrived", "time_s": 49.8, "goal_distance_m": 0.238, "collisions": [], "fallen": false, "min_clearance_m": 0.378, "min_pedestrian_gap_m": null, "odometry_rmse_cm": 0.62, "odometry_max_cm": 2.49, "control_sessions": 1, "events": [[0.01, "idle / init lidar_timeout,imu_timeout,controller_not_walking,localisation,robot_state_lost"], [5.82, "goal sent"], [6.02, "goto / init"], [6.18, "goto / ready"], [6.42, "armed by the operator"], [6.45, "goto / active"], [49.8, "arrived / active"]]}
+stage                           n      p50      p95      p99      max  ms
+sim_lag                      2540     2.60     5.33     6.39    10.47
+sim_scan_delay                506    21.48    28.76    35.98    44.83
+command_transport            2126     4.53     6.91     8.42    19.75
+[  52.23] robot ended with code 0

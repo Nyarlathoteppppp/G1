@@ -1,0 +1,5 @@
+1798060711.595619 [1]     python: selected interface "lo" is not multicast-capable: disabling multicast
+[Server] set api version: 1.0.0.0
+[ServerBase] server started. name: sport , enable proirity queue: False
+mock robot ready
+{"imu": 4636, "scan": 229, "commands": 0, "late_ms_max": 10.5, "pose": [0.015, -0.051, -0.022]}

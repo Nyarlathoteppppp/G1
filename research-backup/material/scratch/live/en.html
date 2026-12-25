@@ -1,0 +1,189 @@
+<div id="file" class="md" data-path="README.en.md"><article class="markdown-body entry-content container-lg" itemprop="text"><p dir="auto"><a href="README.md">中文</a> | English | <a href="ARCHITECTURE.md">Architecture (ZH)</a> | <a href="BENCHMARKS.md">Test results (ZH)</a> | <a href="docs/realtime/deployment.md">Deployment guide (ZH)</a> | <a href="docs/offline-fusion.en.md">Offline workflow</a> (ZH: in Chinese only)</p>
+<div class="markdown-heading" dir="auto"><h1 class="heading-element" dir="auto">Unitree G1 humanoid: real-time mapping and navigation</h1><a id="user-content-unitree-g1-humanoid-real-time-mapping-and-navigation" class="anchor" aria-label="Permalink: Unitree G1 humanoid: real-time mapping and navigation" href="#unitree-g1-humanoid-real-time-mapping-and-navigation"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto"><strong>While it walks, the robot turns LiDAR and camera data into one coloured 3D map, and it finds its way, and things it is asked for, in places it has never seen.</strong> Nobody has to scan the place or put up markers beforehand. Localisation, mapping and obstacle avoidance keep up in real time on four x86 cores without a GPU. The model that recognises objects runs separately and can be on another computer.</p>
+<blockquote>
+<p dir="auto"><strong>This is ongoing research, and it has not run on a real robot yet.</strong> The results of the real-time system come from public recordings of robots and from simulation, and each one names its source. By default the interface to the robot only checks commands and sends none.</p>
+</blockquote>
+<themed-picture data-catalyst-inline="true"><picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/realtime/map-growth-still.webp">
+  <img src="docs/images/realtime/map-growth.webp" width="100%" alt="Animation: a coloured 3D map gradually covers the hall of a car museum as the robot walks. The teal line is the path so far, the inset is the robot's camera picture">
+</picture></themed-picture>
+<p dir="auto"><strong>This is a real recording, processed scan by scan in the order it was made.</strong> A quadruped carries the same LiDAR as the G1, a MID-360 mounted upside down, for about 160 metres through a car museum. The teal line is the path the system computed, the white dot is the robot, and the inset is its camera picture, held on the previous photo while people are in view. The small cubes of the map (voxels) are 3 cm wide here and 5 cm by default. The frames were rendered after the run, at about 36 times real speed and without anything higher than about 2.5 m above the floor.</p>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">What works today</h2><a id="user-content-what-works-today" class="anchor" aria-label="Permalink: What works today" href="#what-works-today"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<markdown-accessiblity-table><table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Result</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Localisation with LiDAR and IMU alone</td>
+<td>1.1–9.1 cm RMS error on six routes of 49–219 m</td>
+<td>Real recordings, quadruped</td>
+</tr>
+<tr>
+<td>Walking far and coming back</td>
+<td>Back at the start after 426 m, 1.3 m off. Once it recognises the place, 0.9 cm</td>
+<td>Real recording, G1</td>
+</tr>
+<tr>
+<td>Recovering from a sensor dropout</td>
+<td>Position recovered in 68 of 68 cuts of 2 s</td>
+<td>Real recordings, G1</td>
+</tr>
+<tr>
+<td>Calibrating the camera by itself</td>
+<td>20 s of walking, no target, 0.1–0.2° from the dataset's calibration</td>
+<td>Real recording, quadruped</td>
+</tr>
+<tr>
+<td>Reaching a coordinate without a map</td>
+<td>40 of 40 new starting points, no collision</td>
+<td>Simulated office</td>
+</tr>
+<tr>
+<td>Reaching a coordinate among people walking about</td>
+<td>37 of 40 new starting points. People bumped into the robot in 7 runs, and it fell in 3 of them</td>
+<td>Simulated hall, three pedestrians, two of whom never give way</td>
+</tr>
+<tr>
+<td>Finding an object by name without a map</td>
+<td>Fire extinguisher found within 240 s in 9 of 10 searches from the same starting point</td>
+<td>Simulated office, recognition simulated</td>
+</tr>
+<tr>
+<td>From the end of a LiDAR scan to the command</td>
+<td>90 ms median, 99% within 150 ms</td>
+<td>Simulated robot, timed on four CPU cores</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<p dir="auto">Test conditions, failures and commands are in the <a href="BENCHMARKS.md">test results (ZH)</a>.</p>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">The LiDAR gives the shape, the camera gives the colour</h2><a id="user-content-the-lidar-gives-the-shape-the-camera-gives-the-colour" class="anchor" aria-label="Permalink: The LiDAR gives the shape, the camera gives the colour" href="#the-lidar-gives-the-shape-the-camera-gives-the-colour"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto"><a target="_blank" rel="noopener noreferrer" href="docs/images/realtime/fusion.en.webp"><img src="docs/images/realtime/fusion.en.webp" alt="Top left: the robot's photo of a red racing car. Bottom left: the LiDAR points from the same viewpoint, shape only. Right: the coloured map from the same viewpoint, with the number 6, the wheel and the film strip on the wall in the right places" style="max-width: 100%;"></a></p>
+<p dir="auto">Top left is the robot's photo, bottom left the shape measured by the LiDAR alone, and on the right the fused map. The number on the car, the wheel and the film strip on the wall sit where they belong, and <strong>this photo was not used to build the map</strong>.</p>
+<p dir="auto">Over the whole recording, 334 photos were held out like this one as a test. Only the coloured points of the map are compared, after matching the brightness of each photo. The colours differ by 2% (median), and the peak signal-to-noise ratio is 23.8 dB. The test used 3 cm voxels, this picture and the next one 2 cm, to show more detail.</p>
+<p dir="auto">Shape comes from the LiDAR alone. Colour is projected from the pose the robot had when the photo was taken. Surfaces hidden in the photo stay uncoloured. Several views of a surface are averaged with weights, and the ones that disagree count very little. This takes neither a neural network nor frame-by-frame registration. <a href="ARCHITECTURE.md#53-%E5%BD%A9%E8%89%B2%E5%9C%B0%E5%9B%BEcppsrccolor_mapcpp">How it works (ZH)</a></p>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">A misaligned camera is recalibrated by a 20-second walk</h3><a id="user-content-a-misaligned-camera-is-recalibrated-by-a-20-second-walk" class="anchor" aria-label="Permalink: A misaligned camera is recalibrated by a 20-second walk" href="#a-misaligned-camera-is-recalibrated-by-a-20-second-walk"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto"><a target="_blank" rel="noopener noreferrer" href="docs/images/realtime/calibration.en.webp"><img src="docs/images/realtime/calibration.en.webp" alt="Left: fused with a camera calibration that is off by 2 degrees, orange from the car body gets onto the tyre, and there are specks on the wall beside it. Right: fused after the automatic calibration, the edge of the tyre and the wall are clean" style="max-width: 100%;"></a></p>
+<p dir="auto">On the left the camera calibration was deliberately changed by 2°. Orange from the car body gets onto the tyre, and orange and grey specks appear on the wall beside it. For the right picture the system first calibrated the camera from 20 seconds of walking, which left an error of 0.13°, and then built the map again. The held-out photos went from 22.1 dB back to 25.1 dB. The dataset's own calibration reaches 25.2 dB. These figures use only the first 70 seconds and 2 cm voxels, so they cannot be compared with the 23.8 dB above.</p>
+<p dir="auto">The starting value has to be within 3°. While running, the system also keeps checking whether the camera was knocked, and by default it only warns. <a href="docs/realtime/calibration.md">Method and conditions (ZH)</a></p>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Finding a way, and an object, without a map</h2><a id="user-content-finding-a-way-and-an-object-without-a-map" class="anchor" aria-label="Permalink: Finding a way, and an object, without a map" href="#finding-a-way-and-an-object-without-a-map"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<themed-picture data-catalyst-inline="true"><picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/realtime/closed-loop-still.webp">
+  <img src="docs/images/realtime/closed-loop.webp" width="100%" alt="Animation: the simulated G1 walks through the coloured map it is building, looks into every room and finally walks up to the fire extinguisher to confirm it">
+</picture></themed-picture>
+<p dir="auto"><strong>The simulated G1 enters this office for the first time and looks for a fire extinguisher.</strong> It has an extra camera facing forward. While it builds the map, it walks to surfaces this camera has not seen yet. 163 seconds after the search began, it stops 1.5 m in front of the extinguisher and confirms it. The position it reports is 0.1 m off, and there was no collision on the way. Teal is the path walked, white the current route, the orange circle the target, and dark blue what the camera has not seen yet. About 15 times real speed. The clock starts at power-on, and walls are drawn only up to 0.4 m.</p>
+<p dir="auto">Recognition is simulated here and answers within about half a second. The real model, OWLv2, needs about 4 seconds per photo on this CPU. Asked for 10 things in the museum recording above, its first answer was right for 7.</p>
+<p dir="auto">The next three results are from simulation too:</p>
+<ul dir="auto">
+<li><strong>Office</strong> with four rooms, doors and furniture, always the same layout and goal. The robot arrived from all 40 starting points that had never been used before, without a collision, over a median of 13 metres.</li>
+<li><strong>People walking about.</strong> Three pedestrians walk back and forth in a hall, and two of them never give way. The robot arrived from 37 of 40 new starting points. In 7 runs a pedestrian walked into it while it was standing or moving out of the way, and in 3 of these it fell.</li>
+<li><strong>Low objects at the feet.</strong> The LiDAR in the head cannot see the floor within about 0.9 m of the feet. With something 8–20 cm high placed there before the first step and the LiDAR alone, the robot hit it in 8 of 10 runs and fell in 7. With the factory depth camera it never touched it in 10 runs.</li>
+</ul>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">From seeing an obstacle to sending a command</h2><a id="user-content-from-seeing-an-obstacle-to-sending-a-command" class="anchor" aria-label="Permalink: From seeing an obstacle to sending a command" href="#from-seeing-an-obstacle-to-sending-a-command"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<themed-picture data-catalyst-inline="true"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/realtime/latency.en.dark.svg">
+  <img src="docs/images/realtime/latency.en.light.svg" width="100%" alt="Latency chart. Median 2.5 ms for the odometry, 12 for the local planner, 18 for the local map, 42 from the end of a scan to a usable map, 90 from the end of a scan to the command. The last one has a P95 of 138, a P99 of 150 and a maximum of 190 ms">
+</picture></themed-picture>
+<p dir="auto">A simulated robot with the real processes, running in real time on four x86 cores. Three runs of about 50 seconds, and every number is the worst of the three. The LiDAR delivers a scan every 100 ms and the last one is used until the next arrives, so about half of the bottom row is waiting. The first points of a scan are another 100 ms older. The Orin NX has not been measured yet.</p>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">A slow model does not slow the robot down</h2><a id="user-content-a-slow-model-does-not-slow-the-robot-down" class="anchor" aria-label="Permalink: A slow model does not slow the robot down" href="#a-slow-model-does-not-slow-the-robot-down"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<themed-picture data-catalyst-inline="true"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/realtime/model-delay.en.dark.svg">
+  <img src="docs/images/realtime/model-delay.en.light.svg" width="100%" alt="Line chart. With answers 0.2, 0.7 and 1.2 seconds late, using them as a hint arrives 10 times out of 10 without contact. The other four ways drop to 8, 4, 0 and 0 at 1.2 seconds">
+</picture></themed-picture>
+<p dir="auto"><a href="https://github.com/Robbyant/lingbot-navi">LingBot-Navi</a> from Robbyant (Ant Group) predicts the next stretch of a route from images. On the same CPU one step of its local planner takes 0.9 seconds or more. At 44 places in a real recording from a quadruped, 56% of its predictions still ran into the obstacle when the route it was given was blocked. We therefore compared five ways to use its answers, the five lines in the chart. <strong>Only one still arrived every time with answers 1.2 seconds late: the answer is a hint, and the LiDAR planner decides where to walk.</strong> Without any model the robot also arrived 10 times out of 10 in almost the same time, so the model brings no gain yet.</p>
+<p dir="auto">The chart shows the simulated office without pedestrians, 10 runs per case, with an ideal predictor that knows the route in place of the model, and with the starting points used during development. By default the system only displays the route a model suggests and does not follow it. The <a href="docs/realtime/lingbot-analysis.md">analysis (ZH)</a> explains which of the published weights are usable on a G1 and what is missing.</p>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">When the sensors drop out</h2><a id="user-content-when-the-sensors-drop-out" class="anchor" aria-label="Permalink: When the sensors drop out" href="#when-the-sensors-drop-out"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<themed-picture data-catalyst-inline="true"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/realtime/dropout.en.dark.svg">
+  <img src="docs/images/realtime/dropout.en.light.svg" width="100%" alt="After 0.2, 0.6, 1.0 and 2.0 seconds without data, an earlier version recovered 61, 11, 6 and 4 of 68 positions, and all 68 recover now">
+</picture></themed-picture>
+<p dir="auto">We cut LiDAR and IMU at the same time at 68 places in real G1 recordings. A position counts as recovered if, three seconds later, it differs from the run without a dropout by less than 10 cm and 3°. The grey dots show an earlier version of this system. After a longer gap the system does not guess. The robot stops until it recognises the old map, and an operator releases it again.</p>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">How the parts work together</h2><a id="user-content-how-the-parts-work-together" class="anchor" aria-label="Permalink: How the parts work together" href="#how-the-parts-work-together"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<themed-picture data-catalyst-inline="true"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/realtime/overview.en.dark.svg">
+  <img src="docs/images/realtime/overview.en.light.svg" width="100%" alt="Diagram. LiDAR, IMU and joint data enter the process for localisation and avoidance, whose commands reach the G1 through the adapter. The camera feeds the mapping process, which supplies the route. Models on a remote GPU are optional">
+</picture></themed-picture>
+<p dir="auto">Walking, avoiding obstacles and stopping need only LiDAR, IMU and joint data. Without the colour camera the map gains no more colour and a search ends. Without a depth camera, new low objects at the feet go unseen. If the mapping process hangs, the robot follows its last route for at most 5 seconds and then stops. If a remote model disconnects, walking is not affected. Emergency stop, manual takeover, stale commands, lost localisation and lost communication each have their own protection, listed in the <a href="ARCHITECTURE.md#7-%E5%A4%B1%E6%95%88%E8%A1%8C%E4%B8%BA">architecture (ZH)</a>.</p>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Run it on your computer</h2><a id="user-content-run-it-on-your-computer" class="anchor" aria-label="Permalink: Run it on your computer" href="#run-it-on-your-computer"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">You need neither a robot nor a GPU, only Linux with git, <a href="https://docs.astral.sh/uv/" rel="nofollow">uv</a>, CMake, make, a C++17 compiler and Eigen (on Ubuntu <code>apt install git cmake make g++ libeigen3-dev</code>). The build takes about 3 minutes, and all files together need about 700 MB.</p>
+<div class="highlight highlight-source-shell notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="git clone https://github.com/Nyarlathoteppppp/G1.git
+cd G1
+bash realtime/run.sh setup         # Python 3.12 environment
+bash realtime/run.sh build         # C++ core
+bash realtime/run.sh sim-assets    # Unitree's public G1 model and walking policy, for the simulation only
+bash realtime/run.sh sim office --detector color --find extinguisher"><pre>git clone https://github.com/Nyarlathoteppppp/G1.git
+<span class="pl-c1">cd</span> G1
+bash realtime/run.sh setup         <span class="pl-c"><span class="pl-c">#</span> Python 3.12 environment</span>
+bash realtime/run.sh build         <span class="pl-c"><span class="pl-c">#</span> C++ core</span>
+bash realtime/run.sh sim-assets    <span class="pl-c"><span class="pl-c">#</span> Unitree's public G1 model and walking policy, for the simulation only</span>
+bash realtime/run.sh sim office --detector color --find extinguisher</pre></div>
+<p dir="auto">While the last command runs, open <code>http://127.0.0.1:8765</code> in a browser and watch the map grow as the robot walks (the page is in Chinese). The program ends by itself after 2–3 minutes, when the robot has found the extinguisher. <code>--detector color</code> recognises it by its colour, in place of the real model. More scenes, recording, playback and the public datasets are described in <a href="realtime/README.md">realtime/README.md</a> (ZH).</p>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">No camera on the robot? Colour the map from a phone video</h2><a id="user-content-no-camera-on-the-robot-colour-the-map-from-a-phone-video" class="anchor" aria-label="Permalink: No camera on the robot? Colour the map from a phone video" href="#no-camera-on-the-robot-colour-the-map-from-a-phone-video"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto"><a target="_blank" rel="noopener noreferrer" href="docs/images/office-coverage.en.png"><img src="docs/images/office-coverage.en.png" alt="Top view of the LiDAR map of an office. Teal and orange points have a verified photo colour, blue-grey points have none" style="max-width: 100%;"></a></p>
+<p dir="auto">A LiDAR recording from the G1 and a phone video are enough to build a coloured map afterwards. <a href="https://github.com/Robbyant/lingbot-map-v2">LingBot-Map 2.0</a> estimates camera poses and depth from the video, and a few landmarks picked by hand align it with the metric LiDAR map. The picture shows an office we recorded ourselves. That recording is not public. For 23.8% of the 2,048,386 LiDAR points, at least two photos agree on the colour. <a href="docs/offline-fusion.en.md">Steps and public sample</a></p>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">What does not work yet</h2><a id="user-content-what-does-not-work-yet" class="anchor" aria-label="Permalink: What does not work yet" href="#what-does-not-work-yet"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ul dir="auto">
+<li><strong>No real robot yet</strong>, and no timing on an Orin NX or a GPU. The simulated IMU is less noisy than a real one, and the pedestrians do not behave like people. <a href="docs/realtime/deployment.md#11-%E5%AE%9E%E6%9C%BA%E6%A0%B8%E5%AE%9E%E6%B8%85%E5%8D%95">Checklist for the first tests (ZH)</a></li>
+<li><strong>A stock G1 needs an extra camera facing forward.</strong> The factory camera looks down and does not see walls above 1 m. The public G1 recordings contain no camera data, so coloured mapping has only been tried on a quadruped's recording and in simulation. <a href="docs/realtime/hardware.md">Choosing a camera (ZH)</a></li>
+<li><strong>Glass and mirrors</strong> let the laser through or show things that are not there. Nothing handles them yet, and areas cannot be marked as off limits in the software, so such places have to be avoided.</li>
+<li><strong>Thin ropes and rails</strong> are easy to miss. In real data, a 5 mm barrier rope 2–2.5 m away was marked as an obstacle in only 27% of the scans.</li>
+<li><strong>Long blank corridors</strong> make the position drift along the corridor. The system reports the error, slows down, and stops when it grows too large. In simulation it arrived from 8 of 10 new starting points, up to 0.9 m off, and stopped on the way from the other 2.</li>
+<li><strong>Two rooms with identical furniture</strong> cannot be told apart, and the robot may recognise the wrong one.</li>
+</ul>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Documentation</h2><a id="user-content-documentation" class="anchor" aria-label="Permalink: Documentation" href="#documentation"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Most detailed documents are in Chinese.</p>
+<markdown-accessiblity-table><table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Document</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Why is it built this way, and how do the parts interact?</td>
+<td><a href="ARCHITECTURE.md">Architecture</a></td>
+</tr>
+<tr>
+<td>Where does each number come from, and how do I repeat it?</td>
+<td><a href="BENCHMARKS.md">Test results</a></td>
+</tr>
+<tr>
+<td>What can Robbyant's navigation model do, and what can it not?</td>
+<td><a href="docs/realtime/lingbot-analysis.md">LingBot analysis</a></td>
+</tr>
+<tr>
+<td>How do I connect sensors and calibrate the camera?</td>
+<td><a href="docs/realtime/calibration.md">Calibration</a></td>
+</tr>
+<tr>
+<td>How are commands sent to the G1, and what limits them?</td>
+<td><a href="docs/realtime/g1-adapter.md">G1 adapter</a></td>
+</tr>
+<tr>
+<td>How do I bring it to a real robot?</td>
+<td><a href="docs/realtime/deployment.md">Deployment</a></td>
+</tr>
+<tr>
+<td>Which computer, camera and network do I need?</td>
+<td><a href="docs/realtime/hardware.md">Hardware and budgets</a></td>
+</tr>
+<tr>
+<td>Where do I get the public recordings?</td>
+<td><a href="docs/realtime/datasets.md">Datasets</a></td>
+</tr>
+<tr>
+<td>What was wrong with the earlier offline system?</td>
+<td><a href="SYSTEM_AUDIT.md">Audit</a></td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<p dir="auto">Daily notes, failed attempts and the plan for the next steps are on the <a href="https://github.com/Nyarlathoteppppp/G1/tree/claude/g1-realtime-navigation">research branch</a>.</p>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Licence and credits</h2><a id="user-content-licence-and-credits" class="anchor" aria-label="Permalink: Licence and credits" href="#licence-and-credits"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Our own code is available under <a href="LICENSE">Apache-2.0</a>, and <a href="NOTICE">NOTICE</a> defines what that covers. The museum pictures were processed and rendered from LiDAR and camera data of the <a href="https://grand-tour.leggedrobotics.com/" rel="nofollow">GrandTour</a> dataset (Frey, Tuna et al., ETH Zurich, <a href="https://arxiv.org/abs/2602.18164" rel="nofollow">arXiv:2602.18164</a>) and stay under <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="nofollow">CC BY-SA 4.0</a>. The simulated G1 comes from Unitree's public <a href="https://github.com/unitreerobotics/unitree_rl_gym">unitree_rl_gym</a>, BSD-3-Clause. LingBot-Map 2.0 and LingBot-Navi have their own licences. The repository contains no model weights, raw videos or full LiDAR recordings.</p>
+</article></div>

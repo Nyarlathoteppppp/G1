@@ -1,0 +1,7 @@
+lens in the body [ 0.322  0.011 -0.301] looks along [ 0.966  0.    -0.258] IMU in the body [0.31  0.022 0.151]
+ground offset -0.9597273971197597
+1349 aligned [-0.29, -1.2, 0.01] [-0.3, 0.2, 14.4] 4.2 3280
+frames 100 status {'state': 'aligned', 'tilt_deg': 1.19, 'lift_mm': 14.7, 'compared': 99, 'rms_mm': 4.9} turn deg [-0.33 -1.15  0.01] shift mm [-0.3  0.2 14.7]
+ms: reduce picture, near part, whole map  P50 [ 14.6    1.06 136.63] P95 [ 34.88  25.12 234.32]
+cells that only the camera calls obstacle, per frame: 7.52  cells only it calls free: 6.6
+different cells: 75  distance to something that the LiDAR has seen above the floor: within 7 cm 73  15 cm 2  farther 0

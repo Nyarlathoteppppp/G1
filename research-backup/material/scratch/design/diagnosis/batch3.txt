@@ -1,0 +1,35 @@
+people_model:2,w_dynamic:0,gain_vy:0.77,gain_back:0.9: contact runs 7/48   [seconds before the recorded contact: 2.9,2.3]  (hits/runs, median gap to the person)
+   1009: 0/4  0.11 | 0/4  0.11
+   1014: 3/4 -0.06 | 1/4  0.02
+   1031: 0/4  0.14 | 1/4  0.07
+   1033: 1/4  0.08 | 1/4  0.03
+   1036: 0/4  0.11 | 0/4  0.08
+   1038: 0/4  0.11 | 0/4  0.10
+people_model:2,w_dynamic:0,gain_vy:0.77,gain_back:0.9,n.keep_people:0.8: contact runs 7/48   [seconds before the recorded contact: 2.9,2.3]  (hits/runs, median gap to the person)
+   1009: 0/4  0.11 | 0/4  0.11
+   1014: 3/4 -0.06 | 1/4  0.02
+   1031: 0/4  0.14 | 1/4  0.07
+   1033: 1/4  0.08 | 1/4  0.03
+   1036: 0/4  0.11 | 0/4  0.08
+   1038: 0/4  0.11 | 0/4  0.10
+people_model:2,w_dynamic:0,gain_vy:0.77,gain_back:0.9,n.keep_people:0.8,n.no_sway:1: contact runs 10/48   [seconds before the recorded contact: 2.9,2.3]  (hits/runs, median gap to the person)
+   1009: 0/4  0.12 | 0/4  0.13
+   1014: 3/4 -0.04 | 3/4 -0.06
+   1031: 0/4  0.17 | 1/4  0.13
+   1033: 1/4  0.08 | 1/4  0.03
+   1036: 0/4  0.10 | 0/4  0.07
+   1038: 0/4  0.10 | 1/4  0.14
+people_model:2,w_dynamic:0,gain_vy:0.77,gain_back:0.9,n.keep_people:0.8,n.no_sway:1,w_tail:0.5 [tracker real]: contact runs 10/48   [seconds before the recorded contact: 2.9,2.3]  (hits/runs, median gap to the person)
+   1009: 0/4  0.14 | 0/4  0.15
+   1014: 3/4 -0.04 | 3/4 -0.06
+   1031: 0/4  0.16 | 1/4  0.13
+   1033: 1/4  0.08 | 1/4  0.03
+   1036: 0/4  0.10 | 0/4  0.07
+   1038: 0/4  0.10 | 1/4  0.14
+people_model:2,w_dynamic:0,gain_vy:0.77,gain_back:0.9,n.keep_people:0.8,n.no_sway:1,w_change:0.3 [tracker real]: contact runs 7/48   [seconds before the recorded contact: 2.9,2.3]  (hits/runs, median gap to the person)
+   1009: 0/4  0.12 | 0/4  0.13
+   1014: 1/4  0.00 | 3/4 -0.07
+   1031: 0/4  0.17 | 1/4  0.09
+   1033: 1/4  0.09 | 1/4  0.03
+   1036: 0/4  0.10 | 0/4  0.09
+   1038: 0/4  0.13 | 0/4  0.13

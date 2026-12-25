@@ -1,0 +1,49 @@
+old /tmp/claude-0/s/952302915169/scratchpad/_core_before_localmap.so
+{
+ "bag": "short_corridor.bag",
+ "scans": 684,
+ "path_m": 24.8,
+ "options": [],
+ "ahead": {
+  "0.6-1.0 m": {
+   "samples": 7049,
+   "blocked_%": 0.0,
+   "not_walkable_%": 0.0,
+   "unknown_%": 0.0,
+   "scans_blocked_%": 0.0
+  },
+  "1.0-1.5 m": {
+   "samples": 7890,
+   "blocked_%": 0.0,
+   "not_walkable_%": 0.0,
+   "unknown_%": 0.2,
+   "scans_blocked_%": 0.0
+  },
+  "1.5-2.0 m": {
+   "samples": 6671,
+   "blocked_%": 0.0,
+   "not_walkable_%": 0.0,
+   "unknown_%": 0.3,
+   "scans_blocked_%": 0.0
+  },
+  "2.0-3.0 m": {
+   "samples": 9245,
+   "blocked_%": 0.0,
+   "not_walkable_%": 0.0,
+   "unknown_%": 0.0,
+   "scans_blocked_%": 0.0
+  },
+  "3.0-4.5 m": {
+   "samples": 3075,
+   "blocked_%": 0.0,
+   "not_walkable_%": 0.0,
+   "unknown_%": 0.0,
+   "scans_blocked_%": 0.0
+  }
+ },
+ "obstacle_cells_within_2.5m": 203.0,
+ "local_map_ms_p50_p95": [
+  32.0,
+  40.2
+ ]
+}

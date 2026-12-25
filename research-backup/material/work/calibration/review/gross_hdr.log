@@ -1,0 +1,8 @@
+hdr_front 0 pairs 137 rms p10/50/90 [0.0363 0.0835 0.1349]
+hdr_front 1 pairs 137 rms p10/50/90 [0.0435 0.115  0.1543]
+hdr_front 2 pairs 137 rms p10/50/90 [0.0511 0.124  0.1686]
+hdr_front 4 pairs 137 rms p10/50/90 [0.053  0.1315 0.1617]
+hdr_front 8 pairs 137 rms p10/50/90 [0.0519 0.1295 0.1601]
+hdr_front 16 pairs 137 rms p10/50/90 [0.0401 0.1307 0.1605]
+hdr_front 80ms pairs 137 rms p10/50/90 [0.0468 0.1267 0.1641]
+hdr_front 30cm pairs 138 rms p10/50/90 [0.0539 0.1538 0.1898]

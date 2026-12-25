@@ -1,0 +1,16 @@
+== run -0.0087
+"closure": {"distance_to_start_m": 0.3, "inlier_ratio": 0.785, "rmse_mm": 24.7, "correction_cm": [-0.4, 0.01, 0.42], "norm_cm": 0.58, "rot_deg": 0.062}, "floor_cm": {"std": 1.89, "range": 6.39, "end_minus_start": -0.64, "tilt_deg_p50": 0.92}, "thickness": {"points": 1500656, "patches": 1208, "p50_mm": 8.73, "p90_mm": 13.27}, "match_ratio_p5": 0.845, "residual_mm_p50": 29.8, "clipped_imu": 158
+== run 0
+"closure": {"distance_to_start_m": 0.3, "inlier_ratio": 0.783, "rmse_mm": 24.7, "correction_cm": [-0.3, -0.0, 0.33], "norm_cm": 0.45, "rot_deg": 0.062}, "floor_cm": {"std": 1.91, "range": 5.98, "end_minus_start": -0.54, "tilt_deg_p50": 0.91}, "thickness": {"points": 1500656, "patches": 1236, "p50_mm": 6.7, "p90_mm": 11.81}, "match_ratio_p5": 0.861, "residual_mm_p50": 30.0, "clipped_imu": 158
+== run 0.0087
+"closure": {"distance_to_start_m": 0.3, "inlier_ratio": 0.783, "rmse_mm": 24.6, "correction_cm": [-0.3, -0.01, 0.35], "norm_cm": 0.47, "rot_deg": 0.059}, "floor_cm": {"std": 1.91, "range": 5.76, "end_minus_start": -0.56, "tilt_deg_p50": 0.87}, "thickness": {"points": 1500656, "patches": 1244, "p50_mm": 5.58, "p90_mm": 10.98}, "match_ratio_p5": 0.864, "residual_mm_p50": 29.8, "clipped_imu": 156
+== run 0.0174
+"closure": {"distance_to_start_m": 0.3, "inlier_ratio": 0.781, "rmse_mm": 24.7, "correction_cm": [-0.32, -0.02, 0.4], "norm_cm": 0.51, "rot_deg": 0.046}, "floor_cm": {"std": 1.91, "range": 5.79, "end_minus_start": -0.62, "tilt_deg_p50": 0.91}, "thickness": {"points": 1500656, "patches": 1231, "p50_mm": 6.76, "p90_mm": 11.77}, "match_ratio_p5": 0.862, "residual_mm_p50": 29.9, "clipped_imu": 157
+== spin -0.0087
+"closure": {"distance_to_start_m": 0.25, "inlier_ratio": 0.788, "rmse_mm": 22.5, "correction_cm": [0.03, -0.02, 0.02], "norm_cm": 0.04, "rot_deg": 0.02}, "floor_cm": {"std": 0.21, "range": 1.39, "end_minus_start": -0.24, "tilt_deg_p50": 0.84}, "thickness": {"points": 1500833, "patches": 1226, "p50_mm": 8.7, "p90_mm": 13.56}, "match_ratio_p5": 0.849, "residual_mm_p50": 28.2, "clipped_imu": 155
+== spin 0
+"closure": {"distance_to_start_m": 0.25, "inlier_ratio": 0.789, "rmse_mm": 23.0, "correction_cm": [0.06, 0.0, 0.06], "norm_cm": 0.09, "rot_deg": 0.006}, "floor_cm": {"std": 0.17, "range": 1.06, "end_minus_start": -0.28, "tilt_deg_p50": 0.86}, "thickness": {"points": 1500879, "patches": 1254, "p50_mm": 6.55, "p90_mm": 11.81}, "match_ratio_p5": 0.857, "residual_mm_p50": 28.1, "clipped_imu": 155
+== spin 0.0087
+"closure": {"distance_to_start_m": 0.25, "inlier_ratio": 0.788, "rmse_mm": 23.1, "correction_cm": [0.05, 0.02, 0.09], "norm_cm": 0.1, "rot_deg": 0.006}, "floor_cm": {"std": 0.16, "range": 0.93, "end_minus_start": -0.3, "tilt_deg_p50": 0.86}, "thickness": {"points": 1500879, "patches": 1267, "p50_mm": 4.97, "p90_mm": 10.96}, "match_ratio_p5": 0.858, "residual_mm_p50": 27.7, "clipped_imu": 158
+== spin 0.0174
+"closure": {"distance_to_start_m": 0.25, "inlier_ratio": 0.789, "rmse_mm": 23.3, "correction_cm": [0.05, 0.02, 0.1], "norm_cm": 0.11, "rot_deg": 0.007}, "floor_cm": {"std": 0.18, "range": 1.01, "end_minus_start": -0.3, "tilt_deg_p50": 0.85}, "thickness": {"points": 1500879, "patches": 1248, "p50_mm": 6.52, "p90_mm": 11.64}, "match_ratio_p5": 0.858, "residual_mm_p50": 28.1, "clipped_imu": 155

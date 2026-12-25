@@ -1,0 +1,14 @@
+map points 170153 samples 37071 baseline median NN 1.40 cm
+true error        | true median displacement | median NN dist | P90 NN | <10cm | views passing >=55% gate
+none              |                  0.0 cm |        1.40 cm |   3.5 | 99.6% | 100%
+shift   5 cm (8 dir)|                  5.0 cm |        3.56 cm |   5.5 | 99.4% | 100%
+shift  10 cm (8 dir)|                 10.0 cm |        6.57 cm |   9.6 | 91.7% | 99%
+shift  15 cm (8 dir)|                 15.0 cm |        9.56 cm |  14.0 | 47.6% | 37%
+shift  20 cm (8 dir)|                 20.0 cm |       12.66 cm |  18.3 | 32.4% | 21%
+shift  30 cm (8 dir)|                 30.0 cm |       18.58 cm |  27.0 | 24.8% | 11%
+shift  50 cm (8 dir)|                 50.0 cm |       28.75 cm |  44.0 | 17.3% | 6%
+yaw 1 deg         |                  6.8 cm |        3.65 cm |   8.1 | 94.4% | 97%
+yaw 2 deg         |                 13.7 cm |        6.66 cm |  15.5 | 73.2% | 77%
+yaw 4 deg         |                 27.3 cm |       13.01 cm |  30.5 | 34.8% | 25%
+scale 0.98        |                  8.0 cm |        4.41 cm |  16.1 | 77.1% | 93%
+scale 0.95        |                 19.9 cm |       10.47 cm |  38.8 | 47.4% | 60%

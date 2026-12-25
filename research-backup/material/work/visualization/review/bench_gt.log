@@ -1,0 +1,13 @@
+http://127.0.0.1:8852/
+{"scans": 345, "lag_s": 45.82, "keyframes": 16, "color_voxels": 337460, "colored": 88527, "mode": "idle", "safety": "init", "blind_directions": 0, "drift_sigma": 0.001, "map_mb": 52.75}
+{"live_view_ms": {"n": 435, "p50": 9.947, "p95": 49.825, "p99": 65.165, "max": 200.564}, "events": {}, "sent_bytes": {"HELLO": 207, "STATUS": 43778, "POSE": 21280, "SCENE": 22864, "LOCAL_GRID": 4502566, "TRAJECTORY": 44672, "GLOBAL_GRID": 108137, "BLOCKS": 8536068, "DELETE": 512}, "blocks": 6563, "points": 209014, "colored": 88527, "skipped": 3121, "pending": 0, "clients": 1, "store_mb": 2.2, "loadavg": [20.29, 20.38, 18.21]}
+Traceback (most recent call last):
+  File "/home/user/work/visualization/review/../bench.py", line 70, in <module>
+    elif what=="client":client(int(sys.argv[2]),threading.Event())
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/work/visualization/review/../bench.py", line 20, in client
+    try:m=ws.recv(timeout=.2)
+          ^^^^^^^^^^^^^^^^^^^
+  File "/home/user/venvs/rt/lib/python3.12/site-packages/websockets/sync/connection.py", line 354, in recv
+    raise self.close_exc
+replay {"wall_ms": {"n": 435, "p50": 10.07, "p95": 49.91, "p99": 65.27, "max": 200.66}, "cpu_ms": {"n": 435, "p50": 2.81, "p95": 3.97, "p99": 6.15, "max": 7.8}, "load": [19.9, 20.3, 18.2]}

@@ -1,0 +1,8 @@
+places map 0 old right/wrong/unknown 114 0 6 | new 102 0 18 | ms p50 309
+places map 1 old right/wrong/unknown 84 0 36 | new 82 0 38 | ms p50 309
+places map 2 old right/wrong/unknown 80 0 40 | new 80 0 40 | ms p50 317
+places map 3 old right/wrong/unknown 120 0 0 | new 114 0 6 | ms p50 328
+places_changed map 0 old right/wrong/unknown 79 5 36 | new 70 0 50 | ms p50 322
+places_changed map 1 old right/wrong/unknown 55 0 65 | new 48 0 72 | ms p50 307
+places_changed map 2 old right/wrong/unknown 50 0 70 | new 43 0 77 | ms p50 306
+places_changed map 3 old right/wrong/unknown 74 1 45 | new 69 1 50 | ms p50 325

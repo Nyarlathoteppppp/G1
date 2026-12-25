@@ -1,0 +1,7 @@
+{"width": 1.1, "switches": [], "success": true, "state": "found", "asked_at_s": 11.2, "ended_at_s": 32.0, "surfaces_seen": 0.92, "robot_when_asked": [0.7, -0.03, 0.09], "robot_at_the_end": [-0.89, 0.01, 3.04], "largest_turn_deg": 176, "collisions": []}
+     1.2  exploring
+     1.8  looking at 6.0 m of surface from (2.12, 0.12), 0.56 m/s, 57% seen
+     9.0  looking at 1.4 m of surface from (1.42, 0.08), 0.11 m/s, 92% seen
+    10.8  approaching thing 1 at (-1.51, 0.47, -0.72), score 0.61, 2 views
+    19.6  found thing 1 at (-1.52, 0.47, -0.72), score 0.58, 10 views
+  everything has been in a picture

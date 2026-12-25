@@ -1,0 +1,126 @@
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+.......待核对选点 0 个，已写入 /tmp/tmpw9xicd4y/preview/proposals.json
+待核对选点 0 个，已写入 /tmp/tmpw9xicd4y/preview/proposals.json
+待核对选点 0 个，已写入 /tmp/tmpw9xicd4y/preview/proposals.json
+待核对选点 1 个，已写入 /tmp/tmpw9xicd4y/preview/proposals.json
+.待核对选点 2 个，已写入 /tmp/tmpvs5fa1uk/preview/proposals.json
+.仅本地预览 2 张照片，未联网。请核对 /tmp/tmpnati9jq8/preview 中的裁剪和说明。
+..雷达 2 点，视觉 46 点，轨迹 2 帧
+核验点三维 RMSE 2.00 cm，最大偏差 2.00 cm
+/tmp/tmpaysfw0t5/review/fusion.html
+....................clip1 源帧 2–6  /tmp/tmp2uemyexs/不同场地 with spaces/wall/jobs/clip-001/alignment.json
+选点用雷达图 /tmp/tmp2uemyexs/不同场地 with spaces/wall/mobile.npy
+可标注帧 5 / 5，独立核验地标三维 RMSE 0.00 厘米
+/tmp/tmp2uemyexs/不同场地 with spaces/wall/result/clip-001/site.json
+.clip1 源帧 2–6  /tmp/tmpkq6sbwd7/不同场地 with spaces/wall/jobs/clip-001/alignment.json
+选点用雷达图 /tmp/tmpkq6sbwd7/不同场地 with spaces/wall/mobile.npy
+可标注帧 5 / 5，独立核验地标三维 RMSE 0.00 厘米
+/tmp/tmpkq6sbwd7/不同场地 with spaces/wall/result/clip-001/site.json
+clip1 源帧 2–6  /tmp/tmpkq6sbwd7/不同场地 with spaces/corner/jobs/clip-001/alignment.json
+clip2 源帧 2–6  /tmp/tmpkq6sbwd7/不同场地 with spaces/corner/jobs/clip-002/alignment.json
+选点用雷达图 /tmp/tmpkq6sbwd7/不同场地 with spaces/corner/jobs/lidar.npy
+可标注帧 5 / 5，独立核验地标三维 RMSE 0.00 厘米
+/tmp/tmpkq6sbwd7/不同场地 with spaces/corner/result/clip-001/site.json
+可标注帧 5 / 5，独立核验地标三维 RMSE 0.00 厘米
+/tmp/tmpkq6sbwd7/不同场地 with spaces/corner/result/clip-002/site.json
+.clip1 源帧 1–6  /tmp/tmptjuvsshc/不同场地 with spaces/wall/jobs/clip-001/alignment.json
+选点用雷达图 /tmp/tmptjuvsshc/不同场地 with spaces/wall/mobile.npy
+..clip1 源帧 2–6  /tmp/tmpd8kdpx_1/不同场地 with spaces/wall/jobs/clip-001/alignment.json
+选点用雷达图 /tmp/tmpd8kdpx_1/不同场地 with spaces/wall/mobile.npy
+可标注帧 0 / 5，独立核验地标三维 RMSE 70.71 厘米
+核验点超差，全部帧仅供排查
+没有可供上色的帧，请检查覆盖、配准和置信度
+/tmp/tmpd8kdpx_1/不同场地 with spaces/wall/result/clip-001/site.json
+无合格片段。请查看 /tmp/tmpd8kdpx_1/不同场地 with spaces/wall/result/report.json
+..clip1 源帧 2–6  /tmp/tmpo39gzh44/不同场地 with spaces/wall/jobs/clip-001/alignment.json
+选点用雷达图 /tmp/tmpo39gzh44/不同场地 with spaces/wall/mobile.npy
+可标注帧 5 / 5，独立核验地标三维 RMSE 0.00 厘米
+/tmp/tmpo39gzh44/不同场地 with spaces/wall/direct/clip-001/site.json
+.clip1 源帧 2–6  /tmp/tmpo1uzq7si/不同场地 with spaces/corner/jobs/clip-001/alignment.json
+clip2 源帧 2–6  /tmp/tmpo1uzq7si/不同场地 with spaces/corner/jobs/clip-002/alignment.json
+选点用雷达图 /tmp/tmpo1uzq7si/不同场地 with spaces/corner/jobs/lidar.npy
+可标注帧 5 / 5，独立核验地标三维 RMSE 0.00 厘米
+/tmp/tmpo1uzq7si/不同场地 with spaces/corner/result/clip-001/site.json
+可标注帧 5 / 5，独立核验地标三维 RMSE 0.00 厘米
+/tmp/tmpo1uzq7si/不同场地 with spaces/corner/result/clip-002/site.json
+.clip1 源帧 2–6  /tmp/tmpvtrbd89j/不同场地 with spaces/corner/jobs/clip-001/alignment.json
+clip2 源帧 2–6  /tmp/tmpvtrbd89j/不同场地 with spaces/corner/jobs/clip-002/alignment.json
+选点用雷达图 /tmp/tmpvtrbd89j/不同场地 with spaces/corner/jobs/lidar.npy
+可标注帧 0 / 5，独立核验地标三维 RMSE 70.71 厘米
+核验点超差，全部帧仅供排查
+没有可供上色的帧，请检查覆盖、配准和置信度
+/tmp/tmpvtrbd89j/不同场地 with spaces/corner/result/clip-001/site.json
+可标注帧 5 / 5，独立核验地标三维 RMSE 0.00 厘米
+/tmp/tmpvtrbd89j/不同场地 with spaces/corner/result/clip-002/site.json
+clip1 未配准，已排除。至少需要 3 个不共线的 fit 地标
+可标注帧 5 / 5，独立核验地标三维 RMSE 0.00 厘米
+/tmp/tmpvtrbd89j/不同场地 with spaces/corner/partial/clip-002/site.json
+.....已抽取 5 帧。用选点页读入 /tmp/tmp5vmzebam/job/alignment.json，完成后在相同目录保存。
+可标注帧 4 / 4，独立核验地标三维 RMSE 0.00 厘米
+/tmp/tmp5vmzebam/fit/site.json
+首帧起点 [0.12500000000000003, 0.02499999999999991] 路线 candidate 长度（米） 1.3
+/tmp/tmp5vmzebam/case/replay.json
+.....首帧起点 [0.0, 0.0] 路线 candidate 长度（米） 0.6
+.首帧起点 [0.0, 0.0] 路线 candidate 长度（米） 0.6
+/tmp/tmpzv0crkcf/case/replay.json
+..首帧起点 [0.0, 0.0] 路线 no_path 长度（米） None
+仅保存路线诊断。无待跟随路线，未复制照片，未创建局部模型任务。
+.......................
+----------------------------------------------------------------------
+Ran 75 tests in 6.947s
+
+OK
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 0.201s
+
+OK
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+可标注帧 6 / 6，独立核验地标三维 RMSE 0.00 厘米
+/tmp/tmpdug1aklv/a/site.json
+可标注帧 6 / 6，独立核验地标三维 RMSE 0.00 厘米
+/tmp/tmpdug1aklv/b/site.json
+2/2 段可上色，详见 /tmp/tmpdug1aklv/refined/report.json
+.可标注帧 6 / 6，独立核验地标三维 RMSE 0.00 厘米
+/tmp/tmp1k5i2fiz/a/site.json
+可标注帧 6 / 6，独立核验地标三维 RMSE 0.00 厘米
+/tmp/tmp1k5i2fiz/b/site.json
+0/2 段可上色，详见 /tmp/tmp1k5i2fiz/refined/report.json
+.可标注帧 6 / 6，独立核验地标三维 RMSE 0.00 厘米
+/tmp/tmpx5skahcm/a/site.json
+可标注帧 6 / 6，独立核验地标三维 RMSE 0.00 厘米
+/tmp/tmpx5skahcm/b/site.json
+.可标注帧 6 / 6，独立核验地标三维 RMSE 0.00 厘米
+/tmp/tmp4bjd2cic/a/site.json
+可标注帧 6 / 6，独立核验地标三维 RMSE 0.00 厘米
+/tmp/tmp4bjd2cic/b/site.json
+.可标注帧 6 / 6，独立核验地标三维 RMSE 0.00 厘米
+/tmp/tmpztkwmwq7/a/site.json
+可标注帧 6 / 6，独立核验地标三维 RMSE 0.00 厘米
+/tmp/tmpztkwmwq7/b/site.json
+.可标注帧 6 / 6，独立核验地标三维 RMSE 0.00 厘米
+/tmp/tmp8yc4_ien/a/site.json
+可标注帧 6 / 6，独立核验地标三维 RMSE 0.00 厘米
+/tmp/tmp8yc4_ien/b/site.json
+.可标注帧 6 / 6，独立核验地标三维 RMSE 0.00 厘米
+/tmp/tmpge4fxnph/a/site.json
+可标注帧 6 / 6，独立核验地标三维 RMSE 0.00 厘米
+/tmp/tmpge4fxnph/b/site.json
+可标注帧 6 / 6，独立核验地标三维 RMSE 0.30 厘米
+/tmp/tmpge4fxnph/rotated/site.json
+.12 帧，8 帧可直接拟合，6000 个视觉样本，11200 个训练回波
+obs 80 640 laser 1056 voxel 0.085
+iteration 1, sigma 0.180 m, weighted matches 640, mean absolute plane residual 0.05000 m
+iteration 14, sigma 0.105 m, weighted matches 640, mean absolute plane residual 0.00936 m
+obs 120 960 laser 3108 voxel 0.048
+iteration 1, sigma 0.100 m, weighted matches 960, mean absolute plane residual 0.00951 m
+iteration 15, sigma 0.052 m, weighted matches 960, mean absolute plane residual 0.00709 m
+12 帧，输出 /tmp/tmpr9a5rzr7/refined.npz
+{'group': 'all', 'views': 4, 'samples': 1800, 'before_lt10cm_n': 1800, 'after_lt10cm_n': 1800, 'before_p50_cm': '5.24', 'after_p50_cm': '1.74', 'after_p90_cm': '2.52', 'after_p95_cm': '4.45', 'views_after_p50_gt20cm': 0}
+....
+----------------------------------------------------------------------
+Ran 11 tests in 0.565s
+
+OK
+exit 0

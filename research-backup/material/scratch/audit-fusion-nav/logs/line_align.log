@@ -1,0 +1,5 @@
+smooth disagreement  0.5% of span -> fitted rotation error median 1.4 deg, P90 3.5 deg
+smooth disagreement  1.0% of span -> fitted rotation error median 2.9 deg, P90 6.8 deg
+smooth disagreement  2.0% of span -> fitted rotation error median 6.4 deg, P90 14.1 deg
+smooth disagreement  5.0% of span -> fitted rotation error median 16.6 deg, P90 39.5 deg
+smooth disagreement 10.0% of span -> fitted rotation error median 34.7 deg, P90 90.3 deg

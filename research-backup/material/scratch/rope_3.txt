@@ -1,0 +1,2 @@
+/home/user/G1/realtime/_core.cpython-312-x86_64-linux-gnu.so
+== new, hold 5 s, 3 hits: rope: obstacle [0.42 0.25 0.24 0.25 0.20] free [0.44 0.45 0.51 0.45 0.51] | control: obstacle [0.83 0.81 0.76 0.74 0.70] free [0.04 0.02 0.03 0.02 0.02] | obstacle cells within 2 m mean 121 | ms p50/p95 60.0/193.6

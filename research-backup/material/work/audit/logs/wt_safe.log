@@ -1,0 +1,19 @@
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+syn_corr 12.0 no legs | latch at err 0.39, slow from err 0.02, sigma<=0.1 while err>0.3: 1% of scans, worst err then 3.5, max err 3.6 || latch at err 0.19, slow from err 0.02, sigma<=0.1 while err>0.3: 1% of scans, worst err then 0.5, max err 3.0 || latch at err 0.06, slow from err 0.02, sigma<=0.1 while err>0.3: 0% of scans, worst err then 0.0, max err 10.4
+syn_corr 12.0 legs | latch never, slow from err 0.02, sigma<=0.1 while err>0.3: 0% of scans, worst err then 0.0, max err 0.6 || latch never, slow from err 0.05, sigma<=0.1 while err>0.3: 0% of scans, worst err then 0.0, max err 1.2 || latch never, slow from err 0.05, sigma<=0.1 while err>0.3: 5% of scans, worst err then 0.7, max err 0.8
+syn_corr 19.0 no legs | latch at err 0.02, slow from err 0.02, sigma<=0.1 while err>0.3: 17% of scans, worst err then 0.5, max err 0.6 || latch at err 0.05, slow from err 0.00, sigma<=0.1 while err>0.3: 17% of scans, worst err then 3.7, max err 3.8 || latch at err 0.47, slow from err 0.00, sigma<=0.1 while err>0.3: 17% of scans, worst err then 2.4, max err 2.4
+syn_corr 19.0 legs | latch never, slow from err 0.01, sigma<=0.1 while err>0.3: 17% of scans, worst err then 0.5, max err 0.5 || latch never, slow from err 0.06, sigma<=0.1 while err>0.3: 24% of scans, worst err then 0.8, max err 0.8 || latch never, slow from err 0.06, sigma<=0.1 while err>0.3: 17% of scans, worst err then 0.6, max err 0.6
+syn_corr 25.0 no legs | latch at err 0.35, slow from err 0.02, sigma<=0.1 while err>0.3: 30% of scans, worst err then 2.5, max err 2.5 || latch at err 0.03, slow from err 0.02, sigma<=0.1 while err>0.3: 30% of scans, worst err then 0.5, max err 0.7 || latch at err 0.20, slow from err 0.03, sigma<=0.1 while err>0.3: 30% of scans, worst err then 0.4, max err 0.4
+syn_corr 25.0 legs | latch never, slow from err 0.02, sigma<=0.1 while err>0.3: 0% of scans, worst err then 0.0, max err 0.2 || latch never, slow from err 0.07, sigma<=0.1 while err>0.3: 32% of scans, worst err then 0.5, max err 0.5 || latch never, slow from err 0.04, sigma<=0.1 while err>0.3: 30% of scans, worst err then 0.4, max err 0.4
+syn_floor 40.0 no legs | latch at err 1.01, slow from err 0.00, sigma<=0.1 while err>0.3: 21% of scans, worst err then 226.9, max err 274.3 || latch never, slow from err 0.00, sigma<=0.1 while err>0.3: 22% of scans, worst err then 183.1, max err 236.4 || latch at err 173.56, slow from err 0.00, sigma<=0.1 while err>0.3: 8% of scans, worst err then 96.3, max err 192.4
+syn_floor 40.0 legs | latch never, slow from err 0.02, sigma<=0.1 while err>0.3: 83% of scans, worst err then 1.6, max err 1.6 || latch never, slow from err 0.00, sigma<=0.1 while err>0.3: 83% of scans, worst err then 1.2, max err 1.2 || latch never, slow from err 0.00, sigma<=0.1 while err>0.3: 79% of scans, worst err then 1.2, max err 1.2
+syn_corrdoor 19 levels 3 ratio 20 legs False: max err [0.50971919 0.52482468 0.50759838]
+syn_corrdoor 19 levels 3 ratio 20 legs True: max err [0.49575035 0.51014149 0.51365963]
+syn_corrdoor 19 levels 3 ratio 0 legs False: max err [0.51201488 0.52043765 0.50775312]
+syn_corrdoor 19 levels 3 ratio 0 legs True: max err [0.5083116  0.51797377 0.52030158]
+syn_corrdoor 19 levels 1 ratio 20 legs False: max err [1.56732304 1.37014141 2.47902759]
+syn_corrdoor 19 levels 1 ratio 20 legs True: max err [0.35366365 0.70091321 0.51589339]
+syn_corrdoor 19 levels 1 ratio 0 legs False: max err [0.08337321 0.07855228 0.08383072]
+syn_corrdoor 19 levels 1 ratio 0 legs True: max err [0.06947673 0.07767997 0.07830397]
+syn_corr 12 ratio 0 legs True: max err [1.90910719 1.07212268 1.80395673]
+syn_corr 19 ratio 0 legs True: max err [0.88565168 0.94305054 0.40508378]

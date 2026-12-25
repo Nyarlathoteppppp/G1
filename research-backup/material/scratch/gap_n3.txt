@@ -1,0 +1,12 @@
+{"scene": "office", "seed": 0, "success": true, "mode": "arrived", "safety": "active", "time_s": 63.0, "path_m": 14.03, "goal_distance_m": 0.244, "collisions": [], "fallen": false, "min_clearance_m": 0.363, "min_pedestrian_gap_m": null, "mean_speed": 0.234, "observation_age_ms_p50_p95": [190, 190], "odometry": {"rmse_cm": 0.78, "sigma_final_cm": 0.3, "max_cm": 3.99, "final_cm": 3.99, "rot_rmse_deg": 0.308, "disputed_scans": 0, "conflict_scans": 0}, "map_error_cm": 0.7, "core": {"scans": 485, "keyframes": 11, "color_voxels": 193269, "colored": 0, "mode": "arrived", "safety": "active", "blind_directions": 0, "drift_sigma": 0.001, "goal_sigma": 0.0, "map_mb": 22.42}, "timeline": [[5.71, "goto"], [29.11, "idle"], [30.71, "goto"], [61.81, "arrived"]], "safety_events": [[6.16, "init -> ready"], [6.18, "armed"], [6.18, "ready -> active"], [20.1, "active -> hold (imu_timeout)"], [21.18, "latched localisation"], [21.18, "hold -> latched (imu_timeout, localisation)"], [30.66, "armed"], [30.66, "latched -> active"]], "wall_s": 33.9}
+stage                           n      p50      p95      p99      max  ms
+lio                           628     1.59     2.37     2.96     7.21
+safety                       3136     0.97     1.69     2.12     3.75
+local_map                     485    12.82    18.57    20.92    31.35
+map_insert                    485     3.31     4.74     9.22    13.32
+global_plan                   278     0.01    16.31    19.97    23.12
+local_plan                    504     8.37    12.28    13.61    17.51
+loop_detect                    11     0.01     0.03     0.04     0.04
+relocalise                      2   127.68   135.71   136.42   136.60
+odometry_restarted              1
+relocalise_found                2

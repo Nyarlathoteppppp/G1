@@ -1,0 +1,12 @@
+http://127.0.0.1:8851/
+{"scene": "office", "success": true, "mode": "arrived", "time_s": 37.5, "path_m": 12.85, "wall_s": 150.1, "lag_s": 112.55}
+{"live_view_ms": {"n": 405, "p50": 13.405, "p95": 76.425, "p99": 92.62, "max": 125.378}, "events": {"image_replaced": 26}, "sent_bytes": {"HELLO": 144, "STATUS": 29888, "POSE": 19488, "SCENE": 255928, "LOCAL_GRID": 1352917, "TRAJECTORY": 24012, "GLOBAL_GRID": 27944, "BLOCKS": 8738596, "DELETE": 96}, "blocks": 1850, "points": 147561, "colored": 56706, "skipped": 2356, "pending": 0, "clients": 1, "store_mb": 1.51, "loadavg": [21.9, 20.46, 18.01]}
+Traceback (most recent call last):
+  File "/home/user/work/visualization/review/../bench.py", line 70, in <module>
+    elif what=="client":client(int(sys.argv[2]),threading.Event())
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/work/visualization/review/../bench.py", line 20, in client
+    try:m=ws.recv(timeout=.2)
+          ^^^^^^^^^^^^^^^^^^^
+  File "/home/user/venvs/rt/lib/python3.12/site-packages/websockets/sync/connection.py", line 354, in recv
+replay {"wall_ms": {"n": 405, "p50": 13.65, "p95": 76.69, "p99": 97.6, "max": 125.47}, "cpu_ms": {"n": 405, "p50": 1.93, "p95": 3.02, "p99": 3.81, "max": 21.85}, "load": [21.9, 20.5, 18.0]}

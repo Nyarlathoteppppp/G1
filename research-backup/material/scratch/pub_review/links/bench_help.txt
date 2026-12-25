@@ -1,0 +1,527 @@
+=== blind_direction
+usage: blind_direction.py [-h] [--axis {x,y}] [--offset OFFSET]
+                          [--start START] [--stop STOP]
+                          [--accel-noise ACCEL_NOISE] [--leg-sigma LEG_SIGMA]
+                          [--leg-sigma-scale LEG_SIGMA_SCALE]
+                          bag
+
+How far does the odometry drift when LiDAR cannot see one direction? Measured
+on a real walk.
+
+positional arguments:
+  bag
+
+options:
+  -h, --help            show this help message and exit
+  --axis {x,y}
+  --offset OFFSET
+  --start START
+  --stop STOP
+  --accel-noise ACCEL_NOISE
+  --leg-sigma LEG_SIGMA
+  --leg-sigma-scale LEG_SIGMA_SCALE
+=== calibration_grandtour
+usage: calibration_grandtour.py [-h] [--camera CAMERA] [--other OTHER]
+                                [--start START] [--length LENGTH]
+                                [--period PERIOD] [--scale SCALE]
+                                [--estimate ESTIMATE ESTIMATE ESTIMATE ESTIMATE ESTIMATE ESTIMATE ESTIMATE]
+                                --cache CACHE --out OUT
+                                {basin,repeat,scratch,stream,map,fusion,cost}
+                                mission
+
+positional arguments:
+  {basin,repeat,scratch,stream,map,fusion,cost}
+  mission
+
+options:
+  -h, --help            show this help message and exit
+  --camera CAMERA
+  --other OTHER         camera that paints the reference map (map)
+  --start START
+  --length LENGTH
+  --period PERIOD       keyframe period of the batch runs [s]
+  --scale SCALE
+  --estimate ESTIMATE ESTIMATE ESTIMATE ESTIMATE ESTIMATE ESTIMATE ESTIMATE
+                        extra calibration for fusion: deg deg deg cm cm cm ms
+  --cache CACHE         directory for resized images, outside the repository
+  --out OUT
+=== camera_monitor
+usage: camera_monitor.py [-h] [--seed SEED] [--seconds SECONDS] [--rest REST]
+                         [--camera {forward,factory}] [--size SIZE SIZE]
+                         [--error DEG:CM:MS] [--knock DEG:CM:MS:AT]
+                         [--watch-only] [--progress] [--out OUT]
+                         {crossing,office}
+
+What the camera monitor reports, how soon, and what a correction is worth to the coloured map. Lock-step simulation only.
+
+positional arguments:
+  {crossing,office}
+
+options:
+  -h, --help            show this help message and exit
+  --seed SEED
+  --seconds SECONDS
+  --rest REST           how long the robot stands at every goal [s]
+  --camera {forward,factory}
+  --size SIZE SIZE
+  --error DEG:CM:MS     what a map gets wrong from the start, can be repeated
+  --knock DEG:CM:MS:AT  the camera itself changes at this time
+  --watch-only          no corrected maps
+  --progress
+  --out OUT
+=== camera_mount
+usage: camera_mount.py [-h] [--mount MOUNT] [--size SIZE SIZE] [--seed SEED]
+                       [--jobs JOBS]
+                       {corridor,crossing,ledge,office}
+
+How much of the map gets a colour, depending on where the camera looks. Lock-step simulation, one walk per mount.
+
+positional arguments:
+  {corridor,crossing,ledge,office}
+
+options:
+  -h, --help            show this help message and exit
+  --mount MOUNT         factory, or pitch below the horizon and horizontal
+                        field of view in degrees, as 15:87
+  --size SIZE SIZE
+  --seed SEED
+  --jobs JOBS
+=== closed_loop_batch
+usage: closed_loop_batch.py [-h] [--runs RUNS] [--first FIRST] [--jobs JOBS]
+                            [--camera {,forward,factory}] [--depth]
+                            [--max-time MAX_TIME] [--out OUT]
+                            {corridor,crossing,ledge,office}
+
+Success rate of the closed loop over many start poses. Simulation, lockstep,
+no real time involved.
+
+positional arguments:
+  {corridor,crossing,ledge,office}
+
+options:
+  -h, --help            show this help message and exit
+  --runs RUNS
+  --first FIRST         number of the first run, to continue a series
+  --jobs JOBS
+  --camera {,forward,factory}
+  --depth               depth camera that sees the floor in front of the feet
+  --max-time MAX_TIME
+  --out OUT
+=== dds_loop
+usage: dds_loop.py [-h] [--dds-python DDS_PYTHON] [--domain DOMAIN]
+                   [--seconds SECONDS] [--shadow] [--rearm] [--fault FAULT]
+                   [--log LOG]
+                   {crossing,ledge,office}
+
+The complete deployment chain against a simulated G1 behind DDS.
+
+    mock robot -(DDS, loopback, domain 1)-> adapter -(shared memory)-> control + mapping -> adapter -(sport service)-> mock robot
+
+    python -I -m realtime.benchmarks.dds_loop office --dds-python <interpreter with cyclonedds 0.10.x>
+    python -I -m realtime.benchmarks.dds_loop office --shadow                # the same without permission to move
+    python -I -m realtime.benchmarks.dds_loop office --fault takeover:20:2   # faults of the mock robot, see g1_adapter/mock_robot.py
+
+Every process is the one that runs on the robot. What the mock robot does is an assumption about the firmware, and its
+body is a simulation. The domain cannot be 0, so no real robot can be reached.
+
+positional arguments:
+  {crossing,ledge,office}
+
+options:
+  -h, --help            show this help message and exit
+  --dds-python DDS_PYTHON
+  --domain DOMAIN
+  --seconds SECONDS
+  --shadow              the adapter gets no permission to move the robot
+  --rearm               act as an operator who arms again after every latched
+                        fault and repeats a goal that was dropped
+  --fault FAULT         kind:start:duration[:value] of the mock robot
+  --log LOG             directory for the logs of all processes
+=== degeneracy
+usage: degeneracy.py [-h] [--seeds SEEDS] [--first-seed FIRST_SEED]
+                     [--seconds SECONDS] [--set KEY=VALUE] [--only ONLY]
+                     [--variants VARIANTS]
+                     [{blank,niche,hall,doors,follow,crowd}]
+
+Odometry where LiDAR cannot see the motion (synthetic).
+
+positional arguments:
+  {blank,niche,hall,doors,follow,crowd}
+
+options:
+  -h, --help            show this help message and exit
+  --seeds SEEDS
+  --first-seed FIRST_SEED
+  --seconds SECONDS
+  --set KEY=VALUE
+  --only ONLY           run only the methods with exactly this name
+  --variants VARIANTS   several sets of overrides on the same data: 'a=1,b=2'
+=== dropout
+usage: dropout.py [-h] [--offset OFFSET] [--what {both,imu,scan,link}]
+                  [--holes HOLES [HOLES ...]] [--every EVERY]
+                  [--set KEY=VALUE] [--jobs JOBS] [--save SAVE]
+                  bags [bags ...]
+
+How the odometry gets through holes in the sensor data, measured on recordings.
+
+    python -I -m realtime.benchmarks.dropout run.bag spin.bag --offset 0.0087 [--what both|imu|scan|link] [--set max_imu_hold=0.1]
+
+A piece of the recording is left out while the robot walks or turns. The pose some seconds later is compared with the
+one that the same run reaches without the hole, so no ground truth is needed. A run counts as recovered when both
+differ by less than 10 cm and 3 degrees three seconds after the hole. `both` leaves out every scan that touches the hole.
+`link` leaves out what would have arrived during it, as when the connection or the reading process is down: a scan
+arrives when it ends, so the first one afterwards began without IMU data.
+
+positional arguments:
+  bags
+
+options:
+  -h, --help            show this help message and exit
+  --offset OFFSET       LiDAR stamp to IMU stamp [s]
+  --what {both,imu,scan,link}
+  --holes HOLES [HOLES ...]
+  --every EVERY         distance between the holes of consecutive runs [s]
+  --set KEY=VALUE
+  --jobs JOBS
+  --save SAVE           write every run to this JSON file
+=== fault_matrix
+usage: fault_matrix.py [-h]
+                       [--kind {adapter_restart,camera_clock,camera_loss,command_loss,control_restart,depth_loss,detector_loss,estop,imu_loss,legs_stuck,lidar_loss,lidar_thin,lost_map,map_restart,map_restart_empty,model_loss,none,plan_loss,slow_perception,state_loss,takeover}]
+                       [--scene {office,crossing}] [--duration DURATION]
+                       [--runs RUNS] [--first FIRST] [--jobs JOBS] [--out OUT]
+                       [--log LOG]
+
+What the robot does when a part of the system fails, against what it is supposed to do. Simulation, lockstep.
+
+    python -I -m realtime.benchmarks.fault_matrix --log faults.jsonl [--runs 3] [--scene crossing] [--kind lidar_loss --kind estop]
+
+Every run has one fault, which begins while the robot walks. The short one is over before the robot has to give anything
+up, the long one is not. `CASES` says what has to happen. Its numbers are those of ARCHITECTURE.md and stand here a second
+time on purpose, so that a limit that is changed somewhere else is noticed. The simulated operator arms the robot again two
+seconds after the end of the fault, if that is necessary, and repeats the order if it was dropped.
+
+`none` is the same walk without a fault. A run that is in the log is not repeated; the expectations are applied to the log
+every time, so they can be corrected without new runs.
+
+options:
+  -h, --help            show this help message and exit
+  --kind {adapter_restart,camera_clock,camera_loss,command_loss,control_restart,depth_loss,detector_loss,estop,imu_loss,legs_stuck,lidar_loss,lidar_thin,lost_map,map_restart,map_restart_empty,model_loss,none,plan_loss,slow_perception,state_loss,takeover}
+                        repeat it for several; default: all
+  --scene {office,crossing}
+  --duration DURATION   only cases with this duration [s]
+  --runs RUNS           start poses
+  --first FIRST
+  --jobs JOBS
+  --out OUT             directory for the traces
+  --log LOG             append one JSON line per run; finished runs in it are
+                        not repeated
+=== find_object
+usage: find_object.py [-h] [--runs RUNS] [--first FIRST] [--jobs JOBS]
+                      [--task {new,again,moved,fresh}] [--phrase PHRASE]
+                      [--detector {sim,owlv2}] [--latency LATENCY]
+                      [--miss MISS] [--lookalike] [--accept ACCEPT]
+                      [--confirm CONFIRM] [--threads THREADS]
+                      [--max-time MAX_TIME] [--tmp TMP] [--out OUT]
+                      [--log LOG]
+
+Going to a thing given by name, with and without knowledge from an earlier task. Simulation, lockstep.
+
+    python -I -m realtime.benchmarks.find_object --runs 8 --jobs 4 [--detector sim|owlv2] [--latency 0.5]
+
+Every run consists of up to four tasks in the office scene:
+
+    new      the robot has no map, the thing is in another room
+    again    a second task from another place, with the stored map and the stored things
+    moved    like `again`, but the thing has been carried to another room in the meantime
+    fresh    the same start as `again` without the stored knowledge, for comparison
+
+All starts are drawn at random, two for every run. `sim` is a stand-in with true boxes, late answers, misses and a carton that
+looks like the thing from afar; with `--lookalike` from close by as well, and then nothing but luck can tell them apart.
+`owlv2` runs the real network on the rendered pictures (needs OWLV2_WEIGHTS and an environment with PyTorch).
+
+options:
+  -h, --help            show this help message and exit
+  --runs RUNS
+  --first FIRST
+  --jobs JOBS
+  --task {new,again,moved,fresh}
+  --phrase PHRASE
+  --detector {sim,owlv2}
+  --latency LATENCY     exposure to answer [s]
+  --miss MISS
+  --lookalike           the carton is taken for the thing at any distance
+  --accept ACCEPT
+  --confirm CONFIRM
+  --threads THREADS
+  --max-time MAX_TIME
+  --tmp TMP             directory for the stored maps
+  --out OUT
+  --log LOG             append one JSON line per task
+=== fusion_ablation
+usage: fusion_ablation.py [-h] [--camera CAMERA] [--start START] [--stop STOP]
+                          [--scale SCALE] [--voxel VOXEL] [--holdout HOLDOUT]
+                          [--period PERIOD] [--variants [VARIANTS ...]]
+                          mission
+
+positional arguments:
+  mission
+
+options:
+  -h, --help            show this help message and exit
+  --camera CAMERA
+  --start START
+  --stop STOP
+  --scale SCALE
+  --voxel VOXEL
+  --holdout HOLDOUT
+  --period PERIOD       keyframe period of the selection variants [s]
+  --variants [VARIANTS ...]
+=== fusion_grandtour
+usage: fusion_grandtour.py [-h] [--camera CAMERA] [--start START]
+                           [--stop STOP] [--set SET]
+                           [--time-offset TIME_OFFSET] [--readout READOUT]
+                           [--exposure EXPOSURE] [--save SAVE]
+                           mission
+
+positional arguments:
+  mission
+
+options:
+  -h, --help            show this help message and exit
+  --camera CAMERA
+  --start START
+  --stop STOP
+  --set SET             ColorMapConfig field
+  --time-offset TIME_OFFSET
+  --readout READOUT
+  --exposure EXPOSURE
+  --save SAVE
+=== lingbot_local
+usage: lingbot_local.py [-h] {prepare,latency,openloop,sim} ...
+
+LingBot-Navi local planner: numerical agreement, latency, open-loop accuracy
+and a simulated run.
+
+positional arguments:
+  {prepare,latency,openloop,sim}
+
+options:
+  -h, --help            show this help message and exit
+=== lio_bag
+usage: lio_bag.py [-h] [--offset OFFSET] [--split SPLIT] [--start START]
+                  [--stop STOP] [--set KEY=VALUE] [--save SAVE]
+                  bag
+
+Odometry on a recorded bag without trajectory ground truth, scored by its own
+consistency.
+
+positional arguments:
+  bag
+
+options:
+  -h, --help       show this help message and exit
+  --offset OFFSET  LiDAR stamp to IMU stamp [s]
+  --split SPLIT
+  --start START
+  --stop STOP
+  --set KEY=VALUE
+  --save SAVE
+=== lio_grandtour
+usage: lio_grandtour.py [-h] [--split SPLIT] [--start START] [--stop STOP]
+                        [--set KEY=VALUE] [--save SAVE]
+                        mission
+
+positional arguments:
+  mission
+
+options:
+  -h, --help       show this help message and exit
+  --split SPLIT
+  --start START
+  --stop STOP
+  --set KEY=VALUE
+  --save SAVE
+=== long_run
+usage: long_run.py [-h] [--start START] [--stop STOP] [--imu-delay IMU_DELAY]
+                   [--period PERIOD] [--save SAVE]
+                   bag
+
+Endurance on a real recording: a long walk of a G1 through the complete core,
+with loop closures, without a camera.
+
+positional arguments:
+  bag
+
+options:
+  -h, --help            show this help message and exit
+  --start START
+  --stop STOP
+  --imu-delay IMU_DELAY
+  --period PERIOD
+  --save SAVE           keyframe poses and map points (.npz)
+=== model_delay
+usage: model_delay.py [-h]
+                      [--usage {none,hold,arrival,reanchored,checked,reference}]
+                      [--delay DELAY] [--runs RUNS] [--first FIRST]
+                      [--model {oracle,lingbot}] [--noise NOISE]
+                      [--lookahead LOOKAHEAD] [--tuned] [--max-time MAX_TIME]
+                      [--jobs JOBS] [--threads THREADS] [--out OUT]
+                      [--log LOG]
+                      {corridor,crossing,ledge,office}
+
+How to use a slow learned planner in closed loop. Simulation, lockstep, no real time involved.
+
+    python -I -m realtime.benchmarks.model_delay office --usage hold --usage reference --delay 0.2 --delay 0.7 --runs 8 --jobs 4
+
+The learned planner answers `delay` seconds after the image was taken and starts the next inference right afterwards.
+Its paths are used in different ways; odometry, map, route, safety gate and robot are always the same:
+
+    none        lidar planner alone
+    hold        the first waypoints become one velocity command that is held until the next answer (ViNT, NoMaD style)
+    arrival     the path is followed as if it started where the robot is when the answer arrives
+    reanchored  the path is followed from where the image was taken
+    checked     like reanchored, but the robot stops when the path is too old, left behind or blocked in the lidar map
+    reference   the lidar planner drives, the checked path is a preference of low weight (what the robot really runs)
+
+Models: `oracle` follows the route with a random sideways error, `lingbot` is the released network on rendered images
+(needs LINGBOT_NAVI_ONNX, a directory written by `vision/export_onnx.py`).
+
+positional arguments:
+  {corridor,crossing,ledge,office}
+
+options:
+  -h, --help            show this help message and exit
+  --usage {none,hold,arrival,reanchored,checked,reference}
+  --delay DELAY         seconds from exposure to answer; repeat for several
+  --runs RUNS           random start poses
+  --first FIRST
+  --model {oracle,lingbot}
+  --noise NOISE         sideways error of the oracle at the end of its 2.5 m
+                        path, standard deviation [m]
+  --lookahead LOOKAHEAD
+                        of the path followers [m]; repeat for several, or
+                        USAGE's own with --tuned
+  --tuned               use the best lookahead found for every usage
+  --max-time MAX_TIME
+  --jobs JOBS
+  --threads THREADS     of the network, per run
+  --out OUT             directory for the traces
+  --log LOG             append one JSON line per run; finished runs in it are
+                        not repeated
+=== near_field
+usage: near_field.py [-h] [--scene {low,edge,all}] [--runs RUNS]
+                     [--first FIRST] [--jobs JOBS] [--max-time MAX_TIME]
+                     [--log LOG]
+
+Low things and edges before the feet of a robot that is switched on, with and
+without the depth camera of the head.
+
+options:
+  -h, --help            show this help message and exit
+  --scene {low,edge,all}
+  --runs RUNS
+  --first FIRST
+  --jobs JOBS
+  --max-time MAX_TIME
+  --log LOG             append one line per run (JSON)
+=== picture_quality
+usage: picture_quality.py [-h] --model MODEL [--runs RUNS]
+                          [--quality QUALITY [QUALITY ...]]
+                          [--threads THREADS]
+                          {planner,detector} pictures
+
+What it costs a model on another machine that its pictures arrive as JPEG, see `vision/remote.py`.
+
+    python -m realtime.benchmarks.picture_quality planner PICTURES --model DIR      # graphs of vision/export_onnx.py
+    python -m realtime.benchmarks.picture_quality detector PICTURES --model DIR     # OWLv2 weights, needs PyTorch
+
+PICTURES is a directory with images of a real camera. They are reduced to 640 x 480 first, which also removes the traces of the
+compression they were stored with. Every picture is then given to the model as it is and as JPEG of several qualities.
+
+positional arguments:
+  {planner,detector}
+  pictures
+
+options:
+  -h, --help            show this help message and exit
+  --model MODEL
+  --runs RUNS           pictures, spread evenly over the directory
+  --quality QUALITY [QUALITY ...]
+  --threads THREADS
+=== relocalisation
+usage: relocalisation.py [-h] [--maps MAPS] [--places PLACES] [--seed SEED]
+                         [--walks WALKS] [--jobs JOBS]
+                         {make,score} work
+
+Is a robot recognised in a map that covers only a part of the building? Simulation, office scene.
+
+    python -I -m realtime.benchmarks.relocalisation make WORK [--maps 4 --places 120 --seed 0]
+    python -I -m realtime.benchmarks.relocalisation score WORK [--maps 4 --walks 120 --jobs 2]
+
+`make` lets the robot walk through a part of the office from several starts and keeps the maps. Then it records two
+seconds of scans at random places of the whole building, once as it is and once with two people close to the robot and
+one more door closed. Many of these places are not in the maps, and there the only right answer is "I do not know".
+Another `--seed` gives other maps, places, people and noise.
+
+`score` answers two questions. How often does a single search give the right, a wrong or no pose, with and without the
+check for contradictions? And what happens on a walk past up to four places, with the rules of `runtime/stored.py`?
+A wrong answer there would join two maps that do not belong together, so the number that matters is zero of them.
+
+positional arguments:
+  {make,score}
+  work
+
+options:
+  -h, --help       show this help message and exit
+  --maps MAPS
+  --places PLACES
+  --seed SEED
+  --walks WALKS
+  --jobs JOBS
+=== semantic_grandtour
+usage: semantic_grandtour.py [-h] {views,features,encode,ask,memory,score} ...
+
+Natural-language goals on real robot data: LiDAR depth, own odometry,
+published LingBot-Navi weights.
+
+positional arguments:
+  {views,features,encode,ask,memory,score}
+
+options:
+  -h, --help            show this help message and exit
+=== semantic_objects
+usage: semantic_objects.py [-h] {detect,score} ...
+
+Object map searchable by words, on the data and questions of `semantic_grandtour`.
+
+    W=/home/user/work/semantic_memory/out
+    python -I -m realtime.benchmarks.semantic_grandtour views MISSION $W        # once: odometry, map, patch depth
+    python -I -m realtime.benchmarks.semantic_objects detect $W --weights OWLV2 # needs PyTorch and Transformers
+    python -I -m realtime.benchmarks.semantic_objects score $W                  # against the hand-marked boxes
+
+Same recording, LiDAR depth, loop corrections and truth as for the LingBot-Navi global model, but all views of the recording;
+the memory of that model was built from about half of them.
+
+positional arguments:
+  {detect,score}
+
+options:
+  -h, --help      show this help message and exit
+=== trajectory
+=== walked_ground
+usage: walked_ground.py [-h] [--start START] [--stop STOP] [--ahead AHEAD]
+                        [--set KEY=VALUE]
+                        bag
+
+False obstacles on real data: ground that the robot walks over a moment later
+cannot have been blocked.
+
+positional arguments:
+  bag
+
+options:
+  -h, --help       show this help message and exit
+  --start START
+  --stop STOP
+  --ahead AHEAD    how far to look into the future [s]
+  --set KEY=VALUE

@@ -1,0 +1,9 @@
+...............................s.....s...........ss..................... [ 97%]
+..                                                                       [100%]
+============================= slowest 5 durations ==============================
+20.32s call     realtime/tests/test_calibration.py::test_tracker_converges_and_detects_a_moved_camera
+12.32s call     realtime/tests/test_calibration.py::test_tracker_withdraws_converged_when_images_stop_supporting_it
+12.09s call     realtime/tests/test_visualization.py::test_complete_stack_in_simulation
+7.20s call     realtime/tests/test_calibration.py::test_visual_rotations_from_images
+7.02s call     realtime/tests/test_calibration.py::test_a_plain_surface_is_no_mismatch
+70 passed, 4 skipped in 85.88s (0:01:25)

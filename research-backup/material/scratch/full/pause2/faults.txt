@@ -1,0 +1,8 @@
+.............                                                            [100%]
+============================= slowest 5 durations ==============================
+7.30s setup    realtime/tests/test_faults.py::test_no_plan
+3.66s call     realtime/tests/test_faults.py::test_images_with_a_wrong_stamp_or_none
+3.19s call     realtime/tests/test_faults.py::test_adapter_starts_anew[True]
+3.09s call     realtime/tests/test_faults.py::test_adapter_starts_anew[False]
+0.47s call     realtime/tests/test_faults.py::test_the_load_of_the_machine_does_not_change_the_run
+13 passed in 18.13s

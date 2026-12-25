@@ -1,0 +1,14 @@
+[transformers] The fast path is not available because one of the required library is not installed. Falling back to torch implementation. To install follow https://github.com/fla-org/flash-linear-attention#installation and https://github.com/Dao-AILab/causal-conv1d
+load (12.685546875, 8.78271484375, 6.26513671875) threads 4
+F.linear 2560->9216 n=350 torch.bfloat16: 76.2 ms wall, 217 GFLOP/s wall, 330 GFLOP/s per cpu-second
+F.linear 2560->9216 n=2000 torch.bfloat16: 368.3 ms wall, 256 GFLOP/s wall, 414 GFLOP/s per cpu-second
+F.linear 2560->9216 n=350 torch.float32: 305.6 ms wall, 54 GFLOP/s wall, 80 GFLOP/s per cpu-second
+F.linear 2560->9216 n=2000 torch.float32: 832.4 ms wall, 113 GFLOP/s wall, 107 GFLOP/s per cpu-second
+SDPA 16x256 n=1000 torch.bfloat16: no mask 92 ms (178 GFLOP/s), bool mask 132 ms
+SDPA 16x256 n=2000 torch.bfloat16: no mask 243 ms (269 GFLOP/s), bool mask 256 ms
+SDPA 16x256 n=4000 torch.bfloat16: no mask 851 ms (308 GFLOP/s), bool mask 1054 ms
+SDPA 16x256 n=1000 torch.float32: no mask 250 ms (66 GFLOP/s), bool mask 216 ms
+SDPA 16x256 n=2000 torch.float32: no mask 553 ms (119 GFLOP/s), bool mask 678 ms
+SDPA 16x256 n=4000 torch.float32: no mask 2763 ms (95 GFLOP/s), bool mask 3435 ms
+GLA mixer L=350: 5693 ms wall / 5737 ms cpu
+MLP L=350: 208 ms wall / 211 ms cpu

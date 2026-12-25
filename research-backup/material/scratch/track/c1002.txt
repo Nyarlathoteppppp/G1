@@ -1,0 +1,5 @@
+0.3 State.INIT ['localisation'] sigma inf
+5.66 State.INIT [] sigma 0.0
+6.16 State.READY [] sigma 0.063
+6.18 State.ACTIVE [] sigma 0.063
+{'mode': 'goto', 'time_s': 60.0, 'path_m': 26.08, 'goal_distance_m': 2.155}

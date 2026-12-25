@@ -1,0 +1,25 @@
+cyclonedds 0.10.5, domain 1, interface lo, motion possible for mock
+1798060746.020840 [1]     python: selected interface "lo" is not multicast-capable: disabling multicast
+[20153.671] shadow: supervisor_not_active, robot_state_stale, fsm_unknown, wrong_robot_variant, remote_offline, start_latched
+[20153.681] shadow: supervisor_not_active, robot_state_stale, fsm_unknown, wrong_robot_variant, remote_offline
+[20154.871] shadow: supervisor_not_active, robot_state_stale, wrong_robot_variant, remote_offline
+[20155.231] shadow: supervisor_not_active
+[20162.495] LIVE: all conditions met
+[20173.215] shadow: remote_active, takeover_latched
+[20173.225] shadow: supervisor_not_active, remote_active, takeover_latched
+[20175.199] shadow: supervisor_not_active, takeover_latched
+[20175.205] shadow: supervisor_not_active
+[20175.905] LIVE: all conditions met
+[20182.305] shadow: supervisor_not_active
+[20184.025] LIVE: all conditions met
+[20190.595] LIVE: rpc_failing
+[20192.735] LIVE: all conditions met
+[20201.221] shadow: remote_active, estop, estop_latched, takeover_latched
+[20201.228] shadow: supervisor_not_active, remote_active, estop, estop_latched, takeover_latched
+[20202.686] shadow: supervisor_not_active
+[20203.569] LIVE: all conditions met
+[20211.406] shadow: supervisor_not_active
+[20211.486] shadow: supervisor_not_active, robot_state_stale
+[20211.616] shadow: supervisor_not_active
+[20212.146] LIVE: all conditions met
+{"counts": {"imu": 13616, "imu_not_forwarded": 200, "imu_lost": 0, "low_state": 3416, "sport_state": 1375, "scan": 678, "points_dropped": 135600, "scan_not_forwarded": 7, "scan_lost": 6}, "errors": {}, "commands": 3500, "rejected": 814, "sent": 808, "rpc_failures": 16, "loop_ms_max": 23.77, "stream_skew_ms": 21.22, "drift_ppm": -138.9}

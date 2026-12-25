@@ -1,0 +1,14 @@
+{"bag": "run", "hole_s": 0.1, "runs": 26, "recovered": 26, "ms_max": 8.2, "first_scan_p50_p95": [[0.0, 0.065], [0.001, 0.315]], "after_3s_p50_p95": [[0.0, 0.0], [0.001, 0.01]]}
+{"bag": "run", "hole_s": 0.2, "runs": 26, "recovered": 26, "ms_max": 8.0, "first_scan_p50_p95": [[0.0, 0.06], [0.001, 0.315]], "after_3s_p50_p95": [[0.0, 0.0], [0.001, 0.01]]}
+{"bag": "run", "hole_s": 0.4, "runs": 26, "recovered": 26, "ms_max": 9.2, "first_scan_p50_p95": [[0.0, 0.065], [0.001, 0.325]], "after_3s_p50_p95": [[0.0, 0.0], [0.001, 0.01]]}
+{"bag": "run", "hole_s": 0.6, "runs": 26, "recovered": 26, "ms_max": 11.3, "first_scan_p50_p95": [[0.0, 0.065], [0.001, 0.322]], "after_3s_p50_p95": [[0.0, 0.0], [0.0, 0.01]]}
+{"bag": "run", "hole_s": 1.0, "runs": 26, "recovered": 26, "ms_max": 8.9, "first_scan_p50_p95": [[0.0, 0.065], [0.001, 0.322]], "after_3s_p50_p95": [[0.0, 0.0], [0.001, 0.01]]}
+{"bag": "run", "hole_s": 2.0, "runs": 26, "recovered": 26, "ms_max": 9.6, "first_scan_p50_p95": [[0.0, 0.065], [0.001, 0.322]], "after_3s_p50_p95": [[0.0, 0.01], [0.001, 0.01]]}
+{"bag": "run", "hole_s": 3.0, "runs": 26, "recovered": 26, "ms_max": 14.3, "first_scan_p50_p95": [[0.0, 0.065], [0.001, 0.322]], "after_3s_p50_p95": [[0.001, 0.01], [0.001, 0.01]]}
+{"bag": "spin", "hole_s": 0.1, "runs": 16, "recovered": 16, "ms_max": 12.4, "first_scan_p50_p95": [[0.0, 0.075], [0.001, 0.312]], "after_3s_p50_p95": [[0.0, 0.0], [0.001, 0.002]]}
+{"bag": "spin", "hole_s": 0.2, "runs": 16, "recovered": 16, "ms_max": 8.5, "first_scan_p50_p95": [[0.0, 0.08], [0.001, 0.312]], "after_3s_p50_p95": [[0.0, 0.0], [0.0, 0.01]]}
+{"bag": "spin", "hole_s": 0.4, "runs": 16, "recovered": 16, "ms_max": 8.4, "first_scan_p50_p95": [[0.0, 0.08], [0.001, 0.315]], "after_3s_p50_p95": [[0.0, 0.0], [0.0, 0.01]]}
+{"bag": "spin", "hole_s": 0.6, "runs": 16, "recovered": 16, "ms_max": 9.6, "first_scan_p50_p95": [[0.0, 0.075], [0.001, 0.322]], "after_3s_p50_p95": [[0.0, 0.0], [0.001, 0.01]]}
+{"bag": "spin", "hole_s": 1.0, "runs": 16, "recovered": 16, "ms_max": 8.1, "first_scan_p50_p95": [[0.0, 0.08], [0.001, 0.322]], "after_3s_p50_p95": [[0.0, 0.01], [0.001, 0.01]]}
+{"bag": "spin", "hole_s": 2.0, "runs": 16, "recovered": 16, "ms_max": 9.3, "first_scan_p50_p95": [[0.0, 0.08], [0.001, 0.325]], "after_3s_p50_p95": [[0.001, 0.01], [0.001, 0.01]]}
+{"bag": "spin", "hole_s": 3.0, "runs": 16, "recovered": 16, "ms_max": 8.0, "first_scan_p50_p95": [[0.0, 0.08], [0.001, 0.325]], "after_3s_p50_p95": [[0.0, 0.01], [0.001, 0.012]]}

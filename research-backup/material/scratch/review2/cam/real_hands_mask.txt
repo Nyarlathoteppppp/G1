@@ -1,0 +1,8 @@
+arms 15 % masked share of the picture 0.202
+hands 8 % swinging masked share of the picture 0.129
+arms 15 % masked share of the picture 0.202
+[arms 15 %; 0.8 deg off] 29.9: camera 0 (hdr_front): mounting or clock differ from the calibration in use by 0.8 deg, 0.7 cm, +2 ms
+camera hdr_front 960 640 seconds 150.0 wall 223 s
+arms 15 %               : estimate off by 0.07 deg (median after settling); median mismatch p5/p50/p95 [0.41 0.56 0.7 ] (limit 0.85); reported as lost during 0 % of the keyframes; {"state": "converged", "finding": null, "keyframes": 282, "adopted": []}
+hands 8 % swinging      : estimate off by 0.07 deg (median after settling); median mismatch p5/p50/p95 [0.39 0.56 0.69] (limit 0.85); reported as lost during 0 % of the keyframes; {"state": "converged", "finding": null, "keyframes": 282, "adopted": []}
+arms 15 %; 0.8 deg off  : estimate off by 0.08 deg (median after settling); median mismatch p5/p50/p95 [0.41 0.55 0.73] (limit 0.85); reported as lost during 0 % of the keyframes; {"state": "converged", "finding": "moved", "keyframes": 282, "adopted": []}

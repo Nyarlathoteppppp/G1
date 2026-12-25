@@ -1,0 +1,8 @@
+blank profile_step=0.05,profile_rise=3,profile_spread=1 end err 0.427 max 0.427 match ms p50 2.85 p95 18.90
+  dir 0 n 340 min rise p1/5/50/95/99 [-2.57 -1.94 -0.52  0.83  1.41] min spread [-2.65 -2.17 -0.96 -0.14  0.07] accepted 0.0 shift p5/50/95 - sigma -
+blank profile_step=0.075,profile_rise=3,profile_spread=1 end err 0.427 max 0.427 match ms p50 2.38 p95 15.32
+  dir 0 n 340 min rise p1/5/50/95/99 [-2.6  -2.12 -0.59  0.91  1.57] min spread [-2.75 -2.38 -0.96 -0.12  0.12] accepted 0.0 shift p5/50/95 - sigma -
+blank profile_step=0.075,profile_rise=3,profile_spread=1,map.level_choice=1 end err 0.361 max 0.371 match ms p50 7.28 p95 20.24
+  dir 0 n 340 min rise p1/5/50/95/99 [-2.71 -1.96 -0.57  0.93  1.54] min spread [-2.88 -2.13 -0.99 -0.1   0.17] accepted 0.0 shift p5/50/95 - sigma -
+blank profile_step=0.075,profile_rise=2.5,profile_spread=0.7 end err 0.427 max 0.427 match ms p50 2.32 p95 18.10
+  dir 0 n 340 min rise p1/5/50/95/99 [-2.6  -2.12 -0.59  0.91  1.57] min spread [-2.75 -2.38 -0.96 -0.12  0.12] accepted 0.0 shift p5/50/95 - sigma -

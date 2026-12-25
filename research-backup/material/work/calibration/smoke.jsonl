@@ -1,0 +1,1 @@
+{"key": "cost/hdr_front/40", "window": [40.0, 50.0], "samples_0_ms_p50_p95_p99_max": [6.99, 8.89, 12.96, 13.13], "samples_3000_ms_p50_p95_p99_max": [6.84, 7.91, 8.78, 10.87], "frames": 79, "load": 5.9}

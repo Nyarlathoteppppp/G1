@@ -1,0 +1,6 @@
+queries maps [0, 1, 2, 3] ms per query p50 328 max 905
+nearest visible keyframe   0-1   m: n  150 accepted  150 wrong   0
+nearest visible keyframe   1-2   m: n   59 accepted   58 wrong   0
+nearest visible keyframe   2-4   m: n  112 accepted  108 wrong   0
+nearest visible keyframe   4-50  m: n   74 accepted   65 wrong   0
+nearest visible keyframe  50-100 m: n   85 accepted   17 wrong   0

@@ -1,0 +1,6 @@
+{"scene": "corridor", "seed": 0, "start": [-4.95, 0.45, -1.446], "success": false, "mode": "goto", "time_s": 90.0, "path_m": 21.98, "goal_distance_m": 7.029, "collisions": [], "fallen": false, "min_clearance_m": 0.747, "min_pedestrian_gap_m": null, "odometry_max_cm": 59.1, "standing_s": 46.1}
+{"scene": "corridor", "seed": 1, "start": [9.85, 0.15, -2.884], "success": true, "mode": "arrived", "time_s": 31.4, "path_m": 10.96, "goal_distance_m": 0.307, "collisions": [], "fallen": false, "min_clearance_m": 0.502, "min_pedestrian_gap_m": null, "odometry_max_cm": 9.77, "standing_s": 1.2}
+{"scene": "corridor", "seed": 2, "start": [-5.25, -0.55, 1.968], "success": false, "mode": "goto", "time_s": 90.0, "path_m": 22.32, "goal_distance_m": 7.026, "collisions": [], "fallen": false, "min_clearance_m": 0.589, "min_pedestrian_gap_m": null, "odometry_max_cm": 32.26, "standing_s": 44.1}
+{"scene": "corridor", "seed": 3, "start": [14.95, 0.15, 0.67], "success": true, "mode": "arrived", "time_s": 17.6, "path_m": 5.3, "goal_distance_m": 0.303, "collisions": [], "fallen": false, "min_clearance_m": 0.809, "min_pedestrian_gap_m": null, "odometry_max_cm": 9.22, "standing_s": 1.2}
+{"scene": "corridor", "runs": 4, "success": 2, "collision_runs": 0, "fallen": 0, "time_s_p50_max": [24.5, 31.4], "min_clearance_m_min_p5_p50": [0.502, 0.515, 0.668], "standing_s_max": 46.1}
+exit 1

@@ -1,0 +1,24 @@
+map0: 9.47 m, 16 keyframes
+map1: 10.51 m, 13 keyframes
+map2: 11.31 m, 21 keyframes
+map3: 11.78 m, 19 keyframes
+places 120
+places_changed 120
+
+unchanged: 480 places x maps, one search 300 ms (median), 1290 ms (longest)
+  nearest keyframe in sight     n | without check: right wrong | with check: right wrong | walk from there: right wrong unknown, places needed
+                   0-1 m     122 |              108     0      |              122     0      |              122     0       0, 1.0
+                   1-2 m      49 |               35     1      |               48     0      |               48     0       1, 1.1
+                   2-4 m      84 |               52     4      |               79     0      |               79     0       5, 1.1
+                  4-90 m     110 |                9    45      |               61     0      |               82     0      28, 1.4
+                    none     115 |                0    52      |                0     0      |               12     0     103, 3.0
+  walks that never come into the mapped part: 61, joined with the map: 0
+
+people, closed door: 480 places x maps, one search 339 ms (median), 1488 ms (longest)
+  nearest keyframe in sight     n | without check: right wrong | with check: right wrong | walk from there: right wrong unknown, places needed
+                   0-1 m     122 |               91     0      |               57     0      |               79     0      43, 2.6
+                   1-2 m      49 |               26     2      |               22     0      |               31     0      18, 2.5
+                   2-4 m      84 |               42     3      |               42     0      |               50     0      34, 2.0
+                  4-90 m     110 |                7    39      |               37     1      |               45     0      65, 2.2
+                    none     115 |                0    34      |                1     0      |                9     0     106, 3.3
+  walks that never come into the mapped part: 56, joined with the map: 0

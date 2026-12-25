@@ -1,0 +1,802 @@
+diff --git a/realtime/benchmarks/encounters.py b/realtime/benchmarks/encounters.py
+index 4f97178..bb9ac24 100644
+--- a/realtime/benchmarks/encounters.py
++++ b/realtime/benchmarks/encounters.py
+@@ -1,6 +1,6 @@
+ """Encounters with people who do not give way, in the plane. About fifteen times faster than the full simulation.
+ 
+-    python -I -m realtime.benchmarks.encounters crossing|crowd|passage|conflict [--runs 200 --first 0 --jobs 3 --out F.jsonl]
++    python -I -m realtime.benchmarks.encounters crossing|crowd|passage|conflict|returns [--runs 200 --first 0 --jobs 3 --out F.jsonl]
+ 
+ The local navigator, the route planner and the safety gate are the real ones. A response model, fitted to the simulated robot, takes
+ the place of the walking robot, and the filter of the tracker with noisy positions takes the place of the scans. Contact means that
+@@ -11,7 +11,7 @@ encounters; what counts in the end is `closed_loop_batch`.
+ walk straight across an empty hall at different speeds; one in ten turns round on the way, one in ten stops for some seconds, but not
+ close to the robot. In `passage` they come along a corridor, from ahead or from behind, and all keep to the same side of it.
+ `conflict` is the hardest one: every eight seconds somebody comes from any side, at such a speed that the two would meet if the robot
+-walked on as it does.
++walked on as it does. In `returns` they do the same, walk past, and turn round one to three seconds later.
+ """
+ from __future__ import annotations
+ 
+@@ -105,9 +105,13 @@ class Eyes:
+             K = P[:, :2] @ np.linalg.inv(P[:2, :2] + R)
+             x, P = x + K @ (seen[i] - x[:2]), P - K @ P[:2]
+             k.position, k.velocity, k.covariance, k.t, k.hits = x[:2], x[2:], 0.5 * (P + P.T), t, k.hits + 1
+-        self.tracks += [SimpleNamespace(position=z.copy(), velocity=np.zeros(2), covariance=np.diag([R[0, 0], R[0, 0], 1.0, 1.0]), t=t, hits=1, radius=0.21)
++            if k.hits >= c.confirm_hits and np.linalg.norm(k.velocity) >= c.moving_speed:
++                k.fast = t
++        self.tracks += [SimpleNamespace(position=z.copy(), velocity=np.zeros(2), covariance=np.diag([R[0, 0], R[0, 0], 1.0, 1.0]), t=t, hits=1, radius=0.21, fast=-np.inf)
+                         for i, z in enumerate(seen) if i not in used]
+         self.tracks = [k for k in self.tracks if t - k.t <= (c.track_timeout if k.hits >= c.confirm_hits else 0.25)]
++        for k in self.tracks:
++            k.walks = t - k.fast < c.turning_time
+ 
+     def copy(self) -> list:
+         return [SimpleNamespace(**{**vars(k), "position": k.position.copy(), "velocity": k.velocity.copy(), "covariance": k.covariance.copy()}) for k in self.tracks]
+@@ -227,6 +231,32 @@ class Meeter:
+         return self.p
+ 
+ 
++TURN = 1.0       # to turn round while walking takes this long in a hurry [s]; young adults at ease need 2.0 +- 0.3 s (PMC9737758)
++
++
++def turned(t: float) -> tuple[float, float]:
++    """Of somebody who began to turn round `t` seconds ago: how far he has got since then, in seconds of walking, and which part of his
++    speed he has now."""
++    return (0.0, 1.0) if t <= 0 else (t - t * t / TURN, 1.0 - 2.0 * t / TURN) if t < TURN else (TURN - t, -1.0)
++
++
++class Returner(Meeter):
++    """Walks past like the others and turns round 0.8 to 3 s later: back along the way that is free now."""
++
++    def __init__(self, rng, start: float, every: float = 12.0):
++        super().__init__(rng, start, every)
++        self._turn, self._way = np.inf, self.v
++
++    def advance(self, dt: float, now: float, robot) -> None:
++        times, away = self.times, (self.p - np.array(robot[:2], float)) @ self.v > 0
++        super().advance(dt, now, robot)
++        if self.times > times:
++            self._turn, self._way = np.inf, self.v
++        elif self._turn == np.inf and away:
++            self._turn = now + self.rng.uniform(0.8, 3.0)
++        self.v = self._way * turned(now - self._turn)[1]
++
++
+ def across(box):
+     """Ways of a crowd: from one side of the hall to another."""
+     x0, y0, x1, y1 = np.array(box, float) + [0.4, 0.4, -0.4, -0.4]
+@@ -260,9 +290,9 @@ def scenario(name: str, seed: int):
+         half, side = 0.5 * rng.uniform(1.8, 2.6), rng.choice([-1, 1])
+         start = (rng.uniform(-1.0, 1.0), rng.uniform(-0.3, 0.3), rng.uniform(-np.pi, np.pi))
+         return Hall((-7.0, -half, 21.0, half), []), [Passer(rng, along(-6.4, 20.4, side * (half - 0.45)), 5.0 + 5.0 * k, start) for k in range(3)], start, (14.0, 0.0)
+-    if name == "conflict":                                       # a hall so wide that nobody walks through its walls close to the robot
++    if name in ("conflict", "returns"):                          # a hall so wide that nobody walks through its walls close to the robot
+         start = (0.0, rng.uniform(-1.0, 1.0), rng.uniform(-0.5, 0.5))
+-        return Hall((-4.0, -7.0, 24.0, 7.0), []), [Meeter(rng, 8.0)], start, (20.0, rng.uniform(-1.0, 1.0))
++        return Hall((-4.0, -7.0, 24.0, 7.0), []), [(Meeter if name == "conflict" else Returner)(rng, 8.0)], start, (20.0, rng.uniform(-1.0, 1.0))
+     w: World = SCENES[name]()
+     return Hall((-2.0, -5.0, 12.0, 5.0), [(x, y, 0.25) for x in (3.0, 7.0) for y in (3.2, -3.2)]), w.walkers, _starts(name, 1000 * (seed // 1000 + 1))[seed], w.goal[:2]
+ 
+@@ -292,7 +322,7 @@ def run(name: str, seed: int, config=None, begin: float = 5.6, max_time: float =
+         for i, (w, (p, _)) in enumerate(zip(people, now)):
+             near = float((np.linalg.norm(body.q[:2] + discs[:, :2] @ R.T - p, axis=1) - discs[:, 2]).min()) - w.radius
+             gap = min(gap, near)
+-            if name == "conflict":
++            if isinstance(w, Meeter):
+                 gaps += [np.inf] * (w.times - len(gaps))
+                 if gaps:
+                     gaps[-1] = min(gaps[-1], near)
+@@ -334,7 +364,7 @@ def run(name: str, seed: int, config=None, begin: float = 5.6, max_time: float =
+         if gate.state.value in ("init", "ready"):
+             gate.arm(t)
+         sent.append((t + SENT - DT, gate.step(x).command))
+-    return {"scene": name, "seed": seed, **({"meetings": np.round(gaps, 3).tolist()} if name == "conflict" else {}), "mode": nav.mode.value, "time_s": round(t, 1), "path_m": round(length, 2), "contacts": contacts, "gap_m": round(gap, 3),
++    return {"scene": name, "seed": seed, **({"meetings": np.round(gaps, 3).tolist()} if gaps else {}), "mode": nav.mode.value, "time_s": round(t, 1), "path_m": round(length, 2), "contacts": contacts, "gap_m": round(gap, 3),
+             "events": [e for _, e in gate.events if "latched" in e]}
+ 
+ 
+@@ -355,7 +385,7 @@ def _one(job):
+ 
+ def main(argv=None) -> None:
+     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+-    ap.add_argument("scene", choices=["crossing", "crowd", "passage", "conflict"])
++    ap.add_argument("scene", choices=["crossing", "crowd", "passage", "conflict", "returns"])
+     ap.add_argument("--runs", type=int, default=200)
+     ap.add_argument("--first", type=int, default=0)
+     ap.add_argument("--jobs", type=int, default=3)
+diff --git a/realtime/cpp/include/g1rt/local_map.hpp b/realtime/cpp/include/g1rt/local_map.hpp
+index deeb095..e5ed9c0 100644
+--- a/realtime/cpp/include/g1rt/local_map.hpp
++++ b/realtime/cpp/include/g1rt/local_map.hpp
+@@ -56,6 +56,7 @@ struct LocalMapConfig {
+   int static_reach = 1;               // returns this many voxels beside something static are not taken for moving
+   double cluster_gap = 0.25;          // [m]
+   int min_cluster_points = 8;
++  double min_moving_share = 0.1;      // of the returns from there: less than this is the edge of something that stands
+   double min_object_height = 0.35;    // [m]
+   double max_object_size = 1.4;       // [m]
+   double association_gate = 0.8;      // [m]
+@@ -66,6 +67,7 @@ struct LocalMapConfig {
+   double track_timeout = 0.8;         // [s]
+   int confirm_hits = 3;
+   double moving_speed = 0.3;          // slower tracks are treated as static obstacles [m/s]
++  double turning_time = 0.8;          // ... if they have been slower for this long [s]
+ 
+   // Places from which somebody may step out unseen.
+   double blind_range = 3.0;           // looked for up to this distance [m]
+@@ -81,7 +83,8 @@ struct Track {
+   double radius = 0.3, z_min = 0, z_max = 0;
+   int hits = 0;
+   double first_seen = 0;
+-  bool walks = false;            // known to be somebody who moves
++  bool walks = false;            // known to be somebody who moves, also in the moment in which he turns round
++  double fast = -1e9;            // when it was last faster than `moving_speed`
+   Eigen::Vector2d stood;         // where it was seen first, or stopped last
+ };
+ 
+@@ -160,7 +163,6 @@ class LocalMap {
+   void add_near(double t, const float* xyz, size_t n, const V3& lens);
+   void analyse_ground(double t, const V3& foot);
+   void track(double t, const float* xyz, size_t n, const V3& origin, const V3& foot);
+-  bool moves(const Track& k) const;
+   void vacate(const Eigen::Vector2d& a, const Eigen::Vector2d& b, double radius, double floor);
+   void distances();
+   void find_blind_edges(double t, const float* xyz, size_t n, const V3& origin, const V3& foot);
+diff --git a/realtime/cpp/include/g1rt/planner.hpp b/realtime/cpp/include/g1rt/planner.hpp
+index 38c3bfa..74a6b10 100644
+--- a/realtime/cpp/include/g1rt/planner.hpp
++++ b/realtime/cpp/include/g1rt/planner.hpp
+@@ -110,7 +110,11 @@ struct LocalPlannerConfig {
+   double w_reference = 0.6, w_dynamic = 1.2, w_dynamic_hit = 8.0;
+   double w_trapped = 40.0;        // contact that no reaction can avoid any more
+   double w_haste = 8.0;           // to get away from somebody the robot may exceed the speed limit of the moment [per m/s]
+-  double w_change = 0.0;          // with people around: commands that differ from the last one, so that the robot does not waver [per m/s]
++  double p_turn = 0.05;           // probability that somebody begins to turn round just now
++  double turn_time = 1.0;         // ... and is on the way back after this time [s]; at ease people need twice as long
++  // With people around: walking differently from what was decided last [per m/s]. The legs need about a second to follow, so a robot that
++  // wavers does neither. Fades in the time `change_time` after the last change, or the robot might stand there for ever.
++  double w_change = 3.0, change_time = 1.5;
+   bool explain = false;           // fill LocalResult::table
+ };
+ 
+@@ -118,6 +122,8 @@ struct LocalRequest {
+   V3 pose = V3::Zero();           // x y yaw at the time the command takes effect
+   V3 velocity = V3::Zero();       // vx vy wz, body frame
+   std::optional<V3> released;     // the command that the safety gate has let through last; as fast as the robot walks if unknown
++  std::optional<V3> decided;      // what this planner chose last,
++  double decided_for = 0;         // and for how long that has been about the same [s]
+   double speed_limit = 1e9;       // slower than max_vx, e.g. close to the goal
+   double age = 0;                 // of the newest obstacle information when the command takes effect [s]
+   const float* cost_to_go = nullptr;    // same grid
+diff --git a/realtime/cpp/src/bind_local_map.cpp b/realtime/cpp/src/bind_local_map.cpp
+index b2b22a7..240cb00 100644
+--- a/realtime/cpp/src/bind_local_map.cpp
++++ b/realtime/cpp/src/bind_local_map.cpp
+@@ -58,6 +58,7 @@ void bind_local_map(py::module_& m) {
+       .def_readwrite("static_reach", &LocalMapConfig::static_reach)
+       .def_readwrite("cluster_gap", &LocalMapConfig::cluster_gap)
+       .def_readwrite("min_cluster_points", &LocalMapConfig::min_cluster_points)
++      .def_readwrite("min_moving_share", &LocalMapConfig::min_moving_share)
+       .def_readwrite("min_object_height", &LocalMapConfig::min_object_height)
+       .def_readwrite("max_object_size", &LocalMapConfig::max_object_size)
+       .def_readwrite("association_gate", &LocalMapConfig::association_gate)
+@@ -68,6 +69,7 @@ void bind_local_map(py::module_& m) {
+       .def_readwrite("track_timeout", &LocalMapConfig::track_timeout)
+       .def_readwrite("confirm_hits", &LocalMapConfig::confirm_hits)
+       .def_readwrite("moving_speed", &LocalMapConfig::moving_speed)
++      .def_readwrite("turning_time", &LocalMapConfig::turning_time)
+       .def_readwrite("blind_range", &LocalMapConfig::blind_range)
+       .def_readwrite("blind_low", &LocalMapConfig::blind_low)
+       .def_readwrite("blind_high", &LocalMapConfig::blind_high)
+@@ -83,6 +85,7 @@ void bind_local_map(py::module_& m) {
+       .def_readonly("z_min", &Track::z_min)
+       .def_readonly("z_max", &Track::z_max)
+       .def_readonly("hits", &Track::hits)
++      .def_readonly("walks", &Track::walks)
+       .def_readonly("first_seen", &Track::first_seen);
+ 
+   py::class_<LocalMapStats>(m, "LocalMapStats")
+diff --git a/realtime/cpp/src/bind_planner.cpp b/realtime/cpp/src/bind_planner.cpp
+index 44ab264..a6f5d0f 100644
+--- a/realtime/cpp/src/bind_planner.cpp
++++ b/realtime/cpp/src/bind_planner.cpp
+@@ -146,6 +146,9 @@ void bind_planner(py::module_& m) {
+       .def_readwrite("w_clearance", &LocalPlannerConfig::w_clearance)
+       .def_readwrite("w_smooth", &LocalPlannerConfig::w_smooth)
+       .def_readwrite("w_change", &LocalPlannerConfig::w_change)
++      .def_readwrite("change_time", &LocalPlannerConfig::change_time)
++      .def_readwrite("p_turn", &LocalPlannerConfig::p_turn)
++      .def_readwrite("turn_time", &LocalPlannerConfig::turn_time)
+       .def_readwrite("w_lateral", &LocalPlannerConfig::w_lateral)
+       .def_readwrite("w_backward", &LocalPlannerConfig::w_backward)
+       .def_readwrite("w_reference", &LocalPlannerConfig::w_reference)
+@@ -180,10 +183,10 @@ void bind_planner(py::module_& m) {
+   m.def("plan_local",
+         [](const Grid& g, const V3& pose, const V3& velocity, std::optional<CArray<float>> ctg, const std::vector<MovingDisc>& moving,
+            std::optional<Rows> reference, double speed_limit, double goal_distance, double goal_yaw, const LocalPlannerConfig& c, double age,
+-           std::optional<V3> released) {
++           std::optional<V3> released, std::optional<V3> decided, double decided_for) {
+           const GridView v = g.view();
+           LocalRequest q;
+-          q.pose = pose, q.velocity = velocity, q.speed_limit = speed_limit, q.age = age, q.released = released;
++          q.pose = pose, q.velocity = velocity, q.speed_limit = speed_limit, q.age = age, q.released = released, q.decided = decided, q.decided_for = decided_for;
+           if (ctg) {
+             if (ctg->ndim() != 2 || ctg->shape(0) != v.h || ctg->shape(1) != v.w)
+               throw std::invalid_argument("cost_to_go must have the shape of the grid");
+@@ -198,7 +201,8 @@ void bind_planner(py::module_& m) {
+         py::arg("grid"), py::arg("pose"), py::arg("velocity"), py::arg("cost_to_go") = py::none(),
+         py::arg("moving") = std::vector<MovingDisc>{}, py::arg("reference") = py::none(), py::arg("speed_limit") = 1e9,
+         py::arg("goal_distance") = 1e9, py::arg("goal_yaw") = std::numeric_limits<double>::quiet_NaN(),
+-        py::arg("config") = LocalPlannerConfig(), py::arg("age") = 0.0, py::arg("released") = py::none());
++        py::arg("config") = LocalPlannerConfig(), py::arg("age") = 0.0, py::arg("released") = py::none(),
++        py::arg("decided") = py::none(), py::arg("decided_for") = 0.0);
+ }
+ 
+ }  // namespace g1rt
+diff --git a/realtime/cpp/src/local_map.cpp b/realtime/cpp/src/local_map.cpp
+index 079a31a..323ac6f 100644
+--- a/realtime/cpp/src/local_map.cpp
++++ b/realtime/cpp/src/local_map.cpp
+@@ -212,11 +212,19 @@ LocalMapStats LocalMap::update(double t, const float* xyz, size_t n, const V3& o
+     through[q] = crossed;
+   }
+ 
+-  // Moving-object seeds are judged against the evidence from earlier scans.
++  // Returns next to somebody who walks. Not only what is above the ankles counts: shoes are higher than a step.
++  static thread_local std::vector<uint8_t> on_track;
++  on_track.assign(n, 0);
++  for (const V3& k : walking(t))
++    for (size_t i = 0; i < n; ++i)
++      if (hits[i] >= 0 && xyz[3 * i + 2] > float(foot.z()) + kSole && std::hypot(xyz[3 * i] - k.x(), xyz[3 * i + 1] - k.y()) < k.z()) on_track[i] = 1;
++
++  // Moving-object seeds are judged against the evidence from earlier scans. A place that has just come out of a shadow is
++  // not known to be free. If somebody walks there, half of the person would be missing and the rest would seem to swerve.
+   dyn_index_.clear();
+   const int reach = cfg_.static_reach;
+   for (size_t i = 0; i < n; ++i) {
+-    if (hits[i] < 0 || odds_[size_t(hits[i])] > cfg_.confident_free) continue;
++    if (hits[i] < 0 || (odds_[size_t(hits[i])] > cfg_.confident_free && !on_track[i])) continue;
+     const float* p = xyz + 3 * i;
+     const int x = ifloor(p[0] * inv_), y = ifloor(p[1] * inv_), z = ifloor(p[2] * inv_);
+     // Rays that pass just beside the edge of a static thing keep emptying the voxels which that edge touches.
+@@ -267,15 +275,6 @@ LocalMapStats LocalMap::update(double t, const float* xyz, size_t n, const V3& o
+     }
+   }
+ 
+-  // Somebody who walks is in the list of tracks and must not leave a wall behind. Not only the seeds count, because a
+-  // place that no ray has passed yet is not known to be free, and not only what is above the ankles: shoes are higher than
+-  // a step. The robot gets the track instead.
+-  static thread_local std::vector<uint8_t> on_track;
+-  on_track.assign(n, 0);
+-  for (const V3& k : walking(t))
+-    for (size_t i = 0; i < n; ++i)
+-      if (hits[i] >= 0 && xyz[3 * i + 2] > float(foot.z()) + kSole && std::hypot(xyz[3 * i] - k.x(), xyz[3 * i + 1] - k.y()) < k.z()) on_track[i] = 1;
+-
+   // Fresh returns block at once; the flag expires early when they are not confirmed.
+   auto expire = [&](const std::vector<uint32_t>& list, float hold, float below) {
+     for (uint32_t k : list)
+@@ -293,7 +292,7 @@ LocalMapStats LocalMap::update(double t, const float* xyz, size_t n, const V3& o
+     if (hits[i] < 0) continue;
+     const size_t k = size_t(hits[i]), q = k / kLevels;
+     const uint64_t bit = 1ull << (k % kLevels);
+-    if (on_track[i] && !(occupied_[q] & bit)) continue;
++    if (on_track[i] && !(occupied_[q] & bit)) continue;  // the robot gets the track instead of a wall that somebody leaves behind
+     const float z = xyz[3 * i + 2] - std::floor(xyz[3 * i + 2] * inv_) * cell;
+     const int c = std::min<int>(count_[k], 50);
+     zmean_[k] += (z - zmean_[k]) / float(c + 1);
+@@ -344,6 +343,7 @@ void LocalMap::add_near(double t, const float* xyz, size_t n, const V3& lens) {
+   if (!n || !inside(ifloor(o.x() * inv_), ifloor(o.y() * inv_), ifloor(o.z() * inv_))) return;
+   std::fill(near_hit_.begin(), near_hit_.end(), 0);
+   const float now = float(t - t_ref_), cell = float(cfg_.cell);
++  const std::vector<V3> walkers = walking(t);
+   static thread_local std::vector<int32_t> hits;
+   hits.assign(n, -1);
+   for (size_t i = 0; i < n; ++i) {
+@@ -353,10 +353,8 @@ void LocalMap::add_near(double t, const float* xyz, size_t n, const V3& lens) {
+     const size_t q = column(x, y);
+     near_hit_[q] |= level_bit(z);
+     // Somebody who walks is in the list of tracks and must not leave a wall behind.
+-    bool walks = false;
+-    for (const Track& k : tracks_)
+-      walks |= moves(k) && (Eigen::Vector2d(p[0], p[1]) - k.p - k.v * (t - k.t)).norm() < k.radius + 0.25;
+-    if (!walks) hits[i] = int32_t(q * kLevels + level(z));
++    if (std::none_of(walkers.begin(), walkers.end(), [&](const V3& k) { return std::hypot(p[0] - k.x(), p[1] - k.y()) < k.z(); }))
++      hits[i] = int32_t(q * kLevels + level(z));
+   }
+   for (size_t i = 0; i < n; ++i) {
+     int covered = 0;
+@@ -596,7 +594,6 @@ std::vector<float> LocalMap::unknown_distance() const {
+   return out;
+ }
+ 
+-bool LocalMap::moves(const Track& k) const { return k.hits >= cfg_.confirm_hits && k.v.norm() >= cfg_.moving_speed; }
+ 
+ // Until somebody is known to walk, the returns count as a thing. Where nothing comes back from behind, no ray would ever
+ // take that away again. Where there is nothing above the knees it may be something low: people step over that, and the
+@@ -628,7 +625,7 @@ void LocalMap::vacate(const Eigen::Vector2d& a, const Eigen::Vector2d& b, double
+ std::vector<V3> LocalMap::walking(double t) const {
+   std::vector<V3> out;
+   for (const Track& k : tracks_) {
+-    if (!moves(k)) continue;
++    if (!k.walks || t - k.fast >= cfg_.turning_time) continue;     // from now on an obstacle, so that he is always one of the two
+     const Eigen::Vector2d p = k.p + k.v * (t - k.t);
+     out.emplace_back(p.x(), p.y(), k.radius + 0.25);
+   }
+@@ -698,7 +695,7 @@ void LocalMap::track(double t, const float* xyz, size_t n, const V3& origin, con
+   // Clusters of moving returns on a coarse 2D grid.
+   struct Cluster {
+     std::vector<int32_t> cells;
+-    Eigen::Vector2d centre = Eigen::Vector2d::Zero();
++    Eigen::Vector2d centre = Eigen::Vector2d::Zero(), mean = Eigen::Vector2d::Zero();  // of the person, of the returns
+     double radius = 0, size = 0, z0 = 1e9, z1 = -1e9;
+     int n = 0;
+   };
+@@ -741,7 +738,7 @@ void LocalMap::track(double t, const float* xyz, size_t n, const V3& origin, con
+       }
+       // Only the side that faces the sensor is visible. The middle of the returns is therefore too close by about half
+       // the radius, and in a direction that turns while the two pass each other, which looks like a velocity.
+-      Eigen::Vector2d mean = Eigen::Vector2d::Zero();
++      Eigen::Vector2d& mean = c.mean;
+       for (int32_t a : c.cells)
+         for (size_t i = span[size_t(a)].first; i < span[size_t(a)].second; ++i) mean += Eigen::Vector2d(xyz[3 * cells[i].second], xyz[3 * cells[i].second + 1]);
+       mean /= double(c.n);
+@@ -804,6 +801,17 @@ void LocalMap::track(double t, const float* xyz, size_t n, const V3& origin, con
+     }
+     P = F * k.P * F.transpose() + Q;
+   };
++  // Of a thing, or of somebody who stands, a few returns now and then fall beside the voxels that the map has for them. That is
++  // the edge and no step: somebody who stands would seem to walk again, and at any speed.
++  std::vector<uint8_t> used(clusters.size(), 0);
++  const std::vector<V3> walkers = walking(t);
++  for (size_t c = 0; c < clusters.size(); ++c) {
++    const Eigen::Vector2d& m = clusters[c].mean;
++    if (clusters[c].n < cfg_.min_cluster_points / 2 || std::any_of(walkers.begin(), walkers.end(), [&](const V3& k) { return (k.head<2>() - m).norm() < k.z(); })) continue;
++    int all = 0;
++    for (size_t i = 0; i < n; ++i) all += xyz[3 * i + 2] > foot.z() + 0.3 && std::hypot(xyz[3 * i] - m.x(), xyz[3 * i + 1] - m.y()) < 0.35;
++    used[c] = clusters[c].n < cfg_.min_moving_share * all;
++  }
+   const double r2 = cfg_.track_noise * cfg_.track_noise;
+   struct Pair {
+     double d2;
+@@ -816,14 +824,14 @@ void LocalMap::track(double t, const float* xyz, size_t n, const V3& origin, con
+     predict(tracks_[j], t - tracks_[j].t, x, P);
+     const Eigen::Matrix2d S = P.topLeftCorner<2, 2>() + Eigen::Matrix2d::Identity() * r2, I = S.inverse();
+     for (size_t c = 0; c < clusters.size(); ++c) {
+-      if (clusters[c].n < cfg_.min_cluster_points / 2) continue;
++      if (used[c] || clusters[c].n < cfg_.min_cluster_points / 2) continue;
+       const Eigen::Vector2d e = clusters[c].centre - x.head<2>();
+       // Somebody may turn round on the spot, which the filter does not expect; the plain distance allows for it.
+       if (const double d2 = e.dot(I * e); e.norm() < cfg_.association_gate && (d2 < 16.0 || e.norm() < 0.25)) pairs.push_back({d2, j, c});
+     }
+   }
+   std::sort(pairs.begin(), pairs.end(), [](const Pair& a, const Pair& b) { return a.d2 < b.d2; });
+-  std::vector<uint8_t> used(clusters.size(), 0), updated(tracks_.size(), 0);
++  std::vector<uint8_t> updated(tracks_.size(), 0);
+   for (const Pair& pr : pairs) {
+     if (used[pr.cluster] || updated[pr.track]) continue;
+     used[pr.cluster] = updated[pr.track] = 1;
+@@ -863,7 +871,8 @@ void LocalMap::track(double t, const float* xyz, size_t n, const V3& origin, con
+     tracks_.push_back(k);
+   }
+   for (Track& k : tracks_) {
+-    const bool walks = moves(k);
++    if (k.t == t && k.hits >= cfg_.confirm_hits && k.v.norm() >= cfg_.moving_speed) k.fast = t;
++    const bool walks = t - k.fast < cfg_.turning_time;
+     if (walks && !k.walks) vacate(k.stood - 0.3 * k.v.normalized(), k.p, k.radius + 0.1, foot.z());
+     if (!walks && k.walks) k.stood = k.p;
+     k.walks = walks;
+diff --git a/realtime/cpp/src/planner.cpp b/realtime/cpp/src/planner.cpp
+index 699dd1c..e7a9307 100644
+--- a/realtime/cpp/src/planner.cpp
++++ b/realtime/cpp/src/planner.cpp
+@@ -303,7 +303,8 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
+   // therefore represented by 13 cases (exact for polynomials up to the fifth degree), and a command is judged by the
+   // share of the cases in which it leads to contact. One position with an uncertainty that grows with time cannot tell
+   // a command that evades most of the cases from one that evades none.
+-  constexpr size_t CASES = 13;
++  constexpr size_t CASES = 14;             // the last one: he turns round, which nobody does at once
++  auto back = [&](double t) { return t < c.turn_time ? t * t / c.turn_time - t : t - c.turn_time; };       // on the way back, as long as this
+   struct Person {
+     float x, y, vx, vy, r, spread;         // spread: how far the velocity of a case differs from the expected one at most
+   };
+@@ -316,16 +317,22 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
+     const double s = std::hypot(o.sigma_v, c.person_sigma_v);
+     // Too far away to come close before the end of the prediction, whatever both of them do?
+     bool close = false;
++    const double turn = o.v.norm() > 0.3 ? c.p_turn : 0.0;    // who is slower goes anywhere: that is in his uncertainty
+     for (double t = 0; t < c.dynamic_horizon + c.dt && !close; t += c.dt)
+-      close = (o.p + t * o.v - q.pose.head<2>()).norm() < 2 * double(hull_r) + o.r + 0.6 + (2.2 * s + std::hypot(c.max_vx, c.max_vy)) * t;
++      for (bool turns : {false, true}) {
++        const double free = (o.p + (turns ? -back(t) : t) * o.v - q.pose.head<2>()).norm() - (2 * double(hull_r) + o.r + 0.6 + std::hypot(c.max_vx, c.max_vy) * t);
++        close |= turns ? turn > 0 && free < 0 : free < 2.2 * s * t;
++      }
+     if (!close) continue;
++    const float on = float(1 - turn);
+     people.push_back({float(o.p.x()), float(o.p.y()), float(o.v.x()), float(o.v.y()), float(o.r), float(2.2 * s)});
+-    cases.push_back({float(o.v.x()), float(o.v.y()), 0.30f});
++    cases.push_back({float(o.v.x()), float(o.v.y()), 0.30f * on});
+     for (int ring = 1; ring <= 2; ++ring)
+       for (int k = 0; k < 6; ++k) {
+         const double a = (k + 0.5 * ring) * M_PI / 3, l = 1.1 * ring * s;
+-        cases.push_back({float(o.v.x() + l * std::cos(a)), float(o.v.y() + l * std::sin(a)), ring == 1 ? 0.0638f : 0.0529f});
++        cases.push_back({float(o.v.x() + l * std::cos(a)), float(o.v.y() + l * std::sin(a)), (ring == 1 ? 0.0638f : 0.0529f) * on});
+       }
++    cases.push_back({float(-o.v.x()), float(-o.v.y()), float(turn)});
+   }
+   // The discs of the footprint at one pose, always eight (the last one is repeated): the compiler works on four or eight at once.
+   constexpr int LANES = 8;
+@@ -401,6 +408,8 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
+   // There is no common speed limit from the distance ahead: each command is judged by the way it leads. Otherwise a
+   // robot that faces a wall could not walk along it or away from it.
+   const bool escape = c.w_trapped > 0 && !people.empty();
++  const V3 last = q.decided.value_or(V3::Zero());
++  const double reluctance = q.decided ? c.w_change * std::clamp(1 - q.decided_for / c.change_time, 0.0, 1.0) : 0.0;
+   const double vmax = escape ? c.max_vx : std::min(c.max_vx, q.speed_limit);
+   std::vector<double> vxs{0.0}, vys{0.0}, wzs;
+   if (vmax >= c.min_speed)
+@@ -456,17 +465,17 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
+   const Pace one = pace(c.dt), two = pace(2 * c.dt);
+   const std::array<std::array<double, 2>, 9> reactions = {{{0, 0}, {c.max_vx, 0}, {c.min_vx, 0}, {0, c.max_vy}, {0, -c.max_vy},
+                                                            {c.max_vx, c.max_vy}, {c.max_vx, -c.max_vy}, {c.min_vx, c.max_vy}, {c.min_vx, -c.max_vy}}};
+-  std::vector<float> times;                // since now, after each of the double steps of a reaction
+-  for (int s = commit; s < all_steps; s += 2) times.push_back(float(std::min(s + 2, all_steps) * c.dt));
++  std::vector<float> times, returning;     // since now, after each of the double steps of a reaction; the same for who turns round
++  for (int s = commit; s < all_steps; s += 2) times.push_back(float(std::min(s + 2, all_steps) * c.dt)), returning.push_back(float(back(std::min(s + 2, all_steps) * c.dt)));
+   std::vector<Outline> ways(reactions.size() * times.size());                 // of the robot, for each reaction,
+   std::vector<float> beside(reactions.size() * people.size());                // and its smallest gap to where everybody is expected
+   std::array<bool, 9> followed;                                               // which of them are worked out for the present command
+   std::vector<uint8_t> favourite(cases.size(), 0);                            // reaction that was best for the command before
+-  auto along = [&](const Outline* way, float x, float y, float vx, float vy) {
++  auto along = [&](const Outline* way, const std::vector<float>& when, float x, float y, float vx, float vy) {
+     float low[LANES];
+     std::fill(low, low + LANES, 1e9f);
+-    for (size_t k = 0; k < times.size(); ++k) {
+-      const float px = x + vx * times[k], py = y + vy * times[k];
++    for (size_t k = 0; k < when.size(); ++k) {
++      const float px = x + vx * when[k], py = y + vy * when[k];
+       for (int l = 0; l < LANES; ++l) {
+         const float dx = way[k].x[l] - px, dy = way[k].y[l] - py, d2 = dx * dx + dy * dy;
+         low[l] = d2 < low[l] ? d2 : low[l];
+@@ -495,7 +504,7 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
+         ways[r * times.size() + k] = outline(m.x, m.y, m.cs, m.sn);
+       }
+       for (size_t p = 0; people.size() > 1 && p < people.size(); ++p)
+-        beside[r * people.size() + p] = along(&ways[r * times.size()], people[p].x, people[p].y, people[p].vx, people[p].vy) - people[p].r;
++        beside[r * people.size() + p] = along(&ways[r * times.size()], times, people[p].x, people[p].y, people[p].vx, people[p].vy) - people[p].r;
+       followed[r] = true;
+     };
+     for (size_t i = 0; i < cases.size(); ++i) {
+@@ -507,7 +516,7 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
+       for (size_t n = 0; n < reactions.size() && most < closest[i]; ++n) {
+         const size_t r = n == 0 ? first : n <= first ? n - 1 : n;
+         if (!followed[r]) follow(r);
+-        float near = std::min(closest[i], along(&ways[r * times.size()], o.x, o.y, cases[i].vx, cases[i].vy) - o.r);
++        float near = std::min(closest[i], along(&ways[r * times.size()], (i + 1) % CASES ? times : returning, o.x, o.y, cases[i].vx, cases[i].vy) - o.r);
+         // What helps against one person must not lead into another one.
+         for (size_t p = 0; people.size() > 1 && p < people.size(); ++p)
+           if (p != i / CASES) near = std::min(near, beside[r * people.size() + p]);
+@@ -619,14 +628,13 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
+           for (size_t p = 0; p < people.size(); ++p) {
+             const Person& o = people[p];
+             for (int s = 0; s < all_steps; ++s) {
+-              const float t = float((s + 1) * c.dt), px = o.x + o.vx * t, py = o.y + o.vy * t;
++              const float t = float((s + 1) * c.dt), tb = float(back(double(t))), px = o.x + o.vx * t, py = o.y + o.vy * t;
+               const Place& me = at[size_t(s)];
+               const float d2 = (px - me.x) * (px - me.x) + (py - me.y) * (py - me.y), touch = hull_r + o.r + gap, any = touch + o.spread * t, close = hull_r + o.r + 0.6f;
+               if (d2 < close * close) expected[size_t(s)] = std::min(expected[size_t(s)], gap_to(outlines[size_t(s)], px, py) - o.r);
+-              if (d2 > any * any) continue;
+-              for (size_t i = p * CASES; i < (p + 1) * CASES; ++i) {
+-                if (met[i] && s >= commit) continue;
+-                const float mx = o.x + cases[i].vx * t, my = o.y + cases[i].vy * t, ex = mx - me.x, ey = my - me.y, e2 = ex * ex + ey * ey;
++              for (size_t i = d2 > any * any ? (p + 1) * CASES - 1 : p * CASES; i < (p + 1) * CASES; ++i) {
++                if ((met[i] && s >= commit) || cases[i].w <= 0.f) continue;
++                const float ti = (i + 1) % CASES ? t : tb, mx = o.x + cases[i].vx * ti, my = o.y + cases[i].vy * ti, ex = mx - me.x, ey = my - me.y, e2 = ex * ex + ey * ey;
+                 if (e2 > touch * touch) continue;
+                 const float near = gap_to(outlines[size_t(s)], mx, my) - o.r;
+                 if (s < commit) closest[i] = std::min(closest[i], near);
+@@ -686,8 +694,7 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
+                              c.w_smooth * (std::fabs(vx - q.velocity.x()) + 0.6 * std::fabs(wz - q.velocity.z())) +
+                              c.w_lateral * std::fabs(vy) + (vx < 0 ? c.w_backward * (0.3 - vx) : 0.0);
+         if (escape) {
+-          const V3 change = (aim - start.told).cwiseAbs();
+-          score += c.w_haste * std::max(0.0, vx - q.speed_limit) + c.w_trapped * early + c.w_change * (change.x() + change.y() + 0.6 * change.z());
++          score += c.w_haste * std::max(0.0, vx - q.speed_limit) + c.w_trapped * early + reluctance * V3(vx - last.x(), vy - last.y(), 0.3 * (wz - last.z())).norm();
+         }
+         if (c.explain)
+           best.table.push_back({float(vx), float(vy), float(wz), float(score), float(goal_cost), float(heading), float(clear_cost / c.horizon * 2.0), float(miss), min_clear, float(risk), float(dyn_cost / c.dynamic_horizon * 2.0), -1.f});
+diff --git a/realtime/navigation/navigator.py b/realtime/navigation/navigator.py
+index 6b01d20..4385567 100644
+--- a/realtime/navigation/navigator.py
++++ b/realtime/navigation/navigator.py
+@@ -261,6 +261,7 @@ class LocalNavigator:
+         self.replan = self.give_up = 0       # requests to the global half, see Report
+         self.stats: dict[str, float] = {}
+         self._stepped = 0.0                  # time of the last step
++        self._decided: tuple | None = None   # time of the last choice, the command, and since when it has been about the same
+         self._restart()
+ 
+     def _restart(self) -> None:
+@@ -317,22 +318,27 @@ class LocalNavigator:
+         grid = _core.Grid(state, esdf, cell, origin)
+         x, y = np.floor((pose[:2] - origin) / cell).astype(int)
+         near = float(esdf[y, x]) if 0 <= y < state.shape[0] and 0 <= x < state.shape[1] else np.inf      # distance of the body centre to the next obstacle
+-        tracks = [t for t in local.tracks if t.hits >= 2 and np.linalg.norm(t.velocity) > local.config.moving_speed * 0.7]
++        tracks = [t for t in local.tracks if t.walks or (t.hits >= 2 and np.linalg.norm(t.velocity) > local.config.moving_speed * 0.7)]
+         moving = [_core.MovingDisc(t.position + t.velocity * max(0.0, now - t.t), t.velocity, t.radius,
+                                    float(np.clip(np.sqrt(0.5 * np.trace(np.asarray(t.covariance)[2:, 2:])), 0.05, 0.8)))
+                   for t in tracks]
+ 
+         told = None if released is None else np.asarray(released, float) if free else np.zeros(3)
++        decided, decided_for = None, 0.0         # nothing to stick to, unless the last step was a moment ago and had an effect
++        if self._decided is not None and free and now - self._decided[0] < 0.35:
++            decided, decided_for = self._decided[1], now - self._decided[2]
+ 
+         def plan(config, field_=None, reference=None, limit=c.max_speed, distance=1e9, heading=np.nan) -> bool:
+             """Fills `out`. Returns whether the robot moves."""
+             config.creep = self.drift.bias
+-            r = _core.plan_local(grid, pose, velocity, field_, moving, reference, limit, distance, heading, config, observation_age, told)
++            r = _core.plan_local(grid, pose, velocity, field_, moving, reference, limit, distance, heading, config, observation_age, told, decided, decided_for)
+             self.stats.update(local_ms=r.ms, admissible=r.admissible)
+             out.speed_limit, out.clearance, out.time_to_collision = limit, r.clearance, r.time_to_collision
+             cmd = np.array(r.command) if r.feasible else np.zeros(3)
+             if not cmd[:2].any() and abs(cmd[2]) < 0.05:
+                 cmd[:] = 0.0
++            since = now if decided is None or np.linalg.norm((cmd - decided) * [1.0, 1.0, 0.3]) > 0.15 else now - decided_for
++            self._decided = now, cmd, since
+             out.command, out.local_path = self.drift.correct(cmd), r.trajectory if r.feasible else None
+             return bool(cmd.any())
+ 
+diff --git a/realtime/tests/test_benchmarks.py b/realtime/tests/test_benchmarks.py
+index 77919fb..f170353 100644
+--- a/realtime/tests/test_benchmarks.py
++++ b/realtime/tests/test_benchmarks.py
+@@ -58,6 +58,26 @@ def test_people_of_the_conflict_scene_really_come_across():
+     assert max(met) < 0.35 and min(seen) > 2.95
+ 
+ 
++def test_people_of_the_return_scene_come_back_along_their_way():
++    from realtime.benchmarks.encounters import Returner
++
++    rng, turned = np.random.default_rng(0), []
++    for _ in range(40):
++        m, passed, back, near, robot = Returner(rng, 0.0), None, None, np.inf, np.zeros(2)
++        for n in range(590):
++            m.advance(0.02, 0.02 * n, robot)
++            way = m.v if n == 0 else way
++            if passed is None and m.p @ way > 0:
++                passed = 0.02 * n
++            if back is None and m.v @ way < 0:
++                back, near = 0.02 * n, np.inf
++                turned.append(back - passed)
++            near = min(near, np.linalg.norm(m.p))
++        assert m.times == 1 and near < 0.35                                # the second time as close as the first
++        assert m.v == pytest.approx(-way)
++    assert min(turned) > 1.25 and max(turned) < 3.55 and np.std(turned) > 0.4        # nobody turns round at once
++
++
+ def test_somebody_who_stops_is_an_obstacle_and_not_an_eternal_threat(monkeypatch):
+     """The bench once went on reporting the speed of people who had stopped, and never as standing. The robot waited for them until the end."""
+     from types import SimpleNamespace
+diff --git a/realtime/tests/test_people.py b/realtime/tests/test_people.py
+index 9dc9734..7af2dd9 100644
+--- a/realtime/tests/test_people.py
++++ b/realtime/tests/test_people.py
+@@ -14,19 +14,21 @@ from realtime.simulation.world import Walker, World
+ 
+ 
+ # ---- tracking ---------------------------------------------------------------------------------------
+-def watch(world: World, seconds: float, seed: int = 0):
+-    """Yields (time, local map, true positions, true velocities) while a robot stands at the origin."""
++def watch(world: World, seconds: float, seed: int = 0, velocity=(0.0, 0.0)):
++    """Yields (time, local map, true positions, true velocities) while a robot stands at the origin, or glides away from there."""
+     T = np.eye(4)
+     T[2, 3] = 0.75
+     T = T @ np.asarray(g1.T_BODY_IMU)
+-    origin = (T @ np.asarray(g1.T_IMU_LIDAR))[:3, 3]
+-    still = _Track(-1.0, 100.0, np.repeat(T[None, :3, :3], 3, 0), np.repeat(T[None, :3, 3], 3, 0))
++    start = T[:3, 3].copy()
+     lidar, local = Mid360(np.random.default_rng(seed)), _core.LocalMap(g1.core_config().local_map)
+     scene, ids = world.scene()
+-    foot = np.zeros(3)
+     local.assume_free(0.0, 0.0, 1.0, 0.0)
+     for k in range(1, int(round(seconds / lidar.period))):
+         t = k * lidar.period
++        foot = np.array([*velocity, 0.0]) * t
++        T[:3, 3] = start + foot
++        origin = (T @ np.asarray(g1.T_IMU_LIDAR))[:3, 3]
++        still = _Track(-1.0, 100.0, np.repeat(T[None, :3, :3], 3, 0), np.repeat(T[None, :3, 3], 3, 0))
+         for i, w in zip(ids, world.walkers):
+             w.advance(lidar.period, t, foot[:2])
+             scene.move(i, (*w.position(), w.height / 2), np.eye(3, dtype=np.float32))
+@@ -80,6 +82,19 @@ def test_person_behind_a_pillar_keeps_its_speed():
+     assert np.isfinite(seen).mean() > 0.9 and np.percentile(seen, 85) < 0.35
+ 
+ 
++def test_somebody_at_the_edge_of_a_shadow_does_not_seem_to_swerve():
++    """The robot glides along, and with it the shadow of a pillar. Nobody has ever looked at the place that comes out of it, so the half of the
++    person that is there was not counted, and the other half drifts to one side. The planner then walks past on the wrong one."""
++    w = hall(Walker([(0.9, 3.0), (0.9, -2.7)], speed=1.2, start=0.5, loop=True))
++    w.cylinder(0.51, -1.73, 0.0, 0.25, 2.5)
++    aside, turned = [], 0.5 + 5.7 / 1.2
++    for t, local, p, v in watch(w, turned + 1.6, velocity=(0.1, 0.0)):
++        if t > 1.5 and not 0 <= t - turned < 0.3:
++            k = nearest(local, p[0])
++            aside.append([k.position[0] - p[0][0], k.velocity[0]])
++    assert np.abs(aside).max(0) == pytest.approx([0, 0], abs=0.15) and np.abs(aside).max(0)[0] < 0.08
++
++
+ def test_nobody_is_seen_in_a_static_room():
+     w = hall()
+     w.cylinder(2.0, 0.5, 0.0, 0.2, 2.5).box(1.0, -3.0, 0.0, 2.0, -2.0, 1.0)
+@@ -103,6 +118,22 @@ def test_the_shadow_of_somebody_who_walks_by_is_no_blind_corner():
+     assert np.mean(np.array(edges) > 0) < 0.05
+ 
+ 
++def test_somebody_who_turns_round_is_known_to_walk_all_the_time():
++    """For a moment the speed is nothing. Then he was neither in the list of the planner nor in the map."""
++    gone = []
++    for t, local, p, v in watch(hall(Walker([(2.5, -1.5), (2.5, 1.5)], speed=1.0, start=1.0, loop=True)), 10.5):
++        if t > 2.0:
++            gone.append(not any(k.walks and np.linalg.norm(k.position - p[0]) < 0.5 for k in local.tracks))
++    assert not np.any(gone)
++
++
++def test_somebody_who_stops_does_not_walk_any_more():
++    for t, local, p, v in watch(hall(Walker([(2.5, -2.0), (2.5, 0.5)], speed=1.0, start=1.0)), 5.2):
++        if 2.0 < t < 3.4:
++            assert any(k.walks for k in local.tracks)
++    assert not any(k.walks for k in local.tracks)
++
++
+ def obstacles(local) -> np.ndarray:
+     iy, ix = np.nonzero(np.asarray(local.state) == 2)
+     return np.column_stack([ix, iy]) * local.config.cell + np.asarray(local.grid_origin) + 0.5 * local.config.cell
+@@ -120,11 +151,15 @@ def test_somebody_who_walks_leaves_no_obstacles_behind(route, loop):
+     assert np.mean(np.array(left) > 0) < 0.1 and max(left) < 12
+ 
+ 
+-def test_somebody_who_stops_is_an_obstacle():
+-    for t, local, p, v in watch(hall(Walker([(2.5, -2.0), (2.5, 0.5)], speed=1.0, start=1.0)), 4.6):
+-        pass
+-    assert (np.linalg.norm(obstacles(local) - p[0], axis=1) < 0.3).sum() > 5
+-    assert not [k for k in local.tracks if np.linalg.norm(k.velocity) > 0.3]
++@pytest.mark.parametrize("x", [1.3, 2.5])
++def test_somebody_who_stops_is_an_obstacle(x):
++    """First he is in the list of those who walk, then in the map, and always in one of the two."""
++    for t, local, p, v in watch(hall(Walker([(x, -2.0), (x, 0.5)], speed=1.0, start=1.0)), 6.0):
++        cells = (np.linalg.norm(obstacles(local) - p[0], axis=1) < 0.3).sum()
++        if t > 3.0:
++            assert cells > 5 or any(k.walks and np.linalg.norm(k.position - p[0]) < 0.2 for k in local.tracks)
++        if t > 5.2:
++            assert cells > 5 and not any(k.walks for k in local.tracks)
+ 
+ 
+ def test_things_beside_and_under_somebody_who_walks_stay():
+@@ -209,34 +244,54 @@ def test_knows_what_the_safety_gate_makes_of_its_command(velocity, released):
+         assert np.linalg.norm(np.asarray(r.trajectory)[round(s / 0.12) - 1, :2] - way[round(s / DT) - 1]) < 0.05
+ 
+ 
+-def cross(before, distance, speed, room=None, seconds=None):
+-    """The robot walks towards a line on which somebody comes, `before` metres ahead of it. The person is `distance` away from where
+-    the ways cross. Returns the smallest gap between the two and where the robot is in the end."""
++def track(position, velocity, t, walks=True, sigma=0.17):
++    return SimpleNamespace(id=1, position=np.array(position, float), velocity=np.array(velocity, float), radius=0.21, hits=20, t=t, walks=walks,
++                           covariance=np.diag([0.004, 0.004, sigma ** 2, sigma ** 2]))
++
++
++def meeting(person, start, goal, seconds, walking=0.5, noise=0.0, late=0.05, room=None, config=None, seed=0):
++    """The robot walks from `start` to `goal`, and somebody whose position and velocity as the tracker tells them are `person(t, late)` does not
++    care. Returns the smallest gap between the two, where the robot is in the end, and what the planner said ten times a second."""
+     from realtime.benchmarks.encounters import DT, SENT, Body
+     from realtime.runtime.messages import Goal, Guidance
+     from realtime.safety.supervisor import SafetyConfig
+     from realtime.tests.test_safety_and_planner import Room
+ 
+-    nav, body, acc, goal = LocalNavigator(NavigatorConfig()), Body((-before, 0.0, 0.0), np.random.default_rng(0)), SafetyConfig().acc_v * DT, Goal(1, np.array([4.0, 0.0]))
+-    view, discs, sent, waiting, low = (room or Room(9.0)).view(), np.array([(d.x, d.y, d.r) for d in nav.cfg.local.footprint]), np.array([0.5, 0.0, 0.0]), [], np.inf
+-    body.v[:] = sent
+-    for n in range(int((seconds or (distance + 1.5) / speed) / DT)):
++    rng = np.random.default_rng(seed)
++    nav, body, acc, goal = LocalNavigator(config or NavigatorConfig()), Body(start, np.random.default_rng(0)), SafetyConfig().acc_v * DT, Goal(1, np.array(goal, float))
++    view, discs, sent, waiting, low, said = (room or Room(9.0)).view(), np.array([(d.x, d.y, d.r) for d in nav.cfg.local.footprint]), np.array([walking, 0.0, 0.0]), [], np.inf, []
++    body.v[:] = aim = sent
++    for n in range(int(seconds / DT)):
+         t = n * DT
+         if n % 5 == 0:
+-            view.tracks[:] = [SimpleNamespace(position=np.array([0.0, speed * (t - 0.05) - distance]), velocity=np.array([0.0, speed]), radius=0.21, hits=20,
+-                                              t=t - 0.05, covariance=np.diag([0.004, 0.004, 0.029, 0.029]))]
++            p, v = person(t - late, True)
++            view.tracks[:] = [track(p + rng.normal(0, noise, 2), v + rng.normal(0, 2 * noise, 2), t - late)]
+             q = body.ahead(t, 0.08)
+             nav.accept(Guidance(t, np.eye(4), goal, np.array([body.q[:2], goal.position])))
+-            waiting.append((t + SENT, nav.step(t, view, make(rot("z", q[2]), [*q[:2], 0.0]), body.velocity(t), 0.13, None, sent).command))
++            said.append(nav.step(t, view, make(rot("z", q[2]), [*q[:2], 0.0]), body.velocity(t), 0.13, None, sent).command)
++            waiting.append((t + SENT, said[-1]))
+         if waiting and waiting[0][0] <= t:
+             aim = waiting.pop(0)[1]
+-        elif not n:
+-            aim = sent
+         sent = np.where(np.abs(aim) > np.abs(sent), sent + np.clip(aim - sent, -acc, acc), aim)
+         body.step(t, sent)
+         hull = body.q[:2] + discs[:, :2] @ rot("z", body.q[2])[:2, :2].T
+-        low = min(low, float((np.hypot(hull[:, 0], hull[:, 1] - (speed * (t + DT) - distance)) - discs[:, 2]).min()) - 0.22)
+-    return low, body.q
++        low = min(low, float((np.linalg.norm(hull - person(t + DT, False)[0], axis=1) - discs[:, 2]).min()) - 0.22)
++    return low, body.q, np.array(said)
++
++
++def cross(before, distance, speed, room=None, seconds=None, turn=np.inf):
++    """The robot walks towards a line on which somebody comes, `before` metres ahead of it. The person is `distance` away from where
++    the ways cross, and begins to turn round `turn` metres behind it. Returns the smallest gap between the two and where the robot is
++    in the end."""
++    from realtime.benchmarks.encounters import TURN, turned
++
++    back = (distance + turn) / speed
++
++    def person(t, seen):
++        """The velocity of the tracker is some tenths of a second old."""
++        y = speed * (min(t, back) + turned(t - back)[0]) - distance
++        return np.array([0.0, y]), np.array([0.0, speed * turned(t - back - (0.15 if seen else 0.0))[1]])
++    return meeting(person, (-before, 0.0, 0.0), (4.0, 0.0), seconds or (distance + (1.5 if np.isinf(turn) else 2 * turn + 0.5)) / speed + TURN, room=room)[:2]
+ 
+ 
+ @pytest.mark.parametrize("before, distance, speed", [(0.7, 1.4, 0.8), (0.7, 1.8, 0.8), (0.9, 3.0, 1.2), (0.7, 2.2, 1.2), (0.7, 2.6, 1.2)])
+@@ -253,6 +308,43 @@ def test_goes_on_when_there_is_time(before, distance, speed):
+     assert low > 0.1 and q[0] > 0.6
+ 
+ 
++def test_does_not_overlook_somebody_who_is_just_turning_round():
++    """He is right in front of the robot, and the tracker says that he stands. The map does not show him yet."""
++    from realtime.runtime.messages import Goal, Guidance
++    from realtime.tests.test_safety_and_planner import Room
++
++    speed = []
++    for turning in (False, True):
++        nav, view, goal = LocalNavigator(NavigatorConfig()), Room(9.0).view(), Goal(1, np.array([4.0, 0.0]))
++        view.tracks[:] = [track((1.3, 0.0), (0.0, 0.05), 0.0, walks=turning, sigma=0.45)]
++        nav.accept(Guidance(0.0, np.eye(4), goal, np.array([[0.0, 0.0], goal.position])))
++        speed.append(nav.step(0.1, view, np.eye(4), np.array([0.3, 0.0, 0.0]), 0.13, None, np.array([0.3, 0.0, 0.0])).command[0])
++    assert speed[0] > 0.45 and speed[1] < 0.2
++
++
++@pytest.mark.parametrize("distance, speed, turn", [(0.9, 1.0, 1.6), (1.1, 1.0, 1.9), (0.8, 1.2, 2.2), (0.9, 0.8, 1.5)])
++def test_does_not_step_behind_somebody_who_may_come_back(distance, speed, turn):
++    """He walks past in front of the robot, and `turn` metres further on he begins to turn round. Whoever is in the middle of his way then does
++    not get out of it any more: it takes the robot about three seconds to cross."""
++    assert cross(0.8, distance, speed, turn=turn)[0] > 0.05
++
++
++def test_goes_on_behind_somebody_who_has_left():
++    """There is no point in waiting until he is out of sight."""
++    low, q = cross(0.8, 0.9, 1.0, seconds=6.5)
++    assert q[0] > 0.5
++
++
++@pytest.mark.parametrize("seed", range(4))
++@pytest.mark.parametrize("speed", [0.8, 1.2])
++def test_makes_up_its_mind(speed, seed):
++    """Somebody walks straight towards the robot. One side is as good as the other, and with every new measurement another one looks better.
++    The legs need a second to follow, so a robot that changes its mind gets nowhere."""
++    low, q, said = meeting(lambda t, seen: (np.array([5.5 - speed * t, 0.0]), np.array([-speed, 0.0])), (0.0, 0.0, 0.0), (6.0, 0.0), 6.5 / speed, walking=0.0, noise=0.025, seed=seed)
++    side = np.sign(said[np.abs(said[:, 1]) > 0.12, 1])
++    assert low > 0.15 and (np.diff(side) != 0).sum() <= 1
++
++
+ def test_random_starts_are_fair():
+     from realtime.benchmarks.closed_loop_batch import SCENES, start_poses
+ 
+diff --git a/realtime/tests/test_safety_and_planner.py b/realtime/tests/test_safety_and_planner.py
+index b623022..39c9dcf 100644
+--- a/realtime/tests/test_safety_and_planner.py
++++ b/realtime/tests/test_safety_and_planner.py
+@@ -355,7 +355,7 @@ def test_a_robot_that_is_held_now_and_then_still_notices_that_it_is_stuck():
+ 
+ 
+ def person(t, x, y, vx):
+-    return SimpleNamespace(position=np.array([x, y]), velocity=np.array([vx, 0.0]), radius=0.3, hits=9, t=t, covariance=0.01 * np.eye(4))
++    return SimpleNamespace(position=np.array([x, y]), velocity=np.array([vx, 0.0]), radius=0.3, hits=9, t=t, covariance=0.01 * np.eye(4), walks=True)
+ 
+ 
+ @pytest.mark.parametrize("who, turning, first", [(None, False, 6.0), ((-2.0, 1.8), False, 26.0), (None, True, 6.0), ((0.0, 1.0), True, 26.0), ((0.0, 1.8), True, 6.0)],

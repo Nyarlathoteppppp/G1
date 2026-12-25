@@ -1,0 +1,6 @@
+camera 0 (forward): mounting or clock differ from the calibration in use by 0.8 deg, 0.7 cm, +10 ms
+camera 0 (forward): calibration changed by 0.80 deg, 0.3 cm, +9.6 ms
+wrong camera 0; 170.0 s, 39.23 m, colored 167533 of 256383, wall 217 s, collisions []
+camera 0 forward: adopted ['0.80 deg, 0.3 cm, +9.6 ms'], in use at the end: off by 0.04 deg, 0.3 cm, -0.4 ms; state converged, keyframes 261, replaced 2, problem None
+camera 1 d435i_factory: adopted [], in use at the end: off by 0.00 deg, 0.0 cm, +0.0 ms; state converged, keyframes 260, replaced 2, problem None
+finished

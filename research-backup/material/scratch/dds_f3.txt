@@ -1,0 +1,475 @@
+[   0.33] idle / init lidar_timeout,imu_timeout,controller_not_walking,localisation,robot_state_lost
+[   1.35] idle / init lidar_timeout,imu_timeout,controller_not_walking,robot_state_lost,localisation
+[   1.99] idle / init lidar_timeout,imu_timeout,localisation
+[   2.87] idle / init localisation
+[   8.57] idle / init 
+[   8.69] goto / init 
+[   9.07] goto / ready 
+[   9.08] armed
+[   9.21] goto / active 
+[  10.18] armed
+[  15.95] goto / latched manual_takeover
+[  18.56] armed
+[  18.69] goto / active 
+[  19.66] armed
+[  21.95] goto / hold imu_timeout
+[  22.07] goto / hold lidar_timeout,imu_timeout
+[  22.55] goto / hold localisation
+[  22.67] goto / hold 
+[  23.15] goto / active 
+[  30.23] goto / latched not_following_commands
+[  31.32] armed
+[  31.45] goto / active 
+[  32.42] armed
+[  34.95] goto / latched estop,manual_takeover
+[  37.18] armed
+[  37.31] goto / active 
+[  38.28] armed
+[  42.13] goto / hold robot_state_lost
+[  42.25] goto / hold 
+[  42.85] goto / active 
+[  48.01] goto / hold imu_timeout
+[  48.13] goto / hold lidar_timeout,imu_timeout
+[  50.88] idle / hold lidar_timeout,localisation
+[  50.99] idle / hold localisation
+[  51.95] idle / latched localisation
+[  57.05] armed
+[  57.17] idle / active 
+[  58.15] armed
+[  58.53] goto / active 
+[  68.13] goto / active protective_slow
+[  68.25] goto / active 
+[  68.37] goto / active protective_slow
+[  68.49] goto / active 
+[  68.61] goto / active protective_slow
+[  68.97] goto / active 
+[  69.45] goto / active protective_slow
+[  69.69] goto / active 
+[  74.97] arrived / active 
+{
+ "scene": "office",
+ "shadow": false,
+ "faults": [
+  "takeover:14:1.5",
+  "sensor_loss:20:0.6",
+  "rpc_drop:26:2.5",
+  "estop:33:1",
+  "low_state_loss:40:0.4",
+  "sensor_loss:46:3"
+ ],
+ "mode": "arrived",
+ "time_s": 74.97,
+ "adapter": {
+  "shadow": false,
+  "reasons": [],
+  "sent": 736,
+  "last_code": 0,
+  "rpc_ms_p95": 2.6
+ },
+ "goal_distance_m": 0.218,
+ "walked_m": 14.8,
+ "commands_received": 723,
+ "command_interval_ms_p50_p95_max": [
+  66.7,
+  106.9,
+  8965.3
+ ],
+ "collisions": [],
+ "fallen": false,
+ "mock_late_ms_max": 6.9,
+ "control": {
+  "status": {
+   "index": 574,
+   "mode": "arrived",
+   "safety": "hold",
+   "reasons": [
+    "robot_state_lost",
+    "lidar_timeout",
+    "imu_timeout"
+   ],
+   "drift_sigma": 0.001,
+   "goal_sigma": 0.0,
+   "fsm_id": 500,
+   "adapter": {
+    "shadow": false,
+    "reasons": [],
+    "sent": 736,
+    "last_code": 0,
+    "rpc_ms_p95": 2.6
+   },
+   "events": [
+    [
+     21790.713,
+     "armed"
+    ],
+    [
+     21794.433,
+     "active -> hold (robot_state_lost)"
+    ],
+    [
+     21795.173,
+     "hold -> active"
+    ],
+    [
+     21800.333,
+     "active -> hold (imu_timeout)"
+    ],
+    [
+     21804.294,
+     "latched localisation"
+    ],
+    [
+     21804.294,
+     "hold -> latched (localisation)"
+    ],
+    [
+     21809.474,
+     "armed"
+    ],
+    [
+     21809.474,
+     "latched -> active"
+    ],
+    [
+     21810.574,
+     "armed"
+    ],
+    [
+     21827.654,
+     "active -> hold (imu_timeout)"
+    ]
+   ],
+   "lost": {}
+  },
+  "stages_ms": {
+   "guard_jitter": {
+    "n": 3776,
+    "p50": 0.133,
+    "p95": 0.248,
+    "p99": 0.712,
+    "max": 21.686
+   },
+   "safety": {
+    "n": 3776,
+    "p50": 1.317,
+    "p95": 2.467,
+    "p99": 4.906,
+    "max": 12.99
+   },
+   "scan_transport": {
+    "n": 687,
+    "p50": 26.779,
+    "p95": 33.616,
+    "p99": 37.815,
+    "max": 41.592
+   },
+   "wait_for_imu": {
+    "n": 687,
+    "p50": 0.026,
+    "p95": 0.06,
+    "p99": 0.096,
+    "max": 0.401
+   },
+   "lio": {
+    "n": 687,
+    "p50": 2.259,
+    "p95": 3.127,
+    "p99": 5.191,
+    "max": 8.805
+   },
+   "scan_to_local_map": {
+    "n": 687,
+    "p50": 46.208,
+    "p95": 60.071,
+    "p99": 67.066,
+    "max": 73.285
+   },
+   "local_map": {
+    "n": 574,
+    "p50": 14.451,
+    "p95": 22.16,
+    "p99": 25.431,
+    "max": 33.877
+   },
+   "local_plan": {
+    "n": 643,
+    "p50": 10.935,
+    "p95": 14.949,
+    "p99": 16.749,
+    "max": 19.853
+   },
+   "observation_age": {
+    "n": 2440,
+    "p50": 88.042,
+    "p95": 146.349,
+    "p99": 148.053,
+    "max": 207.973
+   }
+  },
+  "events": {
+   "odometry_restarted": 1
+  }
+ },
+ "mapping": {
+  "status": {
+   "scans": 574,
+   "keyframes": 11,
+   "voxels": 194044,
+   "colored": 0,
+   "map_mb": 21.7,
+   "localised": true,
+   "position": [
+    11.018,
+    2.426,
+    -0.655
+   ],
+   "mode": "arrived",
+   "safety": "hold",
+   "route": 9,
+   "lost_scans": 0,
+   "backlog": 0
+  },
+  "stages_ms": {
+   "map_insert": {
+    "n": 574,
+    "p50": 4.098,
+    "p95": 6.491,
+    "p99": 12.172,
+    "max": 16.889
+   },
+   "scan_to_map": {
+    "n": 574,
+    "p50": 56.352,
+    "p95": 72.239,
+    "p99": 144.583,
+    "max": 433.164
+   },
+   "global_plan": {
+    "n": 541,
+    "p50": 0.04,
+    "p95": 21.927,
+    "p99": 25.852,
+    "max": 27.6
+   },
+   "loop_detect": {
+    "n": 11,
+    "p50": 0.01,
+    "p95": 5.181,
+    "p99": 9.244,
+    "max": 10.26
+   },
+   "relocalise": {
+    "n": 2,
+    "p50": 356.118,
+    "p95": 427.108,
+    "p99": 433.418,
+    "max": 434.996
+   },
+   "loop_optimize": {
+    "n": 1,
+    "p50": 0.282,
+    "p95": 0.282,
+    "p99": 0.282,
+    "max": 0.282
+   }
+  },
+  "events": {
+   "relocalise_found": 2
+  }
+ },
+ "events": [
+  [
+   0.33,
+   "idle / init lidar_timeout,imu_timeout,controller_not_walking,localisation,robot_state_lost"
+  ],
+  [
+   1.35,
+   "idle / init lidar_timeout,imu_timeout,controller_not_walking,robot_state_lost,localisation"
+  ],
+  [
+   1.99,
+   "idle / init lidar_timeout,imu_timeout,localisation"
+  ],
+  [
+   2.87,
+   "idle / init localisation"
+  ],
+  [
+   8.57,
+   "idle / init "
+  ],
+  [
+   8.69,
+   "goto / init "
+  ],
+  [
+   9.07,
+   "goto / ready "
+  ],
+  [
+   9.08,
+   "armed"
+  ],
+  [
+   9.21,
+   "goto / active "
+  ],
+  [
+   10.18,
+   "armed"
+  ],
+  [
+   15.95,
+   "goto / latched manual_takeover"
+  ],
+  [
+   18.56,
+   "armed"
+  ],
+  [
+   18.69,
+   "goto / active "
+  ],
+  [
+   19.66,
+   "armed"
+  ],
+  [
+   21.95,
+   "goto / hold imu_timeout"
+  ],
+  [
+   22.07,
+   "goto / hold lidar_timeout,imu_timeout"
+  ],
+  [
+   22.55,
+   "goto / hold localisation"
+  ],
+  [
+   22.67,
+   "goto / hold "
+  ],
+  [
+   23.15,
+   "goto / active "
+  ],
+  [
+   30.23,
+   "goto / latched not_following_commands"
+  ],
+  [
+   31.32,
+   "armed"
+  ],
+  [
+   31.45,
+   "goto / active "
+  ],
+  [
+   32.42,
+   "armed"
+  ],
+  [
+   34.95,
+   "goto / latched estop,manual_takeover"
+  ],
+  [
+   37.18,
+   "armed"
+  ],
+  [
+   37.31,
+   "goto / active "
+  ],
+  [
+   38.28,
+   "armed"
+  ],
+  [
+   42.13,
+   "goto / hold robot_state_lost"
+  ],
+  [
+   42.25,
+   "goto / hold "
+  ],
+  [
+   42.85,
+   "goto / active "
+  ],
+  [
+   48.01,
+   "goto / hold imu_timeout"
+  ],
+  [
+   48.13,
+   "goto / hold lidar_timeout,imu_timeout"
+  ],
+  [
+   50.88,
+   "idle / hold lidar_timeout,localisation"
+  ],
+  [
+   50.99,
+   "idle / hold localisation"
+  ],
+  [
+   51.95,
+   "idle / latched localisation"
+  ],
+  [
+   57.05,
+   "armed"
+  ],
+  [
+   57.17,
+   "idle / active "
+  ],
+  [
+   58.15,
+   "armed"
+  ],
+  [
+   58.53,
+   "goto / active "
+  ],
+  [
+   68.13,
+   "goto / active protective_slow"
+  ],
+  [
+   68.25,
+   "goto / active "
+  ],
+  [
+   68.37,
+   "goto / active protective_slow"
+  ],
+  [
+   68.49,
+   "goto / active "
+  ],
+  [
+   68.61,
+   "goto / active protective_slow"
+  ],
+  [
+   68.97,
+   "goto / active "
+  ],
+  [
+   69.45,
+   "goto / active protective_slow"
+  ],
+  [
+   69.69,
+   "goto / active "
+  ],
+  [
+   74.97,
+   "arrived / active "
+  ]
+ ],
+ "log": "/tmp/claude-0/s/952302915169/scratchpad/dds_f3"
+}

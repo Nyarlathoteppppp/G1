@@ -1,0 +1,16 @@
+gain G per fused frame [1.   0.99 0.95 0.88 0.93 0.98 0.99 0.96 0.88 0.81 0.86 0.9  0.85 0.76]
+gain samples [   0 5634 6481 8370 7019 6085 5731 5127] resid [0.    0.003 0.009 0.014 0.013 0.017 0.017 0.013]
+shading [-0.152  0.262 -0.006] corner 1.109
+0 n 4369 gain [1.01 1.01 1.01] psnr 26.48 dark/mid/bright psnr [29.4, 28.8, 23.6, None] share [0.02, 0.67, 0.31, 0.0] loglog slope [ 0.95 -0.15] mean img 86.5 corr 0.933
+16 n 4441 gain [1. 1. 1.] psnr 26.42 dark/mid/bright psnr [24.1, 28.2, 24.2, None] share [0.02, 0.66, 0.32, 0.0] loglog slope [ 0.95 -0.16] mean img 86.5 corr 0.929
+32 n 3581 gain [0.95 0.96 0.93] psnr 25.42 dark/mid/bright psnr [27.5, 26.8, 23.5, None] share [0.03, 0.63, 0.34, 0.0] loglog slope [ 0.94 -0.17] mean img 86.3 corr 0.921
+48 n 6211 gain [0.9  0.9  0.85] psnr 25.93 dark/mid/bright psnr [28.4, 27.1, 25.1, None] share [0.03, 0.43, 0.54, 0.0] loglog slope [1.02 0.05] mean img 82.6 corr 0.907
+64 n 14185 gain [0.89 0.9  0.81] psnr 23.21 dark/mid/bright psnr [26.1, 23.2, 23.1, None] share [0.04, 0.44, 0.51, 0.0] loglog slope [ 0.9 -0.2] mean img 84.6 corr 0.816
+80 n 13433 gain [0.97 0.99 0.91] psnr 23.49 dark/mid/bright psnr [29.4, 24.3, 23.0, None] share [0.03, 0.33, 0.63, 0.0] loglog slope [ 0.9  -0.16] mean img 86.1 corr 0.844
+96 n 12397 gain [0.94 0.96 0.86] psnr 23.66 dark/mid/bright psnr [22.3, 24.8, 23.2, None] share [0.02, 0.35, 0.63, 0.0] loglog slope [ 0.92 -0.12] mean img 87.0 corr 0.84
+112 n 12489 gain [0.91 0.93 0.81] psnr 23.92 dark/mid/bright psnr [28.0, 24.7, 23.4, None] share [0.02, 0.37, 0.61, 0.0] loglog slope [ 0.93 -0.12] mean img 86.6 corr 0.86
+128 n 11926 gain [0.83 0.84 0.71] psnr 24.41 dark/mid/bright psnr [26.0, 25.8, 23.5, None] share [0.02, 0.46, 0.53, 0.0] loglog slope [ 0.93 -0.11] mean img 86.4 corr 0.863
+144 n 11634 gain [0.83 0.85 0.69] psnr 25.69 dark/mid/bright psnr [30.4, 27.8, 24.2, None] share [0.02, 0.51, 0.48, 0.0] loglog slope [0.99 0.01] mean img 88.3 corr 0.898
+160 n 11018 gain [0.89 0.88 0.72] psnr 26.64 dark/mid/bright psnr [32.9, 26.5, 26.7, None] share [0.01, 0.43, 0.56, 0.0] loglog slope [ 0.97 -0.05] mean img 89.4 corr 0.916
+176 n 9933 gain [0.91 0.89 0.72] psnr 28.11 dark/mid/bright psnr [24.5, 27.5, 28.5, None] share [0.01, 0.34, 0.65, 0.0] loglog slope [ 0.95 -0.09] mean img 92.1 corr 0.937
+192 n 11826 gain [0.77 0.76 0.61] psnr 30.35 dark/mid/bright psnr [25.0, 29.9, 30.8, None] share [0.0, 0.41, 0.58, 0.0] loglog slope [ 1.   -0.02] mean img 89.1 corr 0.963

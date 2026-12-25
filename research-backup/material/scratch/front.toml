@@ -1,0 +1,11 @@
+name = "front"
+size = [320, 240]
+intrinsics = [168.6, 168.6, 159.5, 119.5]
+[pose]
+frame = "torso"
+axes = "body"
+xyz = [0.075, 0.0, 0.40]
+rpy = [0.0, 0.2618, 0.0]
+[source]
+driver = "v4l2"
+device = "/dev/video0"

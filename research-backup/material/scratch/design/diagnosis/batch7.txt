@@ -1,0 +1,4 @@
+built /tmp/claude-0/s/952302915169/scratchpad/design/diagnosis/w4
+turn engineer 12:43: 14/40 contact (35 %), deeper than 5 cm 13; by time of warning L/v 0-1.6 s: 7/9 1.6-2.0 s: 7/18 2.0-2.5 s: 0/13 2.5-4.5 s: 0/0; time p50 19.3 p95 21.9; not arrived 0   [1.33 s per run]
+turn engineer + turn case: p_turn:0.15,p_turn_blocked:0.3,n.keep_people:0.8: 0/40 contact (0 %), deeper than 5 cm 0; by time of warning L/v 0-1.6 s: 0/9 1.6-2.0 s: 0/18 2.0-2.5 s: 0/13 2.5-4.5 s: 0/0; time p50 24.1 p95 25.5; not arrived 0   [1.59 s per run]
+turn engineer + turn case: p_turn:0.3,p_turn_blocked:0.3,n.keep_people:0.8: 0/40 contact (0 %), deeper than 5 cm 0; by time of warning L/v 0-1.6 s: 0/9 1.6-2.0 s: 0/18 2.0-2.5 s: 0/13 2.5-4.5 s: 0/0; time p50 24.4 p95 25.9; not arrived 0   [1.44 s per run]

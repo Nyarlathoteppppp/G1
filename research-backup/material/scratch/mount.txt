@@ -1,0 +1,6 @@
+{"scene": "office", "mount": "factory", "success": true, "time_s": 51.9, "voxels": 142266, "colored": 0.177, "floor": [47042, 0.47], "0.1-1.0 m": [41377, 0.075], "1.0-2.0 m": [46020, 0.0], "above 2.0 m": [7827, 0.0]}
+{"scene": "office", "mount": "0:87", "success": true, "time_s": 51.5, "voxels": 141847, "colored": 0.369, "floor": [46727, 0.379], "0.1-1.0 m": [41349, 0.436], "1.0-2.0 m": [45961, 0.358], "above 2.0 m": [7810, 0.022]}
+{"scene": "office", "mount": "15:87", "success": true, "time_s": 51.5, "voxels": 141847, "colored": 0.412, "floor": [46727, 0.5], "0.1-1.0 m": [41349, 0.456], "1.0-2.0 m": [45961, 0.349], "above 2.0 m": [7810, 0.021]}
+{"scene": "office", "mount": "25:87", "success": true, "time_s": 51.5, "voxels": 141847, "colored": 0.433, "floor": [46727, 0.57], "0.1-1.0 m": [41349, 0.462], "1.0-2.0 m": [45961, 0.337], "above 2.0 m": [7810, 0.021]}
+{"scene": "office", "mount": "22.3:69", "success": true, "time_s": 51.5, "voxels": 141847, "colored": 0.356, "floor": [46727, 0.47], "0.1-1.0 m": [41349, 0.401], "1.0-2.0 m": [45961, 0.258], "above 2.0 m": [7810, 0.007]}
+{"scene": "office", "mount": "15:69", "success": true, "time_s": 51.5, "voxels": 141847, "colored": 0.356, "floor": [46727, 0.42], "0.1-1.0 m": [41349, 0.399], "1.0-2.0 m": [45961, 0.309], "above 2.0 m": [7810, 0.021]}

@@ -1,0 +1,6 @@
+[clean; camera 8 deg off] 20.2: camera 0 (hdr_front): the images do not fit the LiDAR points at all (large knock, clock step or dirty lens)
+[clean; camera 4 deg off] 21.2: camera 0 (hdr_front): the images do not fit the LiDAR points at all (large knock, clock step or dirty lens)
+[arms 15 %] 30.4: camera 0 (hdr_front): the images do not fit the LiDAR points at all (large knock, clock step or dirty lens)
+[clean; camera 4 deg off] 72.6: camera 0 (hdr_front): mounting or clock differ from the calibration in use by 4.1 deg, 0.4 cm, +1 ms
+[arms 15 %] 73.1: camera 0 (hdr_front): the images do not fit the LiDAR points at all (large knock, clock step or dirty lens)
+[arms 15 %] 89.4: camera 0 (hdr_front): the images do not fit the LiDAR points at all (large knock, clock step or dirty lens)

@@ -1,0 +1,5 @@
+crossing old                                                                                        runs 10 contact 0 [] arrived 10 median time 29.5 mean 30.4 gap p5 0.09 jumps/s 0.46 stood 0.6 ms95 8.5 max 14.7
+crossing design                                                                                     runs 10 contact 0 [] arrived 10 median time 29.7 mean 31.0 gap p5 0.09 jumps/s 0.52 stood 0.2 ms95 16.6 max 75.8
+crossing design=side_response:0.77,back_response:0.9,slew:0.8                                       runs 10 contact 0 [] arrived 10 median time 29.8 mean 28.8 gap p5 0.11 jumps/s 0.62 stood 0.2 ms95 21.2 max 74.2
+crossing design=side_response:0.77,back_response:0.9,slew:0.8,turn_case:0.05,stop_case:0.05         runs 10 contact 0 [] arrived 6 median time 39.5 mean 46.6 gap p5 0.09 jumps/s 0.67 stood 0.9 ms95 24.8 max 59.5
+Terminated

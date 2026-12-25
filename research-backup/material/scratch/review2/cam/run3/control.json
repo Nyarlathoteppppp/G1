@@ -1,0 +1,118 @@
+{
+ "status": {
+  "index": 497,
+  "mode": "arrived",
+  "safety": "hold",
+  "reasons": [
+   "robot_state_lost",
+   "lidar_timeout",
+   "imu_timeout"
+  ],
+  "drift_sigma": 0.001,
+  "goal_sigma": 0.0,
+  "near_field": {
+   "state": "silent",
+   "tilt_deg": 0.0,
+   "lift_mm": 0.0,
+   "compared": 0,
+   "rms_mm": null
+  },
+  "fsm_id": 500,
+  "adapter": null,
+  "events": [
+   [
+    1208.21,
+    "init -> ready"
+   ],
+   [
+    1210.916,
+    "armed"
+   ],
+   [
+    1210.916,
+    "ready -> active"
+   ],
+   [
+    1257.41,
+    "active -> hold (imu_timeout)"
+   ]
+  ],
+  "lost": {
+   "imu": 0,
+   "scan": 0
+  }
+ },
+ "stages_ms": {
+  "guard_jitter": {
+   "n": 2848,
+   "p50": 0.119,
+   "p95": 1.661,
+   "p99": 5.698,
+   "max": 10.322
+  },
+  "safety": {
+   "n": 2848,
+   "p50": 1.605,
+   "p95": 5.625,
+   "p99": 8.928,
+   "max": 15.451
+  },
+  "scan_transport": {
+   "n": 552,
+   "p50": 23.63,
+   "p95": 39.09,
+   "p99": 55.166,
+   "max": 70.163
+  },
+  "wait_for_imu": {
+   "n": 552,
+   "p50": 0.02,
+   "p95": 0.026,
+   "p99": 0.063,
+   "max": 0.103
+  },
+  "lio": {
+   "n": 552,
+   "p50": 2.356,
+   "p95": 6.822,
+   "p99": 8.932,
+   "max": 11.944
+  },
+  "scan_to_local_map": {
+   "n": 552,
+   "p50": 49.175,
+   "p95": 84.918,
+   "p99": 113.941,
+   "max": 149.316
+  },
+  "near_field": {
+   "n": 497,
+   "p50": 0.04,
+   "p95": 0.081,
+   "p99": 0.106,
+   "max": 4.839
+  },
+  "local_map": {
+   "n": 497,
+   "p50": 21.641,
+   "p95": 39.903,
+   "p99": 58.635,
+   "max": 79.195
+  },
+  "local_plan": {
+   "n": 578,
+   "p50": 8.685,
+   "p95": 19.195,
+   "p99": 27.862,
+   "max": 52.809
+  },
+  "observation_age": {
+   "n": 2325,
+   "p50": 103.69,
+   "p95": 163.665,
+   "p99": 183.716,
+   "max": 225.24
+  }
+ },
+ "events": {}
+}

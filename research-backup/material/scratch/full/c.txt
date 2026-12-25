@@ -1,0 +1,7 @@
+...............................s.....s.....ss.....................       [100%]
+============================= slowest 4 durations ==============================
+21.47s call     realtime/tests/test_visualization.py::test_complete_stack_in_simulation
+15.56s call     realtime/tests/test_calibration.py::test_tracker_converges_and_detects_a_moved_camera
+11.17s call     realtime/tests/test_calibration.py::test_refine_recovers_injected_error
+5.99s call     realtime/tests/test_calibration.py::test_pure_translation_is_reported_as_unobservable
+62 passed, 4 skipped in 79.74s (0:01:19)

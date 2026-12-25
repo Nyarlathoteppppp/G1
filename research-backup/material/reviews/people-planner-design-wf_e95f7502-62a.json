@@ -1,0 +1,209 @@
+{
+ "name": "people-planner-design",
+ "summary": "Independent diagnosis, attack on the proposed design, bench fidelity audit and prior art for avoiding people who do not give way",
+ "result": {
+  "diagnosis": null,
+  "attack": null,
+  "audit": null,
+  "literature": {
+   "works": [
+    {
+     "title": "LookOut: Diverse Multi-Future Prediction and Planning for Self-Driving",
+     "authors_year_venue": "Cui, Casas, Sadat, Liao, Urtasun; ICCV 2021",
+     "url": "https://arxiv.org/abs/2101.06547",
+     "idea": "[read] One executable action of 1 s shared by all predicted futures, then a separate 4 s trajectory per future. Eq. 13: argmin over actions of [ max_Y c(action,Y) + sum_i p(Y_i) * min_followup c(followup,Y_i) ]. Sampling: about 240 actions, about 260 follow-ups each.",
+     "relation": "This is your design. With a 0/1 contact cost the second term IS the weighted share of cases that no reaction can avoid. Differences: the shared second is judged by the worst future (max), you count a share; futures are joint scenes of all actors; follow-ups only change the speed on the same path; cars. Ablation (closed-loop simulation): one plan for all futures, i.e. your old risk, 12.80 % collisions and 55.9 m progress; contingency planner 7.93 % and 62.7 m. It needs futures that are 'diverse' and include 'low likelihood events'."
+    },
+    {
+     "title": "RACP: Risk-Aware Contingency Planning with Multi-Modal Predictions",
+     "authors_year_venue": "Mustafa, Jarne Ornia, Kober, Alonso-Mora; 2024, IEEE Transactions on Intelligent Vehicles (preprint)",
+     "url": "https://arxiv.org/abs/2402.17387",
+     "idea": "[read] Algorithm 1: sample shared plans up to the branching time, drop those whose risk over all modes exceeds 5 %, then take the cheapest follow-up for every mode; sum weighted by a belief that is updated from observations.",
+     "relation": "Same two-stage sampling as yours and nearly your T1: branching time 1.2 s of a 3.2 s horizon, 2.4 s of 5.0 s in a second scene. Warns that a wrong branching time can make the vehicle choose the wrong branch and collide."
+    },
+    {
+     "title": "Contingency planning over probabilistic obstacle predictions for autonomous road vehicles",
+     "authors_year_venue": "Hardy, Campbell; IEEE T-RO 29(4):913-929, 2013",
+     "url": "https://search.isc.ac/inventory/49/20060.htm",
+     "idea": "[second-hand, as described in LookOut; abstract only as search snippet] An initial shared section, then a set of branches that can be taken from its end.",
+     "relation": "Earliest version found. Cite it as the origin of 'commit first, branch later'."
+    },
+    {
+     "title": "A Non-Conservatively Defensive Strategy for Urban Autonomous Driving",
+     "authors_year_venue": "Zhan, Liu, Chan, Tomizuka; IEEE ITSC 2016, pp. 459-464",
+     "url": "https://www.cs.cmu.edu/~cliu6/files/itsc16.pdf",
+     "idea": "[read] Shared short-term motion T1 = 0.5 s, then one long-term motion per case (pass / yield), horizon 4 s, cost weighted by case probability, collision constraints in every case.",
+     "relation": "Your T1 idea with two cases; the decision is postponed until it has to be made."
+    },
+    {
+     "title": "Contingency Games for Multi-Agent Interaction",
+     "authors_year_venue": "Peters et al.; IEEE RA-L 2024",
+     "url": "https://arxiv.org/abs/2304.05483",
+     "idea": "[read] The belief is fixed before a branching time t_b and certain after it. t_b = 1 is planning with the most likely guess, t_b = T one conservative plan. Example: jaywalking pedestrian.",
+     "relation": "Theory of your T1. A t_b that is too small 'can be overly optimistic and can lead to unsafe behavior'. Contingent planners failed in under 1 % of the runs, but the gain over the conservative plan 'relies on a dynamic branching time estimate'. Rule: first time the predicted belief is almost certain, maximum over all hypotheses."
+    },
+    {
+     "title": "A Robust Scenario MPC Approach for Uncertain Multi-Modal Obstacles",
+     "authors_year_venue": "Batkovic, Rosolia, Zanon, Falcone; IEEE Control Systems Letters 5(3):947-952, 2021",
+     "url": "https://iris.imtlucca.it/bitstream/20.500.11771/15690/1/20-0440_03_MS.pdf",
+     "idea": "[read] Pedestrian either crosses or walks on. Inputs of two modes must be equal until their reachable sets no longer overlap (Prop. 1), then they may differ; expected cost, constraints robust in all modes.",
+     "relation": "Closest work with a pedestrian, but for a car. Gives a rule to compute T1 instead of guessing it."
+    },
+    {
+     "title": "Reachability-Based Contingency Planning against Multi-Modal Predictions with Branch MPC",
+     "authors_year_venue": "Bouzidi, Derajic, Goehring, Reichardt; 2025, arXiv",
+     "url": "https://arxiv.org/abs/2502.02550",
+     "idea": "[read] Computes the maximum feasible decision postponing time: the last step up to which one motion still leaves every branch reachable.",
+     "relation": "The time view of 'unavoidable': per case, the latest moment at which a reaction still works, compared with T1. A continuous alternative to your yes/no test."
+    },
+    {
+     "title": "Branch-Stochastic Model Predictive Control for Motion Planning under Multi-Modal Uncertainty with Scenario Clustering",
+     "authors_year_venue": "Xing, Chaudhari, Leibold, Wollherr, Buss; 2026, arXiv",
+     "url": "https://arxiv.org/abs/2605.22600",
+     "idea": "[read] Branching time from the distance between the predicted trajectories, maximum over all pairs of modes.",
+     "relation": "The ablation with a fixed branching time of 2 steps commits too early and behaves unsafely. Direct warning against a T1 that is too short."
+    },
+    {
+     "title": "Interactive multi-modal motion planning with Branch Model Predictive Control",
+     "authors_year_venue": "Chen, Rosolia, Ubellacker, Csomay-Shanklin, Ames; RA-L 2022 (arXiv 2021)",
+     "url": "https://arxiv.org/abs/2109.05128",
+     "idea": "[read] Scenario tree over a finite set of policies of the other agent, with a feedback plan over the tree. Tested on a Unitree A1 with vx, vy and yaw rate as commands.",
+     "relation": "The only legged example of the idea that I found. Side steps are allowed but cost much more. The other agent is one teleoperated quadruped, no people."
+    },
+    {
+     "title": "Probabilistic Collision State Checker for Crowded Environments",
+     "authors_year_venue": "D. Althoff, M. Althoff, Wollherr, Buss; ICRA 2010, pp. 1492-1498",
+     "url": "https://archive.air.in.tum.de/Main/Publications/Althoff2010b.pdf",
+     "idea": "[read] PCS(s) = 1 - max_u P(survive | u): the best single manoeuvre against the whole distribution of futures. Classical inevitable collision states forbid too much in crowds.",
+     "relation": "Same ingredients, other order: they choose one manoeuvre for all cases, you choose one per case. PCS is therefore never smaller than your share. Its finite manoeuvre set errs on the safe side, like yours."
+    },
+    {
+     "title": "Inevitable Collision States: a Probabilistic Perspective",
+     "authors_year_venue": "Bautin, Martinez-Gomez, Fraichard; ICRA 2010, pp. 4022-4027",
+     "url": "https://hal.archives-ouvertes.fr/inria-00546366v1",
+     "idea": "[snippet only; every copy I tried was unreachable] Probabilistic version of inevitable collision states; the snippets speak of the 'minimum collision probability' over trajectories.",
+     "relation": "Probably the same order as PCS, not yours. Not verified; read it before any novelty claim."
+    },
+    {
+     "title": "Relaxing the Inevitable Collision State Concept (passive motion safety)",
+     "authors_year_venue": "Bouraine, Fraichard, Salhi; IROS 2011, pp. 2985-2991",
+     "url": "https://typeset.io/pdf/relaxing-the-inevitable-collision-state-concept-to-address-2yso5ul4k5.pdf",
+     "idea": "[read] Weaker guarantee: if a collision is inevitable, the robot is at rest. Quotes a result that in the plane collision-free motion among arbitrarily moving objects is guaranteed only if the robot's top speed is a multiple of theirs.",
+     "relation": "Names the failure you see: your robot satisfied passive safety and was hit anyway. Also tells you that zero contacts cannot be guaranteed for a robot slower than the people."
+    },
+    {
+     "title": "Safe Occlusion-aware Autonomous Driving via Game-Theoretic Active Perception",
+     "authors_year_venue": "Zhang, Fisac; RSS 2021 (venue from memory)",
+     "url": "https://arxiv.org/abs/2105.08169",
+     "idea": "[only the related-work passage read] 'the passive safety is a weak guarantee since other traffic participants may inevitably collide with the stopped autonomous vehicle'.",
+     "relation": "Citable support for not treating standing still as safe."
+    },
+    {
+     "title": "HU2NUT: Human-Aware Humanoid Navigation Over Uneven Terrain via Hierarchical Deep Reinforcement Learning",
+     "authors_year_venue": "Zhu, Gu, Kurniawan, Hayashibe; arXiv, 8 Dec 2026",
+     "url": "https://arxiv.org/abs/2612.12609",
+     "idea": "[read] Unitree G1 at up to 0.5 m/s among people at up to 1.0 m/s, simulation and real robot. The learned policy cannot step back or sideways.",
+     "relation": "The same robot and the same failure. Pedestrian-into-robot contacts and grazes dominate; 30 of 37 and 26 of 33 colliding robots had braked to standstill less than 2 s before. Cause given: speed asymmetry. Remedy suggested: lateral and backward velocities, which you already have."
+    },
+    {
+     "title": "Effect of Planning Period on MPC-based Navigation for a Biped Robot in a Crowd",
+     "authors_year_venue": "Ciocca, Wieber, Fraichard; IROS 2019",
+     "url": "https://typeset.io/pdf/effect-of-planning-period-on-mpc-based-navigation-for-a-2y5cku7q4j.pdf",
+     "idea": "[read] Simulated biped with fall avoidance and passive safety at 0.5 m/s, crowd that never reacts, replanning every 0.1, 0.4 or 0.8 s.",
+     "relation": "Closest biped setting with people who never give way. No contingency term. Shows how much the planning period matters."
+    },
+    {
+     "title": "Optimal-Horizon Social Robot Navigation in Heterogeneous Crowds",
+     "authors_year_venue": "Shi et al.; arXiv, Feb 2026",
+     "url": "https://arxiv.org/abs/2603.00507",
+     "idea": "[results read] Learns the planning horizon and which people cooperate.",
+     "relation": "Yardstick for people who never cooperate (20 of 20): collisions ORCA 24.4 %, social force 72.4 %, DS-RNN 42.4 %, GST-RL 10.0 %, their own 11.6 %."
+    },
+    {
+     "title": "CoCoNav: Conformal Control for Safe Robot Navigation in Crowds",
+     "authors_year_venue": "Guo et al.; arXiv, Aug 2026",
+     "url": "https://arxiv.org/abs/2608.07751",
+     "idea": "[read] Checks the nominal plan; if it fails, tries a finite library of hold, slow and straight or turning brake manoeuvres; logs when nothing can be certified. Quadruped with a Mid-360.",
+     "relation": "Finite reaction library like yours, but only as a fallback after planning, and it ends in braking. Only 10 trials per cell."
+    },
+    {
+     "title": "Contingency Constrained Planning with MPPI within MPPI",
+     "authors_year_venue": "Jung, Estornell, Everett; L4DC 2025",
+     "url": "https://arxiv.org/abs/2412.09777",
+     "idea": "[read] Nested sampling: a nominal plan costs infinity if from one of its states no contingency reaches a safe set within a given number of steps.",
+     "relation": "Engineering pattern for nested rollouts on a mobile robot. Hard rule instead of a share."
+    },
+    {
+     "title": "Improving Automated Driving through POMDP Planning with Human Internal States",
+     "authors_year_venue": "Sunberg, Kochenderfer; arXiv 2005.14549 (v2 2022)",
+     "url": "https://arxiv.org/abs/2005.14549",
+     "idea": "[read] QMDP is the best plan if everything becomes known after the current step: 'overly optimistic and thus systematically suboptimal', but useful in many domains.",
+     "relation": "Exactly the assumption 'after T1 the intention is known'. It gives no reason to gather information and none to leave a margin."
+    },
+    {
+     "title": "Real Time Crowd Navigation from First Principles of Probability Theory",
+     "authors_year_venue": "Trautman, Patel; ICAPS 2020",
+     "url": "https://cdn.aaai.org/ojs/6741/6741-40-9970-1-10-20200522.pdf",
+     "idea": "[read] Robots that model people independently of themselves freeze 'or take unnecessary and possibly unsafe evasive maneuvers'.",
+     "relation": "Freezing robot problem. Its remedy, cooperation, cannot help in your crossing scene, where the simulated people really ignore the robot. Warns that extra evading can cause contacts too."
+    },
+    {
+     "title": "Autonomous Navigation in Dynamic Social Environments using Multi-Policy Decision Making",
+     "authors_year_venue": "Mehta, Ferrer, Olson; IROS 2016",
+     "url": "https://april.eecs.umich.edu/media/pdfs/mehta2016iros.pdf",
+     "idea": "[read] Forward simulation of three policies (Go-Solo, Follow, Stop) over 3 s at 3 Hz; the best one is executed.",
+     "relation": "One policy for all samples, so the order of your old risk term, not of the new one."
+    },
+    {
+     "title": "Learning Social Robot Navigation By Sensing Human Legs",
+     "authors_year_venue": "Vaglio et al.; arXiv, Jul 2026",
+     "url": "https://arxiv.org/abs/2607.27922",
+     "idea": "[read] Separates active contacts (robot faster than 0.1 m/s, person in front) from passive ones.",
+     "relation": "Use such a split in your reports. DWA there: 0.9 % active collisions, but 20.1 % timeouts."
+    },
+    {
+     "title": "SIPP: Safe Interval Path Planning for Dynamic Environments",
+     "authors_year_venue": "Phillips, Likhachev; ICRA 2011, pp. 5628-5635",
+     "url": "https://publications.ri.cmu.edu/sipp-safe-interval-path-planning-for-dynamic-environments",
+     "idea": "[abstract only] Time-optimal search over free time intervals; the obstacle trajectories are known.",
+     "relation": "Not for unknown intentions. Fits as the oracle behind your 'best possible' grid."
+    },
+    {
+     "title": "Robot Navigation in Dynamic Environments using Acceleration Obstacles",
+     "authors_year_venue": "Stern, Shiller; arXiv 2025",
+     "url": "https://arxiv.org/abs/2504.13637",
+     "idea": "[snippet only] Velocity obstacles extended by the robot's acceleration limits.",
+     "relation": "Nearest hit for 'velocity obstacles with response delay'. I found no paper that adds a sensing or reaction delay; your rollout with lag already covers more."
+    }
+   ],
+   "novelty": "Not new as a planning principle; do not claim it.\n\nWhich paper already does it: LookOut (ICCV 2021), Eq. 13. Commit for 1 s, then assume the future is known, take the best follow-up per future, weight by probability. With a 0/1 contact cost this is your share of unavoidable cases. RACP (2024) does the same by two-stage sampling with a branching time of 1.2 s. Older: Zhan 2016 (T1 = 0.5 s) and Hardy & Campbell 2013 (known to me only second-hand). The assumption 'known after T1' is the QMDP approximation, and T1 is called branching time or decision postponing time. Another tree with one branch per hypothesis: https://arxiv.org/abs/2302.00116.\n\nI found no paper that literally reports 'the share of cases without any avoiding reaction' as its safety number. One unverified lead: a search summary says the review by Dahl et al. (IEEE T-IV 2019, https://research.chalmers.se/en/publication/516384) discusses a probability of unavoidable collision. I could not open it.\n\nHow it relates to safety theory (my derivation; it holds because `trapped` only starts from cases that touch when the robot goes on):\nold: sum_c w_c [contact if it goes on]\n>= PCS 2010: min_r sum_c w_c [contact with r]\n>= yours: sum_c w_c min_r [contact with r].\nSo for the same cases and the same contact test, your number is the optimistic bound and the plain contact share is the pessimistic one.\n\nWhat I did not find in about 40 searches: this idea for a robot that is slower than the people, with side and back steps as reactions, where standing still counts as failure. The nearest are Branch MPC on a quadruped (other agent: a robot) and HU2NUT on the G1 (no contingency, no side or back steps, names them as future work). That leaves room for an empirical contribution at most: how much contacts and falls of a G1 drop with these reactions. So far that would be simulation only.\n\nNot readable for me: Bautin 2010, Hardy & Campbell 2013, Althoff 2012 (Autonomous Robots), and the ISO texts.",
+   "numbers": [
+    "HOW TO READ: [read] = I opened the text; [extract] = page read through an automatic extraction tool; [snippet] = search result only; [second-hand] = quoted in a text I read; [mine] = my arithmetic.",
+    "Indoor walking speed: mean 1.34 m/s (SD 0.25) and 1.29 m/s (SD 0.33), 558 and 1682 trajectories in a university corridor, people not informed. https://arxiv.org/abs/1210.2838 [read]",
+    "Free speed in a laboratory corridor: 1.55 +/- 0.18 m/s, 42 participants. https://arxiv.org/abs/1207.5929 [read]",
+    "Passers-by near a real G1 in corridors and at a cafeteria: mostly 0.75-1.4 m/s. https://arxiv.org/abs/2612.12609 [read]",
+    "So your walkers at 1.0 and 1.2 m/s are realistic and rather slow. Mean plus one SD is about 1.6 m/s, the same value ISO 13855 uses. [mine]",
+    "ISO 13855: S = K*T + C, K = 1.6 m/s for a walking person, 2.0 m/s for hand or arm. https://arxiv.org/abs/2608.02809 [read]. The 1.6 m/s may be used above 0.5 m separation; C = 1200 mm for a floor-mounted sensor or a beam at one height. https://pmc.ncbi.nlm.nih.gov/articles/PMC5117641 [extract]. This describes the older edition; a 2024 edition is current. https://www.iso.org/standard/80590.html [snippet]",
+    "ISO/TS 15066 speed and separation monitoring: distance >= path of the person during reaction plus stopping time + path of the robot during reaction + path of the robot while stopping + C + sensor and robot position uncertainty. Without measured human speed, 1.6 m/s is assumed. https://pmc.ncbi.nlm.nih.gov/articles/PMC5117641 [extract]",
+    "ISO 13482: I found no numerical separation distance or approach speed. The ISO page excludes robots faster than 20 km/h and says no exhaustive, internationally recognised injury limits existed in 2014. https://www.iso.org/standard/53820.html [snippet]. A second edition is at the final draft stage. https://www.iso.org/standard/83498.html [snippet]",
+    "ISO 25785-1 (robots with actively controlled stability, including bipeds) is only a committee draft. https://www.iso.org/standard/91469.html [snippet]",
+    "Real G1 EDU: mechanical stop 0.3-1.0 s, worst-case response about 1.1 s in total. After a forced communication loss it stood still within 0.5-1.3 s in 12 trials without toppling. The stop time has a lower bound that depends on the gait phase. https://arxiv.org/abs/2608.02809 [read]",
+    "ISO 13855 distance with that response time: 1.6*1.1 = 1.76 m, with C = 1.2 m about 3.0 m, plus the robot's own path. Not achievable among passers-by. The formula also assumes that a stopped machine is harmless. [mine]",
+    "G1 in simulation, people up to 1.0 m/s: collisions 2.5 +/- 0.3 % (run gait) and 3.0 +/- 0.7 % (walk gait); DWA 8.9 and 9.0 %. Corridor 1.8-2.5 m wide with 1-3 people walking to and fro at 1.0 m/s: 15.4 %. https://arxiv.org/abs/2612.12609 [read]",
+    "Who hits whom there (run/walk): 16 of 37 and 16 of 33 are person into robot, 8 and 9 grazes, 11 and 5 robot into person, 2 and 2 head-on, 0 and 1 crossing. In 10 of those 11 and 3 of those 5 robot-into-person cases the commanded speed was zero and the body moved at 0.1-0.4 m/s while turning on the spot. https://arxiv.org/abs/2612.12609 [read]",
+    "Top speed 0.5 -> 1.0 m/s on that G1: success 95.7 -> 96.9 % and 94.7 -> 96.6 %, but falls double (0.13 -> 0.27 %, 0.33 -> 0.73 %). https://arxiv.org/abs/2612.12609 [read]",
+    "Real G1 among virtual people: collisions with people in 3 of 65 and 11 of 73 episodes (4 and 12 including obstacles). In real crowds: 34 geometric contacts (centres closer than 0.6 m, bodies still an estimated 5-15 cm apart), in 13 of them the robot had already stopped. 0.4-0.7 s from scan to response; lidar sway 5.9 cm RMS. https://arxiv.org/abs/2612.12609 [read]",
+    "Simulated biped at 0.5 m/s, 8 people who never react: 46, 74 and 324 collisions in 900 runs when replanning every 0.1, 0.4 and 0.8 s (5.1, 8.2, 36 %); 16 people: 235, 289, 557. https://typeset.io/pdf/effect-of-planning-period-on-mpc-based-navigation-for-a-2y5cku7q4j.pdf [read]",
+    "How early people react (1): with a robot crossing at 1.4 m/s they adapt only if the predicted miss distance is below 1 m; closest approach 0.83 +/- 0.27 m; they gave way in 58 % of 243 trials. Between two people, who goes first is predictable with 95 % confidence 2.5 m before the crossing (cited there). Seven informed volunteers. https://arxiv.org/abs/1609.07955 [read]",
+    "How early people react (2): in a public underpass with cleaning robots, 96 % (phone users 89 %) of those who changed their path began more than 1.2 m away. https://arxiv.org/abs/2508.13699 [read]",
+    "How early people react (3): around a standing person, evading starts at 0.9-2.0 m in one study and 1.5-2.5 m in another. https://arxiv.org/abs/1905.06173 [second-hand]",
+    "How early people react (4): robot head-on at 0.5 m/s, people at 1.03 +/- 0.07 m/s: smallest distance 0.66 +/- 0.18 m, no collision. The onset is given as 'approximately 1.5 m in the AP direction'; it is unclear whether that is the gap to the robot. https://pmc.ncbi.nlm.nih.gov/articles/PMC12077734/ [extract]",
+    "How often they do not react: of 498 passers-by 9 % never looked at the robot, 8 % used a phone, 45-50 % did not change their path (some had no need to). https://arxiv.org/abs/2508.13699 [read]. In a train station about one third ignored the robot and one in four evaded. https://link.springer.com/article/10.1007/s12369-022-00894-x [second-hand]",
+    "When neighbouring velocity cases can be told apart, using the track covariance in /home/user/G1/realtime/tests/test_people.py (sigma 0.063 m, 0.17 m/s): they differ by 0.25 m/s, so the positions are 2 sigma apart after 0.72 s and 3 sigma after 1.07 s. A person who stops or turns round (difference 1 m/s or more) after 0.2-0.3 s at most. Sensing and command delay come on top. [mine]",
+    "One case more or less changes the score at W = 40 by 2.6 (inner ring), 2.1 (outer ring) or 12 (centre), in metres of progress. [mine]",
+    "95 % intervals: 5/200 = 2.5 % (0.8-5.7), 7/200 = 3.5 % (1.4-7.1), 6/40 = 15 % (5.7-29.8), 7/40 = 17.5 % (7.3-32.8). [mine]"
+   ],
+   "advice": "Based on reading and arithmetic; I ran no planner, simulation or test. planner.cpp was being edited while I read it (623 lines, uncommitted), so I refer to names, not lines. Everything is simulation.\n\n1. KEEP THE DESIGN. LookOut's ablation is your change: from one plan for all futures to one follow-up per future, collisions fell from 12.80 to 7.93 % and progress rose. Already right in the working tree: reactions start from the state after `commit`; a way out must not lead into another person's expected path; no 0.6 discount inside `trapped`; every reaction is also a candidate, so the way out can really be chosen.\n\n2. REPLACE THE YES/NO TEST BY A GRADED COST. This is the most useful change. QMDP-type planning sees no harm in waiting until the last moment, and a step cost gives no reason to keep more than `person_gap` = 0.10 m.\n- Your own grid shows it (/tmp/claude-0/s/952302915169/scratchpad/ped/grid/shown.txt, g40, person 1.2 m/s, start 0.9 m before the line): gaps of 0.09-0.11 m for distances 1.4-3.6 m, where 0.15-0.76 m was possible.\n- 0.10 m is thin for a real G1: 5.9 cm RMS sway is already 12 cm at 2 sigma.\n- Proposal: per case, the smallest gap of the best reaction; cost 1 at 0.10 m or less, falling to 0 at about 0.30 m. The 0.30 is my guess.\n- Cases that pass closely without contact must then enter `open` too.\n- It also removes most of the jumps of 2.1-2.6 per case.\n\n3. T1 IS THE CRITICAL PARAMETER. A fixed value that was too short was unsafe (Xing 2026) or lost the advantage (Contingency Games). Published: 0.5 s, 1 s, 1.2 s, 2.4 s.\n- Your 1.08 s is close to my 3-sigma time for neighbouring cases, before delay. I would not go below about 0.9 s (2 sigma plus 0.2 s delay, the delay being a guess).\n- Better: compute it from the tracker's covariance as k*sqrt(2)*sigma_p/dv + delay.\n- On the real robot, measure the delay first; HU2NUT had 0.4-0.7 s from scan to response.\n\n4. CHECK THE HORIZON (guess, worth one run). Two dips in g40 lie where the person reaches the line near the end of `dynamic_horizon` = 4.2 s: 0.33 m at 0.8 m/s (-1.6 / 3.6 m, arrival 4.5 s, 1.90 m possible) and 0.09 m at 1.2 m/s (-1.2 / 4.4 m, arrival 3.7 s, 1.28 m possible). Try about 5.4 s. By my hand estimate, stepping sideways or back out of the middle of a person's line takes about 3 s, and you have 3.1 s after T1.\n\n5. STANDING IS NOT SAFE. The 0.6 for standing in the old risk term is harmless while W decides. But when all commands are equally trapped, that term decides, and it favours standing on the line. Drop it, or use it only when nobody is approaching. Also make turning on the spot expensive when somebody is within about 0.5 m: in HU2NUT most robot-into-person contacts happened with zero commanded speed during such a turn, and your footprint reaches 0.395 m to the front but 0.31 m to the back.\n\n6. CONTACT BEFORE T1. LookOut takes the worst future here, you take the share. I would keep the share: when every command has some risk, a maximum no longer ranks them. Change it only if contacts before T1 remain.\n\n7. 'TURNS ROUND' AND 'STOPS'. The theory needs such cases, and none of your 13 covers them for a walker at 1 m/s. Use small weights: at W = 40, a weight of 0.05 costs 2 m of progress and could make the robot run from everybody. In LookOut, realistic probabilities beat equal weights (7.93 against 9.15 % collisions). Test for freezing in `crowd`.\n\n8. HYSTERESIS. The smoothness term compares vx and wz with the measured velocity; vy is missing, and so is the previous command. Add both, otherwise the robot can alternate between left and right.\n\n9. DO NOT PAY FOR IT WITH PLANNING RATE. For the simulated biped, replanning every 0.4 instead of 0.1 s raised collisions from 46 to 74 of 900, every 0.8 s to 324.\n\n10. BLIND-CORNER LIMIT AS A SOFT COST. No paper found on this. HU2NUT supports the direction (more speed, more success) but shows the price (falls doubled). `w_haste` = 8 makes 0.3 m/s above the limit cost 2.4, i.e. a 6 % share at W = 40, which looks reasonable. Count falls separately.\n\n11. EVALUATION.\n- Report person-into-robot, robot-into-person and falls separately (contact speed threshold 0.1 m/s, as in HU2NUT and LegNav).\n- Do not aim at zero: published simulated rates with slow robots or people who never give way run from 2.5 to 72 %. Your bench (2.5 %) is at the good end, the full simulation (15 %) is not. Setups differ, so this is only a rough guide.\n- 40 runs cannot separate 15 % from 6 %. Use the same fresh seeds for old and new, 200 or more.\n- Add walkers at 1.4 and 1.6 m/s, and a scene where about one third ignore the robot and the others react from 1-2.5 m. Your third walker, who stops at 0.9 m, reacts late compared with real people.\n- Log the old contact share and the new share next to the contacts that really happen. That shows whether W and T1 are right.\n\nMy files are in /tmp/claude-0/s/952302915169/scratchpad/design/literature/ (papers as text, t1.py, ci.py). I changed nothing else and used no memory notes."
+  }
+ }
+}

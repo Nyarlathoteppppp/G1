@@ -1,0 +1,8 @@
+cyclonedds 0.10.5, domain 1, interface lo, shadow mode: no_live_flag, no_confirmation, robot_not_registered
+1798060710.665855 [1]     python: selected interface "lo" is not multicast-capable: disabling multicast
+[20118.249] shadow: no_live_flag, no_confirmation, robot_not_registered, supervisor_not_active, robot_state_stale, fsm_unknown, remote_offline, start_latched
+[20118.269] shadow: no_live_flag, no_confirmation, robot_not_registered, supervisor_not_active, robot_state_stale, fsm_unknown, remote_offline
+[20119.849] shadow: no_live_flag, no_confirmation, robot_not_registered, supervisor_not_active, fsm_unknown
+[20119.879] shadow: no_live_flag, no_confirmation, robot_not_registered, supervisor_not_active
+[20127.413] shadow: no_live_flag, no_confirmation, robot_not_registered
+{"counts": {"imu": 4593, "imu_not_forwarded": 200, "imu_lost": 0, "low_state": 1151, "sport_state": 461, "scan": 228, "points_dropped": 45600, "scan_not_forwarded": 7, "scan_lost": 0}, "errors": {}, "commands": 1226, "rejected": 1226, "sent": 0, "rpc_failures": 0, "loop_ms_max": 21.73, "stream_skew_ms": 21.39, "drift_ppm": -18.5}

@@ -1,0 +1,33 @@
+--- /home/user/G1/realtime/cpp/include/g1rt/local_map.hpp	2026-12-23 15:20:08.505458370 +0000
++++ src/cpp/include/g1rt/local_map.hpp	2026-12-23 15:51:45.323302551 +0000
+@@ -34,6 +34,7 @@
+   double max_slope = 0.27;            // tan of the steepest walkable slope
+   double obstacle_hold = 0.4;         // fresh returns block for this long even without evidence [s]
+   int min_recent_hits = 2;
++  bool keep_confirmed = false;
+ 
+   // Moving objects.
+   double cluster_gap = 0.25;          // [m]
+--- /home/user/G1/realtime/cpp/src/local_map.cpp	2026-12-23 15:20:08.505204979 +0000
++++ src/cpp/src/local_map.cpp	2026-12-23 15:51:45.323056286 +0000
+@@ -232,8 +232,9 @@
+       if (odds[z] >= cfg_.occupied) continue;
+       occupied_[q] &= ~bit;
+       if (odds[z] >= 0.f) continue;
+-      known_[q] &= ~bit, fresh_[q] &= ~bit;
+       const size_t k = q * kLevels + size_t(z);
++      if (cfg_.keep_confirmed && recent_[k] >= cfg_.min_recent_hits && now - last_hit_[k] <= float(cfg_.obstacle_hold)) continue;
++      known_[q] &= ~bit, fresh_[q] &= ~bit;
+       count_[k] = 0, zmean_[k] = 0.f, recent_[k] = 0, last_hit_[k] = kNever;
+       ++st.cleared;
+       auto unwrap = [](int a, int base, int m) { return base + ((a - base) & (m - 1)); };  // torus -> world index
+--- /home/user/G1/realtime/cpp/src/bind_local_map.cpp	2026-12-23 15:20:08.505619510 +0000
++++ src/cpp/src/bind_local_map.cpp	2026-12-23 15:51:45.323369927 +0000
+@@ -43,6 +43,7 @@
+       .def_readwrite("drop_height", &LocalMapConfig::drop_height)
+       .def_readwrite("max_slope", &LocalMapConfig::max_slope)
+       .def_readwrite("obstacle_hold", &LocalMapConfig::obstacle_hold)
++      .def_readwrite("keep_confirmed", &LocalMapConfig::keep_confirmed)
+       .def_readwrite("min_recent_hits", &LocalMapConfig::min_recent_hits)
+       .def_readwrite("cluster_gap", &LocalMapConfig::cluster_gap)
+       .def_readwrite("min_cluster_points", &LocalMapConfig::min_cluster_points)

@@ -1,0 +1,15 @@
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+Using Python 3.12.3 environment at: venv312b
+Resolved 8 packages in 282ms
+   Building cyclonedds==0.10.5
+      Built cyclonedds==0.10.5
+Prepared 1 package in 3.55s
+Installed 8 packages in 32ms
+ + click==8.5.1
+ + cyclonedds==0.10.5
+ + markdown-it-py==4.4.0
+ + mdurl==0.1.2
+ + numpy==2.5.5
+ + pygments==2.21.1
+ + rich==15.0.0
+ + rich-click==1.9.9

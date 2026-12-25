@@ -1,0 +1,6 @@
+
+thing 0.05 m in front of the upper face (y = 2.06), robot at [-0.25  0.02]: approaching, standing place [-0.2  1. ] -> behind the wall; four pictures of the wall later: [] things left [1, 2]
+thing 0.09 m in front of the upper face (y = 2.06), robot at [-0.25  0.02]: approaching, standing place [-0.2   1.04] -> behind the wall; four pictures of the wall later: [] things left [1, 2]
+thing 0.14 m in front of the upper face (y = 2.06), robot at [-0.25  0.02]: approaching, standing place [-0.2   1.09] -> behind the wall; four pictures of the wall later: [] things left [1, 2]
+.
+1 passed in 44.27s

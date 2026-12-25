@@ -1,0 +1,13 @@
+# Real-time system, tested with CPython 3.12. The adapter process and the LingBot processes have environments of their own,
+# see docs/realtime/g1-adapter.md and docs/realtime/notes/lingbot-local-bridge.md.
+numpy==2.5.5
+scipy==1.18.1
+opencv-python-headless==5.1.0.95
+websockets==17.4
+pybind11==3.1.0          # build only
+# Simulation, recordings and tests; not needed on the robot.
+mujoco==4.2.0
+rosbags==0.11.11
+zarr==3.4.2
+pyyaml==6.0.5
+pytest==9.2.0

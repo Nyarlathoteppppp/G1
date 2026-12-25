@@ -1,0 +1,2 @@
+run.bag: 48 s; far obstacles on ground that was free: cells per second P50/P95/max 40/63/69, different cells 239, later seen from within 4.5 m: solid 145, free 11
+  known earlier by P50/P95 [12.8 28.8] s

@@ -1,0 +1,4 @@
+tie gradient max rel err 5.837492689384358e-11
+prior gradient max rel err 0.029767292828275334 (rotation block uses the small-angle Jacobian I, so a few % is expected at 0.2 rad)
+prior gradient max rel err at realistic 0.01 rad 0.0014219838535256485
+point-plane Jacobian max abs err 3.4936440789223866e-06

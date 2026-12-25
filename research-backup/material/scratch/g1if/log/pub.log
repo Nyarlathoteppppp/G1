@@ -1,0 +1,645 @@
+1798035618.552191 [3]     python: config: Domain/General/MulticastRecvNetworkInterfaceAddresses/#text: preferred {}
+1798035618.552215 [3]     python: config: Domain/General/Interfaces/NetworkInterface[@autodetermine]: false {}
+1798035618.552218 [3]     python: config: Domain/General/Interfaces/NetworkInterface[@name]: lo {0}
+1798035618.552219 [3]     python: config: Domain/General/Interfaces/NetworkInterface[@address]:  {}
+1798035618.552220 [3]     python: config: Domain/General/Interfaces/NetworkInterface[@priority]: default {}
+1798035618.552221 [3]     python: config: Domain/General/Interfaces/NetworkInterface[@prefer_multicast]: false {}
+1798035618.552222 [3]     python: config: Domain/General/Interfaces/NetworkInterface[@presence_required]: true {}
+1798035618.552223 [3]     python: config: Domain/General/Interfaces/NetworkInterface[@multicast]: default {}
+1798035618.552224 [3]     python: config: Domain/General/ExternalNetworkAddress/#text: auto {}
+1798035618.552225 [3]     python: config: Domain/General/ExternalNetworkMask/#text: 0.0.0.0 {}
+1798035618.552226 [3]     python: config: Domain/General/AllowMulticast/#text: default {}
+1798035618.552227 [3]     python: config: Domain/General/MulticastTimeToLive/#text: 32 {}
+1798035618.552228 [3]     python: config: Domain/General/DontRoute/#text: false {}
+1798035618.552229 [3]     python: config: Domain/General/Transport/#text: udp {}
+1798035618.552230 [3]     python: config: Domain/General/EnableMulticastLoopback/#text: true {}
+1798035618.552231 [3]     python: config: Domain/General/MaxMessageSize/#text: 14720 B {}
+1798035618.552232 [3]     python: config: Domain/General/MaxRexmitMessageSize/#text: 1456 B {}
+1798035618.552233 [3]     python: config: Domain/General/FragmentSize/#text: 1344 B {}
+1798035618.552233 [3]     python: config: Domain/General/RedundantNetworking/#text: false {}
+1798035618.552234 [3]     python: config: Domain/General/EntityAutoNaming/#text: empty {}
+1798035618.552236 [3]     python: config: Domain/General/EntityAutoNaming[@seed]: 916699859 3490025270 1012655734 1726090121 252716047 1885177994 2792981451 4188887808 {}
+1798035618.552238 [3]     python: config: Domain/Sizing/ReceiveBufferSize/#text: 1 MiB {}
+1798035618.552239 [3]     python: config: Domain/Sizing/ReceiveBufferChunkSize/#text: 128 KiB {}
+1798035618.552240 [3]     python: config: Domain/Compatibility/StandardsConformance/#text: lax {}
+1798035618.552241 [3]     python: config: Domain/Compatibility/ExplicitlyPublishQosSetToDefault/#text: false {}
+1798035618.552242 [3]     python: config: Domain/Compatibility/ManySocketsMode/#text: single {}
+1798035618.552242 [3]     python: config: Domain/Compatibility/AssumeRtiHasPmdEndpoints/#text: false {}
+1798035618.552243 [3]     python: config: Domain/Discovery/Tag/#text:  {}
+1798035618.552244 [3]     python: config: Domain/Discovery/ExternalDomainId/#text: 3 {}
+1798035618.552245 [3]     python: config: Domain/Discovery/DSGracePeriod/#text: 30 s {}
+1798035618.552246 [3]     python: config: Domain/Discovery/Peers/Peer[@Address]: 127.0.0.1 {0}
+1798035618.552247 [3]     python: config: Domain/Discovery/ParticipantIndex/#text: auto {0}
+1798035618.552248 [3]     python: config: Domain/Discovery/MaxAutoParticipantIndex/#text: 20 {0}
+1798035618.552249 [3]     python: config: Domain/Discovery/SPDPMulticastAddress/#text: 239.255.0.1 {}
+1798035618.552250 [3]     python: config: Domain/Discovery/SPDPInterval/#text: 30 s {}
+1798035618.552251 [3]     python: config: Domain/Discovery/DefaultMulticastAddress/#text: auto {}
+1798035618.552252 [3]     python: config: Domain/Discovery/Ports/Base/#text: 7400 {}
+1798035618.552253 [3]     python: config: Domain/Discovery/Ports/DomainGain/#text: 250 {}
+1798035618.552254 [3]     python: config: Domain/Discovery/Ports/ParticipantGain/#text: 2 {}
+1798035618.552255 [3]     python: config: Domain/Discovery/Ports/MulticastMetaOffset/#text: 0 {}
+1798035618.552257 [3]     python: config: Domain/Discovery/Ports/UnicastMetaOffset/#text: 10 {}
+1798035618.552258 [3]     python: config: Domain/Discovery/Ports/MulticastDataOffset/#text: 1 {}
+1798035618.552264 [3]     python: config: Domain/Discovery/Ports/UnicastDataOffset/#text: 11 {}
+1798035618.552265 [3]     python: config: Domain/Discovery/EnableTopicDiscoveryEndpoints/#text: false {}
+1798035618.552265 [3]     python: config: Domain/Discovery/LeaseDuration/#text: 10 s {}
+1798035618.552269 [3]     python: config: Domain/Tracing/Category/#text: trace {0}
+1798035618.552270 [3]     python: config: Domain/Tracing/OutputFile/#text: /tmp/claude-0/s/952302915169/scratchpad/g1if/log/pub.log {0}
+1798035618.552271 [3]     python: config: Domain/Tracing/AppendToFile/#text: false {}
+1798035618.552272 [3]     python: config: Domain/Tracing/PacketCaptureFile/#text:  {}
+1798035618.552273 [3]     python: config: Domain/Internal/DeliveryQueueMaxSamples/#text: 256 {}
+1798035618.552274 [3]     python: config: Domain/Internal/PrimaryReorderMaxSamples/#text: 128 {}
+1798035618.552274 [3]     python: config: Domain/Internal/SecondaryReorderMaxSamples/#text: 128 {}
+1798035618.552275 [3]     python: config: Domain/Internal/DefragUnreliableMaxSamples/#text: 4 {}
+1798035618.552276 [3]     python: config: Domain/Internal/DefragReliableMaxSamples/#text: 16 {}
+1798035618.552277 [3]     python: config: Domain/Internal/BuiltinEndpointSet/#text: writers {}
+1798035618.552278 [3]     python: config: Domain/Internal/MeasureHbToAckLatency/#text: false {}
+1798035618.552279 [3]     python: config: Domain/Internal/UnicastResponseToSPDPMessages/#text: true {}
+1798035618.552280 [3]     python: config: Domain/Internal/SynchronousDeliveryPriorityThreshold/#text: 0 {}
+1798035618.552281 [3]     python: config: Domain/Internal/SynchronousDeliveryLatencyBound/#text: inf {}
+1798035618.552282 [3]     python: config: Domain/Internal/MaxParticipants/#text: 0 {}
+1798035618.552282 [3]     python: config: Domain/Internal/AccelerateRexmitBlockSize/#text: 0 {}
+1798035618.552283 [3]     python: config: Domain/Internal/RetransmitMerging/#text: never {}
+1798035618.552284 [3]     python: config: Domain/Internal/RetransmitMergingPeriod/#text: 5 ms {}
+1798035618.552285 [3]     python: config: Domain/Internal/HeartbeatInterval/#text: 100 ms {}
+1798035618.552286 [3]     python: config: Domain/Internal/HeartbeatInterval[@min]: 5 ms {}
+1798035618.552287 [3]     python: config: Domain/Internal/HeartbeatInterval[@minsched]: 20 ms {}
+1798035618.552288 [3]     python: config: Domain/Internal/HeartbeatInterval[@max]: 8 s {}
+1798035618.552289 [3]     python: config: Domain/Internal/MaxQueuedRexmitBytes/#text: 512 KiB {}
+1798035618.552290 [3]     python: config: Domain/Internal/MaxQueuedRexmitMessages/#text: 200 {}
+1798035618.552291 [3]     python: config: Domain/Internal/WriterLingerDuration/#text: 1 s {}
+1798035618.552292 [3]     python: config: Domain/Internal/SocketReceiveBufferSize[@min]: default {}
+1798035618.552293 [3]     python: config: Domain/Internal/SocketReceiveBufferSize[@max]: default {}
+1798035618.552294 [3]     python: config: Domain/Internal/SocketSendBufferSize[@min]: 64 KiB {}
+1798035618.552295 [3]     python: config: Domain/Internal/SocketSendBufferSize[@max]: default {}
+1798035618.552295 [3]     python: config: Domain/Internal/NackDelay/#text: 100 ms {}
+1798035618.552296 [3]     python: config: Domain/Internal/AckDelay/#text: 10 ms {}
+1798035618.552297 [3]     python: config: Domain/Internal/AutoReschedNackDelay/#text: 3 s {}
+1798035618.552298 [3]     python: config: Domain/Internal/PreEmptiveAckDelay/#text: 10 ms {}
+1798035618.552299 [3]     python: config: Domain/Internal/ScheduleTimeRounding/#text: 0 s {}
+1798035618.552300 [3]     python: config: Domain/Internal/DDSI2DirectMaxThreads/#text: 1 {}
+1798035618.552301 [3]     python: config: Domain/Internal/SquashParticipants/#text: false {}
+1798035618.552302 [3]     python: config: Domain/Internal/SPDPResponseMaxDelay/#text: 0 s {}
+1798035618.552302 [3]     python: config: Domain/Internal/LateAckMode/#text: false {}
+1798035618.552303 [3]     python: config: Domain/Internal/RetryOnRejectBestEffort/#text: false {}
+1798035618.552304 [3]     python: config: Domain/Internal/GenerateKeyhash/#text: false {}
+1798035618.552307 [3]     python: config: Domain/Internal/MaxSampleSize/#text: 2147483647 B {}
+1798035618.552308 [3]     python: config: Domain/Internal/WriteBatch/#text: false {}
+1798035618.552309 [3]     python: config: Domain/Internal/LivelinessMonitoring/#text: false {}
+1798035618.552310 [3]     python: config: Domain/Internal/LivelinessMonitoring[@StackTraces]: true {}
+1798035618.552311 [3]     python: config: Domain/Internal/LivelinessMonitoring[@Interval]: 1 s {}
+1798035618.552312 [3]     python: config: Domain/Internal/MonitorPort/#text: -1 {}
+1798035618.552313 [3]     python: config: Domain/Internal/PrioritizeRetransmit/#text: true {}
+1798035618.552314 [3]     python: config: Domain/Internal/UseMulticastIfMreqn/#text: 0 {}
+1798035618.552315 [3]     python: config: Domain/Internal/RediscoveryBlacklistDuration/#text: 0 s {}
+1798035618.552316 [3]     python: config: Domain/Internal/RediscoveryBlacklistDuration[@enforce]: false {}
+1798035618.552317 [3]     python: config: Domain/Internal/MultipleReceiveThreads/#text: default {}
+1798035618.552318 [3]     python: config: Domain/Internal/MultipleReceiveThreads[@maxretries]: 4294967295 {}
+1798035618.552319 [3]     python: config: Domain/Internal/Test/XmitLossiness/#text: 0 {}
+1798035618.552320 [3]     python: config: Domain/Internal/Watermarks/WhcLow/#text: 1 KiB {}
+1798035618.552321 [3]     python: config: Domain/Internal/Watermarks/WhcHigh/#text: 500 KiB {}
+1798035618.552322 [3]     python: config: Domain/Internal/Watermarks/WhcHighInit/#text: 30 KiB {}
+1798035618.552323 [3]     python: config: Domain/Internal/Watermarks/WhcAdaptive/#text: true {}
+1798035618.552324 [3]     python: config: Domain/Internal/BurstSize/MaxRexmit/#text: 1 MiB {}
+1798035618.552325 [3]     python: config: Domain/Internal/BurstSize/MaxInitTransmit/#text: 4294967295 {}
+1798035618.552326 [3]     python: config: Domain/Internal/EnableExpensiveChecks/#text:  [ignored] {}
+1798035618.552328 [3]     python: config: Domain/TCP/NoDelay/#text: true {}
+1798035618.552329 [3]     python: config: Domain/TCP/Port/#text: -1 {}
+1798035618.552329 [3]     python: config: Domain/TCP/ReadTimeout/#text: 2 s {}
+1798035618.552330 [3]     python: config: Domain/TCP/WriteTimeout/#text: 2 s {}
+1798035618.552331 [3]     python: config: Domain/TCP/AlwaysUsePeeraddrForUnicast/#text: false {}
+1798035618.552332 [3]     python: config: Domain[@Id]: 3 {0}
+1798035618.552348 [3]     python: started at 1798035618.06552335 -- 2026-12-23 14:20:18+00:00
+1798035618.552350 [3]     python: udp initialized
+1798035618.556567 [3]     python: interfaces: lo udp/127.0.0.1(q1) eth0 udp/192.0.2.2(q9)
+1798035618.556579 [3]     python: selected interfaces: lo (index 1 priority 2)
+1798035618.556581 [3]     python: selected interface "lo" is not multicast-capable: disabling multicast
+1798035618.556616 [3]     python: ownip: udp/127.0.0.1
+1798035618.556617 [3]     python: extmask: invalid/0 (not applicable)
+1798035618.556618 [3]     python: SPDP MC: udp/239.255.0.1
+1798035618.556618 [3]     python: default MC: udp/239.255.0.1
+1798035618.556619 [3]     python: SSM support included
+1798035618.556736 [3]     python: rtps_init: trying to find a free participant index
+1798035618.556750 [3]     python: socket receive buffer size set to 2097152 bytes
+1798035618.556757 [3]     python: ddsi_udp_create_conn unicast socket 5 port 8160
+1798035618.556760 [3]     python: socket receive buffer size set to 2097152 bytes
+1798035618.556761 [3]     python: ddsi_udp_create_conn unicast socket 6 port 8161
+1798035618.556762 [3]     python: rtps_init: uc ports: disc 8160 data 8161
+1798035618.556767 [3]     python: rtps_init: domainid 3 participantid 1
+1798035618.556769 [3]     python: Unicast Ports: discovery 8160 data 8161
+1798035618.556771 [3]     python: socket receive buffer size set to 2097152 bytes
+1798035618.556776 [3]     python: ddsi_udp_create_conn transmit(uc) socket 7 port 55634
+1798035618.556777 [3]     python: interface lo: transmit port 55634
+1798035618.556788 [3]     python: add_peer_addresses: add udp/127.0.0.1:8160, :8162, :8164, :8166, :8168, :8170, :8172, :8174, :8176, :8178, :8180, :8182, :8184, :8186, :8188, :8190, :8192, :8194, :8196, :8198
+1798035618.556808 [3]     python: ddsi_new_local_orphan_writer(DCPSParticipant/org::eclipse::cyclonedds::builtin::DCPSParticipant)
+1798035618.556822 [3]     python: WRITER 0:0:0:100c2 QOS={user_data=0<>,topic_name="DCPSParticipant",type_name="org::eclipse::cyclonedds::builtin::DCPSParticipant",topic_data=0<>,group_data=0<>,durability=1,durability_service=0:0:1:-1:-1:-1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,lifespan=9223372036854775807,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,ownership_strength=0,presentation=1:0:0,partition={"__BUILT-IN PARTITION__"},transport_priority=0,data_representation=1(0),adlink_writer_data_lifecycle=1}
+1798035618.556828 [3]     python: match_writer_with_readers(wr 0:0:0:100c2) scanning all rds of topic DCPSParticipant
+1798035618.556831 [3]     python: ddsi_new_local_orphan_writer(DCPSTopic/org::eclipse::cyclonedds::builtin::DCPSTopic)
+1798035618.556841 [3]     python: WRITER 0:0:0:2c2 QOS={user_data=0<>,topic_name="DCPSTopic",type_name="org::eclipse::cyclonedds::builtin::DCPSTopic",topic_data=0<>,group_data=0<>,durability=1,durability_service=0:0:1:-1:-1:-1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,lifespan=9223372036854775807,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,ownership_strength=0,presentation=1:0:0,partition={"__BUILT-IN PARTITION__"},transport_priority=0,data_representation=1(0),adlink_writer_data_lifecycle=1}
+1798035618.556844 [3]     python: match_writer_with_readers(wr 0:0:0:2c2) scanning all rds of topic DCPSTopic
+1798035618.556844 [3]     python: ddsi_new_local_orphan_writer(DCPSPublication/org::eclipse::cyclonedds::builtin::DCPSPublication)
+1798035618.556849 [3]     python: WRITER 0:0:0:3c2 QOS={user_data=0<>,topic_name="DCPSPublication",type_name="org::eclipse::cyclonedds::builtin::DCPSPublication",topic_data=0<>,group_data=0<>,durability=1,durability_service=0:0:1:-1:-1:-1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,lifespan=9223372036854775807,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,ownership_strength=0,presentation=1:0:0,partition={"__BUILT-IN PARTITION__"},transport_priority=0,data_representation=1(0),adlink_writer_data_lifecycle=1}
+1798035618.556851 [3]     python: match_writer_with_readers(wr 0:0:0:3c2) scanning all rds of topic DCPSPublication
+1798035618.556852 [3]     python: ddsi_new_local_orphan_writer(DCPSSubscription/org::eclipse::cyclonedds::builtin::DCPSSubscription)
+1798035618.556856 [3]     python: WRITER 0:0:0:4c2 QOS={user_data=0<>,topic_name="DCPSSubscription",type_name="org::eclipse::cyclonedds::builtin::DCPSSubscription",topic_data=0<>,group_data=0<>,durability=1,durability_service=0:0:1:-1:-1:-1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,lifespan=9223372036854775807,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,ownership_strength=0,presentation=1:0:0,partition={"__BUILT-IN PARTITION__"},transport_priority=0,data_representation=1(0),adlink_writer_data_lifecycle=1}
+1798035618.556858 [3]     python: match_writer_with_readers(wr 0:0:0:4c2) scanning all rds of topic DCPSSubscription
+1798035618.556861 [3]     python: create_thread: gc: class 0 priority 0 stack 0
+1798035618.556938 [3]     python: create_thread: dq.builtins: class 0 priority 0 stack 0
+1798035618.556965 [3]     python: create_thread: dq.user: class 0 priority 0 stack 0
+1798035618.556993 [3]     python: create_thread: tev: class 0 priority 0 stack 0
+1798035618.557038 [3]     python: create_thread: recv: class 0 priority 0 stack 0
+1798035618.557063 [3]     python: create_thread: recvUC: class 0 priority 0 stack 0
+1798035618.557145 [3]     python: ddsi_new_participant(110de9a:cdb8abbf:292df87:1c1, 0)
+1798035618.557157 [3]     python: PARTICIPANT 110de9a:cdb8abbf:292df87:1c1 QOS={user_data=0<>,liveliness=0:10000000000,property_list={1:"__ProcessName":"python",1:"__Pid":"11547",1:"__Hostname":"vm"}:{},adlink_entity_factory=0}
+1798035618.557167 [3]     python: new_writer(guid 110de9a:cdb8abbf:292df87:100c2, (null).DCPSParticipant/ParticipantBuiltinTopicData)
+1798035618.557170 [3]     python: ddsi_ref_participant(110de9a:cdb8abbf:292df87:1c1 @ 0x558eb591c280 <- 110de9a:cdb8abbf:292df87:100c2 @ 0x558eb5ace514) user 1 builtin 1
+1798035618.557177 [3]     python: WRITER 110de9a:cdb8abbf:292df87:100c2 QOS={user_data=0<>,topic_name="DCPSParticipant",type_name="ParticipantBuiltinTopicData",topic_data=0<>,group_data=0<>,durability=1,durability_service=0:0:1:-1:-1:-1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=0:0,lifespan=9223372036854775807,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,ownership_strength=0,presentation=0:0:0,partition={},time_based_filter=0,transport_priority=0,type_consistency_enforcement=1:11000,data_representation=1(0),adlink_reader_lifespan=0:9223372036854775807,adlink_writer_data_lifecycle=1,adlink_reader_data_lifecycle=9223372036854775807:9223372036854775807,adlink_subscription_keys=0:{}}
+1798035618.557179 [3]     python: match_writer_with_proxy_readers(wr 110de9a:cdb8abbf:292df87:100c2) scanning proxy participants tgt=0
+1798035618.557182 [3]     python: new_writer(guid 110de9a:cdb8abbf:292df87:4c2, (null).DCPSSubscription/SubscriptionBuiltinTopicData)
+1798035618.557184 [3]     python: ddsi_ref_participant(110de9a:cdb8abbf:292df87:1c1 @ 0x558eb591c280 <- 110de9a:cdb8abbf:292df87:4c2 @ 0x558eb5ace794) user 1 builtin 2
+1798035618.557192 [3]     python: WRITER 110de9a:cdb8abbf:292df87:4c2 QOS={user_data=0<>,topic_name="DCPSSubscription",type_name="SubscriptionBuiltinTopicData",topic_data=0<>,group_data=0<>,durability=1,durability_service=0:0:1:-1:-1:-1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,lifespan=9223372036854775807,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,ownership_strength=0,presentation=0:0:0,partition={},transport_priority=0,data_representation=1(0),adlink_writer_data_lifecycle=1}
+1798035618.557195 [3]     python: match_writer_with_proxy_readers(wr 110de9a:cdb8abbf:292df87:4c2) scanning proxy participants tgt=4c7
+1798035618.557198 [3]     python: new_writer(guid 110de9a:cdb8abbf:292df87:3c2, (null).DCPSPublication/PublicationBuiltinTopicData)
+1798035618.557199 [3]     python: ddsi_ref_participant(110de9a:cdb8abbf:292df87:1c1 @ 0x558eb591c280 <- 110de9a:cdb8abbf:292df87:3c2 @ 0x558eb5acea14) user 1 builtin 3
+1798035618.557204 [3]     python: WRITER 110de9a:cdb8abbf:292df87:3c2 QOS={user_data=0<>,topic_name="DCPSPublication",type_name="PublicationBuiltinTopicData",topic_data=0<>,group_data=0<>,durability=1,durability_service=0:0:1:-1:-1:-1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,lifespan=9223372036854775807,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,ownership_strength=0,presentation=0:0:0,partition={},transport_priority=0,data_representation=1(0),adlink_writer_data_lifecycle=1}
+1798035618.557206 [3]     python: match_writer_with_proxy_readers(wr 110de9a:cdb8abbf:292df87:3c2) scanning proxy participants tgt=3c7
+1798035618.557208 [3]     python: new_writer(guid 110de9a:cdb8abbf:292df87:200c2, (null).DCPSParticipantMessage/ParticipantMessageData)
+1798035618.557210 [3]     python: ddsi_ref_participant(110de9a:cdb8abbf:292df87:1c1 @ 0x558eb591c280 <- 110de9a:cdb8abbf:292df87:200c2 @ 0x558eb5acec94) user 1 builtin 4
+1798035618.557214 [3]     python: WRITER 110de9a:cdb8abbf:292df87:200c2 QOS={user_data=0<>,topic_name="DCPSParticipantMessage",type_name="ParticipantMessageData",topic_data=0<>,group_data=0<>,durability=1,durability_service=0:0:1:-1:-1:-1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,lifespan=9223372036854775807,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,ownership_strength=0,presentation=0:0:0,partition={},transport_priority=0,data_representation=1(0),adlink_writer_data_lifecycle=1}
+1798035618.557217 [3]     python: match_writer_with_proxy_readers(wr 110de9a:cdb8abbf:292df87:200c2) scanning proxy participants tgt=200c7
+1798035618.557219 [3]     python: new_writer(guid 110de9a:cdb8abbf:292df87:300c3, (null).DCPSTypeLookupRequest/DDS::Builtin::TypeLookup_Request)
+1798035618.557220 [3]     python: ddsi_ref_participant(110de9a:cdb8abbf:292df87:1c1 @ 0x558eb591c280 <- 110de9a:cdb8abbf:292df87:300c3 @ 0x558eb5acef14) user 1 builtin 5
+1798035618.557229 [3]     python: WRITER 110de9a:cdb8abbf:292df87:300c3 QOS={user_data=0<>,topic_name="DCPSTypeLookupRequest",type_name="DDS::Builtin::TypeLookup_Request",topic_data=0<>,group_data=0<>,durability=0,durability_service=0:0:1:-1:-1:-1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,lifespan=9223372036854775807,destination_order=0,history=1:1,resource_limits=-1:-1:-1,ownership=0,ownership_strength=0,presentation=0:0:0,partition={},transport_priority=0,data_representation=1(0),adlink_writer_data_lifecycle=1}
+1798035618.557231 [3]     python: match_writer_with_proxy_readers(wr 110de9a:cdb8abbf:292df87:300c3) scanning proxy participants tgt=300c4
+1798035618.557233 [3]     python: new_writer(guid 110de9a:cdb8abbf:292df87:301c3, (null).DCPSTypeLookupReply/DDS::Builtin::TypeLookup_Reply)
+1798035618.557234 [3]     python: ddsi_ref_participant(110de9a:cdb8abbf:292df87:1c1 @ 0x558eb591c280 <- 110de9a:cdb8abbf:292df87:301c3 @ 0x558eb5acf194) user 1 builtin 6
+1798035618.557238 [3]     python: WRITER 110de9a:cdb8abbf:292df87:301c3 QOS={user_data=0<>,topic_name="DCPSTypeLookupReply",type_name="DDS::Builtin::TypeLookup_Reply",topic_data=0<>,group_data=0<>,durability=0,durability_service=0:0:1:-1:-1:-1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,lifespan=9223372036854775807,destination_order=0,history=1:1,resource_limits=-1:-1:-1,ownership=0,ownership_strength=0,presentation=0:0:0,partition={},transport_priority=0,data_representation=1(0),adlink_writer_data_lifecycle=1}
+1798035618.557240 [3]     python: match_writer_with_proxy_readers(wr 110de9a:cdb8abbf:292df87:301c3) scanning proxy participants tgt=301c4
+1798035618.557241 [3]     python: new_reader(guid 110de9a:cdb8abbf:292df87:100c7, (null).DCPSParticipant/ParticipantBuiltinTopicData)
+1798035618.557242 [3]     python: ddsi_ref_participant(110de9a:cdb8abbf:292df87:1c1 @ 0x558eb591c280 <- 110de9a:cdb8abbf:292df87:100c7 @ 0x558eb59dae54) user 1 builtin 7
+1798035618.557248 [3]     python: READER 110de9a:cdb8abbf:292df87:100c7 QOS={user_data=0<>,topic_name="DCPSParticipant",type_name="ParticipantBuiltinTopicData",topic_data=0<>,group_data=0<>,durability=1,durability_service=0:0:1:-1:-1:-1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=0:0,lifespan=9223372036854775807,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,ownership_strength=0,presentation=0:0:0,partition={},time_based_filter=0,transport_priority=0,type_consistency_enforcement=1:11000,data_representation=1(0),adlink_reader_lifespan=0:9223372036854775807,adlink_writer_data_lifecycle=1,adlink_reader_data_lifecycle=9223372036854775807:9223372036854775807,adlink_subscription_keys=0:{}}
+1798035618.557250 [3]     python: match_reader_with_proxy_writers(rd 110de9a:cdb8abbf:292df87:100c7) scanning proxy participants tgt=0
+1798035618.557251 [3]     python: new_reader(guid 110de9a:cdb8abbf:292df87:4c7, (null).DCPSSubscription/SubscriptionBuiltinTopicData)
+1798035618.557252 [3]     python: ddsi_ref_participant(110de9a:cdb8abbf:292df87:1c1 @ 0x558eb591c280 <- 110de9a:cdb8abbf:292df87:4c7 @ 0x558eb59b6db4) user 1 builtin 8
+1798035618.557257 [3]     python: READER 110de9a:cdb8abbf:292df87:4c7 QOS={user_data=0<>,topic_name="DCPSSubscription",type_name="SubscriptionBuiltinTopicData",topic_data=0<>,group_data=0<>,durability=1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,presentation=0:0:0,partition={},time_based_filter=0,transport_priority=0,type_consistency_enforcement=1:11000,data_representation=1(0),adlink_reader_lifespan=0:9223372036854775807,adlink_reader_data_lifecycle=9223372036854775807:9223372036854775807,adlink_subscription_keys=0:{}}
+1798035618.557264 [3]     python: match_reader_with_proxy_writers(rd 110de9a:cdb8abbf:292df87:4c7) scanning proxy participants tgt=4c2
+1798035618.557266 [3]     python: new_reader(guid 110de9a:cdb8abbf:292df87:3c7, (null).DCPSPublication/PublicationBuiltinTopicData)
+1798035618.557268 [3]     python: ddsi_ref_participant(110de9a:cdb8abbf:292df87:1c1 @ 0x558eb591c280 <- 110de9a:cdb8abbf:292df87:3c7 @ 0x558eb594a214) user 1 builtin 9
+1798035618.557273 [3]     python: READER 110de9a:cdb8abbf:292df87:3c7 QOS={user_data=0<>,topic_name="DCPSPublication",type_name="PublicationBuiltinTopicData",topic_data=0<>,group_data=0<>,durability=1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,presentation=0:0:0,partition={},time_based_filter=0,transport_priority=0,type_consistency_enforcement=1:11000,data_representation=1(0),adlink_reader_lifespan=0:9223372036854775807,adlink_reader_data_lifecycle=9223372036854775807:9223372036854775807,adlink_subscription_keys=0:{}}
+1798035618.557274 [3]     python: match_reader_with_proxy_writers(rd 110de9a:cdb8abbf:292df87:3c7) scanning proxy participants tgt=3c2
+1798035618.557275 [3]     python: new_reader(guid 110de9a:cdb8abbf:292df87:200c7, (null).DCPSParticipantMessage/ParticipantMessageData)
+1798035618.557276 [3]     python: ddsi_ref_participant(110de9a:cdb8abbf:292df87:1c1 @ 0x558eb591c280 <- 110de9a:cdb8abbf:292df87:200c7 @ 0x558eb57f4484) user 1 builtin 10
+1798035618.557281 [3]     python: READER 110de9a:cdb8abbf:292df87:200c7 QOS={user_data=0<>,topic_name="DCPSParticipantMessage",type_name="ParticipantMessageData",topic_data=0<>,group_data=0<>,durability=1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,presentation=0:0:0,partition={},time_based_filter=0,transport_priority=0,type_consistency_enforcement=1:11000,data_representation=1(0),adlink_reader_lifespan=0:9223372036854775807,adlink_reader_data_lifecycle=9223372036854775807:9223372036854775807,adlink_subscription_keys=0:{}}
+1798035618.557282 [3]     python: match_reader_with_proxy_writers(rd 110de9a:cdb8abbf:292df87:200c7) scanning proxy participants tgt=200c2
+1798035618.557283 [3]     python: new_reader(guid 110de9a:cdb8abbf:292df87:300c4, (null).DCPSTypeLookupRequest/DDS::Builtin::TypeLookup_Request)
+1798035618.557284 [3]     python: ddsi_ref_participant(110de9a:cdb8abbf:292df87:1c1 @ 0x558eb591c280 <- 110de9a:cdb8abbf:292df87:300c4 @ 0x558eb57c0064) user 1 builtin 11
+1798035618.557288 [3]     python: READER 110de9a:cdb8abbf:292df87:300c4 QOS={user_data=0<>,topic_name="DCPSTypeLookupRequest",type_name="DDS::Builtin::TypeLookup_Request",topic_data=0<>,group_data=0<>,durability=0,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,destination_order=0,history=1:1,resource_limits=-1:-1:-1,ownership=0,presentation=0:0:0,partition={},time_based_filter=0,transport_priority=0,type_consistency_enforcement=1:11000,data_representation=1(0),adlink_reader_lifespan=0:9223372036854775807,adlink_reader_data_lifecycle=9223372036854775807:9223372036854775807,adlink_subscription_keys=0:{}}
+1798035618.557290 [3]     python: match_reader_with_proxy_writers(rd 110de9a:cdb8abbf:292df87:300c4) scanning proxy participants tgt=300c3
+1798035618.557291 [3]     python: new_reader(guid 110de9a:cdb8abbf:292df87:301c4, (null).DCPSTypeLookupReply/DDS::Builtin::TypeLookup_Reply)
+1798035618.557292 [3]     python: ddsi_ref_participant(110de9a:cdb8abbf:292df87:1c1 @ 0x558eb591c280 <- 110de9a:cdb8abbf:292df87:301c4 @ 0x558eb59e5c34) user 1 builtin 12
+1798035618.557303 [3]     python: READER 110de9a:cdb8abbf:292df87:301c4 QOS={user_data=0<>,topic_name="DCPSTypeLookupReply",type_name="DDS::Builtin::TypeLookup_Reply",topic_data=0<>,group_data=0<>,durability=0,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,destination_order=0,history=1:1,resource_limits=-1:-1:-1,ownership=0,presentation=0:0:0,partition={},time_based_filter=0,transport_priority=0,type_consistency_enforcement=1:11000,data_representation=1(0),adlink_reader_lifespan=0:9223372036854775807,adlink_reader_data_lifecycle=9223372036854775807:9223372036854775807,adlink_subscription_keys=0:{}}
+1798035618.557306 [3]     python: match_reader_with_proxy_writers(rd 110de9a:cdb8abbf:292df87:301c4) scanning proxy participants tgt=301c3
+1798035618.557310 [3]     python:  => EVERYONE
+1798035618.557312 [3]     python: spdp_write(110de9a:cdb8abbf:292df87:1c1)
+1798035618.557315 [3]     python: spdp_write(110de9a:cdb8abbf:292df87:1c1) - internals: vm/0.11.0/Linux/Linux
+1798035618.557340 [3]     python: write_sample 110de9a:cdb8abbf:292df87:100c2 #1: ST0 DCPSParticipant/ParticipantBuiltinTopicData:{property_list={1:"__ProcessName":"python",1:"__Pid":"11547",1:"__Hostname":"vm"}:{},protocol_version=2:1,vendorid=1:16,participant_lease_duration=10000000000,participant_guid={110de9a:cdb8abbf:292df87:1c1},builtin_endpoint_set=64575,domain_id=3,default_unicast_locator={udp/127.0.0.1:8161},metatraffic_unicast_locator={udp/127.0.0.1:8160},adlink_participant_version_info=0:44:0:0:0:"vm/0.11.0/Linux/Linux",cyclone_receive_buffer_size=2097152}
+1798035618.557348 [3]     python: non-timed queue now has 1 items
+1798035618.560509 [3]         gc: started new thread 11549: gc
+1798035618.560522 [3]         gc: thread_cputime 0.000000000
+1798035618.568907 [3] dq.builtin: started new thread 11550: dq.builtins
+1798035618.568925 [3] dq.builtin: thread_cputime 0.000000000
+1798035618.569615 [3]    dq.user: started new thread 11551: dq.user
+1798035618.569623 [3]    dq.user: thread_cputime 0.000000000
+1798035618.569656 [3]        tev: started new thread 11552: tev
+1798035618.569658 [3]        tev: thread_cputime 0.000000000
+1798035618.569702 [3]        tev: write_sample 110de9a:cdb8abbf:292df87:200c2 #1: ST0 DCPSParticipantMessage/ParticipantMessageData:{110de9a:cdb8abbf:292df87:1}:1<0>
+1798035618.569714 [3]        tev: resched pmd(110de9a:cdb8abbf:292df87:1c1): 8s
+1798035618.569719 [3]        tev: xpack_addmsg 0x7f1c78001390 0x558eb59cadf0 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 336
+1798035618.570050 [3]        tev: nn_xpack_send 336: 0x7f1c7800139c:20 0x558eb5aa9dc8:36 0x558eb5aa9ef4:280 [ udp/127.0.0.1:8160@1 udp/127.0.0.1:8162@1 udp/127.0.0.1:8164@1 udp/127.0.0.1:8166@1 udp/127.0.0.1:8168@1 udp/127.0.0.1:8170@1 udp/127.0.0.1:8172@1 udp/127.0.0.1:8174@1 udp/127.0.0.1:8176@1 udp/127.0.0.1:8178@1 udp/127.0.0.1:8180@1 udp/127.0.0.1:8182@1 udp/127.0.0.1:8184@1 udp/127.0.0.1:8186@1 udp/127.0.0.1:8188@1 udp/127.0.0.1:8190@1 udp/127.0.0.1:8192@1 udp/127.0.0.1:8194@1 udp/127.0.0.1:8196@1 udp/127.0.0.1:8198@1 ]
+1798035618.570053 [3]        tev: traffic-xmit (20) 336
+1798035618.570086 [3]       recv: started new thread 11553: recv
+1798035618.570089 [3]       recv: thread_cputime 0.000000000
+1798035618.570120 [3]       recv: HDR(110de9a:cdb8abbf:292df87 vendor 1.16) len 336 from udp/127.0.0.1:55634
+1798035618.570126 [3]       recv: INFOTS(1798035618.557325572)
+1798035618.570138 [3]       recv: DATA(110de9a:cdb8abbf:292df87:100c2 -> 0:0:0:0 #1)
+1798035618.570167 [3]     recvUC: started new thread 11554: recvUC
+1798035618.570169 [3]     recvUC: thread_cputime 0.000000000
+1798035618.571785 [3] dq.builtin: data(builtin, vendor 1.16): 0:0:0:0 #1: ST0 /ParticipantBuiltinTopicData:{property_list={1:"__ProcessName":"python",1:"__Pid":"11547",1:"__Hostname":"vm"}:{},protocol_version=2:1,vendorid=1:16,participant_lease_duration=10000000000,participant_guid={110de9a:cdb8abbf:292df87:1c1},builtin_endpoint_set=64575,domain_id=3,default_unicast_locator={udp/127.0.0.1:8161},metatraffic_unicast_locator={udp/127.0.0.1:8160},adlink_participant_version_info=0:44:0:0:0:"vm/0.11.0/Linux/Linux",cyclone_receive_buffer_size=2097152}
+1798035618.571805 [3] dq.builtin: SPDP ST0 110de9a:cdb8abbf:292df87:1c1 (local)
+1798035618.641623 [3]     python: dds_create_topic_generic (pp 0x558eb58dac00 110de9a:cdb8abbf:292df87:1c1 sertype 0x558eb58edc70 reg?no refc 1 rt/lowstate/unitree_hg::msg::dds_::LowState_)
+1798035618.641654 [3]     python: lookup_and_check_ktopic_may_unlock_pp: no such ktopic
+1798035618.641658 [3]     python: create_and_lock_ktopic: ktp 0x558eb59c2c40
+1798035618.641661 [3]     python: dds_create_topic_generic: register new sertype 0x558eb58edc70
+1798035618.641797 [3]     python: ref ddsi_type local sertype 0x558eb58edc70 id [MINIMAL 2f38296b52aa0230b92d378b1e39] new 0x558eb5af4420add dep <[MINIMAL 2f38296b52aa0230b92d378b1e39], [PLAIN_ARRAY_SMALL 0000000000000000000000000000]>
+1798035618.641805 [3]     python: ref ddsi_type type-id [PLAIN_ARRAY_SMALL 0000000000000000000000000000] new 0x558eb5af4630add dep <[PLAIN_ARRAY_SMALL 0000000000000000000000000000], [UINT32 0000000000000000000000000000]>
+1798035618.641809 [3]     python: ref ddsi_type type-id [UINT32 0000000000000000000000000000] new 0x558eb5af8510 refc 1
+1798035618.641811 [3]     python:  refc 1
+1798035618.641814 [3]     python: add dep <[MINIMAL 2f38296b52aa0230b92d378b1e39], [BYTE 0000000000000000000000000000]>
+1798035618.641817 [3]     python: ref ddsi_type type-id [BYTE 0000000000000000000000000000] new 0x558eb5af8720 refc 1
+1798035618.641819 [3]     python: has dep <[MINIMAL 2f38296b52aa0230b92d378b1e39], [BYTE 0000000000000000000000000000]>
+1798035618.641822 [3]     python: ref ddsi_type type-id [BYTE 0000000000000000000000000000] refc 2
+1798035618.641825 [3]     python: add dep <[MINIMAL 2f38296b52aa0230b92d378b1e39], [UINT32 0000000000000000000000000000]>
+1798035618.641828 [3]     python: ref ddsi_type type-id [UINT32 0000000000000000000000000000] refc 2
+1798035618.641830 [3]     python: add dep <[MINIMAL 2f38296b52aa0230b92d378b1e39], [MINIMAL fc687176651206558473df442280]>
+1798035618.641832 [3]     python: ref ddsi_type type-id [MINIMAL fc687176651206558473df442280] new 0x558eb5af8930 refc 1
+1798035618.641835 [3]     python: add dep <[MINIMAL 2f38296b52aa0230b92d378b1e39], [PLAIN_ARRAY_SMALL 0000000000000000000000000000]>
+1798035618.641861 [3]     python: ref ddsi_type type-id [PLAIN_ARRAY_SMALL 0000000000000000000000000000] new 0x558eb5af8b40add dep <[PLAIN_ARRAY_SMALL 0000000000000000000000000000], [MINIMAL 7cc584ed940b8f3018f18de0ed24]>
+1798035618.641865 [3]     python: ref ddsi_type type-id [MINIMAL 7cc584ed940b8f3018f18de0ed24] new 0x558eb5af8d50 refc 1
+1798035618.641867 [3]     python:  refc 1
+1798035618.641871 [3]     python: add dep <[MINIMAL 2f38296b52aa0230b92d378b1e39], [PLAIN_ARRAY_SMALL 0000000000000000000000000000]>
+1798035618.641876 [3]     python: ref ddsi_type type-id [PLAIN_ARRAY_SMALL 0000000000000000000000000000] new 0x558eb5af8f60add dep <[PLAIN_ARRAY_SMALL 0000000000000000000000000000], [BYTE 0000000000000000000000000000]>
+1798035618.641878 [3]     python: ref ddsi_type type-id [BYTE 0000000000000000000000000000] refc 3
+1798035618.641880 [3]     python:  refc 1
+1798035618.641883 [3]     python: add dep <[MINIMAL 2f38296b52aa0230b92d378b1e39], [PLAIN_ARRAY_SMALL 0000000000000000000000000000]>
+1798035618.641888 [3]     python: ref ddsi_type type-id [PLAIN_ARRAY_SMALL 0000000000000000000000000000] new 0x558eb5af9170add dep <[PLAIN_ARRAY_SMALL 0000000000000000000000000000], [UINT32 0000000000000000000000000000]>
+1798035618.641890 [3]     python: ref ddsi_type type-id [UINT32 0000000000000000000000000000] refc 3
+1798035618.641891 [3]     python:  refc 1
+1798035618.641894 [3]     python: has dep <[MINIMAL 2f38296b52aa0230b92d378b1e39], [UINT32 0000000000000000000000000000]>
+1798035618.641896 [3]     python: ref ddsi_type type-id [UINT32 0000000000000000000000000000] refc 4
+1798035618.641900 [3]     python:  refc 1
+1798035618.641902 [3]     python: has dep <[MINIMAL 2f38296b52aa0230b92d378b1e39], [MINIMAL fc687176651206558473df442280]>
+1798035618.641923 [3]     python: add dep <[MINIMAL fc687176651206558473df442280], [PLAIN_ARRAY_SMALL 0000000000000000000000000000]>
+1798035618.641928 [3]     python: ref ddsi_type type-id [PLAIN_ARRAY_SMALL 0000000000000000000000000000] new 0x558eb5af9950add dep <[PLAIN_ARRAY_SMALL 0000000000000000000000000000], [FLOAT32 0000000000000000000000000000]>
+1798035618.641935 [3]     python: ref ddsi_type type-id [FLOAT32 0000000000000000000000000000] new 0x558eb5af9b60 refc 1
+1798035618.641937 [3]     python:  refc 1
+1798035618.641940 [3]     python: add dep <[MINIMAL fc687176651206558473df442280], [PLAIN_ARRAY_SMALL 0000000000000000000000000000]>
+1798035618.641946 [3]     python: ref ddsi_type type-id [PLAIN_ARRAY_SMALL 0000000000000000000000000000] new 0x558eb5af9d70add dep <[PLAIN_ARRAY_SMALL 0000000000000000000000000000], [FLOAT32 0000000000000000000000000000]>
+1798035618.641949 [3]     python: ref ddsi_type type-id [FLOAT32 0000000000000000000000000000] refc 2
+1798035618.641950 [3]     python:  refc 1
+1798035618.641953 [3]     python: has dep <[MINIMAL fc687176651206558473df442280], [PLAIN_ARRAY_SMALL 0000000000000000000000000000]>
+1798035618.641957 [3]     python: ref ddsi_type type-id [PLAIN_ARRAY_SMALL 0000000000000000000000000000] refc 2
+1798035618.641959 [3]     python: has dep <[MINIMAL fc687176651206558473df442280], [PLAIN_ARRAY_SMALL 0000000000000000000000000000]>
+1798035618.641961 [3]     python: ref ddsi_type type-id [PLAIN_ARRAY_SMALL 0000000000000000000000000000] refc 3
+1798035618.641963 [3]     python: add dep <[MINIMAL fc687176651206558473df442280], [INT16 0000000000000000000000000000]>
+1798035618.641966 [3]     python: ref ddsi_type type-id [INT16 0000000000000000000000000000] new 0x558eb5af9f80 refc 1
+1798035618.641970 [3]     python: add dep <[MINIMAL 2f38296b52aa0230b92d378b1e39], [MINIMAL 7cc584ed940b8f3018f18de0ed24]>
+1798035618.641972 [3]     python: ref ddsi_type type-id [MINIMAL 7cc584ed940b8f3018f18de0ed24] refc 2
+1798035618.641977 [3]     python: add dep <[MINIMAL 7cc584ed940b8f3018f18de0ed24], [BYTE 0000000000000000000000000000]>
+1798035618.641980 [3]     python: ref ddsi_type type-id [BYTE 0000000000000000000000000000] refc 4
+1798035618.641982 [3]     python: add dep <[MINIMAL 7cc584ed940b8f3018f18de0ed24], [FLOAT32 0000000000000000000000000000]>
+1798035618.641984 [3]     python: ref ddsi_type type-id [FLOAT32 0000000000000000000000000000] refc 3
+1798035618.641987 [3]     python: has dep <[MINIMAL 7cc584ed940b8f3018f18de0ed24], [FLOAT32 0000000000000000000000000000]>
+1798035618.641989 [3]     python: ref ddsi_type type-id [FLOAT32 0000000000000000000000000000] refc 4
+1798035618.641991 [3]     python: has dep <[MINIMAL 7cc584ed940b8f3018f18de0ed24], [FLOAT32 0000000000000000000000000000]>
+1798035618.641993 [3]     python: ref ddsi_type type-id [FLOAT32 0000000000000000000000000000] refc 5
+1798035618.641995 [3]     python: has dep <[MINIMAL 7cc584ed940b8f3018f18de0ed24], [FLOAT32 0000000000000000000000000000]>
+1798035618.641997 [3]     python: ref ddsi_type type-id [FLOAT32 0000000000000000000000000000] refc 6
+1798035618.642000 [3]     python: add dep <[MINIMAL 7cc584ed940b8f3018f18de0ed24], [PLAIN_ARRAY_SMALL 0000000000000000000000000000]>
+1798035618.642004 [3]     python: ref ddsi_type type-id [PLAIN_ARRAY_SMALL 0000000000000000000000000000] new 0x558eb5afad30add dep <[PLAIN_ARRAY_SMALL 0000000000000000000000000000], [INT16 0000000000000000000000000000]>
+1798035618.642006 [3]     python: ref ddsi_type type-id [INT16 0000000000000000000000000000] refc 2
+1798035618.642007 [3]     python:  refc 1
+1798035618.642009 [3]     python: has dep <[MINIMAL 7cc584ed940b8f3018f18de0ed24], [FLOAT32 0000000000000000000000000000]>
+1798035618.642011 [3]     python: ref ddsi_type type-id [FLOAT32 0000000000000000000000000000] refc 7
+1798035618.642014 [3]     python: add dep <[MINIMAL 7cc584ed940b8f3018f18de0ed24], [PLAIN_ARRAY_SMALL 0000000000000000000000000000]>
+1798035618.642016 [3]     python: ref ddsi_type type-id [PLAIN_ARRAY_SMALL 0000000000000000000000000000] refc 2
+1798035618.642021 [3]     python: add dep <[MINIMAL 7cc584ed940b8f3018f18de0ed24], [UINT32 0000000000000000000000000000]>
+1798035618.642023 [3]     python: ref ddsi_type type-id [UINT32 0000000000000000000000000000] refc 5
+1798035618.642025 [3]     python: add dep <[MINIMAL 7cc584ed940b8f3018f18de0ed24], [PLAIN_ARRAY_SMALL 0000000000000000000000000000]>
+1798035618.642027 [3]     python: ref ddsi_type type-id [PLAIN_ARRAY_SMALL 0000000000000000000000000000] refc 2
+1798035618.642031 [3]     python: type [MINIMAL 2f38296b52aa0230b92d378b1e39] resolved
+1798035618.642082 [3]     python: ref ddsi_type local sertype 0x558eb58edc70 id [COMPLETE 2be9706c9587e8d8afd8bfc6de7b] new 0x558eb5afaf40add dep <[COMPLETE 2be9706c9587e8d8afd8bfc6de7b], [PLAIN_ARRAY_SMALL 0000000000000000000000000000]>
+1798035618.642084 [3]     python: ref ddsi_type type-id [PLAIN_ARRAY_SMALL 0000000000000000000000000000] refc 3
+1798035618.642088 [3]     python: add dep <[COMPLETE 2be9706c9587e8d8afd8bfc6de7b], [BYTE 0000000000000000000000000000]>
+1798035618.642090 [3]     python: ref ddsi_type type-id [BYTE 0000000000000000000000000000] refc 5
+1798035618.642093 [3]     python: has dep <[COMPLETE 2be9706c9587e8d8afd8bfc6de7b], [BYTE 0000000000000000000000000000]>
+1798035618.642095 [3]     python: ref ddsi_type type-id [BYTE 0000000000000000000000000000] refc 6
+1798035618.642097 [3]     python: add dep <[COMPLETE 2be9706c9587e8d8afd8bfc6de7b], [UINT32 0000000000000000000000000000]>
+1798035618.642099 [3]     python: ref ddsi_type type-id [UINT32 0000000000000000000000000000] refc 6
+1798035618.642102 [3]     python: add dep <[COMPLETE 2be9706c9587e8d8afd8bfc6de7b], [COMPLETE 7d4166754177d86fa27cd25b0403]>
+1798035618.642104 [3]     python: ref ddsi_type type-id [COMPLETE 7d4166754177d86fa27cd25b0403] new 0x558eb5afbbc0 refc 1
+1798035618.642107 [3]     python: add dep <[COMPLETE 2be9706c9587e8d8afd8bfc6de7b], [PLAIN_ARRAY_SMALL 0000000000000000000000000000]>
+1798035618.642111 [3]     python: ref ddsi_type type-id [PLAIN_ARRAY_SMALL 0000000000000000000000000000] new 0x558eb5afbdd0add dep <[PLAIN_ARRAY_SMALL 0000000000000000000000000000], [COMPLETE a86cbab3ae0aa98a1e746643a099]>
+1798035618.642120 [3]     python: ref ddsi_type type-id [COMPLETE a86cbab3ae0aa98a1e746643a099] new 0x558eb5afbfe0 refc 1
+1798035618.642122 [3]     python:  refc 1
+1798035618.642125 [3]     python: add dep <[COMPLETE 2be9706c9587e8d8afd8bfc6de7b], [PLAIN_ARRAY_SMALL 0000000000000000000000000000]>
+1798035618.642127 [3]     python: ref ddsi_type type-id [PLAIN_ARRAY_SMALL 0000000000000000000000000000] refc 2
+1798035618.642130 [3]     python: add dep <[COMPLETE 2be9706c9587e8d8afd8bfc6de7b], [PLAIN_ARRAY_SMALL 0000000000000000000000000000]>
+1798035618.642132 [3]     python: ref ddsi_type type-id [PLAIN_ARRAY_SMALL 0000000000000000000000000000] refc 3
+1798035618.642135 [3]     python: has dep <[COMPLETE 2be9706c9587e8d8afd8bfc6de7b], [UINT32 0000000000000000000000000000]>
+1798035618.642136 [3]     python: ref ddsi_type type-id [UINT32 0000000000000000000000000000] refc 7
+1798035618.642138 [3]     python:  refc 1
+1798035618.642141 [3]     python: has dep <[COMPLETE 2be9706c9587e8d8afd8bfc6de7b], [COMPLETE 7d4166754177d86fa27cd25b0403]>
+1798035618.642146 [3]     python: add dep <[COMPLETE 7d4166754177d86fa27cd25b0403], [PLAIN_ARRAY_SMALL 0000000000000000000000000000]>
+1798035618.642148 [3]     python: ref ddsi_type type-id [PLAIN_ARRAY_SMALL 0000000000000000000000000000] refc 2
+1798035618.642151 [3]     python: add dep <[COMPLETE 7d4166754177d86fa27cd25b0403], [PLAIN_ARRAY_SMALL 0000000000000000000000000000]>
+1798035618.642153 [3]     python: ref ddsi_type type-id [PLAIN_ARRAY_SMALL 0000000000000000000000000000] refc 4
+1798035618.642156 [3]     python: has dep <[COMPLETE 7d4166754177d86fa27cd25b0403], [PLAIN_ARRAY_SMALL 0000000000000000000000000000]>
+1798035618.642158 [3]     python: ref ddsi_type type-id [PLAIN_ARRAY_SMALL 0000000000000000000000000000] refc 5
+1798035618.642160 [3]     python: has dep <[COMPLETE 7d4166754177d86fa27cd25b0403], [PLAIN_ARRAY_SMALL 0000000000000000000000000000]>
+1798035618.642164 [3]     python: ref ddsi_type type-id [PLAIN_ARRAY_SMALL 0000000000000000000000000000] refc 6
+1798035618.642167 [3]     python: add dep <[COMPLETE 7d4166754177d86fa27cd25b0403], [INT16 0000000000000000000000000000]>
+1798035618.642169 [3]     python: ref ddsi_type type-id [INT16 0000000000000000000000000000] refc 3
+1798035618.642172 [3]     python: add dep <[COMPLETE 2be9706c9587e8d8afd8bfc6de7b], [COMPLETE a86cbab3ae0aa98a1e746643a099]>
+1798035618.642175 [3]     python: ref ddsi_type type-id [COMPLETE a86cbab3ae0aa98a1e746643a099] refc 2
+1798035618.642180 [3]     python: add dep <[COMPLETE a86cbab3ae0aa98a1e746643a099], [BYTE 0000000000000000000000000000]>
+1798035618.642182 [3]     python: ref ddsi_type type-id [BYTE 0000000000000000000000000000] refc 7
+1798035618.642185 [3]     python: add dep <[COMPLETE a86cbab3ae0aa98a1e746643a099], [FLOAT32 0000000000000000000000000000]>
+1798035618.642187 [3]     python: ref ddsi_type type-id [FLOAT32 0000000000000000000000000000] refc 8
+1798035618.642189 [3]     python: has dep <[COMPLETE a86cbab3ae0aa98a1e746643a099], [FLOAT32 0000000000000000000000000000]>
+1798035618.642191 [3]     python: ref ddsi_type type-id [FLOAT32 0000000000000000000000000000] refc 9
+1798035618.642194 [3]     python: has dep <[COMPLETE a86cbab3ae0aa98a1e746643a099], [FLOAT32 0000000000000000000000000000]>
+1798035618.642196 [3]     python: ref ddsi_type type-id [FLOAT32 0000000000000000000000000000] refc 10
+1798035618.642198 [3]     python: has dep <[COMPLETE a86cbab3ae0aa98a1e746643a099], [FLOAT32 0000000000000000000000000000]>
+1798035618.642200 [3]     python: ref ddsi_type type-id [FLOAT32 0000000000000000000000000000] refc 11
+1798035618.642203 [3]     python: add dep <[COMPLETE a86cbab3ae0aa98a1e746643a099], [PLAIN_ARRAY_SMALL 0000000000000000000000000000]>
+1798035618.642205 [3]     python: ref ddsi_type type-id [PLAIN_ARRAY_SMALL 0000000000000000000000000000] refc 2
+1798035618.642208 [3]     python: has dep <[COMPLETE a86cbab3ae0aa98a1e746643a099], [FLOAT32 0000000000000000000000000000]>
+1798035618.642209 [3]     python: ref ddsi_type type-id [FLOAT32 0000000000000000000000000000] refc 12
+1798035618.642212 [3]     python: add dep <[COMPLETE a86cbab3ae0aa98a1e746643a099], [PLAIN_ARRAY_SMALL 0000000000000000000000000000]>
+1798035618.642215 [3]     python: ref ddsi_type type-id [PLAIN_ARRAY_SMALL 0000000000000000000000000000] refc 4
+1798035618.642217 [3]     python: add dep <[COMPLETE a86cbab3ae0aa98a1e746643a099], [UINT32 0000000000000000000000000000]>
+1798035618.642220 [3]     python: ref ddsi_type type-id [UINT32 0000000000000000000000000000] refc 8
+1798035618.642223 [3]     python: add dep <[COMPLETE a86cbab3ae0aa98a1e746643a099], [PLAIN_ARRAY_SMALL 0000000000000000000000000000]>
+1798035618.642225 [3]     python: ref ddsi_type type-id [PLAIN_ARRAY_SMALL 0000000000000000000000000000] refc 4
+1798035618.642228 [3]     python: type [COMPLETE 2be9706c9587e8d8afd8bfc6de7b] resolved
+1798035618.642257 [3]     python: ddsi_ref_participant(110de9a:cdb8abbf:292df87:1c1 @ 0x558eb591c280 <- 110de9a:cdb8abbf:292df87:14d @ 0x558eb577c3e4) user 2 builtin 12
+1798035618.642278 [3]     python: TOPIC 110de9a:cdb8abbf:292df87:14d QOS={topic_name="rt/lowstate",type_name="unitree_hg::msg::dds_::LowState_",durability=0,durability_service=0:0:1:-1:-1:-1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=0:100000000,lifespan=9223372036854775807,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,presentation=0:0:0,transport_priority=0,data_representation=2(0,2),type_information=[MINIMAL 2f38296b52aa0230b92d378b1e39]/[COMPLETE 2be9706c9587e8d8afd8bfc6de7b],adlink_subscription_keys=0:{}}
+1798035618.642323 [3]     python: ref ddsi_type local sertype 0x558eb58edc70 id [MINIMAL 2f38296b52aa0230b92d378b1e39] refc 2
+1798035618.642326 [3]     python: has dep <[MINIMAL 2f38296b52aa0230b92d378b1e39], [MINIMAL fc687176651206558473df442280]>
+1798035618.642329 [3]     python: has dep <[MINIMAL 2f38296b52aa0230b92d378b1e39], [MINIMAL 7cc584ed940b8f3018f18de0ed24]>
+1798035618.642333 [3]     python: type [MINIMAL 2f38296b52aa0230b92d378b1e39] resolved
+1798035618.642373 [3]     python: ref ddsi_type local sertype 0x558eb58edc70 id [COMPLETE 2be9706c9587e8d8afd8bfc6de7b] refc 2
+1798035618.642376 [3]     python: has dep <[COMPLETE 2be9706c9587e8d8afd8bfc6de7b], [COMPLETE 7d4166754177d86fa27cd25b0403]>
+1798035618.642379 [3]     python: has dep <[COMPLETE 2be9706c9587e8d8afd8bfc6de7b], [COMPLETE a86cbab3ae0aa98a1e746643a099]>
+1798035618.642381 [3]     python: type [COMPLETE 2be9706c9587e8d8afd8bfc6de7b] resolved
+1798035618.642403 [3]     python:  topic-definition 0x0x558eb5a1c4d0: key 0x7ba8db62f4e8a162eb6cdedcd33c7b58 QOS={topic_name="rt/lowstate",type_name="unitree_hg::msg::dds_::LowState_",durability=0,durability_service=0:0:1:-1:-1:-1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=0:100000000,lifespan=9223372036854775807,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,presentation=0:0:0,transport_priority=0,data_representation=2(0,2),type_information=[MINIMAL 2f38296b52aa0230b92d378b1e39]/[COMPLETE 2be9706c9587e8d8afd8bfc6de7b],adlink_subscription_keys=0:{}}
+1798035618.642408 [3]     python:  => EVERYONE
+1798035618.642446 [3]     python: dds_create_topic_generic: new topic 1458150625
+1798035618.642494 [3]         gc: gc 0x558eb59d2650: deleting
+1798035618.642544 [3]     python: new_writer(guid 110de9a:cdb8abbf:292df87:203, (default).rt/lowstate/unitree_hg::msg::dds_::LowState_)
+1798035618.642550 [3]     python: ddsi_ref_participant(110de9a:cdb8abbf:292df87:1c1 @ 0x558eb591c280 <- 110de9a:cdb8abbf:292df87:203 @ 0x558eb5a78e94) user 3 builtin 12
+1798035618.642584 [3]     python: ref ddsi_type local sertype 0x558eb58edc70 id [MINIMAL 2f38296b52aa0230b92d378b1e39] refc 3
+1798035618.642586 [3]     python: has dep <[MINIMAL 2f38296b52aa0230b92d378b1e39], [MINIMAL fc687176651206558473df442280]>
+1798035618.642590 [3]     python: has dep <[MINIMAL 2f38296b52aa0230b92d378b1e39], [MINIMAL 7cc584ed940b8f3018f18de0ed24]>
+1798035618.642626 [3]     python: ref ddsi_type local sertype 0x558eb58edc70 id [COMPLETE 2be9706c9587e8d8afd8bfc6de7b] refc 3
+1798035618.642629 [3]     python: has dep <[COMPLETE 2be9706c9587e8d8afd8bfc6de7b], [COMPLETE 7d4166754177d86fa27cd25b0403]>
+1798035618.642631 [3]     python: has dep <[COMPLETE 2be9706c9587e8d8afd8bfc6de7b], [COMPLETE a86cbab3ae0aa98a1e746643a099]>
+1798035618.642652 [3]     python: WRITER 110de9a:cdb8abbf:292df87:203 QOS={user_data=0<>,topic_name="rt/lowstate",type_name="unitree_hg::msg::dds_::LowState_",topic_data=0<>,group_data=0<>,durability=0,durability_service=0:0:1:-1:-1:-1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,lifespan=9223372036854775807,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,ownership_strength=0,presentation=0:0:0,partition={},transport_priority=0,data_representation=2(0,2),adlink_entity_factory=1,adlink_writer_data_lifecycle=1}
+1798035618.642723 [3]     python:  => EVERYONE
+1798035618.642729 [3]     python: match_writer_with_proxy_readers(wr 110de9a:cdb8abbf:292df87:203) scanning all prds of topic rt/lowstate
+1798035618.642732 [3]     python: match_writer_with_readers(wr 110de9a:cdb8abbf:292df87:203) scanning all rds of topic rt/lowstate
+1798035618.642766 [3]     python: write_sample 110de9a:cdb8abbf:292df87:3c2 #1: ST0 DCPSPublication/PublicationBuiltinTopicData:{topic_name="rt/lowstate",type_name="unitree_hg::msg::dds_::LowState_",data_representation=2(0,2),type_information=[MINIMAL 2f38296b52aa0230b92d378b1e39]/[COMPLETE 2be9706c9587e8d8afd8bfc6de7b],protocol_version=2:1,vendorid=1:16,endpoint_guid={110de9a:cdb8abbf:292df87:203},adlink_entity_factory=1}
+1798035618.643633 [3]     python: write_sample 110de9a:cdb8abbf:292df87:203 #1: ST0 rt/lowstate/unitree_hg::msg::dds_::LowState_:
+1798035618.643640 [3]     python:  => EVERYONE
+1798035618.643748 [3]         gc: gc 0x558eb59dff60: deleting
+1798035618.657300 [3]     python: write_sample 110de9a:cdb8abbf:292df87:203 #2: ST0 rt/lowstate/unitree_hg::msg::dds_::LowState_:
+1798035618.657330 [3]     python:  => EVERYONE
+1798035618.657399 [3]         gc: gc 0x558eb59df4c0: deleting
+1798035618.657446 [3]        tev: non-timed queue now has 1 items
+1798035618.657456 [3]        tev: xmit spdp 110de9a:cdb8abbf:292df87:1c1 to 0:0:0:100c7 (resched 8s)
+1798035618.657461 [3]        tev: xpack_addmsg 0x7f1c78001390 0x558eb59cadf0 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 336
+1798035618.657592 [3]        tev: nn_xpack_send 336: 0x7f1c7800139c:20 0x558eb5aa9dc8:36 0x558eb5aa9ef4:280 [ udp/127.0.0.1:8160@1 udp/127.0.0.1:8162@1 udp/127.0.0.1:8164@1 udp/127.0.0.1:8166@1 udp/127.0.0.1:8168@1 udp/127.0.0.1:8170@1 udp/127.0.0.1:8172@1 udp/127.0.0.1:8174@1 udp/127.0.0.1:8176@1 udp/127.0.0.1:8178@1 udp/127.0.0.1:8180@1 udp/127.0.0.1:8182@1 udp/127.0.0.1:8184@1 udp/127.0.0.1:8186@1 udp/127.0.0.1:8188@1 udp/127.0.0.1:8190@1 udp/127.0.0.1:8192@1 udp/127.0.0.1:8194@1 udp/127.0.0.1:8196@1 udp/127.0.0.1:8198@1 ]
+1798035618.657593 [3]        tev: traffic-xmit (20) 336
+1798035618.657617 [3]       recv: HDR(110de9a:cdb8abbf:292df87 vendor 1.16) len 336 from udp/127.0.0.1:55634
+1798035618.657621 [3]       recv: INFOTS(1798035618.557325572)
+1798035618.657629 [3]       recv: DATA(110de9a:cdb8abbf:292df87:100c2 -> 0:0:0:0 #1)
+1798035618.657658 [3] dq.builtin: data(builtin, vendor 1.16): 0:0:0:0 #1: ST0 /ParticipantBuiltinTopicData:{property_list={1:"__ProcessName":"python",1:"__Pid":"11547",1:"__Hostname":"vm"}:{},protocol_version=2:1,vendorid=1:16,participant_lease_duration=10000000000,participant_guid={110de9a:cdb8abbf:292df87:1c1},builtin_endpoint_set=64575,domain_id=3,default_unicast_locator={udp/127.0.0.1:8161},metatraffic_unicast_locator={udp/127.0.0.1:8160},adlink_participant_version_info=0:44:0:0:0:"vm/0.11.0/Linux/Linux",cyclone_receive_buffer_size=2097152}
+1798035618.657662 [3] dq.builtin: SPDP ST0 110de9a:cdb8abbf:292df87:1c1 (local)
+1798035618.668840 [3]     python: write_sample 110de9a:cdb8abbf:292df87:203 #3: ST0 rt/lowstate/unitree_hg::msg::dds_::LowState_:
+1798035618.668852 [3]     python:  => EVERYONE
+1798035618.668905 [3]       recv: HDR(1107e06:946f62a9:d7d38c5a vendor 1.16) len 408 from udp/127.0.0.1:8162
+1798035618.668908 [3]       recv: INFODST(0:0:0)
+1798035618.668911 [3]       recv: INFOTS(1798035618.665607542)
+1798035618.668920 [3]       recv: DATA(1107e06:946f62a9:d7d38c5a:100c2 -> 0:0:0:0 #1)
+1798035618.668926 [3]       recv: HDR(1107e06:946f62a9:d7d38c5a vendor 1.16) len 408 from udp/127.0.0.1:8162
+1798035618.668927 [3]       recv: INFODST(0:0:0)
+1798035618.668929 [3]       recv: INFOTS(1798035618.665607542)
+1798035618.668930 [3]       recv: DATA(1107e06:946f62a9:d7d38c5a:100c2 -> 0:0:0:0 #1)
+1798035618.668963 [3] dq.builtin: data(builtin, vendor 1.16): 0:0:0:0 #1: ST0 /ParticipantBuiltinTopicData:{property_list={1:"__ProcessName":"python",1:"__Pid":"11548",1:"__Hostname":"vm"}:{},protocol_version=2:5,vendorid=1:16,participant_lease_duration=10000000000,participant_guid={1107e06:946f62a9:d7d38c5a:1c1},builtin_endpoint_set=64575,domain_id=3,default_unicast_locator={udp/127.0.0.1:8163},default_multicast_locator={udp/239.255.0.1:8151},metatraffic_unicast_locator={udp/127.0.0.1:8162},metatraffic_multicast_locator={udp/239.255.0.1:8150},adlink_participant_version_info=0:64:0:0:0:"vm/11.1.0/Linux/Linux",cyclone_receive_buffer_size=2097152}
+1798035618.668982 [3] dq.builtin: SPDP ST0 1107e06:946f62a9:d7d38c5a:1c1 bes fc3f NEW (0x00000000-0x00000040-0x00000000-0x00000000-0x00000000 vm/11.1.0/Linux/Linux) (data udp/127.0.0.1:8163@1 meta udp/127.0.0.1:8162@1) QOS={property_list={1:"__ProcessName":"python",1:"__Pid":"11548",1:"__Hostname":"vm"}:{}}
+1798035618.668989 [3] dq.builtin: lease_new(tdur 10000000000 guid 1107e06:946f62a9:d7d38c5a:1c1) @ 0x7f1c80001c80
+1798035618.668990 [3] dq.builtin: lease_new(tdur 10000000000 guid 1107e06:946f62a9:d7d38c5a:1c1) @ 0x7f1c80001d00
+1798035618.669016 [3] dq.builtin: match_proxy_reader_with_writers(prd 1107e06:946f62a9:d7d38c5a:100c7) scanning participants tgt=0
+1798035618.669022 [3] dq.builtin: match_proxy_writer_with_readers(pwr 1107e06:946f62a9:d7d38c5a:3c2) scanning participants tgt=3c7
+1798035618.669030 [3] dq.builtin:   reader 110de9a:cdb8abbf:292df87:3c7 init_acknack_count = 1
+1798035618.669032 [3] dq.builtin:   reader_add_connection(pwr 1107e06:946f62a9:d7d38c5a:3c2 rd 110de9a:cdb8abbf:292df87:3c7)
+1798035618.669040 [3] dq.builtin:   proxy_writer_add_connection(pwr 1107e06:946f62a9:d7d38c5a:3c2 rd 110de9a:cdb8abbf:292df87:3c7) - out-of-sync
+1798035618.669043 [3] dq.builtin: match_proxy_reader_with_writers(prd 1107e06:946f62a9:d7d38c5a:3c7) scanning participants tgt=3c2
+1798035618.669046 [3] dq.builtin:   proxy_reader_add_connection(wr 110de9a:cdb8abbf:292df87:3c2 prd 1107e06:946f62a9:d7d38c5a:3c7)
+1798035618.669050 [3] dq.builtin:   writer_add_connection(wr 110de9a:cdb8abbf:292df87:3c2 prd 1107e06:946f62a9:d7d38c5a:3c7) - ack seq 1
+1798035618.669055 [3] dq.builtin: setcover: all_addrs udp/127.0.0.1:8162@1
+1798035618.669057 [3] dq.builtin: reduced nlocs=1
+1798035618.669059 [3] dq.builtin: nloopback = 1, nlocs = 1, redundant_networking = 0
+1798035618.669062 [3] dq.builtin: rdidx 0 lidx udp/127.0.0.1:8162@1 0 -> 4
+1798035618.669064 [3] dq.builtin:                                                                   a
+1798035618.669067 [3] dq.builtin:   loc  0 = udp/127.0.0.1:8162@1                             -1 { +ul }
+1798035618.669068 [3] dq.builtin:   best = 0
+1798035618.669069 [3] dq.builtin:   simple udp/127.0.0.1:8162@1
+1798035618.669073 [3] dq.builtin: ddsi_rebuild_writer_addrset(110de9a:cdb8abbf:292df87:3c2): udp/127.0.0.1:8162@1 (burst size 4294901760 rexmit 1048576)
+1798035618.669076 [3] dq.builtin: match_proxy_writer_with_readers(pwr 1107e06:946f62a9:d7d38c5a:4c2) scanning participants tgt=4c7
+1798035618.669078 [3] dq.builtin:   reader 110de9a:cdb8abbf:292df87:4c7 init_acknack_count = 1
+1798035618.669079 [3] dq.builtin:   reader_add_connection(pwr 1107e06:946f62a9:d7d38c5a:4c2 rd 110de9a:cdb8abbf:292df87:4c7)
+1798035618.669081 [3] dq.builtin:   proxy_writer_add_connection(pwr 1107e06:946f62a9:d7d38c5a:4c2 rd 110de9a:cdb8abbf:292df87:4c7) - out-of-sync
+1798035618.669084 [3] dq.builtin: match_proxy_reader_with_writers(prd 1107e06:946f62a9:d7d38c5a:4c7) scanning participants tgt=4c2
+1798035618.669085 [3] dq.builtin:   proxy_reader_add_connection(wr 110de9a:cdb8abbf:292df87:4c2 prd 1107e06:946f62a9:d7d38c5a:4c7)
+1798035618.669086 [3] dq.builtin:   writer_add_connection(wr 110de9a:cdb8abbf:292df87:4c2 prd 1107e06:946f62a9:d7d38c5a:4c7) - ack seq 0
+1798035618.669088 [3] dq.builtin: setcover: all_addrs udp/127.0.0.1:8162@1
+1798035618.669089 [3] dq.builtin: reduced nlocs=1
+1798035618.669090 [3] dq.builtin: nloopback = 1, nlocs = 1, redundant_networking = 0
+1798035618.669092 [3] dq.builtin: rdidx 0 lidx udp/127.0.0.1:8162@1 0 -> 4
+1798035618.669095 [3] dq.builtin:                                                                   a
+1798035618.669097 [3] dq.builtin:   loc  0 = udp/127.0.0.1:8162@1                             -1 { +ul }
+1798035618.669097 [3] dq.builtin:   best = 0
+1798035618.669099 [3] dq.builtin:   simple udp/127.0.0.1:8162@1
+1798035618.669101 [3] dq.builtin: ddsi_rebuild_writer_addrset(110de9a:cdb8abbf:292df87:4c2): udp/127.0.0.1:8162@1 (burst size 4294901760 rexmit 1048576)
+1798035618.669114 [3] dq.builtin: match_proxy_writer_with_readers(pwr 1107e06:946f62a9:d7d38c5a:200c2) scanning participants tgt=200c7
+1798035618.669115 [3] dq.builtin:   reader 110de9a:cdb8abbf:292df87:200c7 init_acknack_count = 1
+1798035618.669116 [3] dq.builtin:   reader_add_connection(pwr 1107e06:946f62a9:d7d38c5a:200c2 rd 110de9a:cdb8abbf:292df87:200c7)
+1798035618.669118 [3] dq.builtin:   proxy_writer_add_connection(pwr 1107e06:946f62a9:d7d38c5a:200c2 rd 110de9a:cdb8abbf:292df87:200c7) - out-of-sync
+1798035618.669121 [3] dq.builtin: match_proxy_reader_with_writers(prd 1107e06:946f62a9:d7d38c5a:200c7) scanning participants tgt=200c2
+1798035618.669122 [3] dq.builtin:   proxy_reader_add_connection(wr 110de9a:cdb8abbf:292df87:200c2 prd 1107e06:946f62a9:d7d38c5a:200c7)
+1798035618.669124 [3] dq.builtin:   writer_add_connection(wr 110de9a:cdb8abbf:292df87:200c2 prd 1107e06:946f62a9:d7d38c5a:200c7) - ack seq 1
+1798035618.669128 [3] dq.builtin: setcover: all_addrs udp/127.0.0.1:8162@1
+1798035618.669129 [3] dq.builtin: reduced nlocs=1
+1798035618.669130 [3] dq.builtin: nloopback = 1, nlocs = 1, redundant_networking = 0
+1798035618.669132 [3] dq.builtin: rdidx 0 lidx udp/127.0.0.1:8162@1 0 -> 4
+1798035618.669133 [3] dq.builtin:                                                                   a
+1798035618.669135 [3] dq.builtin:   loc  0 = udp/127.0.0.1:8162@1                             -1 { +ul }
+1798035618.669136 [3] dq.builtin:   best = 0
+1798035618.669137 [3] dq.builtin:   simple udp/127.0.0.1:8162@1
+1798035618.669139 [3] dq.builtin: ddsi_rebuild_writer_addrset(110de9a:cdb8abbf:292df87:200c2): udp/127.0.0.1:8162@1 (burst size 4294901760 rexmit 1048576)
+1798035618.669145 [3] dq.builtin: match_proxy_writer_with_readers(pwr 1107e06:946f62a9:d7d38c5a:300c3) scanning participants tgt=300c4
+1798035618.669146 [3] dq.builtin:   reader 110de9a:cdb8abbf:292df87:300c4 init_acknack_count = 1
+1798035618.669148 [3] dq.builtin:   reader_add_connection(pwr 1107e06:946f62a9:d7d38c5a:300c3 rd 110de9a:cdb8abbf:292df87:300c4)
+1798035618.669149 [3] dq.builtin:   proxy_writer_add_connection(pwr 1107e06:946f62a9:d7d38c5a:300c3 rd 110de9a:cdb8abbf:292df87:300c4) - out-of-sync
+1798035618.669152 [3] dq.builtin: match_proxy_reader_with_writers(prd 1107e06:946f62a9:d7d38c5a:300c4) scanning participants tgt=300c3
+1798035618.669154 [3] dq.builtin:   proxy_reader_add_connection(wr 110de9a:cdb8abbf:292df87:300c3 prd 1107e06:946f62a9:d7d38c5a:300c4)
+1798035618.669155 [3] dq.builtin:   writer_add_connection(wr 110de9a:cdb8abbf:292df87:300c3 prd 1107e06:946f62a9:d7d38c5a:300c4) - ack seq 0
+1798035618.669157 [3] dq.builtin: setcover: all_addrs udp/127.0.0.1:8162@1
+1798035618.669158 [3] dq.builtin: reduced nlocs=1
+1798035618.669160 [3] dq.builtin: nloopback = 1, nlocs = 1, redundant_networking = 0
+1798035618.669161 [3] dq.builtin: rdidx 0 lidx udp/127.0.0.1:8162@1 0 -> 4
+1798035618.669162 [3] dq.builtin:                                                                   a
+1798035618.669164 [3] dq.builtin:   loc  0 = udp/127.0.0.1:8162@1                             -1 { +ul }
+1798035618.669165 [3] dq.builtin:   best = 0
+1798035618.669166 [3] dq.builtin:   simple udp/127.0.0.1:8162@1
+1798035618.669168 [3] dq.builtin: ddsi_rebuild_writer_addrset(110de9a:cdb8abbf:292df87:300c3): udp/127.0.0.1:8162@1 (burst size 4294901760 rexmit 1048576)
+1798035618.669171 [3] dq.builtin: match_proxy_writer_with_readers(pwr 1107e06:946f62a9:d7d38c5a:301c3) scanning participants tgt=301c4
+1798035618.669173 [3] dq.builtin:   reader 110de9a:cdb8abbf:292df87:301c4 init_acknack_count = 1
+1798035618.669174 [3] dq.builtin:   reader_add_connection(pwr 1107e06:946f62a9:d7d38c5a:301c3 rd 110de9a:cdb8abbf:292df87:301c4)
+1798035618.669176 [3] dq.builtin:   proxy_writer_add_connection(pwr 1107e06:946f62a9:d7d38c5a:301c3 rd 110de9a:cdb8abbf:292df87:301c4) - out-of-sync
+1798035618.669178 [3] dq.builtin: match_proxy_reader_with_writers(prd 1107e06:946f62a9:d7d38c5a:301c4) scanning participants tgt=301c3
+1798035618.669180 [3] dq.builtin:   proxy_reader_add_connection(wr 110de9a:cdb8abbf:292df87:301c3 prd 1107e06:946f62a9:d7d38c5a:301c4)
+1798035618.669181 [3] dq.builtin:   writer_add_connection(wr 110de9a:cdb8abbf:292df87:301c3 prd 1107e06:946f62a9:d7d38c5a:301c4) - ack seq 0
+1798035618.669183 [3] dq.builtin: setcover: all_addrs udp/127.0.0.1:8162@1
+1798035618.669184 [3] dq.builtin: reduced nlocs=1
+1798035618.669185 [3] dq.builtin: nloopback = 1, nlocs = 1, redundant_networking = 0
+1798035618.669187 [3] dq.builtin: rdidx 0 lidx udp/127.0.0.1:8162@1 0 -> 4
+1798035618.669188 [3] dq.builtin:                                                                   a
+1798035618.669190 [3] dq.builtin:   loc  0 = udp/127.0.0.1:8162@1                             -1 { +ul }
+1798035618.669191 [3] dq.builtin:   best = 0
+1798035618.669192 [3] dq.builtin:   simple udp/127.0.0.1:8162@1
+1798035618.669194 [3] dq.builtin: ddsi_rebuild_writer_addrset(110de9a:cdb8abbf:292df87:301c3): udp/127.0.0.1:8162@1 (burst size 4294901760 rexmit 1048576)
+1798035618.669203 [3] dq.builtin:  => EVERYONE
+1798035618.669205 [3] dq.builtin: lease_register(l 0x7f1c80001d00 guid 1107e06:946f62a9:d7d38c5a:1c1)
+1798035618.669208 [3] dq.builtin: broadcasted SPDP packet -> answering 0
+1798035618.669219 [3] dq.builtin: data(builtin, vendor 1.16): 0:0:0:0 #1: ST0 /ParticipantBuiltinTopicData:{property_list={1:"__ProcessName":"python",1:"__Pid":"11548",1:"__Hostname":"vm"}:{},protocol_version=2:5,vendorid=1:16,participant_lease_duration=10000000000,participant_guid={1107e06:946f62a9:d7d38c5a:1c1},builtin_endpoint_set=64575,domain_id=3,default_unicast_locator={udp/127.0.0.1:8163},default_multicast_locator={udp/239.255.0.1:8151},metatraffic_unicast_locator={udp/127.0.0.1:8162},metatraffic_multicast_locator={udp/239.255.0.1:8150},adlink_participant_version_info=0:64:0:0:0:"vm/11.1.0/Linux/Linux",cyclone_receive_buffer_size=2097152}
+1798035618.669223 [3] dq.builtin: SPDP ST0 1107e06:946f62a9:d7d38c5a:1c1 (known) L(:1c1 1506.732856)
+1798035618.669239 [3]        tev: non-timed queue now has 1 items
+1798035618.669245 [3]        tev: xmit spdp 110de9a:cdb8abbf:292df87:1c1 to 1107e06:946f62a9:d7d38c5a:100c7 (resched 1s)
+1798035618.669249 [3]        tev: xpack_addmsg 0x7f1c78001390 0x558eb59cadf0 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 352
+1798035618.669267 [3]        tev: nn_xpack_send 352: 0x7f1c7800139c:20 0x558eb5aa9db8:52 0x558eb5aa9ef4:280 [ udp/127.0.0.1:8162@1 ]
+1798035618.669268 [3]        tev: traffic-xmit (1) 352
+1798035618.669275 [3]         gc: gc 0x558eb5a4b890: deleting
+1798035618.669277 [3]         gc: gc 0x7f1c80006010: deleting
+1798035618.670173 [3]        tev: writer_hbcontrol: wr 110de9a:cdb8abbf:292df87:3c2 unicasting to prd 1107e06:946f62a9:d7d38c5a:3c7 (rel-prd 1 seq-eq-max 0 seq 1 maxseq 1)
+1798035618.670183 [3]        tev: heartbeat(wr 110de9a:cdb8abbf:292df87:3c2) sent, resched in 0.1 s (min-ack 1!, avail-seq 1, xmit 1)
+1798035618.670186 [3]        tev: xpack_addmsg 0x7f1c78001390 0x558eb59cadf0 0(control): niov 0 sz 0 => now niov 2 sz 68
+1798035618.670190 [3]        tev: writer_hbcontrol: wr 110de9a:cdb8abbf:292df87:4c2 unicasting to prd 1107e06:946f62a9:d7d38c5a:4c7 (rel-prd 1 seq-eq-max 0 seq 0 maxseq 0)
+1798035618.670192 [3]        tev: heartbeat(wr 110de9a:cdb8abbf:292df87:4c2) sent, resched in 0.1 s (min-ack 0!, avail-seq 0, xmit 0)
+1798035618.670194 [3]        tev: xpack_addmsg 0x7f1c78001390 0x7f1c78002720 0(control): niov 2 sz 68 => now niov 3 sz 100
+1798035618.670196 [3]        tev: writer_hbcontrol: wr 110de9a:cdb8abbf:292df87:200c2 unicasting to prd 1107e06:946f62a9:d7d38c5a:200c7 (rel-prd 1 seq-eq-max 0 seq 1 maxseq 1)
+1798035618.670198 [3]        tev: heartbeat(wr 110de9a:cdb8abbf:292df87:200c2) sent, resched in 0.1 s (min-ack 1!, avail-seq 1, xmit 1)
+1798035618.670200 [3]        tev: xpack_addmsg 0x7f1c78001390 0x7f1c78002880 0(control): niov 3 sz 100 => now niov 4 sz 132
+1798035618.670202 [3]        tev: writer_hbcontrol: wr 110de9a:cdb8abbf:292df87:300c3 unicasting to prd 1107e06:946f62a9:d7d38c5a:300c4 (rel-prd 1 seq-eq-max 0 seq 0 maxseq 0)
+1798035618.670204 [3]        tev: heartbeat(wr 110de9a:cdb8abbf:292df87:300c3) sent, resched in 0.1 s (min-ack 0!, avail-seq 0, xmit 0)
+1798035618.670205 [3]        tev: xpack_addmsg 0x7f1c78001390 0x7f1c780029e0 0(control): niov 4 sz 132 => now niov 5 sz 164
+1798035618.670207 [3]        tev: writer_hbcontrol: wr 110de9a:cdb8abbf:292df87:301c3 unicasting to prd 1107e06:946f62a9:d7d38c5a:301c4 (rel-prd 1 seq-eq-max 0 seq 0 maxseq 0)
+1798035618.670209 [3]        tev: heartbeat(wr 110de9a:cdb8abbf:292df87:301c3) sent, resched in 0.1 s (min-ack 0!, avail-seq 0, xmit 0)
+1798035618.670210 [3]        tev: xpack_addmsg 0x7f1c78001390 0x7f1c78002b40 0(control): niov 5 sz 164 => now niov 6 sz 196
+1798035618.670230 [3]        tev: nn_xpack_send 196: 0x7f1c7800139c:20 0x558eb5aa9db8:48 0x7f1c780027f8:32 0x7f1c78002958:32 0x7f1c78002ab8:32 0x7f1c78002c18:32 [ udp/127.0.0.1:8162@1 ]
+1798035618.670231 [3]        tev: traffic-xmit (1) 196
+1798035618.670346 [3]       recv: HDR(1107e06:946f62a9:d7d38c5a vendor 1.16) len 184 from udp/127.0.0.1:8162
+1798035618.670349 [3]       recv: INFODST(110de9a:cdb8abbf:292df87)
+1798035618.670362 [3]       recv: ACKNACK(F#1:1/1:1 L(:1c1 1506.733983) 1107e06:946f62a9:d7d38c5a:3c7 -> 110de9a:cdb8abbf:292df87:3c2 complying RX1non-timed queue now has 1 items
+1798035618.670369 [3]       recv:  rexmit#1 maxseq:1<1<=1defer_heartbeat_to_peer: 110de9a:cdb8abbf:292df87:3c2 -> 1107e06:946f62a9:d7d38c5a:3c7 - queue for transmit
+1798035618.670370 [3]       recv: )
+1798035618.670373 [3]       recv: ACKNACK(F#1:1/0: 1107e06:946f62a9:d7d38c5a:4c7 -> 110de9a:cdb8abbf:292df87:4c2 setting-has-replied-to-hb happy-now)
+1798035618.670377 [3]       recv: ACKNACK(F#1:1/1:1 1107e06:946f62a9:d7d38c5a:200c7 -> 110de9a:cdb8abbf:292df87:200c2 complying RX1non-timed queue now has 2 items
+1798035618.670378 [3]       recv:  rexmit#1 maxseq:1<1<=1defer_heartbeat_to_peer: 110de9a:cdb8abbf:292df87:200c2 -> 1107e06:946f62a9:d7d38c5a:200c7 - queue for transmit
+1798035618.670379 [3]       recv: non-timed queue now has 3 items
+1798035618.670381 [3]       recv: )
+1798035618.670383 [3]       recv: ACKNACK(F#1:1/0: 1107e06:946f62a9:d7d38c5a:300c4 -> 110de9a:cdb8abbf:292df87:300c3 setting-has-replied-to-hb happy-now)
+1798035618.670384 [3]       recv: ACKNACK(F#1:1/0: 1107e06:946f62a9:d7d38c5a:301c4 -> 110de9a:cdb8abbf:292df87:301c3 setting-has-replied-to-hb happy-now)
+1798035618.670386 [3]       recv: send_deferred_heartbeat: 8146648dacbe2ab8 -> 91556dc77791a8cf - queue for transmit
+1798035618.670387 [3]       recv: non-timed queue now has 4 items
+1798035618.670394 [3]        tev: xpack_addmsg 0x7f1c78001390 0x7f1c7c001390 0(rexmit(110de9a:cdb8abbf:292df87:3c2:#1/1)): niov 0 sz 0 => now niov 3 sz 400
+1798035618.670396 [3]        tev: xpack_addmsg 0x7f1c78001390 0x7f1c7c0016a0 0(rexmit(110de9a:cdb8abbf:292df87:200c2:#1/1)): niov 3 sz 400 => now niov 5 sz 464
+1798035618.670398 [3]        tev: xpack_addmsg 0x7f1c78001390 0x7f1c7c001540 0(control): niov 5 sz 464 => now niov 6 sz 496
+1798035618.670399 [3]        tev: xpack_addmsg 0x7f1c78001390 0x7f1c7c0018a0 0(control): niov 6 sz 496 => now niov 7 sz 528
+1798035618.670489 [3]       recv: HDR(1107e06:946f62a9:d7d38c5a vendor 1.16) len 92 from udp/127.0.0.1:8162
+1798035618.670491 [3]       recv: INFODST(110de9a:cdb8abbf:292df87)
+1798035618.670495 [3]       recv: ACKNACK(F#2:2/0: L(:1c1 1506.734125) 1107e06:946f62a9:d7d38c5a:3c7 -> 110de9a:cdb8abbf:292df87:3c2 setting-has-replied-to-hb happy-now)
+1798035618.670497 [3]       recv: ACKNACK(F#2:2/0: 1107e06:946f62a9:d7d38c5a:200c7 -> 110de9a:cdb8abbf:292df87:200c2 setting-has-replied-to-hb happy-now)
+1798035618.670500 [3]        tev: nn_xpack_send 528: 0x7f1c7800139c:20 0x7f1c7c001458:52 0x558eb5af5a24:328 0x7f1c7c001778:36 0x7f1c780014ac:28 0x7f1c7c001618:32 0x7f1c7c001978:32 [ udp/127.0.0.1:8162@1 ]
+1798035618.670501 [3]        tev: traffic-xmit (1) 528
+1798035618.670593 [3]       recv: HDR(1107e06:946f62a9:d7d38c5a vendor 1.16) len 164 from udp/127.0.0.1:8162
+1798035618.670596 [3]       recv: INFODST(110de9a:cdb8abbf:292df87)
+1798035618.670607 [3]       recv: HEARTBEAT(#1:1..0  L(:1c1 1506.734230)1107e06:946f62a9:d7d38c5a:3c2 -> 110de9a:cdb8abbf:292df87:0: end-of-tl-seq(rd 110de9a:cdb8abbf:292df87:3c7 #0) msr_in_sync(110de9a:cdb8abbf:292df87:3c7 out-of-sync to tlcatchup) 110de9a:cdb8abbf:292df87:3c7@0(sync))
+1798035618.670610 [3]       recv: HEARTBEAT(#1:1..0 1107e06:946f62a9:d7d38c5a:4c2 -> 110de9a:cdb8abbf:292df87:0: end-of-tl-seq(rd 110de9a:cdb8abbf:292df87:4c7 #0) msr_in_sync(110de9a:cdb8abbf:292df87:4c7 out-of-sync to tlcatchup) 110de9a:cdb8abbf:292df87:4c7@0(sync))
+1798035618.670614 [3]       recv: HEARTBEAT(#1:1..1 1107e06:946f62a9:d7d38c5a:200c2 -> 110de9a:cdb8abbf:292df87:0: end-of-tl-seq(rd 110de9a:cdb8abbf:292df87:200c7 #1) 110de9a:cdb8abbf:292df87:200c7@0)
+1798035618.670617 [3]       recv: HEARTBEAT(#1:1..0 1107e06:946f62a9:d7d38c5a:300c3 -> 110de9a:cdb8abbf:292df87:0: end-of-tl-seq(rd 110de9a:cdb8abbf:292df87:300c4 #0) msr_in_sync(110de9a:cdb8abbf:292df87:300c4 out-of-sync to tlcatchup) 110de9a:cdb8abbf:292df87:300c4@0(sync))
+1798035618.670624 [3]        tev: acknack 110de9a:cdb8abbf:292df87:3c7 -> 1107e06:946f62a9:d7d38c5a:3c2: F#1:1/0:
+1798035618.670626 [3]        tev: send acknack(rd 110de9a:cdb8abbf:292df87:3c7 -> pwr 1107e06:946f62a9:d7d38c5a:3c2)
+1798035618.670628 [3]        tev: xpack_addmsg 0x7f1c78001390 0x7f1c7c001390 0(control): niov 0 sz 0 => now niov 2 sz 64
+1798035618.670630 [3]        tev: acknack 110de9a:cdb8abbf:292df87:4c7 -> 1107e06:946f62a9:d7d38c5a:4c2: F#1:1/0:
+1798035618.670631 [3]        tev: send acknack(rd 110de9a:cdb8abbf:292df87:4c7 -> pwr 1107e06:946f62a9:d7d38c5a:4c2)
+1798035618.670633 [3]        tev: xpack_addmsg 0x7f1c78001390 0x7f1c7c0016a0 0(control): niov 2 sz 64 => now niov 3 sz 92
+1798035618.670635 [3]        tev: acknack 110de9a:cdb8abbf:292df87:200c7 -> 1107e06:946f62a9:d7d38c5a:200c2: F#1:1/1:1
+1798035618.670636 [3]        tev: send acknack(rd 110de9a:cdb8abbf:292df87:200c7 -> pwr 1107e06:946f62a9:d7d38c5a:200c2)
+1798035618.670637 [3]        tev: xpack_addmsg 0x7f1c78001390 0x7f1c7c001540 0(control): niov 3 sz 92 => now niov 4 sz 124
+1798035618.670639 [3]        tev: acknack 110de9a:cdb8abbf:292df87:300c4 -> 1107e06:946f62a9:d7d38c5a:300c3: F#1:1/0:
+1798035618.670641 [3]        tev: send acknack(rd 110de9a:cdb8abbf:292df87:300c4 -> pwr 1107e06:946f62a9:d7d38c5a:300c3)
+1798035618.670642 [3]        tev: xpack_addmsg 0x7f1c78001390 0x7f1c7c0018a0 0(control): niov 4 sz 124 => now niov 5 sz 152
+1798035618.670647 [3]        tev: nn_xpack_send 152: 0x7f1c7800139c:20 0x7f1c7c001458:44 0x7f1c7c001778:28 0x7f1c7c001618:32 0x7f1c7c001978:28 [ udp/127.0.0.1:8162@1 ]
+1798035618.670648 [3]        tev: traffic-xmit (1) 152
+1798035618.670766 [3]       recv: HDR(1107e06:946f62a9:d7d38c5a vendor 1.16) len 164 from udp/127.0.0.1:8162
+1798035618.670769 [3]       recv: INFODST(110de9a:cdb8abbf:292df87)
+1798035618.670775 [3]       recv: HEARTBEAT(#1:1..0  L(:1c1 1506.734403)1107e06:946f62a9:d7d38c5a:301c3 -> 110de9a:cdb8abbf:292df87:0: end-of-tl-seq(rd 110de9a:cdb8abbf:292df87:301c4 #0) msr_in_sync(110de9a:cdb8abbf:292df87:301c4 out-of-sync to tlcatchup) 110de9a:cdb8abbf:292df87:301c4@0(sync))
+1798035618.670777 [3]       recv: INFOTS(1798035618.667519309)
+1798035618.670796 [3] dq.builtin: data(builtin, vendor 1.16): 1107e06:946f62a9:d7d38c5a:200c2 #1: ST0 DCPSParticipantMessage/ParticipantMessageData:{1107e06:946f62a9:d7d38c5a:1}:1<0>
+1798035618.670798 [3] dq.builtin:  PMD ST0 pp 1107e06:946f62a9:d7d38c5a kind 1 data 1
+1798035618.670801 [3]       recv: DATA(1107e06:946f62a9:d7d38c5a:200c2 -> 110de9a:cdb8abbf:292df87:200c7 #1 msr_in_sync(110de9a:cdb8abbf:292df87:200c7 out-of-sync to tlcatchup))
+1798035618.670804 [3]       recv: HEARTBEAT(#2:1..1 1107e06:946f62a9:d7d38c5a:200c2 -> 110de9a:cdb8abbf:292df87:200c7: 110de9a:cdb8abbf:292df87:200c7@1(sync))
+1798035618.670808 [3]        tev: acknack 110de9a:cdb8abbf:292df87:301c4 -> 1107e06:946f62a9:d7d38c5a:301c3: F#1:1/0:
+1798035618.670810 [3]        tev: send acknack(rd 110de9a:cdb8abbf:292df87:301c4 -> pwr 1107e06:946f62a9:d7d38c5a:301c3)
+1798035618.670812 [3]        tev: xpack_addmsg 0x7f1c78001390 0x7f1c7c001390 0(control): niov 0 sz 0 => now niov 2 sz 64
+1798035618.670814 [3]        tev: acknack 110de9a:cdb8abbf:292df87:200c7 -> 1107e06:946f62a9:d7d38c5a:200c2: F#2:2/0:
+1798035618.670815 [3]        tev: send acknack(rd 110de9a:cdb8abbf:292df87:200c7 -> pwr 1107e06:946f62a9:d7d38c5a:200c2)
+1798035618.670817 [3]        tev: xpack_addmsg 0x7f1c78001390 0x7f1c7c0016a0 0(control): niov 2 sz 64 => now niov 3 sz 92
+1798035618.670821 [3]        tev: nn_xpack_send 92: 0x7f1c7800139c:20 0x7f1c7c001458:44 0x7f1c7c001778:28 [ udp/127.0.0.1:8162@1 ]
+1798035618.670822 [3]        tev: traffic-xmit (1) 92
+1798035618.679561 [3]     python: write_sample 110de9a:cdb8abbf:292df87:203 #4: ST0 rt/lowstate/unitree_hg::msg::dds_::LowState_:
+1798035618.679575 [3]     python:  => EVERYONE
+1798035618.680440 [3]         gc: gc 0x558eb5a3baa0: deleting
+1798035618.692920 [3]     python: write_sample 110de9a:cdb8abbf:292df87:203 #5: ST0 rt/lowstate/unitree_hg::msg::dds_::LowState_:
+1798035618.692944 [3]     python:  => EVERYONE
+1798035618.692964 [3]         gc: gc 0x558eb5af7230: deleting
+1798035618.697147 [3]       recv: HDR(1107e06:946f62a9:d7d38c5a vendor 1.16) len 196 from udp/127.0.0.1:8162
+1798035618.697153 [3]       recv: INFOTS(1798035618.697055755)
+1798035618.697162 [3]       recv: DATA(1107e06:946f62a9:d7d38c5a:300c3 -> 0:0:0:0 #1 L(:1c1 1506.760786))
+1798035618.697195 [3] dq.builtin: data(builtin, vendor 1.16): 1107e06:946f62a9:d7d38c5a:300c3 #1: ST0 DCPSTypeLookupRequest/DDS::Builtin::TypeLookup_Request:{{{{{1,16,126,6,148,111,98,169,215,211,140,90},{{0,3,0},195}},{0,1}},"dds.builtin.TOS.0110de9acdb8abbf0292df87000001c1"},{dlh:5025318099:{pl:42,lc:5,m:206790757,{{241:{"/8)kR",170,2,48,185,45,55,139,30,57},241:{124,197,132,237,148,11,143,48,24,241,141,224,237,36}}}}}}
+1798035618.697242 [3] dq.builtin:  handle-tl-req wr 67e1001:a9626f94:5a8cd3d7:c3000300 seqnr 1 ntypeids 2 id [MINIMAL 2f38296b52aa0230b92d378b1e39] id [MINIMAL 7cc584ed940b8f3018f18de0ed24] tl-reply wr 110de9a:cdb8abbf:292df87:301c3
+1798035618.697264 [3] dq.builtin: write_sample 110de9a:cdb8abbf:292df87:301c3 #1: ST0 DCPSTypeLookupReply/DDS::Builtin::TypeLookup_Reply:{{{{{154,222,16,1,191,171,184,205,135,223,146,2},{{195,1,3},0}},{0,1}},0},{dlh:53625318099:dlh:5280:{pl:520,lc:5,m:41962193,{{{{241:{"/8)kR",170,2,48,185,45,55,139,30,57}},{dlh:239241:81:{1,{dlh:1{0:},},{{dlh:22{0,1,{144:{{243,1},{2},{7:}}}},{{42,247,47,16}}},{dlh:11{1,1,{2:}},{{182,159,54,81}}},{dlh:11{2,1,{2:}},{{237,184,196,10}}},{dlh:11{3,1,{7:}},{{229,229,192,117}}},{dlh:25{4,1,{241:{252,"hqve",18,6,85,132,115,223,68,34,128}}},{{158,95,55,19}}},{dlh:36{5,1,{144:{{241,1},{35},{241:{124,197,132,237,148,11,143,48,24,241,141,224,237,36}}}}},{{178,30,83,220}}},{dlh:22{6,1,{144:{{243,1},{40},{2:}}}},{{168,47,24,201}}},{dlh:22{7,1,{144:{{243,1},{4},{7:}}}},{{156,59,98,148}}},{dlh:11{8,1,{7:}},{{245,173,89,197}}}}}}},{{241:{124,197,132,237,148,11,143,48,24,241,141,224,237,36}},{dlh:214241:81:{1,{dlh:1{0:},},{{dlh:11{0,1,{2:}},{{21,214,23,18}}},{dlh:11{1,1,{9:}},{{118,148,244,166}}},{dlh:11{2,1,{9:}},{{71,188,220,215}}},{dlh:11{3,1,{9:}},{{233,22,137,9}}},{dlh:11{4,1,{9:}},{{138,247,174,223}}},{dlh:22{5,1,{144:{
+1798035618.697274 [3] dq.builtin: non-timed queue now has 1 items
+1798035618.697288 [3]        tev: xpack_addmsg 0x7f1c78001390 0x7f1c80008240 0(data(110de9a:cdb8abbf:292df87:301c3:#1/1)): niov 0 sz 0 => now niov 3 sz 628
+1798035618.697300 [3]        tev: nn_xpack_send 628: 0x7f1c7800139c:20 0x7f1c80008318:36 0x7f1c800071bc:572 [ udp/127.0.0.1:8162@1 ]
+1798035618.697300 [3]        tev: traffic-xmit (1) 628
+1798035618.697406 [3]       recv: HDR(1107e06:946f62a9:d7d38c5a vendor 1.16) len 396 from udp/127.0.0.1:8162
+1798035618.697408 [3]       recv: INFOTS(1798035618.697373774)
+1798035618.697411 [3]       recv: DATA(1107e06:946f62a9:d7d38c5a:4c2 -> 0:0:0:0 #1 L(:1c1 1506.761043))
+1798035618.697435 [3] dq.builtin: data(builtin, vendor 1.16): 1107e06:946f62a9:d7d38c5a:4c2 #1: ST0 DCPSSubscription/SubscriptionBuiltinTopicData:{topic_name="rt/lowstate",type_name="unitree_hg::msg::dds_::LowState_",type_consistency_enforcement=1:11000,data_representation=2(0,2),type_information=[MINIMAL 2d915113389330c54645b3d311cf]/[COMPLETE 860cfa7cbdcd87fbdb066de53c1d],protocol_version=2:5,vendorid=1:16,endpoint_guid={1107e06:946f62a9:d7d38c5a:204},adlink_entity_factory=1}
+1798035618.697453 [3] dq.builtin: SEDP ST0 1107e06:946f62a9:d7d38c5a:204 best-effort volatile reader unnamed: (default).rt/lowstate/unitree_hg::msg::dds_::LowState_ NEW (as udp/127.0.0.1:8163@1 ssm=0) QOS={user_data=0<>,topic_name="rt/lowstate",type_name="unitree_hg::msg::dds_::LowState_",topic_data=0<>,group_data=0<>,durability=0,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=0:0,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,presentation=0:0:0,partition={},time_based_filter=0,transport_priority=0,type_consistency_enforcement=1:11000,data_representation=2(0,2),type_information=[MINIMAL 2d915113389330c54645b3d311cf]/[COMPLETE 860cfa7cbdcd87fbdb066de53c1d],adlink_entity_factory=1,adlink_reader_lifespan=0:9223372036854775807,adlink_reader_data_lifecycle=9223372036854775807:9223372036854775807,adlink_subscription_keys=0:{}}
+1798035618.697463 [3] dq.builtin: ref ddsi_type proxy id [MINIMAL 2d915113389330c54645b3d311cf] new 0x7f1c80008c10 refc 1
+1798035618.697468 [3] dq.builtin: add dep <[MINIMAL 2d915113389330c54645b3d311cf], [MINIMAL fc687176651206558473df442280]>
+1798035618.697471 [3] dq.builtin: ref ddsi_type type-id [MINIMAL fc687176651206558473df442280] refc 2
+1798035618.697472 [3] dq.builtin: add dep <[MINIMAL 2d915113389330c54645b3d311cf], [MINIMAL f32cfac050170940e8e3c3e48617]>
+1798035618.697474 [3] dq.builtin: ref ddsi_type type-id [MINIMAL f32cfac050170940e8e3c3e48617] new 0x7f1c80008f80 refc 1
+1798035618.697475 [3] dq.builtin: type [MINIMAL 2d915113389330c54645b3d311cf] add ep 1107e06:946f62a9:d7d38c5a:204
+1798035618.697478 [3] dq.builtin: ref ddsi_type proxy id [COMPLETE 860cfa7cbdcd87fbdb066de53c1d] new 0x7f1c800093b0 refc 1
+1798035618.697481 [3] dq.builtin: add dep <[COMPLETE 860cfa7cbdcd87fbdb066de53c1d], [COMPLETE 7d4166754177d86fa27cd25b0403]>
+1798035618.697483 [3] dq.builtin: ref ddsi_type type-id [COMPLETE 7d4166754177d86fa27cd25b0403] refc 2
+1798035618.697484 [3] dq.builtin: add dep <[COMPLETE 860cfa7cbdcd87fbdb066de53c1d], [COMPLETE 6a803663d869893c216bf7b0f227]>
+1798035618.697486 [3] dq.builtin: ref ddsi_type type-id [COMPLETE 6a803663d869893c216bf7b0f227] new 0x7f1c80009720 refc 1
+1798035618.697487 [3] dq.builtin: type [COMPLETE 860cfa7cbdcd87fbdb066de53c1d] add ep 1107e06:946f62a9:d7d38c5a:204
+1798035618.697493 [3] dq.builtin:  => EVERYONE
+1798035618.697496 [3] dq.builtin: match_proxy_reader_with_writers(prd 1107e06:946f62a9:d7d38c5a:204) scanning all wrs of topic rt/lowstate
+1798035618.697502 [3] dq.builtin: unresolved rd type unitree_hg::msg::dds_::LowState_ min [MINIMAL 2d915113389330c54645b3d311cf]compl [COMPLETE 860cfa7cbdcd87fbdb066de53c1d]
+1798035618.697515 [3] dq.builtin: tl-req wr 110de9a:cdb8abbf:292df87:300c3 typeid [MINIMAL 2d915113389330c54645b3d311cf]
+1798035618.697521 [3] dq.builtin: write_sample 110de9a:cdb8abbf:292df87:300c3 #1: ST0 DCPSTypeLookupRequest/DDS::Builtin::TypeLookup_Request:{{{{{154,222,16,1,191,171,184,205,135,223,146,2},{{195,0,3},0}},{0,1}},"dds.builtin.TOS.01107e06946f62a9d7d38c5a000001c1"},{dlh:5025318099:{pl:42,lc:5,m:206790757,{{241:{45,145,81,19,56,147,48,197,70,69,179,211,17,207},241:{243,44,250,192,80,23,9,64,232,227,195,228,134,23}}}}}}
+1798035618.697525 [3] dq.builtin: non-timed queue now has 1 items
+1798035618.697528 [3]        tev: xpack_addmsg 0x7f1c78001390 0x7f1c80009fa0 0(data(110de9a:cdb8abbf:292df87:300c3:#1/1)): niov 0 sz 0 => now niov 3 sz 196
+1798035618.697532 [3]        tev: nn_xpack_send 196: 0x7f1c7800139c:20 0x7f1c8000a078:36 0x7f1c8000632c:140 [ udp/127.0.0.1:8162@1 ]
+1798035618.697533 [3]        tev: traffic-xmit (1) 196
+1798035618.700493 [3]       recv: HDR(1107e06:946f62a9:d7d38c5a vendor 1.16) len 628 from udp/127.0.0.1:8162
+1798035618.700499 [3]       recv: INFOTS(1798035618.697804636)
+1798035618.700507 [3]       recv: DATA(1107e06:946f62a9:d7d38c5a:301c3 -> 0:0:0:0 #1 L(:1c1 1506.764132))
+1798035618.700556 [3] dq.builtin: data(builtin, vendor 1.16): 1107e06:946f62a9:d7d38c5a:301c3 #1: ST0 DCPSTypeLookupReply/DDS::Builtin::TypeLookup_Reply:{{{{{154,222,16,1,191,171,184,205,135,223,146,2},{{195,0,3},0}},{0,1}},0},{dlh:53625318099:dlh:5280:{pl:520,lc:5,m:41962193,{{{{241:{45,145,81,19,56,147,48,197,70,69,179,211,17,207}},{dlh:239241:81:{1,{dlh:1{0:},},{{dlh:22{0,1,{144:{{243,1},{2},{7:}}}},{{42,247,47,16}}},{dlh:11{1,1,{13:}},{{182,159,54,81}}},{dlh:11{2,1,{13:}},{{237,184,196,10}}},{dlh:11{3,1,{7:}},{{229,229,192,117}}},{dlh:25{4,1,{241:{252,"hqve",18,6,85,132,115,223,68,34,128}}},{{158,95,55,19}}},{dlh:36{5,1,{144:{{241,1},{35},{241:{243,44,250,192,80,23,9,64,232,227,195,228,134,23}}}}},{{178,30,83,220}}},{dlh:22{6,1,{144:{{243,1},{40},{13:}}}},{{168,47,24,201}}},{dlh:22{7,1,{144:{{243,1},{4},{7:}}}},{{156,59,98,148}}},{dlh:11{8,1,{7:}},{{245,173,89,197}}}}}}},{{241:{243,44,250,192,80,23,9,64,232,227,195,228,134,23}},{dlh:214241:81:{1,{dlh:1{0:},},{{dlh:11{0,1,{13:}},{{21,214,23,18}}},{dlh:11{1,1,{9:}},{{118,148,244,166}}},{dlh:11{2,1,{9:}},{{71,188,220,215}}},{dlh:11{3,1,{9:}},{{233,22,137,9}}},{dlh:11{4,1,{9:}},{{138,247,174,223}}},{dlh:22{5,1,{144:{{243,1},{2},{3:}}}},{{238,244,56,247}}},{dlh:11{6,1,{9:}},{{10,207,139,225}}},{dlh:22{7,1,{144:{{243,1},{2},{7:}}}},{{165,254,38,213}}},{dlh:11{8,1,{7:}},{{209,65,26,237}}},{dlh:22{9,1,{144:{{243,1},{4},{7:}}}},{{156,59,98,148}}}}}}}}},lc:5,m:193881463,{{}}}}}
+1798035618.700572 [3] dq.builtin: tl-reply-add-types wr 110de9a:cdb8abbf:292df87:300c3 seqnr 1 ntypeids 2
+1798035618.700591 [3] dq.builtin:  type [MINIMAL 2d915113389330c54645b3d311cf]add dep <[MINIMAL 2d915113389330c54645b3d311cf], [PLAIN_ARRAY_SMALL 0000000000000000000000000000]>
+1798035618.700598 [3] dq.builtin: ref ddsi_type type-id [PLAIN_ARRAY_SMALL 0000000000000000000000000000] refc 5
+1798035618.700600 [3] dq.builtin: add dep <[MINIMAL 2d915113389330c54645b3d311cf], [INVALID 0000000000000000000000000000]>
+1798035618.700606 [3] dq.builtin: ref ddsi_type type-id [INVALID 0000000000000000000000000000] new 0x7f1c8000b220type [INVALID 0000000000000000000000000000]: ddsi_xt_type_init_impl with invalid type object
+1798035618.700614 [3] dq.builtin: has dep <[MINIMAL 2d915113389330c54645b3d311cf], [INVALID 0000000000000000000000000000]>
+1798035618.700616 [3] dq.builtin: ref ddsi_type type-id [INVALID 0000000000000000000000000000] new 0x7f1c8000b4e0type [INVALID 0000000000000000000000000000]: ddsi_xt_type_init_impl with invalid type object
+1798035618.700618 [3] dq.builtin: add dep <[MINIMAL 2d915113389330c54645b3d311cf], [UINT32 0000000000000000000000000000]>
+1798035618.700620 [3] dq.builtin: ref ddsi_type type-id [UINT32 0000000000000000000000000000] refc 9
+1798035618.700622 [3] dq.builtin: has dep <[MINIMAL 2d915113389330c54645b3d311cf], [MINIMAL fc687176651206558473df442280]>
+1798035618.700624 [3] dq.builtin: ref ddsi_type type-id [MINIMAL fc687176651206558473df442280] refc 3
+1798035618.700625 [3] dq.builtin: add dep <[MINIMAL 2d915113389330c54645b3d311cf], [PLAIN_ARRAY_SMALL 0000000000000000000000000000]>
+1798035618.700630 [3] dq.builtin: ref ddsi_type type-id [PLAIN_ARRAY_SMALL 0000000000000000000000000000] new 0x7f1c8000b920add dep <[PLAIN_ARRAY_SMALL 0000000000000000000000000000], [MINIMAL f32cfac050170940e8e3c3e48617]>
+1798035618.700633 [3] dq.builtin: ref ddsi_type type-id [MINIMAL f32cfac050170940e8e3c3e48617] refc 2
+1798035618.700635 [3] dq.builtin:  refc 1
+1798035618.700636 [3] dq.builtin: add dep <[MINIMAL 2d915113389330c54645b3d311cf], [PLAIN_ARRAY_SMALL 0000000000000000000000000000]>
+1798035618.700650 [3] dq.builtin: ref ddsi_type type-id [PLAIN_ARRAY_SMALL 0000000000000000000000000000] new 0x7f1c8000bd10add dep <[PLAIN_ARRAY_SMALL 0000000000000000000000000000], [INVALID 0000000000000000000000000000]>
+1798035618.700652 [3] dq.builtin: ref ddsi_type type-id [INVALID 0000000000000000000000000000] new 0x7f1c8000c050type [INVALID 0000000000000000000000000000]: ddsi_xt_type_init_impl with invalid type object

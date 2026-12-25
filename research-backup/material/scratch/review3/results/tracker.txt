@@ -1,0 +1,1459 @@
+
+===== NOTE
+I'll start with the commit messages and the diff, and set up my own copy.
+
+===== Show diff statistics and scratch files
+<persisted-output>
+Output too large (85.1KB). Full output saved to: /root/.claude/projects/-home-user-G1/261c2a95-a4fa-54f8-a44b-cd31593c2854/tool-results/b6wheizwi.txt
+
+Preview (start and end):
+ realtime/benchmarks/closed_loop_batch.py  |  41 ++-
+ realtime/benchmarks/encounters.py         | 406 ++++++++++++++++++++++++++++++
+ realtime/cpp/include/g1rt/local_map.hpp   |  11 +-
+ realtime/cpp/include/g1rt/planner.hpp     |  25 +-
+ realtime/cpp/src/bind_local_map.cpp       |   3 +
+ realtime/cpp/src/bind_planner.cpp         |  25 +-
+ realtime/cpp/src/local_map.cpp            | 119 ++++++---
+ realtime/cpp/src/planner.cpp              | 398 ++++++++++++++++++++++-------
+[… 83.2KB omitted …]
+drwxr-xr-x  4 root root  4096 Dec 24 16:57 ghost1
+drwxr-xr-x  4 root root  4096 Dec 24 18:13 ghost1t
+drwxr-xr-x  4 root root  4096 Dec 24 12:30 graded
+drwxr-xr-x  3 root root  4096 Dec 23 19:35 h0
+drwxr-xr-x  3 root root  4096 Dec 24 02:45 near1
+drwxr-xr-x  3 root root  4096 Dec 24 02:33 nf1
+drwxr-xr-x  3 root root  4096 Dec 24 02:50 nf2
+drwxr-xr-x  4 root root  4096 Dec 24 12:41 old
+drwxr-xr-x  3 root root  4096 Dec 24 00:35 reloc3
+drwxr-xr-x  3 root root  4096 Dec 23 20:34 s4
+drwxr-xr-x  3 root root  4096 Dec 23 20:45 s6
+drwxr-xr-x  3 root root  4096 Dec 23 20:56 s7
+drwxr-xr-x  3 root root  4096 Dec 23 21:06 s8
+drwxr-xr-x  3 root root  4096 Dec 23 21:40 s9
+drwxr-xr-x  3 root root  4096 Dec 24 03:20 st1
+drwxr-xr-x  4 root root  4096 Dec 24 12:07 trap1
+drwxr-xr-x  4 root root  4096 Dec 24 12:17 trap2
+drwxr-xr-x  4 root root  4096 Dec 24 12:21 trap3
+drwxr-xr-x  4 root root  4096 Dec 24 12:24 trap4
+drwxr-xr-x  4 root root  4096 Dec 24 17:06 turn1
+drwxr-xr-x  4 root root  4096 Dec 24 17:11 turn2
+drwxr-xr-x  4 root root  4096 Dec 24 17:13 turn3
+drwxr-xr-x  4 root root  4096 Dec 24 17:32 turn4
+drwxr-xr-x  4 root root  4096 Dec 24 17:59 turn5
+drwxr-xr-x  4 root root  4096 Dec 24 18:04 turn6
+drwxr-xr-x  4 root root  4096 Dec 24 18:08 turn7
+drwxr-xr-x  4 root root  4096 Dec 24 18:15 turn8
+drwxr-xr-x  4 root root  4096 Dec 24 18:23 turn8e
+/dev/vda        252G   66G  3.8G  95% /
+ 18:24:45 up  1:32,  0 user,  load average: 3.69, 3.44, 2.80
+</persisted-output>
+
+===== Create own working copy and view run scripts
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt:
+total 80
+drwxr-xr-x  4 root root  4096 Dec 24 18:24 .
+drwxr-xr-x  3 root root  4096 Dec 24 18:24 ..
+-rw-r--r--  1 root root    41 Dec 24 18:24 COMMIT
+-rw-r--r--  1 root root 57982 Dec 24 18:24 DIFF
+drwxr-xr-x  3 root root  4096 Dec 24 18:24 fusion
+drwxr-xr-x 21 root root  4096 Dec 24 18:24 realtime
+
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime:
+total 1680
+drwxr-xr-x 21 root root    4096 Dec 24 18:24 .
+drwxr-xr-x  4 root root    4096 Dec 24 18:24 ..
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 .pytest_cache
+-rw-r--r--  1 root root    7784 Dec 24 18:24 README.md
+-rw-r--r--  1 root root       0 Dec 24 18:24 __init__.py
+drwxr-xr-x  2 root root    4096 Dec 24 18:24 __pycache__
+-rwxr-xr-x  1 root root 1610392 Dec 24 18:24 _core.cpython-312-x86_64-linux-gnu.so
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 benchmarks
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 calibration
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 config
+drwxr-xr-x  4 root root    4096 Dec 24 18:24 cpp
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 g1_adapter
+-rw-r--r--  1 root root    2043 Dec 24 18:24 geometry.py
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 localization
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 mapping
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 navigation
+-rw-r--r--  1 root root     456 Dec 24 18:24 requirements.txt
+-rwxr-xr-x  1 root root    3240 Dec 24 18:24 run.sh
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 runtime
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 safety
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 semantic_memory
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 sensors
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 simulation
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 synchronization
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 tests
+lrwxrwxrwx  1 root root      34 Dec 24 18:24 third_party -> /home/user/G1/realtime/third_party
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 vision
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 visualization
+#!/bin/bash
+# wt_run.sh WORKTREE module|file.py [args]: runs a module (or a script) against one working copy
+W=$1; M=$2; shift 2; export OMP_NUM_THREADS=1 PYTHONPATH=$W PYTHONSAFEPATH=1; cd /home/user/work
+case $M in *.py) exec /home/user/venvs/rt/bin/python $M "$@" ;; *) exec /home/user/venvs/rt/bin/python -m $M "$@" ;; esac
+#!/bin/bash
+# wt_test.sh WORKTREE [pytest args]: tests of one working copy
+W=$1; shift; cd $W; export OMP_NUM_THREADS=1 PYTHONPATH=$W PYTHONSAFEPATH=1 G1_DDS_PYTHON=/home/user/venvs/g1_adapter/bin/python LINGBOT_NAVI_SOURCE=/home/user/robbyant/lingbot-navi G1_DESCRIPTION=/home/user/ref/unitreerobotics/unitree_ros/robots/g1_description
+exec /home/user/venvs/rt/bin/python -m pytest -q -p no:cacheprovider "$@"
+8.0M	/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt
+
+===== Show diff of the local map code
+9f2a43d9afd10079e0c47be31b12491a6d3c234e
+same-cpp
+same-hpp
+diff --git a/realtime/cpp/include/g1rt/local_map.hpp b/realtime/cpp/include/g1rt/local_map.hpp
+index d819724..e5ed9c0 100644
+--- a/realtime/cpp/include/g1rt/local_map.hpp
++++ b/realtime/cpp/include/g1rt/local_map.hpp
+@@ -56,6 +56,7 @@ struct LocalMapConfig {
+   int static_reach = 1;               // returns this many voxels beside something static are not taken for moving
+   double cluster_gap = 0.25;          // [m]
+   int min_cluster_points = 8;
++  double min_moving_share = 0.1;      // of the returns from there: less than this is the edge of something that stands
+   double min_object_height = 0.35;    // [m]
+   double max_object_size = 1.4;       // [m]
+   double association_gate = 0.8;      // [m]
+@@ -66,6 +67,7 @@ struct LocalMapConfig {
+   double track_timeout = 0.8;         // [s]
+   int confirm_hits = 3;
+   double moving_speed = 0.3;          // slower tracks are treated as static obstacles [m/s]
++  double turning_time = 0.8;          // ... if they have been slower for this long [s]
+ 
+   // Places from which somebody may step out unseen.
+   double blind_range = 3.0;           // looked for up to this distance [m]
+@@ -81,6 +83,9 @@ struct Track {
+   double radius = 0.3, z_min = 0, z_max = 0;
+   int hits = 0;
+   double first_seen = 0;
++  bool walks = false;            // known to be somebody who moves, also in the moment in which he turns round
++  double fast = -1e9;            // when it was last faster than `moving_speed`
++  Eigen::Vector2d stood;         // where it was seen first, or stopped last
+ };
+ 
+ struct LocalMapStats {
+@@ -157,9 +162,11 @@ class LocalMap {
+   void walk(const V3f& o, const V3f& p, float margin, float limit, F&& visit) const;
+   void add_near(double t, const float* xyz, size_t n, const V3& lens);
+   void analyse_ground(double t, const V3& foot);
+-  void track(double t, const float* xyz, size_t n, const V3& origin);
++  void track(double t, const float* xyz, size_t n, const V3& origin, const V3& foot);
++  void vacate(const Eigen::Vector2d& a, const Eigen::Vector2d& b, double radius, double floor);
+   void distances();
+-  void find_blind_edges(const float* xyz, size_t n, const V3& origin, const V3& foot);
++  void find_blind_edges(double t, const float* xyz, size_t n, const V3& origin, const V3& foot);
++  std::vector<V3> walking(double t) const;  // position and reach of everybody who is known to move about
+ 
+   LocalMapConfig cfg_;
+   float inv_;
+diff --git a/realtime/cpp/src/bind_local_map.cpp b/realtime/cpp/src/bind_local_map.cpp
+index b2b22a7..240cb00 100644
+--- a/realtime/cpp/src/bind_local_map.cpp
++++ b/realtime/cpp/src/bind_local_map.cpp
+@@ -58,6 +58,7 @@ void bind_local_map(py::module_& m) {
+       .def_readwrite("static_reach", &LocalMapConfig::static_reach)
+       .def_readwrite("cluster_gap", &LocalMapConfig::cluster_gap)
+       .def_readwrite("min_cluster_points", &LocalMapConfig::min_cluster_points)
++      .def_readwrite("min_moving_share", &LocalMapConfig::min_moving_share)
+       .def_readwrite("min_object_height", &LocalMapConfig::min_object_height)
+       .def_readwrite("max_object_size", &LocalMapConfig::max_object_size)
+       .def_readwrite("association_gate", &LocalMapConfig::association_gate)
+@@ -68,6 +69,7 @@ void bind_local_map(py::module_& m) {
+       .def_readwrite("track_timeout", &LocalMapConfig::track_timeout)
+       .def_readwrite("confirm_hits", &LocalMapConfig::confirm_hits)
+       .def_readwrite("moving_speed", &LocalMapConfig::moving_speed)
++      .def_readwrite("turning_time", &LocalMapConfig::turning_time)
+       .def_readwrite("blind_range", &LocalMapConfig::blind_range)
+       .def_readwrite("blind_low", &LocalMapConfig::blind_low)
+       .def_readwrite("blind_high", &LocalMapConfig::blind_high)
+@@ -83,6 +85,7 @@ void bind_local_map(py::module_& m) {
+       .def_readonly("z_min", &Track::z_min)
+       .def_readonly("z_max", &Track::z_max)
+       .def_readonly("hits", &Track::hits)
++      .def_readonly("walks", &Track::walks)
+       .def_readonly("first_seen", &Track::first_seen);
+ 
+   py::class_<LocalMapStats>(m, "LocalMapStats")
+diff --git a/realtime/cpp/src/local_map.cpp b/realtime/cpp/src/local_map.cpp
+index f9f9df8..323ac6f 100644
+--- a/realtime/cpp/src/local_map.cpp
++++ b/realtime/cpp/src/local_map.cpp
+@@ -11,6 +11,7 @@
+ 
+ namespace g1rt {
+ namespace {
++constexpr float kSole = 0.05f;  // returns on people start this high above the floor [m]
+ constexpr float kInf = std::numeric_limits<float>::infinity();
+ using Clock = std::chrono::steady_clock;
+ double ms_since(Clock::time_point t) { return std::chrono::duration<double, std::milli>(Clock::now() - t).count(); }
+@@ -211,11 +212,19 @@ LocalMapStats LocalMap::update(double t, const float* xyz, size_t n, const V3& o
+     through[q] = crossed;
+   }
+ 
+-  // Moving-object seeds are judged against the evidence from earlier scans.
++  // Returns next to somebody who walks. Not only what is above the ankles counts: shoes are higher than a step.
++  static thread_local std::vector<uint8_t> on_track;
++  on_track.assign(n, 0);
++  for (const V3& k : walking(t))
++    for (size_t i = 0; i < n; ++i)
++      if (hits[i] >= 0 && xyz[3 * i + 2] > float(foot.z()) + kSole && std::hypot(xyz[3 * i] - k.x(), xyz[3 * i + 1] - k.y()) < k.z()) on_track[i] = 1;
++
++  // Moving-object seeds are judged against the evidence from earlier scans. A place that has just come out of a shadow is
++  // not known to be free. If somebody walks there, half of the person would be missing and the rest would seem to swerve.
+   dyn_index_.clear();
+   const int reach = cfg_.static_reach;
+   for (size_t i = 0; i < n; ++i) {
+-    if (hits[i] < 0 || odds_[size_t(hits[i])] > cfg_.confident_free) continue;
++    if (hits[i] < 0 || (odds_[size_t(hits[i])] > cfg_.confident_free && !on_track[i])) continue;
+     const float* p = xyz + 3 * i;
+     const int x = ifloor(p[0] * inv_), y = ifloor(p[1] * inv_), z = ifloor(p[2] * inv_);
+     // Rays that pass just beside the edge of a static thing keep emptying the voxels which that edge touches.
+@@ -266,18 +275,6 @@ LocalMapStats LocalMap::update(double t, const float* xyz, size_t n, const V3& o
+     }
+   }
+ 
+-  // Returns on objects that are already tracked as moving do not become instant obstacles, otherwise the
+-  // robot would see a wall wherever a person has been during the last moments. The planner gets the track.
+-  static thread_local std::vector<uint8_t> on_track;
+-  on_track.assign(n, 0);
+-  for (const Track& k : tracks_) {
+-    if (k.hits < cfg_.confirm_hits || k.v.norm() < cfg_.moving_speed) continue;
+-    const Eigen::Vector2d p = k.p + k.v * (t - k.t);
+-    const double r = k.radius + 0.25;
+-    for (int32_t i : dyn_index_)
+-      if ((Eigen::Vector2d(xyz[3 * i], xyz[3 * i + 1]) - p).squaredNorm() < r * r) on_track[size_t(i)] = 1;
+-  }
+-
+   // Fresh returns block at once; the flag expires early when they are not confirmed.
+   auto expire = [&](const std::vector<uint32_t>& list, float hold, float below) {
+     for (uint32_t k : list)
+@@ -295,15 +292,14 @@ LocalMapStats LocalMap::update(double t, const float* xyz, size_t n, const V3& o
+     if (hits[i] < 0) continue;
+     const size_t k = size_t(hits[i]), q = k / kLevels;
+     const uint64_t bit = 1ull << (k % kLevels);
++    if (on_track[i] && !(occupied_[q] & bit)) continue;  // the robot gets the track instead of a wall that somebody leaves behind
+     const float z = xyz[3 * i + 2] - std::floor(xyz[3 * i + 2] * inv_) * cell;
+     const int c = std::min<int>(count_[k], 50);
+     zmean_[k] += (z - zmean_[k]) / float(c + 1);
+     if (count_[k] < 255) ++count_[k];
+     if (last_hit_[k] != now) recent_[k] = uint16_t(float(recent_[k]) * std::exp((last_hit_[k] - now) / float(cfg_.evidence_time)));
+-    if (!on_track[i]) {
+-      recent_[k] = uint16_t(std::min(int(recent_[k]) + int(kReturn), 65000));
+-      if (recent_[k] >= fresh_need) fresh_[q] |= bit;
+-    }
++    recent_[k] = uint16_t(std::min(int(recent_[k]) + int(kReturn), 65000));
++    if (recent_[k] >= fresh_need) fresh_[q] |= bit;
+     if (last_hit_[k] != now) {  // evidence counts once per scan
+       odds_[k] = std::min(cfg_.hi, odds_[k] + (odds_[k] < cfg_.confident_free * 0.5f ? cfg_.hit_in_free : cfg_.hit));
+       last_hit_[k] = now;
+@@ -330,10 +326,10 @@ LocalMapStats LocalMap::update(double t, const float* xyz, size_t n, const V3& o
+   st.ms_ground = ms_since(mark);
+   mark = Clock::now();
+   distances();
+-  find_blind_edges(xyz, n, origin, foot);
++  find_blind_edges(t, xyz, n, origin, foot);
+   st.ms_esdf = ms_since(mark);
+   mark = Clock::now();
+-  track(t, xyz, n, origin);
++  track(t, xyz, n, origin, foot);
+   st.tracks = int(tracks_.size());
+   st.ms_tracks = ms_since(mark);
+   st.ms_total = ms_since(start);
+@@ -347,6 +343,7 @@ void LocalMap::add_near(double t, const float* xyz, size_t n, const V3& lens) {
+   if (!n || !inside(ifloor(o.x() * inv_), ifloor(o.y() * inv_), ifloor(o.z() * inv_))) return;
+   std::fill(near_hit_.begin(), near_hit_.end(), 0);
+   const float now = float(t - t_ref_), cell = float(cfg_.cell);
++  const std::vector<V3> walkers = walking(t);
+   static thread_local std::vector<int32_t> hits;
+   hits.assign(n, -1);
+   for (size_t i = 0; i < n; ++i) {
+@@ -356,11 +353,8 @@ void LocalMap::add_near(double t, const float* xyz, size_t n, const V3& lens) {
+     const size_t q = column(x, y);
+     near_hit_[q] |= level_bit(z);
+     // Somebody who walks is in the list of tracks and must not leave a wall behind.
+-    bool walks = false;
+-    for (const Track& k : tracks_)
+-      walks |= k.hits >= cfg_.confirm_hits && k.v.norm() >= cfg_.moving_speed &&
+-               (Eigen::Vector2d(p[0], p[1]) - k.p - k.v * (t - k.t)).norm() < k.radius + 0.25;
+-    if (!walks) hits[i] = int32_t(q * kLevels + level(z));
++    if (std::none_of(walkers.begin(), walkers.end(), [&](const V3& k) { return std::hypot(p[0] - k.x(), p[1] - k.y()) < k.z(); }))
++      hits[i] = int32_t(q * kLevels + level(z));
+   }
+   for (size_t i = 0; i < n; ++i) {
+     int covered = 0;
+@@ -600,9 +594,48 @@ std::vector<float> LocalMap::unknown_distance() const {
+   return out;
+ }
+ 
++
++// Until somebody is known to walk, the returns count as a thing. Where nothing comes back from behind, no ray would ever
++// take that away again. Where there is nothing above the knees it may be something low: people step over that, and the
++// robot may be too close to see it once more.
++void LocalMap::vacate(const Eigen::Vector2d& a, const Eigen::Vector2d& b, double radius, double floor) {
++  const Eigen::Vector2d d = b - a;
++  const double square = std::max(d.squaredNorm(), 1e-9);
++  auto band = [&](double low, double high) {
++    uint64_t bits = 0;
++    for (int z = std::max(ifloor((floor + low) * inv_), bz_); z <= std::min(ifloor((floor + high) * inv_), bz_ + kLevels - 1); ++z) bits |= level_bit(z);
++    return bits;
++  };
++  const uint64_t body = band(0.5, 2.2), all = band(kSole, 2.2);
++  for (int y = ifloor((std::min(a.y(), b.y()) - radius) * inv_); y <= ifloor((std::max(a.y(), b.y()) + radius) * inv_); ++y)
++    for (int x = ifloor((std::min(a.x(), b.x()) - radius) * inv_); x <= ifloor((std::max(a.x(), b.x()) + radius) * inv_); ++x) {
++      if (!inside(x, y, bz_)) continue;
++      const Eigen::Vector2d q = (Eigen::Vector2d(x, y).array() + 0.5) * cfg_.cell;
++      if ((q - a - std::clamp((q - a).dot(d) / square, 0.0, 1.0) * d).norm() > radius) continue;
++      const size_t c = column(x, y);
++      const uint64_t left = known_[c] & body ? known_[c] & all : 0;
++      for (uint64_t r = left; r; r &= r - 1) {
++        const int l = __builtin_ctzll(r);
++        cleared_.push_back(x), cleared_.push_back(y), cleared_.push_back(bz_ + ((l - bz_) & (kLevels - 1)));
++      }
++      clear_levels(c, left);
++    }
++}
++
++std::vector<V3> LocalMap::walking(double t) const {
++  std::vector<V3> out;
++  for (const Track& k : tracks_) {
++    if (!k.walks || t - k.fast >= cfg_.turning_time) continue;     // from now on an obstacle, so that he is always one of the two
++    const Eigen::Vector2d p = k.p + k.v * (t - k.t);
++    out.emplace_back(p.x(), p.y(), k.radius + 0.25);
++  }
++  return out;
++}
++
+ // Somebody who steps out from behind something is first seen at close range, so the robot has to know such places. What
+-// the last scan could not see follows from the closest return per direction, at the heights that hide a person.
+-void LocalMap::find_blind_edges(const float* xyz, size_t n, const V3& origin, const V3& foot) {
++// the last scan could not see follows from the closest return per direction, at the heights that hide a person. Somebody
++// who walks about hides others too, but if that counted, the robot would be slow whenever it has to get out of the way.
++void LocalMap::find_blind_edges(double t, const float* xyz, size_t n, const V3& origin, const V3& foot) {
+   blind_.clear();
+   if (cfg_.blind_range <= 0) return;
+   constexpr int kBins = 720;
+@@ -610,9 +643,11 @@ void LocalMap::find_blind_edges(const float* xyz, size_t n, const V3& origin, co
+   auto bin = [&](float dx, float dy) { return std::clamp(int((std::atan2(dy, dx) + float(M_PI)) * scale), 0, kBins - 1); };
+   std::array<float, kBins> first, second, see;
+   first.fill(kInf), second.fill(kInf);
++  const std::vector<V3> people = walking(t);
+   for (size_t i = 0; i < n; ++i) {
+     const float* p = xyz + 3 * i;
+     if (p[2] < low || p[2] > high) continue;
++    if (std::any_of(people.begin(), people.end(), [&](const V3& k) { return std::hypot(p[0] - k.x(), p[1] - k.y()) < k.z(); })) continue;
+     const float dx = p[0] - float(origin.x()), dy = p[1] - float(origin.y()), r = std::sqrt(dx * dx + dy * dy);
+     const size_t b = size_t(bin(dx, dy));
+     if (r < first[b]) second[b] = first[b], first[b] = r;
+@@ -656,11 +691,11 @@ void LocalMap::find_blind_edges(const float* xyz, size_t n, const V3& origin, co
+     }
+ }
+ 
+-void LocalMap::track(double t, const float* xyz, size_t n, const V3& origin) {
++void LocalMap::track(double t, const float* xyz, size_t n, const V3& origin, const V3& foot) {
+   // Clusters of moving returns on a coarse 2D grid.
+   struct Cluster {
+     std::vector<int32_t> cells;
+-    Eigen::Vector2d centre = Eigen::Vector2d::Zero();
++    Eigen::Vector2d centre = Eigen::Vector2d::Zero(), mean = Eigen::Vector2d::Zero();  // of the person, of the returns
+     double radius = 0, size = 0, z0 = 1e9, z1 = -1e9;
+     int n = 0;
+   };
+@@ -703,7 +738,7 @@ void LocalMap::track(double t, const float* xyz, size_t n, const V3& origin) {
+       }
+       // Only the side that faces the sensor is visible. The middle of the returns is therefore too close by about half
+       // the radius, and in a direction that turns while the two pass each other, which looks like a velocity.
+-      Eigen::Vector2d mean = Eigen::Vector2d::Zero();
++      Eigen::Vector2d& mean = c.mean;
+       for (int32_t a : c.cells)
+         for (size_t i = span[size_t(a)].first; i < span[size_t(a)].second; ++i) mean += Eigen::Vector2d(xyz[3 * cells[i].second], xyz[3 * cells[i].second + 1]);
+       mean /= double(c.n);
+@@ -766,6 +801,17 @@ void LocalMap::track(double t, const float* xyz, size_t n, const V3& origin) {
+     }
+     P = F * k.P * F.transpose() + Q;
+   };
++  // Of a thing, or of somebody who stands, a few returns now and then fall beside the voxels that the map has for them. That is
++  // the edge and no step: somebody who stands would seem to walk again, and at any speed.
++  std::vector<uint8_t> used(clusters.size(), 0);
++  const std::vector<V3> walkers = walking(t);
++  for (size_t c = 0; c < clusters.size(); ++c) {
++    const Eigen::Vector2d& m = clusters[c].mean;
++    if (clusters[c].n < cfg_.min_cluster_points / 2 || std::any_of(walkers.begin(), walkers.end(), [&](const V3& k) { return (k.head<2>() - m).norm() < k.z(); })) continue;
++    int all = 0;
++    for (size_t i = 0; i < n; ++i) all += xyz[3 * i + 2] > foot.z() + 0.3 && std::hypot(xyz[3 * i] - m.x(), xyz[3 * i + 1] - m.y()) < 0.35;
++    used[c] = clusters[c].n < cfg_.min_moving_share * all;
++  }
+   const double r2 = cfg_.track_noise * cfg_.track_noise;
+   struct Pair {
+     double d2;
+@@ -778,14 +824,14 @@ void LocalMap::track(double t, const float* xyz, size_t n, const V3& origin) {
+     predict(tracks_[j], t - tracks_[j].t, x, P);
+     const Eigen::Matrix2d S = P.topLeftCorner<2, 2>() + Eigen::Matrix2d::Identity() * r2, I = S.inverse();
+     for (size_t c = 0; c < clusters.size(); ++c) {
+-      if (clusters[c].n < cfg_.min_cluster_points / 2) continue;
++      if (used[c] || clusters[c].n < cfg_.min_cluster_points / 2) continue;
+       const Eigen::Vector2d e = clusters[c].centre - x.head<2>();
+       // Somebody may turn round on the spot, which the filter does not expect; the plain distance allows for it.
+       if (const double d2 = e.dot(I * e); e.norm() < cfg_.association_gate && (d2 < 16.0 || e.norm() < 0.25)) pairs.push_back({d2, j, c});
+     }
+   }
+   std::sort(pairs.begin(), pairs.end(), [](const Pair& a, const Pair& b) { return a.d2 < b.d2; });
+-  std::vector<uint8_t> used(clusters.size(), 0), updated(tracks_.size(), 0);
++  std::vector<uint8_t> updated(tracks_.size(), 0);
+   for (const Pair& pr : pairs) {
+     if (used[pr.cluster] || updated[pr.track]) continue;
+     used[pr.cluster] = updated[pr.track] = 1;
+@@ -814,7 +860,7 @@ void LocalMap::track(double t, const float* xyz, size_t n, const V3& origin) {
+     Track k;
+     k.id = next_id_++;
+     k.t = k.first_seen = t;
+-    k.p = c.centre;
++    k.p = k.stood = c.centre;
+     k.v.setZero();
+     k.P.setZero();
+     k.P.topLeftCorner<2, 2>() = Eigen::Matrix2d::Identity() * r2;
+@@ -824,6 +870,13 @@ void LocalMap::track(double t, const float* xyz, size_t n, const V3& origin) {
+     k.hits = 1;
+     tracks_.push_back(k);
+   }
++  for (Track& k : tracks_) {
++    if (k.t == t && k.hits >= cfg_.confirm_hits && k.v.norm() >= cfg_.moving_speed) k.fast = t;
++    const bool walks = t - k.fast < cfg_.turning_time;
++    if (walks && !k.walks) vacate(k.stood - 0.3 * k.v.normalized(), k.p, k.radius + 0.1, foot.z());
++    if (!walks && k.walks) k.stood = k.p;
++    k.walks = walks;
++  }
+   tracks_.erase(std::remove_if(tracks_.begin(), tracks_.end(),
+                                [&](const Track& k) {
+                                  return t - k.t > (k.hits >= cfg_.confirm_hits ? cfg_.track_timeout : 0.25);
+
+===== NOTE
+Now the simulator, the navigator's use of tracks, and the other consumers.
+
+===== Verify the copy matches the commit; read world.py
+"""World description used for both the ray-cast sensors and the MuJoCo contacts, plus ready-made scenes."""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from realtime import _core
+
+WALL_A, WALL_B = (0.72, 0.70, 0.66), (0.62, 0.61, 0.58)
+
+
+@dataclass
+class Item:
+    shape: str                      # box | cylinder
+    center: tuple
+    size: tuple                     # box: full edge lengths, cylinder: (radius, height)
+    color_a: tuple = (0.6, 0.6, 0.6)
+    color_b: tuple = (0.5, 0.5, 0.5)
+    checker: float = 0.5
+    noise: float = 0.15
+    yaw: float = 0.0
+    label: str = ""
+    solid: bool = True              # takes part in contacts
+
+
+@dataclass
+class Walker:
+    """Pedestrian on a fixed route. `reactive` pedestrians stop when the robot is right in front of them."""
+    route: list
+    speed: float = 1.0
+    start: float = 0.0              # simulated time at which it begins to move [s]
+    loop: bool = False
+    reactive: bool = False
+    radius: float = 0.22
+    height: float = 1.70
+    s: float = 0.0
+
+    def __post_init__(self):
+        r = np.asarray(self.route, float)
+        if self.loop:
+            r = np.vstack([r, r[:1]])
+        self._r = r
+        self._l = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(r, axis=0), axis=1))])
+
+    def advance(self, dt: float, now: float, robot: np.ndarray) -> None:
+        if now < self.start:
+            return
+        if self.reactive:
+            p, v = self.position(), self.velocity(now)
+            d = robot - p
+            n = np.linalg.norm(d)
+            if n < 0.9 and np.dot(d, v) > 0.3 * n * np.linalg.norm(v):
+                return
+        self.s += self.speed * dt
+        if self.loop:
+            self.s %= self._l[-1]
+
+    def position(self) -> np.ndarray:
+        return np.array([np.interp(self.s, self._l, self._r[:, k]) for k in (0, 1)])
+
+    def velocity(self, now: float) -> np.ndarray:
+        if now < self.start or (not self.loop and self.s >= self._l[-1]):
+            return np.zeros(2)
+        k = min(int(np.searchsorted(self._l, self.s, "right")) - 1, len(self._r) - 2)
+        d = self._r[k + 1] - self._r[k]
+        return self.speed * d / np.linalg.norm(d)
+
+
+@dataclass
+class World:
+    items: list = field(default_factory=list)
+    walkers: list = field(default_factory=list)
+    start: tuple = (0.0, 0.0, 0.0)
+    goal: tuple | None = None
+    target: str = ""                # label of the object to look for
+    name: str = ""
+
+    # ---- construction -------------------------------------------------------------------------
+    def box(self, x0, y0, z0, x1, y1, z1, **kw) -> "World":
+        self.items.append(Item("box", ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), (x1 - x0, y1 - y0, z1 - z0), **kw))
+        return self
+
+    def cylinder(self, x, y, z0, radius, height, **kw) -> "World":
+        self.items.append(Item("cylinder", (x, y, z0 + height / 2), (radius, height), **kw))
+        return self
+
+    def wall(self, x0, y0, x1, y1, h=2.7, t=0.12, **kw) -> "World":
+        """Wall along one axis; pass the end points of its centre line."""
+        k = {"color_a": WALL_A, "color_b": WALL_B, "checker": 0.9, "label": "wall", **kw}
+        return self.box(min(x0, x1) - t / 2, min(y0, y1) - t / 2, 0, max(x0, x1) + t / 2, max(y0, y1) + t / 2, h, **k)
+
+    def floor(self, x0, y0, x1, y1, **kw) -> "World":
+        k = {"color_a": (0.45, 0.40, 0.34), "color_b": (0.55, 0.50, 0.43), "checker": 0.6, "label": "floor", **kw}
+        return self.box(x0, y0, -0.10, x1, y1, 0.0, **k)
+
+    # ---- consumers ----------------------------------------------------------------------------
+    def scene(self) -> tuple[_core.Scene, list[int]]:
+        s = _core.Scene()
+        for i, o in enumerate(self.items):
+            c, sn = np.cos(o.yaw), np.sin(o.yaw)
+            R = np.array([[c, -sn, 0], [sn, c, 0], [0, 0, 1]], np.float32)
+            if o.shape == "box":
+                s.add_box(o.center, o.size, R, o.color_a, o.color_b, o.checker, o.noise, i)
+            else:
+                s.add_cylinder(o.center, o.size[0], o.size[1], o.color_a, o.color_b, o.checker, o.noise, i)
+        ids = [s.add_cylinder((*w.position(), w.height / 2), w.radius, w.height, (0.15, 0.25, 0.65), (0.75, 0.70, 0.20), 0.45, 0.1,
+                              1000 + k, True) for k, w in enumerate(self.walkers)]
+        return s, ids
+
+    def add_to_spec(self, spec) -> None:
+        """Adds the solid items to a MuJoCo specification; pedestrians become mocap bodies."""
+        import mujoco
+
+        for i, o in enumerate(self.items):
+            if not o.solid:
+                continue
+            box = o.shape == "box"
+            spec.worldbody.add_geom(name=f"item_{i}", type=mujoco.mjtGeom.mjGEOM_BOX if box else mujoco.mjtGeom.mjGEOM_CYLINDER,
+                                    size=[o.size[0] / 2, o.size[1] / 2, o.size[2] / 2] if box else [o.size[0], o.size[1] / 2, 0],
+                                    pos=list(o.center), quat=[np.cos(o.yaw / 2), 0, 0, np.sin(o.yaw / 2)], contype=1, conaffinity=1)
+        for k, w in enumerate(self.walkers):
+            b = spec.worldbody.add_body(name=f"walker_{k}", mocap=True, pos=[*w.position(), w.height / 2])
+            b.add_geom(name=f"walker_geom_{k}", type=mujoco.mjtGeom.mjGEOM_CYLINDER, size=[w.radius, w.height / 2, 0], contype=1, conaffinity=1)
+
+    def floor_height(self, x: float, y: float) -> float:
+        """Height of the ground the robot would stand on; 0 except in pits and beside the floor."""
+        tops = [o.center[2] + o.size[2] / 2 for o in self.items if o.shape == "box" and abs(x - o.center[0]) <= o.size[0] / 2 and abs(y - o.center[1]) <= o.size[1] / 2]
+        return max((z for z in tops if z < 0.05), default=-np.inf)
+
+    def clearance(self, p: np.ndarray, z_max: float = 1.4) -> float:
+        """Distance from a point on the floor to the closest static obstacle that the robot could hit."""
+        best = np.inf
+        for o in self.items:
+            z0 = o.center[2] - (o.size[2] if o.shape == "box" else o.size[1]) / 2
+            z1 = o.center[2] + (o.size[2] if o.shape == "box" else o.size[1]) / 2
+            if z1 < 0.05 or z0 > z_max:
+                continue
+            d = np.asarray(p[:2], float) - np.asarray(o.center[:2])
+            if o.shape == "cylinder":
+                best = min(best, float(np.linalg.norm(d)) - o.size[0])
+                continue
+            c, s = np.cos(o.yaw), np.sin(o.yaw)
+            q = np.abs([c * d[0] + s * d[1], -s * d[0] + c * d[1]]) - np.array([o.size[0], o.size[1]]) / 2
+            best = min(best, float(np.linalg.norm(np.maximum(q, 0)) + min(max(q[0], q[1]), 0.0)))
+        return best
+
+
+def _furniture(w: World) -> World:
+    # Table: thin top and legs, the classic trap for planar obstacle maps.
+    def table(x, y, lx, ly, h=0.74):
+        k = {"color_a": (0.50, 0.33, 0.18), "color_b": (0.44, 0.29, 0.16), "checker": 0.3, "label": "table"}
+        w.box(x - lx / 2, y - ly / 2, h - 0.04, x + lx / 2, y + ly / 2, h, **k)
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                cx, cy = x + sx * (lx / 2 - 0.05), y + sy * (ly / 2 - 0.05)
+                w.box(cx - 0.03, cy - 0.03, 0, cx + 0.03, cy + 0.03, h - 0.04, **k)
+
+    table(3.0, 2.2, 1.6, 0.8)
+    table(8.6, -2.3, 1.4, 0.8)
+    w.box(5.0, -3.3, 0, 6.6, -2.9, 1.8, color_a=(0.30, 0.42, 0.50), color_b=(0.70, 0.30, 0.25), checker=0.28, label="shelf")
+    w.box(1.2, -3.2, 0, 2.6, -2.5, 0.45, color_a=(0.25, 0.30, 0.45), color_b=(0.30, 0.36, 0.52), checker=0.7, label="sofa")
+    w.cylinder(6.0, 2.6, 0, 0.18, 0.55, color_a=(0.20, 0.45, 0.22), color_b=(0.16, 0.36, 0.18), label="plant")
+    return w
+
+
+def office(target: str = "extinguisher") -> World:
+    """Four rooms around a corridor, 14 x 7 m. The goal is not visible from the start."""
+    w = World(name="office", start=(0.0, 0.0, 0.0), goal=(11.3, 2.4, None), target=target)
+    w.floor(-1.6, -3.6, 13.0, 3.6)
+    w.wall(-1.6, -3.6, 13.0, -3.6).wall(-1.6, 3.6, 13.0, 3.6).wall(-1.6, -3.6, -1.6, 3.6).wall(13.0, -3.6, 13.0, 3.6)
+    # Upper rooms (y > 1) and lower rooms (y < -1) with door openings of 0.95 m.
+    w.wall(-1.6, 1.0, 1.2, 1.0).wall(2.15, 1.0, 9.4, 1.0).wall(10.35, 1.0, 13.0, 1.0)
+    w.wall(-1.6, -1.1, 3.4, -1.1).wall(4.35, -1.1, 7.0, -1.1).wall(7.95, -1.1, 13.0, -1.1)
+    w.wall(7.3, 1.0, 7.3, 3.6).wall(3.9, -3.6, 3.9, -1.1)
+    _furniture(w)
+    w.box(6.1, -0.05, 0, 6.5, 0.35, 0.9, color_a=(0.62, 0.48, 0.30), color_b=(0.55, 0.42, 0.26), checker=0.3, label="carton")
+    w.cylinder(12.4, 2.9, 0.25, 0.09, 0.55, color_a=(0.85, 0.06, 0.05), color_b=(0.80, 0.05, 0.05), checker=0, noise=0.03, label="extinguisher")
+    return w
+
+
+def crossing() -> World:
+    """Open hall with pedestrians on collision courses."""
+    w = World(name="crossing", start=(0.0, 0.0, 0.0), goal=(10.0, 0.0, None))
+    w.floor(-2.0, -5.0, 12.0, 5.0)
+    w.wall(-2, -5, 12, -5).wall(-2, 5, 12, 5).wall(-2, -5, -2, 5).wall(12, -5, 12, 5)
+    for x, y in ((3.0, 3.2), (3.0, -3.2), (7.0, 3.2), (7.0, -3.2)):
+        w.cylinder(x, y, 0, 0.25, 2.7, color_a=(0.7, 0.68, 0.62), color_b=(0.55, 0.53, 0.5), label="pillar")
+    w.walkers = [Walker([(4.0, -4.2), (4.0, 4.2)], speed=1.0, start=4.5, loop=True),
+                 Walker([(10.5, 0.3), (-1.0, 0.3), (-1.0, -3.8), (10.5, -3.8)], speed=0.9, start=6.0, loop=True, reactive=True),
+                 Walker([(7.6, 4.2), (7.6, -4.2)], speed=1.2, start=11.0, loop=True)]
+    return w
+
+
+def ledge() -> World:
+    """Platform with a missing guard rail: the straight line to the goal crosses a 0.35 m drop."""
+    w = World(name="ledge", start=(0.0, 0.0, 0.0), goal=(8.0, 0.0, None))
+    k = {"color_a": (0.45, 0.42, 0.38), "color_b": (0.53, 0.50, 0.45), "checker": 0.6, "label": "floor"}
+    w.box(-2, -4, -0.6, 3.4, 4, 0, **k).box(3.4, 1.4, -0.6, 5.4, 4, 0, **k).box(5.4, -4, -0.6, 10.5, 4, 0, **k)
+    w.box(3.4, -4, -0.6, 5.4, 1.4, -0.35, color_a=(0.28, 0.30, 0.34), color_b=(0.33, 0.35, 0.40), checker=0.5, label="pit")
+    w.wall(-2, -4, 10.5, -4).wall(-2, 4, 10.5, 4).wall(-2, -4, -2, 4).wall(10.5, -4, 10.5, 4)
+    w.box(7.0, -2.6, 0, 7.8, -2.0, 1.1, color_a=(0.5, 0.35, 0.2), color_b=(0.45, 0.3, 0.2), label="crate")
+    return w
+
+
+def corridor() -> World:
+    """Long corridor with blank walls and no end in sight: LiDAR cannot observe the motion along it."""
+    w = World(name="corridor", start=(0.0, 0.0, 0.0), goal=(20.0, 0.0, None))
+    w.floor(-48, -1.2, 72, 1.2)
+    w.wall(-48, -1.26, 72, -1.26).wall(-48, 1.26, 72, 1.26)
+    w.box(-48, -1.3, 2.7, 72, 1.3, 2.8, color_a=WALL_A, color_b=WALL_B, checker=0.9, label="ceiling")
+    return w
+
+
+SCENES = {"office": office, "crossing": crossing, "ledge": ledge, "corridor": corridor}
+
+===== Find all consumers of the tracks
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/runtime/messages.py:68:    tracks: list
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/runtime/messages.py:73:        return cls(t, m.state, m.ground, m.esdf, np.array(m.grid_origin), m.config, m.tracks, m.blind_edges)
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/runtime/messages.py:94:        tracks = np.array([[t.id, *t.position, *t.velocity, t.radius, t.z_min, t.z_max] for t in v.tracks], float).reshape(-1, 8)
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/runtime/messages.py:99:             "cleared": self.cleared.astype(np.int32, copy=False), "state": v.state, "ground": v.ground, "origin": v.grid_origin, "tracks": tracks})
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/runtime/messages.py:104:        tracks = [SimpleNamespace(id=int(r[0]), position=r[1:3], velocity=r[3:5], radius=r[5], z_min=r[6], z_max=r[7]) for r in a["tracks"]]
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/runtime/messages.py:105:        local = LocalView(m["t"], a["state"], a["ground"], None, a["origin"], SimpleNamespace(cell=m["cell"]), tracks)
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/runtime/messages.py:173:    give_up: int = 0                     # increases when the frontier the robot walks to cannot be reached
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/runtime/front.py:175:        return out, ScanPacket(r.t, self.session, self.index, T, track, pts_imu, self.local.dynamic_index, self.local.take_cleared(),
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/runtime/camera_monitor.py:1:"""Watches whether the cameras still sit and stamp as their calibration says, while the robot walks.
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/runtime/camera_monitor.py:10:A robot that stands or only walks straight ahead gives no information. The height of the camera cannot be observed on flat
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/runtime/channels.py:59:            os.posix_fallocate(fd, 0, size)      # fails here when memory is short, not with a bus error while the robot walks
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/navigation/navigator.py:247:    def update(self, tracks: list) -> list[np.ndarray]:
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/navigation/navigator.py:249:        for k in tracks:
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/navigation/navigator.py:255:        return [self._known[k.id][1] for k in tracks]
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/navigation/navigator.py:339:        tracks = [t for t in local.tracks if t.walks or (t.hits >= 2 and np.linalg.norm(t.velocity) > local.config.moving_speed * 0.7)]
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/navigation/navigator.py:342:                  for t, gait in zip(tracks, self.gaits.update(tracks))]
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/navigation/navigator.py:377:        nearest = min((float(np.linalg.norm(t.position - pose[:2])) for t in tracks), default=np.inf)
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/semantic_memory/mapper.py:1:"""Builds the spatial memory while the robot walks.
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/visualization/protocol.py:189:_SCENE = (("global_path", 3), ("local_path", 3), ("model_path", 3), ("frontiers", 3), ("goal", 3), ("tracks", 8))
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/visualization/protocol.py:194:    those of the tracks x y z vx vy radius height id."""
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/visualization/live.py:394:        tracks = [[*(T_mo[:3, :3] @ [*t.position, t.z_min] + T_mo[:3, 3]), *(T_mo[:2, :2] @ t.velocity), t.radius, t.z_max - t.z_min, t.id]
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/visualization/live.py:395:                  for t in lm.tracks]
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/visualization/live.py:396:        return path, local, suggested, frontiers, target, np.array(tracks, np.float32).reshape(-1, 8)
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/visualization/plan_view.py:59:    for t in lm.tracks:
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/mapping/backend.py:216:        walks back along a corridor closes a loop every few metres. The edges stay, so nothing is lost for the next time."""
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/localization/leg_odometry.py:18:    sigma: float = 0.25           # one sample with a clear stance foot [m/s]; makes the drift on real G1 walks fit the expected one
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/benchmarks/degeneracy.py:12:uncertainty that fits real G1 walks (LegConfig). The IMU is ideal here apart from white noise and bias, so the
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/benchmarks/fault_matrix.py:5:Every run has one fault, which begins while the robot walks. The short one is over before the robot has to give anything
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/benchmarks/fault_matrix.py:63:    Case("legs_stuck", 2.0), Case("legs_stuck", 15.0, reason="motion_conflict"),       # stops now and then, and walks on once both agree
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/benchmarks/walked_ground.py:1:"""False obstacles on real data: ground that the robot walks over a moment later cannot have been blocked.
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/benchmarks/encounters.py:10:`crossing` is the hall of the full simulation: two people walk to and fro across the way, one walks in a circle. In `crowd` people
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/benchmarks/encounters.py:41:    """The walking robot. Constants fitted to the simulated G1 (steps of the command between -0.3 and 0.6 m/s): it walks sideways and
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/benchmarks/encounters.py:69:        self.c, self.rng, self.pillars, self.noise, self.tracks, self._ids = _core.LocalMapConfig(), rng, pillars, noise, [], itertools.count(1)
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/benchmarks/encounters.py:89:        for j, k in enumerate(self.tracks):
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/benchmarks/encounters.py:102:            k = self.tracks[j]
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/benchmarks/encounters.py:108:            k.position, k.velocity, k.covariance, k.t, k.hits = x[:2], x[2:], 0.5 * (P + P.T), t, k.hits + 1
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/benchmarks/encounters.py:109:            if k.hits >= c.confirm_hits and np.linalg.norm(k.velocity) >= c.moving_speed:
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/benchmarks/encounters.py:111:        self.tracks += [SimpleNamespace(position=z.copy(), velocity=np.zeros(2), covariance=np.diag([R[0, 0], R[0, 0], 1.0, 1.0]), t=t, hits=1, radius=0.21, fast=-np.inf, id=next(self._ids))
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/benchmarks/encounters.py:113:        self.tracks = [k for k in self.tracks if t - k.t <= (c.track_timeout if k.hits >= c.confirm_hits else 0.25)]
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/benchmarks/encounters.py:114:        for k in self.tracks:
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/benchmarks/encounters.py:115:            k.walks = t - k.fast < c.turning_time
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/benchmarks/encounters.py:118:        return [SimpleNamespace(**{**vars(k), "position": k.position.copy(), "velocity": k.velocity.copy(), "covariance": k.covariance.copy()}) for k in self.tracks]
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/benchmarks/encounters.py:145:    def view(self, t: float, eye: np.ndarray, tracks: list, standing: list) -> LocalView:
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/benchmarks/encounters.py:152:        return LocalView(t, state, None, esdf, self.origin + k * CELL, SimpleNamespace(cell=CELL, moving_speed=0.3), tracks, self._blind(eye))
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/benchmarks/encounters.py:169:    """Somebody who walks straight from one place to another, again and again, and never looks out for the robot. `ways` draws the two
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/benchmarks/encounters.py:210:    """Somebody whose way leads to where the robot will be in some seconds. Comes from 3 m away or more, walks straight on in any case,
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/benchmarks/encounters.py:294:    if name in ("conflict", "returns"):                          # a hall so wide that nobody walks through its walls close to the robot
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/benchmarks/encounters.py:359:                trace.append(dict(t=t, q=body.q.copy(), v=body.velocity(t), out=out, people=now, tracks=view.tracks, stats=dict(nav.stats)))
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/benchmarks/dropout.py:5:A piece of the recording is left out while the robot walks or turns. The pose some seconds later is compared with the
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/benchmarks/relocalisation.py:4:    python -I -m realtime.benchmarks.relocalisation score WORK [--maps 4 --walks 120 --jobs 2]
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/benchmarks/relocalisation.py:98:    """All searches and walks for one map and one set of scans."""
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/benchmarks/relocalisation.py:102:    work, name, m, walks = job
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/benchmarks/relocalisation.py:122:    for i in range(min(walks, len(T))):
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/benchmarks/relocalisation.py:154:    jobs = [(a.work, name, m, a.walks) for name in SETS for m in range(a.maps)]
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/benchmarks/relocalisation.py:169:        print(f"  walks that never come into the mapped part: {len(lost)}, joined with the map: {sum(r['answer'] is not None for r in lost)}")
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/benchmarks/relocalisation.py:179:    p.add_argument("--walks", type=int, default=120)
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/simulation/synthetic.py:4:that really walks.
+/tmp/claude-0/s/952302915169/scratchpad/review3/tracker/wt/realtime/simulation/synthetic.py:45:    """Stands for `stand` seconds, then walks along x (or on a circle with `turn_rate`)."""
+
+===== List the author's experiment scripts
+total 23436
+drwxr-xr-x 14 root root    4096 Dec 24 18:23 .
+drwx------ 90 root root   36864 Dec 24 18:24 ..
+drwxr-xr-x  2 root root    4096 Dec 24 18:06 __pycache__
+-rwxr-xr-x  1 root root 1598104 Dec 24 13:06 _core_c0.so
+-rw-r--r--  1 root root     496 Dec 24 18:23 abq.sh
+-rw-r--r--  1 root root     926 Dec 24 17:21 aside.py
+-rw-r--r--  1 root root   27276 Dec 24 11:02 b0_crossing.jsonl
+-rw-r--r--  1 root root     202 Dec 24 11:02 b0_crossing.txt
+-rw-r--r--  1 root root       0 Dec 24 11:02 b0_crowd.jsonl
+-rwxr-xr-x  1 root root     206 Dec 24 11:02 bg.sh
+-rwxr-xr-x  1 root root     352 Dec 24 12:40 both.sh
+-rw-r--r--  1 root root    1364 Dec 24 10:50 brief.py
+-rw-r--r--  1 root root  917515 Dec 24 10:47 c_1009.pkl
+-rw-r--r--  1 root root     179 Dec 24 10:47 c_1009.txt
+-rw-r--r--  1 root root 1135396 Dec 24 10:47 c_1014.pkl
+-rw-r--r--  1 root root     178 Dec 24 10:47 c_1014.txt
+-rw-r--r--  1 root root  113337 Dec 24 10:47 c_1029.pkl
+-rw-r--r--  1 root root     175 Dec 24 10:47 c_1029.txt
+-rw-r--r--  1 root root 4293550 Dec 24 10:47 c_1031.pkl
+-rw-r--r--  1 root root     264 Dec 24 10:47 c_1031.txt
+-rw-r--r--  1 root root 1449329 Dec 24 10:47 c_1033.pkl
+-rw-r--r--  1 root root     183 Dec 24 10:47 c_1033.txt
+-rw-r--r--  1 root root 1513662 Dec 24 10:47 c_1036.pkl
+-rw-r--r--  1 root root     182 Dec 24 10:47 c_1036.txt
+-rw-r--r--  1 root root 1616856 Dec 24 10:47 c_1038.pkl
+-rw-r--r--  1 root root     183 Dec 24 10:47 c_1038.txt
+-rw-r--r--  1 root root     542 Dec 24 12:06 cell.py
+-rw-r--r--  1 root root    1490 Dec 24 12:07 cellwhy.py
+-rw-r--r--  1 root root    1388 Dec 24 18:08 comeback.py
+-rw-r--r--  1 root root    1592 Dec 24 12:14 cost.py
+-rw-r--r--  1 root root    1820 Dec 24 17:22 counted.py
+-rw-r--r--  1 root root    1828 Dec 24 17:31 counted2.py
+-rw-r--r--  1 root root 2021540 Dec 24 12:46 d_new.npz
+-rw-r--r--  1 root root 2021540 Dec 24 12:50 d_new2.npz
+-rw-r--r--  1 root root 2021540 Dec 24 12:59 d_new3.npz
+-rw-r--r--  1 root root 2021540 Dec 24 12:46 d_old.npz
+-rw-r--r--  1 root root    1869 Dec 24 12:46 dump.py
+-rw-r--r--  1 root root    5692 Dec 24 10:53 e_base_1000.jsonl
+-rw-r--r--  1 root root     708 Dec 24 11:55 edges.py
+-rw-r--r--  1 root root    1882 Dec 24 17:49 emerges.py
+-rw-r--r--  1 root root    1185 Dec 24 17:05 firstpass.py
+-rw-r--r--  1 root root    1077 Dec 24 12:54 flips.py
+-rw-r--r--  1 root root     288 Dec 24 12:58 follow.py
+-rw-r--r--  1 root root    1823 Dec 24 17:40 fringe.py
+-rw-r--r--  1 root root    1200 Dec 24 17:49 fringe2.py
+drwxr-xr-x  2 root root    4096 Dec 24 18:23 full
+-rw-r--r--  1 root root    1529 Dec 24 17:07 full.py
+-rw-r--r--  1 root root  526456 Dec 24 11:05 full_1033.pkl
+-rw-r--r--  1 root root     186 Dec 24 11:05 full_1033.txt
+-rw-r--r--  1 root root     396 Dec 24 16:55 g1.txt
+-rw-r--r--  1 root root    3969 Dec 24 17:31 g2_new.txt
+-rw-r--r--  1 root root    3969 Dec 24 17:31 g2_old.txt
+-rw-r--r--  1 root root     992 Dec 24 12:33 gate.py
+-rw-r--r--  1 root root     643 Dec 24 17:21 geometry.py
+-rw-r--r--  1 root root    1299 Dec 24 13:09 ghost_left.py
+-rw-r--r--  1 root root     671 Dec 24 13:04 ghost_where.py
+-rw-r--r--  1 root root    1581 Dec 24 13:03 ghosts.py
+-rw-r--r--  1 root root    3604 Dec 24 17:18 grazing.py
+-rw-r--r--  1 root root    2155 Dec 24 17:28 grazing2.py
+drwxr-xr-x  2 root root    4096 Dec 24 12:13 grid
+-rw-r--r--  1 root root    5157 Dec 24 12:03 grid.py
+-rw-r--r--  1 root root    1080 Dec 24 12:01 gridshow.py
+-rw-r--r--  1 root root     659 Dec 24 12:31 headon.py
+-rw-r--r--  1 root root     405 Dec 24 12:32 headon2.py
+-rwxr-xr-x  1 root root     366 Dec 24 11:57 loop.sh
+-rw-r--r--  1 root root     739 Dec 24 17:12 mind.py
+-rw-r--r--  1 root root    1373 Dec 24 18:12 mind2.py
+-rw-r--r--  1 root root     338 Dec 24 10:52 one.py
+-rw-r--r--  1 root root     874 Dec 24 16:53 outs.py
+-rw-r--r--  1 root root    1378 Dec 24 12:18 pair.py
+-rwxr-xr-x  1 root root     264 Dec 24 10:54 pause_after_find.sh
+-rw-r--r--  1 root root      29 Dec 24 11:04 paused.txt
+-rw-r--r--  1 root root     892 Dec 24 10:54 plane.py
+-rw-r--r--  1 root root   37952 Dec 24 12:46 planner_clean.cpp
+-rw-r--r--  1 root root   35468 Dec 24 12:42 planner_gate1.cpp
+-rw-r--r--  1 root root     250 Dec 24 12:20 prof.py
+-rw-r--r--  1 root root     397 Dec 24 12:52 prof2.py
+-rwxr-xr-x  1 root root     367 Dec 24 12:17 queue.sh
+-rwxr-xr-x  1 root root     357 Dec 24 12:31 queue2.sh
+drwxr-xr-x 10 root root 4096 Dec 24 03:33 /tmp/claude-0/s/952302915169/scratchpad/review
+drwxr-xr-x  5 root root 4096 Dec 24 08:01 /tmp/claude-0/s/952302915169/scratchpad/review2
+drwxr-xr-x  6 root root 4096 Dec 24 18:24 /tmp/claude-0/s/952302915169/scratchpad/review3
+drwxr-xr-x  6 root root 4096 Dec 24 18:24 /tmp/claude-0/s/952302915169/scratchpad/review3/
+
+===== Find an older snapshot for comparison
+snap/old
+0f3685dcc4135376d56a63f4c8fbf5d5edbba8d4
+524686e13d084754360cf7ce603ab3aded4947dd
+524686e13d084754360cf7ce603ab3aded4947dd
+snap/old:
+COMMIT
+DIFF
+fusion
+realtime
+
+snap/old/realtime:
+README.md
+__init__.py
+__pycache__
+_core.cpython-312-x86_64-linux-gnu.so
+benchmarks
+calibration
+config
+cpp
+g1_adapter
+geometry.py
+localization
+mapping
+navigation
+requirements.txt
+run.sh
+runtime
+safety
+semantic_memory
+sensors
+simulation
+synchronization
+tests
+third_party
+vision
+visualization
+blind acefcf3
+c0 acefcf3
+change1 acefcf3
+fast1 acefcf3
+gate1 acefcf3
+ghost1 9f2a43d
+ghost1t 9f2a43d
+graded acefcf3
+near1 0f3685d
+nf1 0f3685d
+nf2 0f3685d
+old acefcf3
+st1 0f3685d
+trap1 acefcf3
+trap2 acefcf3
+trap3 acefcf3
+trap4 acefcf3
+turn5 ecd0d80
+turn6 ecd0d80
+turn7 ecd0d80
+turn8 ecd0d80
+turn8e ecd0d80
+
+===== NOTE
+Snapshots of the older versions exist, which is useful for telling new effects from old ones. Let me run the existing people tests once in my copy as a baseline.
+
+===== Run the tracker tests in the copy
+...............                                                          [100%]
+15 passed, 40 deselected in 30.24s
+
+real	0m33.574s
+user	0m30.861s
+sys	0m0.362s
+4
+ 18:27:44 up  1:35,  0 user,  load average: 5.94, 4.38, 3.26
+
+===== Write probe helpers and run a sanity check
+uncovered 0.6 9.0 0
+uncovered 0.7 9.0 0
+uncovered 0.8 9.0 0
+uncovered 0.9 9.0 0
+uncovered 1.0 9.0 0
+legs False 1.0 track dist 9.0 cells 0 tracks [] returns 143
+uncovered 1.1 9.0 0
+uncovered 1.2 9.0 0
+legs False 2.0 track dist 0.01 cells 0 tracks [(1, 9, True, np.float64(0.93), 0.21)] returns 155
+legs False 3.0 track dist 0.02 cells 0 tracks [(1, 19, True, np.float64(1.0), 0.21)] returns 383
+legs False 4.0 track dist 0.02 cells 0 tracks [(1, 29, True, np.float64(1.01), 0.21)] returns 236
+legs False 5.0 track dist 0.02 cells 0 tracks [(1, 39, True, np.float64(1.01), 0.21)] returns 143
+legs False 6.0 track dist 0.02 cells 0 tracks [(1, 49, True, np.float64(0.98), 0.21)] returns 178
+legs False 7.0 track dist 0.02 cells 0 tracks [(1, 59, True, np.float64(0.99), 0.21)] returns 321
+legs False uncovered 7 of 79 ms 33.22 wall 4.0
+uncovered 0.6 9.0 0
+uncovered 0.7 9.0 0
+uncovered 0.8 9.0 0
+uncovered 0.9 9.0 0
+uncovered 1.0 9.0 0
+legs True 1.0 track dist 9.0 cells 0 tracks [] returns 103
+uncovered 1.1 9.0 0
+uncovered 1.2 9.0 0
+legs True 2.0 track dist 0.02 cells 0 tracks [(1, 9, True, np.float64(1.0), 0.22)] returns 115
+legs True 3.0 track dist 0.05 cells 0 tracks [(1, 19, True, np.float64(1.04), 0.23)] returns 311
+legs True 4.0 track dist 0.08 cells 0 tracks [(1, 29, True, np.float64(1.02), 0.21)] returns 163
+legs True 5.0 track dist 0.04 cells 0 tracks [(1, 39, True, np.float64(1.0), 0.23)] returns 85
+legs True 6.0 track dist 0.06 cells 0 tracks [(1, 49, True, np.float64(0.98), 0.21)] returns 147
+legs True 7.0 track dist 0.07 cells 0 tracks [(1, 59, True, np.float64(1.07), 0.25)] returns 262
+legs True uncovered 7 of 79 ms 35.13 wall 4.3
+
+real	0m9.254s
+user	0m8.269s
+sys	0m0.127s
+
+===== Measure static obstacles lost next to a starting walker
+pillar r0.2, gap .10 beside    legs 0: thing has 16 cells; missing before the start 0, at most 0 (of those hit by >=2 returns in that very scan 0), scans with >2 missing 0, last at start+0.0 s
+pillar r0.2, gap .10 beside    legs 1: thing has 16 cells; missing before the start 1, at most 1 (of those hit by >=2 returns in that very scan 0), scans with >2 missing 0, last at start+0.0 s
+pillar r0.2, gap .10 behind    legs 0: thing has 15 cells; missing before the start 15, at most 15 (of those hit by >=2 returns in that very scan 2), scans with >2 missing 9, last at start+0.4 s
+pillar r0.2, gap .10 behind    legs 1: thing has 15 cells; missing before the start 15, at most 15 (of those hit by >=2 returns in that very scan 0), scans with >2 missing 4, last at start+-0.1 s
+pillar r0.05, gap .10 beside   legs 0: thing has 8 cells; missing before the start 1, at most 1 (of those hit by >=2 returns in that very scan 0), scans with >2 missing 0, last at start+0.0 s
+pillar r0.05, gap .10 beside   legs 1: thing has 8 cells; missing before the start 2, at most 2 (of those hit by >=2 returns in that very scan 0), scans with >2 missing 0, last at start+0.0 s
+wall, back 5 cm from it        legs 0: thing has 34 cells; missing before the start 3, at most 12 (of those hit by >=2 returns in that very scan 1), scans with >2 missing 10, last at start+0.5 s
+wall, back 5 cm from it        legs 1: thing has 34 cells; missing before the start 11, at most 12 (of those hit by >=2 returns in that very scan 1), scans with >2 missing 7, last at start+0.2 s
+wall end (door frame) .10      legs 0: thing has 21 cells; missing before the start 1, at most 1 (of those hit by >=2 returns in that very scan 0), scans with >2 missing 0, last at start+0.0 s
+wall end (door frame) .10      legs 1: thing has 21 cells; missing before the start 1, at most 1 (of those hit by >=2 returns in that very scan 0), scans with >2 missing 0, last at start+0.0 s
+table .8x.8x.75, gap .05       legs 0: thing has 33 cells; missing before the start 8, at most 8 (of those hit by >=2 returns in that very scan 1), scans with >2 missing 10, last at start+0.5 s
+table .8x.8x.75, gap .05       legs 1: thing has 33 cells; missing before the start 9, at most 9 (of those hit by >=2 returns in that very scan 1), scans with >2 missing 7, last at start+0.2 s
+crate .5x.5x.6, gap .05        legs 0: thing has 24 cells; missing before the start 5, at most 5 (of those hit by >=2 returns in that very scan 0), scans with >2 missing 10, last at start+0.5 s
+crate .5x.5x.6, gap .05        legs 1: thing has 24 cells; missing before the start 6, at most 6 (of those hit by >=2 returns in that very scan 0), scans with >2 missing 7, last at start+0.2 s
+
+real	1m52.878s
+user	1m37.735s
+sys	0m0.326s
+
+===== Measure static obstacles lost when somebody emerges
+behind wall end, across (gap .1)       v 0.6: cells taken out of the map at most   0 (hit by >=2 returns in the same scan   0), scans with >2 gone 0.0, longest gone 0.0 s
+behind wall end, across (gap .1)       v 1.2: cells taken out of the map at most   0 (hit by >=2 returns in the same scan   0), scans with >2 gone 0.0, longest gone 0.0 s
+behind wall end, across (gap .3)       v 0.6: cells taken out of the map at most   0 (hit by >=2 returns in the same scan   0), scans with >2 gone 0.0, longest gone 0.0 s
+behind wall end, across (gap .3)       v 1.2: cells taken out of the map at most   0 (hit by >=2 returns in the same scan   0), scans with >2 gone 0.0, longest gone 0.0 s
+behind pillar, across (gap .1)         v 0.6: cells taken out of the map at most   0 (hit by >=2 returns in the same scan   0), scans with >2 gone 0.0, longest gone 0.0 s
+behind pillar, across (gap .1)         v 1.2: cells taken out of the map at most   0 (hit by >=2 returns in the same scan   0), scans with >2 gone 0.0, longest gone 0.0 s
+before pillar, across (gap .1)         v 0.6: cells taken out of the map at most   0 (hit by >=2 returns in the same scan   0), scans with >2 gone 0.0, longest gone 0.0 s
+before pillar, across (gap .1)         v 1.2: cells taken out of the map at most   0 (hit by >=2 returns in the same scan   0), scans with >2 gone 0.0, longest gone 0.0 s
+through a doorway, middle              v 0.6: cells taken out of the map at most   0 (hit by >=2 returns in the same scan   0), scans with >2 gone 0.0, longest gone 0.0 s
+through a doorway, middle              v 1.2: cells taken out of the map at most   0 (hit by >=2 returns in the same scan   0), scans with >2 gone 0.0, longest gone 0.0 s
+through a doorway, .13 from the frame  v 0.6: cells taken out of the map at most   0 (hit by >=2 returns in the same scan   0), scans with >2 gone 0.0, longest gone 0.0 s
+through a doorway, .13 from the frame  v 1.2: cells taken out of the map at most   0 (hit by >=2 returns in the same scan   0), scans with >2 gone 0.0, longest gone 0.0 s
+round the frame from the side          v 0.6: cells taken out of the map at most   0 (hit by >=2 returns in the same scan   0), scans with >2 gone 0.0, longest gone 0.0 s
+round the frame from the side          v 1.2: cells taken out of the map at most   0 (hit by >=2 returns in the same scan   0), scans with >2 gone 0.0, longest gone 0.0 s
+along a wall, gap .08                  v 0.6: cells taken out of the map at most   0 (hit by >=2 returns in the same scan   0), scans with >2 gone 0.0, longest gone 0.0 s
+along a wall, gap .08                  v 1.2: cells taken out of the map at most   0 (hit by >=2 returns in the same scan   0), scans with >2 gone 0.0, longest gone 0.0 s
+
+real	2m21.112s
+user	2m1.634s
+sys	0m0.270s
+
+===== NOTE
+Zeros everywhere look suspicious. Let me check that the measure can detect a loss at all, by looking directly at what `vacate` clears.
+
+===== Debug what is cleared when a walker is first confirmed
+== behind pillar
+1.3 person [2.52 2.64] flip [] tracks [(1, 1, False, [-0.02, -0.04], [0.0, 0.0], 0.2)] cleared voxels 5 x 1.73..2.27 y -0.18..2.78 obstacles within .7 m: 11
+1.4 person [2.52 2.52] flip [] tracks [(1, 2, False, [-0.01, 0.01], [0.02, -0.42], 0.2)] cleared voxels 13 x 1.73..2.38 y 0.03..2.73 obstacles within .7 m: 15
+1.5 person [2.52 2.4 ] flip [1] tracks [(1, 3, True, [-0.02, 0.02], [-0.02, -0.84], 0.2)] cleared voxels 875 x 2.27..2.68 y 2.18..3.12 obstacles within .7 m: 15
+1.6 person [2.52 2.28] flip [] tracks [(1, 4, True, [-0.01, -0.0], [0.02, -1.06], 0.21)] cleared voxels 1 x 1.83..1.83 y -0.18..-0.18 obstacles within .7 m: 0
+== before pillar
+1.1 person [1.48 2.88] flip [] tracks [(1, 1, False, [0.04, -0.12], [0.0, 0.0], 0.2)] cleared voxels 3 x 1.23..1.88 y -0.18..2.93 obstacles within .7 m: 8
+1.2 person [1.48 2.76] flip [] tracks [(1, 2, False, [0.02, -0.06], [-0.15, -0.39], 0.2)] cleared voxels 5 x 1.23..1.98 y 0.18..3.03 obstacles within .7 m: 10
+1.3 person [1.48 2.64] flip [1] tracks [(1, 3, True, [-0.01, -0.01], [-0.19, -0.59], 0.2)] cleared voxels 695 x 1.23..1.83 y -0.18..3.08 obstacles within .7 m: 11
+1.4 person [1.48 2.52] flip [] tracks [(1, 4, True, [-0.01, 0.0], [-0.13, -0.79], 0.2)] cleared voxels 2 x 1.73..1.83 y 0.03..0.18 obstacles within .7 m: 2
+== round the frame
+3.0 person [2.45 0.6 ] flip [] tracks [(1, 1, False, [-0.01, 0.01], [0.0, 0.0], 0.22)] cleared voxels 5 x 1.88..2.08 y 0.43..1.78 obstacles within .7 m: 26
+3.1 person [2.45 0.48] flip [] tracks [(1, 2, False, [-0.02, 0.07], [-0.08, -0.39], 0.22)] cleared voxels 13 x 1.88..2.12 y -1.98..1.43 obstacles within .7 m: 28
+3.2 person [2.45 0.36] flip [1] tracks [(1, 3, True, [-0.01, 0.05], [-0.01, -0.96], 0.22)] cleared voxels 245 x 1.88..2.48 y -1.78..1.88 obstacles within .7 m: 32
+3.3 person [2.45 0.24] flip [] tracks [(1, 4, True, [-0.02, 0.02], [-0.02, -1.17], 0.22)] cleared voxels 6 x 1.88..2.53 y -1.78..1.73 obstacles within .7 m: 9
+== along a wall
+1.3 person [2.44 3.14] flip [] tracks [(1, 1, False, [0.02, -0.04], [0.0, 0.0], 0.2)] cleared voxels 3 x 2.23..2.68 y -3.33..3.58 obstacles within .7 m: 5
+1.4 person [2.44 3.02] flip [] tracks [(1, 2, False, [-0.0, -0.02], [-0.17, -0.68], 0.2)] cleared voxels 3 x 2.23..2.27 y 3.18..3.62 obstacles within .7 m: 9
+1.5 person [2.44 2.9 ] flip [1] tracks [(1, 3, True, [-0.01, 0.0], [-0.14, -0.85], 0.2)] cleared voxels 1168 x 2.18..2.78 y 2.62..3.58 obstacles within .7 m: 9
+1.6 person [2.44 2.78] flip [] tracks [(1, 4, True, [0.0, 0.01], [-0.02, -0.94], 0.21)] cleared voxels 2 x 2.18..2.68 y -3.83..2.88 obstacles within .7 m: 10
+
+===== Randomised search for people who are neither track nor obstacle
+mixed : 1168 person scans, 0 with nobody there in 0 events; longer than one scan: []
+
+real	1m16.566s
+user	1m0.704s
+sys	0m0.243s
+slow : 1168 person scans, 0 with nobody there in 0 events; longer than one scan: []
+
+real	1m2.459s
+user	0m56.634s
+sys	0m0.184s
+
+===== NOTE
+No gap in 2336 person scans for one person. Now two people, shuffling, brisk stops, and a person with real legs and shoes.
+
+===== Randomised search with two people and with legs
+    (37.800000000000004, 1, [-0.9, 1.92], 0.0, 0.81, 17, [(5, 79, False, [-0.9, 1.9], 0.03, 0.21, 0.1), (6, 53, True, [-1.2, 1.09], 1.05, 0.21, 0.1), (7, 1, False, [-0.98, 1.53], 0.0, 0.47, 0.0)])
+    (37.9, 1, [-0.9, 1.92], 0.0, 0.43, 20, [(5, 79, False, [-0.9, 1.9], 0.03, 0.21, 0.2), (6, 53, True, [-1.2, 1.09], 1.05, 0.21, 0.2), (7, 2, False, [-0.91, 1.49], 0.55, 0.46, 0.0)])
+    (38.0, 1, [-0.9, 1.92], 0.05, 0.48, 20, [(5, 79, False, [-0.9, 1.9], 0.03, 0.21, 0.3), (6, 53, True, [-1.2, 1.09], 1.05, 0.21, 0.3), (7, 3, True, [-0.87, 1.44], 0.59, 0.44, 0.0)])
+    (38.1, 1, [-0.92, 1.9], 0.41, 0.5, 0, [(5, 79, False, [-0.9, 1.9], 0.03, 0.21, 0.4), (6, 53, True, [-1.2, 1.09], 1.05, 0.21, 0.4), (7, 4, True, [-0.82, 1.42], 0.55, 0.43, 0.0)])
+    (38.2, 1, [-0.97, 1.89], 0.5, 0.51, 0, [(5, 79, False, [-0.9, 1.9], 0.03, 0.21, 0.5), (6, 53, True, [-1.2, 1.09], 1.05, 0.21, 0.5), (7, 5, True, [-0.81, 1.4], 0.42, 0.41, 0.0)])
+    (38.300000000000004, 1, [-1.02, 1.87], 0.5, 0.53, 0, [(5, 79, False, [-0.9, 1.9], 0.03, 0.21, 0.6), (6, 53, True, [-1.2, 1.09], 1.05, 0.21, 0.6), (7, 6, True, [-0.82, 1.38], 0.32, 0.39, 0.0)])
+    (38.400000000000006, 1, [-1.07, 1.86], 0.5, 0.55, 0, [(5, 79, False, [-0.9, 1.9], 0.03, 0.21, 0.7), (6, 53, True, [-1.2, 1.09], 1.05, 0.21, 0.7), (7, 7, True, [-0.84, 1.36], 0.26, 0.37, 0.0)])
+    (38.5, 1, [-1.11, 1.84], 0.5, 0.55, 0, [(5, 79, False, [-0.9, 1.9], 0.03, 0.21, 0.8), (6, 53, True, [-1.2, 1.09], 1.05, 0.21, 0.8), (7, 8, True, [-0.86, 1.35], 0.19, 0.35, 0.0)])
+    (38.6, 1, [-1.16, 1.83], 0.5, 0.09, 0, [(5, 80, True, [-1.18, 1.91], 0.34, 0.22, 0.0), (7, 9, True, [-0.86, 1.28], 0.34, 0.33, 0.0)])
+mixed two : 1709 person scans, 6 with nobody there in 2 events; longer than one scan: [(5, 11, 1, 38.6)]
+shuffle legs : 434 person scans, 0 with nobody there in 0 events; longer than one scan: []
+brisk legs : 434 person scans, 0 with nobody there in 0 events; longer than one scan: []
+shuffle two legs : 868 person scans, 0 with nobody there in 0 events; longer than one scan: []
+
+real	2m15.457s
+user	1m52.574s
+sys	0m0.371s
+
+===== Scripted cases of one person passing a standing one
+24 cases, A mostly uncovered in 0, for more than one scan in 0, longest 0.0 s
+
+real	1m25.427s
+user	1m10.090s
+sys	0m0.132s
+
+===== Check whether the two random walkers overlapped
+closest approach of the two centres 0.02 overlapping (d<0.44) in 22 scans; at [41.6, 41.7, 41.8, 41.9, 42.0, 42.1, 42.2, 42.3, 42.4, 42.5, 42.6, 42.7, 42.8, 42.9, 43.0, 43.1, 43.2, 43.3, 43.4, 43.5, 43.6, 43.7]
+36.4 [-1.8  0.8] [-0.8   1.93] distance 1.51
+36.6 [-1.8  0.8] [-0.9   1.92] distance 1.44
+36.8 [-1.8  0.8] [-0.9   1.92] distance 1.43
+37.0 [-1.8  0.8] [-0.9   1.92] distance 1.43
+37.2 [-1.72  0.87] [-0.9   1.92] distance 1.33
+37.4 [-1.53  0.97] [-0.9   1.92] distance 1.14
+37.6 [-1.31  1.06] [-0.9   1.92] distance 0.94
+37.8 [-1.09  1.16] [-0.9   1.92] distance 0.78
+38.0 [-0.92  1.21] [-0.9   1.92] distance 0.7
+38.2 [-0.88  1.21] [-0.97  1.89] distance 0.68
+38.4 [-0.88  1.21] [-1.07  1.86] distance 0.67
+38.6 [-0.88  1.21] [-1.16  1.83] distance 0.67
+
+===== NOTE
+Not overlapping: 0.25 m between the hulls, one walks up to the other and stops, as people do when they meet. I'll script that meeting from all directions.
+
+===== Scripted meetings of two people from all directions
+from   0 deg gap 0.15 v 1.1 then A leaves        seed 0: A mostly uncovered for 0 scans (until 0.0), B for 3 (until 5.0), worst open share 0.31 0.54
+from   0 deg gap 0.3 v 1.1 then A leaves         seed 0: A mostly uncovered for 0 scans (until 0.0), B for 2 (until 4.8), worst open share 0.31 0.62
+from  45 deg gap 0.15 v 1.1 then stay            seed 0: A mostly uncovered for 0 scans (until 0.0), B for 2 (until 1.7), worst open share 0.00 0.62
+from  45 deg gap 0.15 v 1.1 then A leaves        seed 0: A mostly uncovered for 0 scans (until 0.0), B for 2 (until 1.7), worst open share 0.00 0.62
+from  45 deg gap 0.3 v 1.1 then stay             seed 0: A mostly uncovered for 0 scans (until 0.0), B for 2 (until 1.7), worst open share 0.00 0.62
+from  45 deg gap 0.3 v 1.1 then A leaves         seed 0: A mostly uncovered for 0 scans (until 0.0), B for 2 (until 1.7), worst open share 0.00 0.62
+from 180 deg gap 0.15 v 1.1 then stay            seed 0: A mostly uncovered for 0 scans (until 0.0), B for 20 (until 5.2), worst open share 0.00 0.54
+from 180 deg gap 0.15 v 1.1 then A leaves        seed 0: A mostly uncovered for 0 scans (until 0.0), B for 20 (until 5.2), worst open share 0.00 0.54
+from 180 deg gap 0.3 v 1.1 then stay             seed 0: A mostly uncovered for 0 scans (until 0.0), B for 19 (until 5.1), worst open share 0.00 0.54
+from 180 deg gap 0.3 v 1.1 then A leaves         seed 0: A mostly uncovered for 0 scans (until 0.0), B for 19 (until 5.1), worst open share 0.00 0.54
+32 runs: somebody mostly uncovered for more than one scan in 10, for 0.3 s or more in 5, longest 2.0 s
+
+real	1m58.335s
+user	1m34.568s
+sys	0m0.297s
+
+===== Trace the event in which a standing person vanished
+37.0 B [-1.8  0.8] v [0.03 0.03] returns 496 moving 21 open 0.00 cells 30 | A [-0.9   1.92] v [0. 0.] returns 347 moving 333 open 0.00 cells 0 | others moving 0 cleared 77646
+        track 5 hits 72 walks True p [-0.96  1.88] v [-0.25 -0.05] |v| 0.25 r 0.21 age 0.0
+        track 6 hits 47 walks False p [-1.78  0.79] v [-0.02  0.01] |v| 0.02 r 0.22 age 0.4
+37.1 B [-1.78  0.82] v [0.38 0.38] returns 617 moving 17 open 0.00 cells 29 | A [-0.9   1.92] v [0. 0.] returns 579 moving 572 open 0.00 cells 0 | others moving 0 cleared 175
+        track 5 hits 73 walks True p [-0.95  1.89] v [-0.15 -0.03] |v| 0.15 r 0.21 age 0.0
+        track 6 hits 47 walks False p [-1.78  0.79] v [-0.02  0.01] |v| 0.02 r 0.22 age 0.5
+37.2 B [-1.72  0.87] v [0.72 0.49] returns 338 moving 58 open 0.00 cells 25 | A [-0.9   1.92] v [0. 0.] returns 429 moving 410 open 0.00 cells 0 | others moving 0 cleared 170
+        track 5 hits 74 walks True p [-0.94  1.89] v [-0.09 -0.01] |v| 0.09 r 0.21 age 0.0
+        track 6 hits 48 walks False p [-1.73  0.85] v [0.09 0.09] |v| 0.13 r 0.22 age 0.0
+37.3 B [-1.64  0.92] v [1.06 0.49] returns 452 moving 318 open 0.00 cells 25 | A [-0.9   1.92] v [0. 0.] returns 198 moving 182 open 0.00 cells 0 | others moving 0 cleared 1929
+        track 5 hits 75 walks True p [-0.93  1.9 ] v [-0.04  0.01] |v| 0.04 r 0.21 age 0.0
+        track 6 hits 49 walks True p [-1.6  0.9] v [0.58 0.27] |v| 0.64 r 0.21 age 0.0
+37.4 B [-1.53  0.97] v [1.09 0.49] returns 600 moving 586 open 0.00 cells 2 | A [-0.9   1.92] v [0. 0.] returns 434 moving 422 open 0.00 cells 0 | others moving 0 cleared 142
+        track 5 hits 76 walks True p [-0.91  1.9 ] v [0.01 0.01] |v| 0.01 r 0.21 age 0.0
+        track 6 hits 50 walks True p [-1.52  0.94] v [0.68 0.32] |v| 0.75 r 0.21 age 0.0
+37.5 B [-1.42  1.02] v [1.09 0.49] returns 428 moving 400 open 0.00 cells 2 | A [-0.9   1.92] v [0. 0.] returns 496 moving 485 open 0.00 cells 0 | others moving 0 cleared 142
+        track 5 hits 77 walks True p [-0.91  1.9 ] v [0.02 0.01] |v| 0.03 r 0.21 age 0.0
+        track 6 hits 51 walks True p [-1.42  0.99] v [0.79 0.38] |v| 0.87 r 0.21 age 0.0
+37.6 B [-1.31  1.06] v [1.09 0.49] returns 524 moving 505 open 0.00 cells 2 | A [-0.9   1.92] v [0. 0.] returns 353 moving 339 open 0.00 cells 0 | others moving 0 cleared 168
+        track 5 hits 78 walks True p [-0.9  1.9] v [0.03 0.  ] |v| 0.03 r 0.21 age 0.0
+        track 6 hits 52 walks True p [-1.32  1.04] v [0.88 0.44] |v| 0.99 r 0.21 age 0.0
+37.7 B [-1.2   1.11] v [1.09 0.49] returns 794 moving 771 open 0.00 cells 1 | A [-0.9   1.92] v [0. 0.] returns 249 moving 232 open 0.00 cells 16 | others moving 0 cleared 141
+        track 5 hits 79 walks False p [-0.9  1.9] v [0.03 0.01] |v| 0.03 r 0.21 age 0.0
+        track 6 hits 53 walks True p [-1.2   1.09] v [0.95 0.45] |v| 1.05 r 0.21 age 0.0
+37.8 B [-1.09  1.16] v [1.09 0.49] returns 376 moving 330 open 0.00 cells 0 | A [-0.9   1.92] v [0. 0.] returns 485 moving 477 open 0.00 cells 17 | others moving 0 cleared 163
+        track 5 hits 79 walks False p [-0.9  1.9] v [0.03 0.01] |v| 0.03 r 0.21 age 0.1
+        track 6 hits 53 walks True p [-1.2   1.09] v [0.95 0.45] |v| 1.05 r 0.21 age 0.1
+        track 7 hits 1 walks False p [-0.98  1.53] v [0. 0.] |v| 0.00 r 0.47 age 0.0
+37.9 B [-0.99  1.2 ] v [0.85 0.25] returns 749 moving 731 open 0.00 cells 0 | A [-0.9   1.92] v [0. 0.] returns 539 moving 527 open 0.00 cells 20 | others moving 0 cleared 146
+        track 5 hits 79 walks False p [-0.9  1.9] v [0.03 0.01] |v| 0.03 r 0.21 age 0.2
+        track 6 hits 53 walks True p [-1.2   1.09] v [0.95 0.45] |v| 1.05 r 0.21 age 0.2
+        track 7 hits 2 walks False p [-0.91  1.49] v [ 0.47 -0.28] |v| 0.55 r 0.46 age 0.0
+38.0 B [-0.92  1.21] v [0.51 0.  ] returns 740 moving 714 open 0.00 cells 0 | A [-0.9   1.92] v [-0.03 -0.03] returns 200 moving 187 open 0.00 cells 20 | others moving 0 cleared 559
+        track 5 hits 79 walks False p [-0.9  1.9] v [0.03 0.01] |v| 0.03 r 0.21 age 0.3
+        track 6 hits 53 walks True p [-1.2   1.09] v [0.95 0.45] |v| 1.05 r 0.21 age 0.3
+        track 7 hits 3 walks True p [-0.87  1.44] v [ 0.46 -0.38] |v| 0.59 r 0.44 age 0.0
+38.1 B [-0.89  1.21] v [0.17 0.  ] returns 588 moving 543 open 0.00 cells 0 | A [-0.92  1.9 ] v [-0.38 -0.15] returns 173 moving 167 open 0.00 cells 0 | others moving 0 cleared 157
+        track 5 hits 79 walks False p [-0.9  1.9] v [0.03 0.01] |v| 0.03 r 0.21 age 0.4
+        track 6 hits 53 walks True p [-1.2   1.09] v [0.95 0.45] |v| 1.05 r 0.21 age 0.4
+        track 7 hits 4 walks True p [-0.82  1.42] v [ 0.44 -0.33] |v| 0.55 r 0.43 age 0.0
+38.2 B [-0.88  1.21] v [0. 0.] returns 520 moving 492 open 0.00 cells 0 | A [-0.97  1.89] v [-0.48 -0.15] returns 312 moving 306 open 0.08 cells 0 | others moving 0 cleared 143
+        track 5 hits 79 walks False p [-0.9  1.9] v [0.03 0.01] |v| 0.03 r 0.21 age 0.5
+        track 6 hits 53 walks True p [-1.2   1.09] v [0.95 0.45] |v| 1.05 r 0.21 age 0.5
+        track 7 hits 5 walks True p [-0.81  1.4 ] v [ 0.33 -0.26] |v| 0.42 r 0.41 age 0.0
+38.3 B [-0.88  1.21] v [0. 0.] returns 886 moving 863 open 0.00 cells 0 | A [-1.02  1.87] v [-0.48 -0.15] returns 178 moving 172 open 0.08 cells 0 | others moving 0 cleared 150
+        track 5 hits 79 walks False p [-0.9  1.9] v [0.03 0.01] |v| 0.03 r 0.21 age 0.6
+        track 6 hits 53 walks True p [-1.2   1.09] v [0.95 0.45] |v| 1.05 r 0.21 age 0.6
+        track 7 hits 6 walks True p [-0.82  1.38] v [ 0.2  -0.25] |v| 0.32 r 0.39 age 0.0
+38.4 B [-0.88  1.21] v [0. 0.] returns 640 moving 605 open 0.00 cells 0 | A [-1.07  1.86] v [-0.48 -0.15] returns 64 moving 60 open 0.23 cells 0 | others moving 0 cleared 169
+        track 5 hits 79 walks False p [-0.9  1.9] v [0.03 0.01] |v| 0.03 r 0.21 age 0.7
+        track 6 hits 53 walks True p [-1.2   1.09] v [0.95 0.45] |v| 1.05 r 0.21 age 0.7
+        track 7 hits 7 walks True p [-0.84  1.36] v [ 0.1  -0.24] |v| 0.26 r 0.37 age 0.0
+38.5 B [-0.88  1.21] v [0. 0.] returns 514 moving 467 open 0.00 cells 0 | A [-1.11  1.84] v [-0.48 -0.15] returns 57 moving 57 open 0.23 cells 0 | others moving 0 cleared 149
+        track 5 hits 79 walks False p [-0.9  1.9] v [0.03 0.01] |v| 0.03 r 0.21 age 0.8
+        track 6 hits 53 walks True p [-1.2   1.09] v [0.95 0.45] |v| 1.05 r 0.21 age 0.8
+        track 7 hits 8 walks True p [-0.86  1.35] v [ 0.01 -0.19] |v| 0.19 r 0.35 age 0.0
+38.6 B [-0.88  1.21] v [0. 0.] returns 615 moving 595 open 0.00 cells 0 | A [-1.16  1.83] v [-0.48 -0.15] returns 38 moving 38 open 0.00 cells 0 | others moving 0 cleared 183
+        track 5 hits 80 walks True p [-1.18  1.91] v [-0.34  0.01] |v| 0.34 r 0.22 age 0.0
+        track 7 hits 9 walks True p [-0.86  1.28] v [ 0.02 -0.34] |v| 0.34 r 0.33 age 0.0
+38.7 B [-0.88  1.21] v [0. 0.] returns 896 moving 879 open 0.00 cells 0 | A [-1.21  1.81] v [-0.44 -0.12] returns 0 moving 0 open 0.31 cells 0 | others moving 0 cleared 127
+        track 5 hits 80 walks True p [-1.18  1.91] v [-0.34  0.01] |v| 0.34 r 0.22 age 0.1
+        track 7 hits 10 walks True p [-0.86  1.22] v [ 0.01 -0.39] |v| 0.39 r 0.30 age 0.0
+38.8 B [-0.88  1.21] v [0. 0.] returns 643 moving 606 open 0.00 cells 0 | A [-1.24  1.81] v [-0.1  0. ] returns 0 moving 0 open 0.38 cells 0 | others moving 0 cleared 140
+        track 5 hits 80 walks True p [-1.18  1.91] v [-0.34  0.01] |v| 0.34 r 0.22 age 0.2
+        track 7 hits 11 walks True p [-0.87  1.19] v [-0.01 -0.38] |v| 0.38 r 0.28 age 0.0
+38.9 B [-0.88  1.21] v [0. 0.] returns 534 moving 491 open 0.00 cells 0 | A [-1.24  1.81] v [0. 0.] returns 0 moving 0 open 0.54 cells 0 | others moving 0 cleared 140
+        track 5 hits 80 walks True p [-1.18  1.91] v [-0.34  0.01] |v| 0.34 r 0.22 age 0.3
+        track 7 hits 12 walks True p [-0.87  1.17] v [-0.01 -0.33] |v| 0.33 r 0.27 age 0.0
+
+===== Search for false walkers in static rooms with a moving robot
+office glide err 0.0: 444 scans, 0 with false people, 0 false people, of these known to walk 0
+clutter glide err 0.0: 430 scans, 0 with false people, 0 false people, of these known to walk 0
+office gait err 0.01: 444 scans, 0 with false people, 0 false people, of these known to walk 0
+clutter gait err 0.01: 430 scans, 0 with false people, 0 false people, of these known to walk 0
+
+real	1m23.722s
+user	1m8.942s
+sys	0m1.484s
+
+===== Randomised clutter, moving robot and close walkers
+clutter legs False: person scans 2956, within 4 m; tracked 0.95, error of the place p50 0.02 p95 0.27 p99 0.49; of the velocity p50 0.03 p95 0.81; hull mostly open 15 scans
+  open events 15
+     1 15.2 1 [6.74, 1.67] robot [4.49, 0.59] n 183 track 0.39 cells 0 open 0.62
+     1 18.5 2 [5.39, 1.67] robot [4.49, -0.6] n 414 track 0.38 cells 0 open 0.62
+     1 18.6 2 [5.35, 1.64] robot [4.48, -0.6] n 263 track 0.42 cells 0 open 0.69
+     1 19.1 2 [5.14, 1.5] robot [4.5, -0.59] n 444 track 0.22 cells 0 open 0.62
+     1 33.8 1 [6.06, 1.01] robot [9.51, -0.0] n 190 track 0.23 cells 0 open 0.69
+     1 38.7 2 [5.42, 1.11] robot [7.65, 0.01] n 180 track 0.33 cells 0 open 0.62
+     1 38.8 2 [5.37, 1.02] robot [7.6, 0.01] n 152 track 0.36 cells 0 open 0.62
+     1 38.9 2 [5.32, 0.94] robot [7.54, 0.0] n 382 track 0.39 cells 0 open 0.62
+     2 41.3 0 [3.56, 0.07] robot [6.35, -0.01] n 35 track 1.8 cells 2 open 0.62
+     3 4.9 1 [4.86, 2.05] robot [1.42, 0.01] n 56 track 0.81 cells 1 open 0.85
+     3 5.0 1 [4.84, 2.0] robot [1.48, 0.0] n 69 track 0.82 cells 4 open 0.62
+     3 5.4 1 [4.78, 1.82] robot [1.66, -0.01] n 247 track 1.16 cells 8 open 0.62
+     3 12.3 2 [6.3, -0.58] robot [4.5, 0.6] n 43 track 1.34 cells 3 open 0.62
+     3 21.0 0 [7.83, -0.17] robot [4.94, -0.52] n 114 track 0.3 cells 0 open 0.62
+     4 40.9 2 [8.72, -1.4] robot [6.56, 0.01] n 31 track 2.48 cells 2 open 0.62
+  false tracks 11
+     (1, 1) {'t': 35.8, 'n': 1, 'v': 0.97, 'p': [4.97, 1.01], 'robot': [9.1, -0.01], 'walks': True, 'last': [4.97, 1.01]}
+     (2, 4) {'t': 13.7, 'n': 4, 'v': 0.76, 'p': [1.02, 1.1], 'robot': [4.5, 0.62], 'walks': True, 'last': [1.02, 1.1]}
+     (3, 2) {'t': 3.4, 'n': 1, 'v': 1.11, 'p': [4.84, 1.74], 'robot': [0.68, 0.0], 'walks': True, 'last': [4.84, 1.74]}
+     (3, 8) {'t': 25.2, 'n': 4, 'v': 0.97, 'p': [6.03, 0.79], 'robot': [7.0, -0.11], 'walks': True, 'last': [6.03, 0.79]}
+     (3, 9) {'t': 26.3, 'n': 3, 'v': 1.22, 'p': [4.63, 0.35], 'robot': [7.5, -0.01], 'walks': True, 'last': [4.63, 0.35]}
+     (3, 12) {'t': 36.1, 'n': 6, 'v': 1.59, 'p': [4.23, -1.02], 'robot': [8.94, -0.01], 'walks': True, 'last': [4.23, -1.02]}
+     (4, 2) {'t': 12.2, 'n': 1, 'v': 0.62, 'p': [9.14, 0.33], 'robot': [4.51, 0.6], 'walks': True, 'last': [9.14, 0.33]}
+     (4, 3) {'t': 24.6, 'n': 3, 'v': 0.43, 'p': [7.18, 0.64], 'robot': [6.71, -0.15], 'walks': True, 'last': [7.18, 0.64]}
+     (4, 5) {'t': 25.2, 'n': 3, 'v': 0.49, 'p': [7.91, 0.71], 'robot': [7.0, -0.11], 'walks': True, 'last': [7.91, 0.71]}
+     (4, 8) {'t': 34.5, 'n': 3, 'v': 0.65, 'p': [4.83, -0.27], 'robot': [9.49, -0.0], 'walks': True, 'last': [4.83, -0.27]}
+     (4, 13) {'t': 43.5, 'n': 3, 'v': 1.19, 'p': [7.41, 0.28], 'robot': [5.24, -0.01], 'walks': True, 'last': [7.41, 0.28]}
+  static columns hit in 3+ scans in a row and still no obstacle: 3039 longest [(3, 41.1, 174, np.float64(8.8), np.float64(1.4), 2.74, np.float64(3.09)), (3, 42.5, 174, np.float64(8.75), np.float64(1.4), 3.31, np.float64(1.79)), (3, 41.0, 173, np.float64(8.8), np.float64(1.4), 2.69, np.float64(3.13)), (3, 42.4, 173, np.float64(8.75), np.float64(1.4), 3.27, np.float64(1.79)), (3, 40.9, 172, np.float64(8.8), np.float64(1.4), 2.64, np.float64(3.17)), (3, 42.3, 172, np.float64(8.75), np.float64(1.4), 3.23, np.float64(1.86)), (3, 40.8, 171, np.float64(8.8), np.float64(1.4), 2.6, np.float64(3.21)), (3, 42.2, 171, np.float64(8.75), np.float64(1.4), 3.18, np.float64(1.98))]
+
+real	2m13.031s
+user	1m56.397s
+sys	0m0.271s
+
+===== Walls that come into view next to a walker, new against old
+== review3/tracker/wt
+wall True: 579 scans, no track near him 178; place p50 0.023 p95 0.088 max 0.31; velocity p50 0.08 p90 0.47 p95 0.56 max 1.80; returns of other things taken for him: mean 1.1 max 64
+    worst place 0.31 seed 0 {'ox': 1.35, 'oy': 0.54, 'wall': 1.95, 'gap': 0.05, 'v': np.float64(0.5), 'robot': 0.57}
+    worst place 0.14 seed 6 {'ox': 1.28, 'oy': 0.57, 'wall': 2.31, 'gap': 0.12, 'v': np.float64(0.8), 'robot': 0.49}
+    worst place 0.14 seed 2 {'ox': 1.08, 'oy': 0.55, 'wall': 2.8, 'gap': 0.07, 'v': np.float64(0.8), 'robot': 0.52}
+    worst place 0.13 seed 8 {'ox': 1.13, 'oy': 0.8, 'wall': 2.25, 'gap': 0.21, 'v': np.float64(0.8), 'robot': 0.42}
+wall False: 579 scans, no track near him 255; place p50 0.022 p95 0.079 max 0.17; velocity p50 0.07 p90 0.42 p95 0.52 max 0.78; returns of other things taken for him: mean 0.1 max 47
+    worst place 0.17 seed 4 {'ox': 1.56, 'oy': 0.63, 'wall': 2.97, 'gap': 0.07, 'v': np.float64(0.8), 'robot': 0.41}
+    worst place 0.15 seed 0 {'ox': 1.35, 'oy': 0.54, 'wall': 1.95, 'gap': 0.05, 'v': np.float64(0.5), 'robot': 0.57}
+    worst place 0.14 seed 8 {'ox': 1.13, 'oy': 0.8, 'wall': 2.25, 'gap': 0.21, 'v': np.float64(0.8), 'robot': 0.42}
+    worst place 0.13 seed 6 {'ox': 1.28, 'oy': 0.57, 'wall': 2.31, 'gap': 0.12, 'v': np.float64(0.8), 'robot': 0.49}
+== snap/old
+wall True: 579 scans, no track near him 205; place p50 0.037 p95 0.196 max 0.27; velocity p50 0.09 p90 0.49 p95 0.62 max 0.93; returns of other things taken for him: mean 0.0 max 4
+    worst place 0.27 seed 7 {'ox': 1.34, 'oy': 0.76, 'wall': 2.75, 'gap': 0.1, 'v': np.float64(-0.5), 'robot': 0.56}
+    worst place 0.24 seed 11 {'ox': 0.99, 'oy': 0.62, 'wall': 2.56, 'gap': 0.06, 'v': np.float64(-0.8), 'robot': 0.58}
+    worst place 0.22 seed 5 {'ox': 1.46, 'oy': 0.73, 'wall': 2.47, 'gap': 0.11, 'v': np.float64(-1.1), 'robot': 0.42}
+    worst place 0.19 seed 2 {'ox': 1.08, 'oy': 0.55, 'wall': 2.8, 'gap': 0.07, 'v': np.float64(0.8), 'robot': 0.52}
+wall False: 579 scans, no track near him 215; place p50 0.062 p95 0.171 max 0.23; velocity p50 0.14 p90 0.58 p95 0.72 max 1.16; returns of other things taken for him: mean 0.0 max 3
+    worst place 0.23 seed 7 {'ox': 1.34, 'oy': 0.76, 'wall': 2.75, 'gap': 0.1, 'v': np.float64(-0.5), 'robot': 0.56}
+    worst place 0.2 seed 3 {'ox': 0.96, 'oy': 0.53, 'wall': 2.78, 'gap': 0.17, 'v': np.float64(-0.5), 'robot': 0.43}
+    worst place 0.2 seed 11 {'ox': 0.99, 'oy': 0.62, 'wall': 2.56, 'gap': 0.06, 'v': np.float64(-0.8), 'robot': 0.58}
+    worst place 0.19 seed 4 {'ox': 1.56, 'oy': 0.63, 'wall': 2.97, 'gap': 0.07, 'v': np.float64(0.8), 'robot': 0.41}
+
+===== NOTE
+The new rule is clearly better on average (p95 of the place error 0.09 against 0.20 m), with one outlier: 0.31 m and a velocity error of 1.8 m/s. Let me look at that one.
+
+===== Trace the outlier next to an emerging wall
+   2.4 robot x 0.80 person [2.36 1.67] v 0.00 returns 1 moving 0 + 0 of the wall | [] open 1.0
+   2.5 robot x 0.86 person [2.36 1.67] v 0.00 returns 35 moving 0 + 0 of the wall | [] open 0.62
+   2.6 robot x 0.92 person [2.36 1.67] v 0.00 returns 55 moving 0 + 0 of the wall | [] open 0.54
+   2.7 robot x 0.98 person [2.36 1.67] v 0.00 returns 81 moving 0 + 0 of the wall | [] open 0.54
+   2.8 robot x 1.03 person [2.4  1.67] v 0.50 returns 274 moving 0 + 0 of the wall | [] open 0.46
+   2.9 robot x 1.09 person [2.45 1.67] v 0.50 returns 490 moving 0 + 0 of the wall | [] open 0.31
+   3.0 robot x 1.15 person [2.5  1.67] v 0.50 returns 474 moving 6 + 0 of the wall | [] open 0.38
+   3.1 robot x 1.21 person [2.55 1.67] v 0.50 returns 132 moving 2 + 0 of the wall | [] open 0.46
+   3.2 robot x 1.26 person [2.6  1.67] v 0.50 returns 325 moving 56 + 0 of the wall | [(1, 1, False, [0.13, -0.13], [0.0, 0.0], 0.2)] open 0.46
+   3.3 robot x 1.32 person [2.65 1.67] v 0.50 returns 507 moving 80 + 0 of the wall | [(1, 2, False, [0.09, -0.14], [0.09, -0.07], 0.2)] open 0.23
+   3.4 robot x 1.38 person [2.7  1.67] v 0.50 returns 347 moving 59 + 0 of the wall | [(1, 3, False, [0.06, -0.14], [0.15, 0.0], 0.2)] open 0.15
+   3.5 robot x 1.43 person [2.75 1.67] v 0.50 returns 226 moving 65 + 0 of the wall | [(1, 4, False, [0.05, -0.13], [0.24, 0.03], 0.2)] open 0.08
+   3.6 robot x 1.49 person [2.8  1.67] v 0.50 returns 504 moving 142 + 0 of the wall | [(1, 5, False, [0.04, -0.12], [0.29, 0.04], 0.2)] open 0.08
+   3.7 robot x 1.55 person [2.85 1.67] v 0.50 returns 492 moving 109 + 0 of the wall | [(1, 6, False, [0.01, -0.11], [0.27, 0.08], 0.2)] open 0.0
+   3.8 robot x 1.61 person [2.9  1.67] v 0.50 returns 193 moving 60 + 0 of the wall | [(1, 7, True, [-0.0, -0.1], [0.29, 0.07], 0.2)] open 0.0
+   3.9 robot x 1.66 person [2.95 1.67] v 0.50 returns 254 moving 243 + 5 of the wall | [(1, 8, True, [-0.02, -0.06], [0.32, 0.17], 0.21)] open 0.0
+   4.0 robot x 1.72 person [3.   1.67] v 0.50 returns 438 moving 424 + 18 of the wall | [(1, 9, True, [-0.03, -0.01], [0.34, 0.24], 0.21)] open 0.0
+   4.1 robot x 1.78 person [3.05 1.67] v 0.50 returns 525 moving 512 + 45 of the wall | [(1, 10, True, [-0.03, 0.04], [0.36, 0.3], 0.22)] open 0.0
+   4.2 robot x 1.84 person [3.1  1.67] v 0.50 returns 269 moving 258 + 18 of the wall | [(1, 11, True, [-0.04, 0.07], [0.37, 0.32], 0.23)] open 0.0
+   4.3 robot x 1.89 person [3.15 1.67] v 0.50 returns 256 moving 242 + 30 of the wall | [(1, 12, True, [-0.04, 0.12], [0.41, 0.34], 0.25)] open 0.0
+   4.4 robot x 1.95 person [3.2  1.67] v 0.50 returns 476 moving 468 + 46 of the wall | [(1, 13, True, [-0.04, 0.15], [0.42, 0.35], 0.27)] open 0.38
+   4.5 robot x 2.01 person [3.25 1.67] v 0.50 returns 497 moving 482 + 30 of the wall | [(1, 14, True, [-0.05, 0.19], [0.43, 0.34], 0.28)] open 0.46
+   4.6 robot x 2.07 person [3.3  1.67] v 0.50 returns 117 moving 105 + 29 of the wall | [(1, 15, True, [-0.05, 0.22], [0.44, 0.35], 0.3)] open 0.54
+   4.7 robot x 2.12 person [3.35 1.67] v 0.50 returns 458 moving 445 + 38 of the wall | [(1, 16, True, [-0.05, 0.25], [0.46, 0.33], 0.32)] open 0.54
+   4.8 robot x 2.18 person [3.4  1.67] v 0.50 returns 507 moving 498 + 42 of the wall | [(1, 17, True, [-0.06, 0.28], [0.46, 0.32], 0.34)] open 0.54
+   4.9 robot x 2.24 person [3.45 1.67] v 0.50 returns 351 moving 334 + 43 of the wall | [(1, 18, True, [-0.07, 0.31], [0.43, 0.31], 0.36)] open 0.62
+   5.0 robot x 2.30 person [3.5  1.67] v 0.50 returns 209 moving 190 + 30 of the wall | [(1, 19, True, [-0.02, 0.08], [0.87, -1.76], 0.33), (2, 1, False, [-0.55, 0.39], [0.0, 0.0], 0.2)] open 0.0
+   5.1 robot x 2.35 person [3.55 1.67] v 0.50 returns 367 moving 355 + 0 of the wall | [(1, 20, True, [-0.0, -0.04], [0.79, -1.49], 0.31), (2, 1, False, [-0.6, 0.39], [0.0, 0.0], 0.2)] open 0.0
+   5.2 robot x 2.41 person [3.6  1.67] v 0.50 returns 585 moving 573 + 0 of the wall | [(1, 21, True, [0.0, -0.08], [0.69, -1.07], 0.29), (2, 1, False, [-0.65, 0.39], [0.0, 0.0], 0.2)] open 0.0
+   5.3 robot x 2.47 person [3.65 1.67] v 0.50 returns 394 moving 382 + 0 of the wall | [(1, 22, True, [-0.0, -0.09], [0.62, -0.77], 0.27)] open 0.0
+   5.4 robot x 2.52 person [3.7  1.67] v 0.50 returns 197 moving 178 + 0 of the wall | [(1, 23, True, [0.0, -0.08], [0.59, -0.55], 0.26)] open 0.0
+   5.5 robot x 2.58 person [3.75 1.67] v 0.50 returns 390 moving 375 + 0 of the wall | [(1, 24, True, [0.0, -0.09], [0.57, -0.41], 0.25)] open 0.0
+   5.6 robot x 2.64 person [3.8  1.67] v 0.50 returns 534 moving 526 + 0 of the wall | [(1, 25, True, [-0.0, -0.08], [0.55, -0.29], 0.24)] open 0.0
+   5.7 robot x 2.70 person [3.85 1.67] v 0.50 returns 289 moving 271 + 0 of the wall | [(1, 26, True, [-0.01, -0.07], [0.53, -0.19], 0.24)] open 0.0
+   5.8 robot x 2.75 person [3.86 1.67] v 0.00 returns 325 moving 313 + 0 of the wall | [(1, 27, True, [0.02, -0.06], [0.48, -0.11], 0.23)] open 0.0
+   5.9 robot x 2.81 person [3.86 1.67] v 0.00 returns 538 moving 528 + 0 of the wall | [(1, 28, True, [0.04, -0.05], [0.39, -0.06], 0.23)] open 0.0
+   6.0 robot x 2.87 person [3.86 1.67] v 0.00 returns 604 moving 589 + 0 of the wall | [(1, 29, True, [0.04, -0.04], [0.3, -0.02], 0.22)] open 0.0
+   6.1 robot x 2.93 person [3.86 1.67] v 0.00 returns 296 moving 277 + 0 of the wall | [(1, 30, True, [0.03, -0.03], [0.2, 0.0], 0.22)] open 0.0
+   6.2 robot x 2.98 person [3.86 1.67] v 0.00 returns 233 moving 217 + 0 of the wall | [(1, 31, True, [0.03, -0.02], [0.14, 0.03], 0.22)] open 0.0
+   6.3 robot x 3.04 person [3.86 1.67] v 0.00 returns 348 moving 332 + 0 of the wall | [(1, 32, True, [0.02, -0.02], [0.1, 0.01], 0.22)] open 0.0
+   6.4 robot x 3.10 person [3.86 1.67] v 0.00 returns 669 moving 653 + 0 of the wall | [(1, 33, True, [0.02, -0.02], [0.05, 0.02], 0.21)] open 0.0
+   6.5 robot x 3.16 person [3.86 1.67] v 0.00 returns 535 moving 526 + 0 of the wall | [(1, 34, True, [0.01, -0.02], [0.01, 0.02], 0.21)] open 0.0
+   6.6 robot x 3.21 person [3.86 1.67] v 0.00 returns 292 moving 272 + 0 of the wall | [(1, 35, True, [0.0, -0.02], [-0.01, 0.02], 0.21)] open 0.0
+   6.7 robot x 3.27 person [3.86 1.67] v 0.00 returns 406 moving 391 + 0 of the wall | [(1, 36, True, [-0.0, -0.02], [-0.01, 0.02], 0.21)] open 0.0
+   6.8 robot x 3.33 person [3.86 1.67] v 0.00 returns 694 moving 688 + 0 of the wall | [(1, 37, False, [-0.0, -0.02], [-0.01, 0.01], 0.21)] open 0.0
+   6.9 robot x 3.39 person [3.86 1.67] v 0.00 returns 594 moving 576 + 0 of the wall | [(1, 38, False, [-0.01, -0.02], [-0.02, 0.0], 0.21)] open 0.0
+
+===== Frequency of tracks pulled onto a newly seen wall
+== review3/tracker/wt
+gap 0.05: 10 runs, 316 scans; towards the wall p95 0.24 max 0.27 m; false speed across the wall p95 0.65 max 1.20 m/s; radius max 0.40; no track 7; runs with >0.2 m aside 4 [1, 2, 6, 9], with >0.6 m/s across for 2+ scans 5 [1, 2, 5, 6, 9]
+gap 0.12: 10 runs, 327 scans; towards the wall p95 0.29 max 0.31 m; false speed across the wall p95 0.55 max 1.40 m/s; radius max 0.42; no track 6; runs with >0.2 m aside 3 [2, 6, 9], with >0.6 m/s across for 2+ scans 4 [2, 5, 6, 9]
+gap 0.20: 10 runs, 329 scans; towards the wall p95 0.30 max 0.40 m; false speed across the wall p95 0.69 max 1.88 m/s; radius max 0.43; no track 2; runs with >0.2 m aside 5 [1, 2, 5, 6, 9], with >0.6 m/s across for 2+ scans 5 [2, 5, 6, 7, 9]
+== snap/old
+gap 0.05: 10 runs, 316 scans; towards the wall p95 0.00 max 0.02 m; false speed across the wall p95 0.14 max 0.48 m/s; radius max 0.22; no track 7; runs with >0.2 m aside 0 [], with >0.6 m/s across for 2+ scans 0 []
+gap 0.12: 10 runs, 327 scans; towards the wall p95 0.00 max 0.02 m; false speed across the wall p95 0.14 max 0.28 m/s; radius max 0.22; no track 8; runs with >0.2 m aside 0 [], with >0.6 m/s across for 2+ scans 0 []
+gap 0.20: 10 runs, 329 scans; towards the wall p95 0.01 max 0.03 m; false speed across the wall p95 0.14 max 0.29 m/s; radius max 0.22; no track 2; runs with >0.2 m aside 0 [], with >0.6 m/s across for 2+ scans 0 []
+
+real	2m45.399s
+user	2m25.959s
+sys	0m0.266s
+
+===== Measure computing time with many people, new against old
+== review3/tracker/wt
+ 0 people, tracks 0.0 walking 0.0: p50 rays 14.7 update 6.1 near 0.1 ground 11.5 esdf+blind 1.8 tracks 0.0 total 35.7 | p10 update 5.6 esdf 1.7 tracks 0.0 total 31.7 | p95 tracks 0.0 total 59.2 max total 70.1 ms
+ 2 people, tracks 1.1 walking 0.7: p50 rays 17.6 update 7.2 near 0.1 ground 13.6 esdf+blind 1.9 tracks 0.1 total 48.2 | p10 update 5.9 esdf 1.7 tracks 0.1 total 31.8 | p95 tracks 0.3 total 65.2 max total 74.3 ms
+ 5 people, tracks 4.5 walking 3.5: p50 rays 17.5 update 7.0 near 0.1 ground 13.6 esdf+blind 2.0 tracks 0.4 total 47.6 | p10 update 6.0 esdf 1.8 tracks 0.3 total 32.7 | p95 tracks 1.2 total 58.8 max total 69.0 ms
+10 people, tracks 8.1 walking 6.7: p50 rays 12.5 update 6.8 near 0.1 ground 8.9 esdf+blind 2.0 tracks 0.7 total 31.1 | p10 update 6.2 esdf 1.9 tracks 0.5 total 29.0 | p95 tracks 1.0 total 50.8 max total 66.4 ms
+== snap/old
+ 0 people, tracks 0.0 walking 0.0: p50 rays 14.9 update 7.3 near 0.1 ground 12.4 esdf+blind 1.9 tracks 0.0 total 37.2 | p10 update 6.2 esdf 1.7 tracks 0.0 total 34.0 | p95 tracks 0.0 total 66.0 max total 72.1 ms
+ 2 people, tracks 1.1 walking 0.0: p50 rays 14.8 update 6.7 near 0.1 ground 11.0 esdf+blind 1.9 tracks 0.1 total 35.7 | p10 update 6.0 esdf 1.5 tracks 0.0 total 33.0 | p95 tracks 0.1 total 64.4 max total 66.8 ms
+ 5 people, tracks 4.1 walking 0.0: p50 rays 13.4 update 6.7 near 0.1 ground 10.3 esdf+blind 2.0 tracks 0.3 total 33.2 | p10 update 6.0 esdf 1.8 tracks 0.1 total 30.7 | p95 tracks 0.7 total 64.1 max total 69.1 ms
+10 people, tracks 8.3 walking 0.0: p50 rays 12.7 update 6.7 near 0.1 ground 11.3 esdf+blind 2.1 tracks 0.5 total 34.1 | p10 update 6.1 esdf 2.0 tracks 0.4 total 30.6 | p95 tracks 1.0 total 50.4 max total 64.7 ms
+ 18:57:11 up  2:04,  0 user,  load average: 5.32, 5.89, 6.19
+
+===== Static returns shown as free next to walkers, new against old
+== review3/tracker/wt
+clutter legs False: person scans 2433, within 4 m; tracked 0.95, error of the place p50 0.02 p95 0.16 p99 0.43; of the velocity p50 0.03 p95 1.00; hull mostly open 8 scans
+  open events 8
+     11 1.5 2 [3.51, -1.7] robot [-0.0, 0.0] n 230 track 1.12 cells 0 open 1.0
+     12 20.5 1 [6.72, 1.76] robot [4.7, -0.55] n 150 track 0.18 cells 0 open 0.69
+     12 22.5 1 [8.54, 1.1] robot [5.67, -0.36] n 213 track 0.65 cells 0 open 1.0
+     12 22.9 1 [8.8, 0.7] robot [5.88, -0.33] n 93 track 0.58 cells 0 open 0.69
+     12 30.0 1 [8.15, 0.9] robot [9.26, -0.0] n 155 track 1.06 cells 0 open 1.0
+     12 40.4 1 [8.14, -0.38] robot [6.8, -0.01] n 760 track 0.26 cells 0 open 0.62
+     12 43.7 0 [8.08, 2.25] robot [5.15, -0.01] n 43 track 0.75 cells 0 open 1.0
+     13 10.6 1 [7.44, 0.01] robot [3.84, 0.2] n 79 track 0.14 cells 1 open 0.62
+  false tracks 6
+     (11, 1) {'t': 5.4, 'n': 2, 'v': 1.0, 'p': [3.11, 0.49], 'robot': [1.66, -0.01], 'walks': True, 'last': [3.11, 0.49]}
+     (11, 10) {'t': 35.6, 'n': 6, 'v': 0.94, 'p': [5.92, 1.15], 'robot': [9.19, 0.0], 'walks': True, 'last': [5.92, 1.15]}
+     (12, 12) {'t': 24.1, 'n': 53, 'v': 1.21, 'p': [9.25, -0.01], 'robot': [6.46, -0.22], 'walks': True, 'last': [8.92, 1.69]}
+     (12, 18) {'t': 43.1, 'n': 3, 'v': 0.82, 'p': [6.7, 2.13], 'robot': [5.46, 0.01], 'walks': True, 'last': [6.7, 2.13]}
+     (13, 6) {'t': 23.0, 'n': 1, 'v': 1.27, 'p': [8.32, -0.63], 'robot': [5.92, -0.33], 'walks': True, 'last': [8.32, -0.63]}
+     (13, 10) {'t': 40.2, 'n': 4, 'v': 0.62, 'p': [2.87, -1.71], 'robot': [6.9, -0.01], 'walks': True, 'last': [2.87, -1.71]}
+  static columns hit twice or more in 2+ scans in a row and still FREE: 70 longest [(12, 33.4, 30, np.float64(8.95), np.float64(1.45), 1.55, np.float64(0.94)), (12, 33.3, 29, np.float64(8.95), np.float64(1.45), 1.55, np.float64(1.0)), (12, 33.2, 28, np.float64(8.95), np.float64(1.45), 1.54, np.float64(1.07)), (12, 33.1, 27, np.float64(8.95), np.float64(1.45), 1.53, np.float64(1.07)), (12, 33.0, 26, np.float64(8.95), np.float64(1.45), 1.54, np.float64(1.07)), (12, 32.9, 25, np.float64(8.95), np.float64(1.45), 1.55, np.float64(1.07)), (12, 32.8, 24, np.float64(8.95), np.float64(1.45), 1.56, np.float64(1.07)), (12, 32.7, 23, np.float64(8.95), np.float64(1.45), 1.55, np.float64(1.07))]
+== snap/old
+clutter legs False: person scans 2433, within 4 m; tracked 0.90, error of the place p50 0.02 p95 0.17 p99 0.44; of the velocity p50 0.03 p95 1.04; hull mostly open 6 scans
+  open events 6
+     11 1.5 2 [3.51, -1.7] robot [-0.0, 0.0] n 230 track 1.08 cells 0 open 1.0
+     12 22.5 1 [8.54, 1.1] robot [5.67, -0.36] n 213 track 0.65 cells 1 open 0.62
+     12 30.7 0 [8.83, -0.49] robot [9.5, -0.01] n 1729 track 0.6 cells 3 open 0.62
+     12 30.7 2 [8.53, -0.55] robot [9.5, -0.01] n 171 track 0.38 cells 1 open 0.62
+     12 40.8 2 [8.36, 0.24] robot [6.6, 0.01] n 580 track 0.46 cells 3 open 0.69
+     12 43.7 0 [8.08, 2.25] robot [5.15, -0.01] n 43 track 0.75 cells 0 open 1.0
+  false tracks 8
+     (11, 1) {'t': 5.4, 'n': 2, 'v': 1.0, 'p': [3.11, 0.49], 'robot': [1.66, -0.01], 'walks': False, 'last': [3.11, 0.49]}
+     (11, 11) {'t': 35.6, 'n': 6, 'v': 0.94, 'p': [5.92, 1.15], 'robot': [9.19, 0.0], 'walks': False, 'last': [5.92, 1.15]}
+     (11, 8) {'t': 41.1, 'n': 1, 'v': 1.18, 'p': [2.34, 0.44], 'robot': [6.44, 0.01], 'walks': False, 'last': [2.34, 0.44]}
+     (12, 1) {'t': 6.0, 'n': 5, 'v': 1.14, 'p': [6.39, 0.77], 'robot': [1.97, 0.01], 'walks': False, 'last': [8.01, -0.38]}
+     (12, 12) {'t': 24.1, 'n': 1, 'v': 1.21, 'p': [9.25, -0.01], 'robot': [6.46, -0.22], 'walks': False, 'last': [9.25, -0.01]}
+     (12, 17) {'t': 43.1, 'n': 3, 'v': 0.82, 'p': [6.7, 2.13], 'robot': [5.46, 0.01], 'walks': False, 'last': [6.7, 2.13]}
+     (13, 10) {'t': 23.0, 'n': 1, 'v': 1.27, 'p': [8.32, -0.63], 'robot': [5.92, -0.33], 'walks': False, 'last': [8.32, -0.63]}
+     (13, 18) {'t': 40.2, 'n': 4, 'v': 0.63, 'p': [2.87, -1.71], 'robot': [6.9, -0.01], 'walks': False, 'last': [2.87, -1.71]}
+  static columns hit twice or more in 2+ scans in a row and still FREE: 49 longest [(13, 7.1, 3, np.float64(3.35), np.float64(1.05), 1.33, np.float64(0.77)), (13, 17.1, 3, np.float64(3.25), np.float64(1.05), 1.89, np.float64(1.79)), (11, 8.3, 2, np.float64(3.65), np.float64(-1.05), 1.18, np.float64(1.89)), (11, 9.2, 2, np.float64(3.6), np.float64(-0.95), 0.97, np.float64(1.13)), (11, 11.1, 2, np.float64(3.65), np.float64(-1.0), 1.39, np.float64(1.96)), (11, 11.9, 2, np.float64(3.7), np.float64(-1.2), 1.86, np.float64(2.39)), (11, 12.9, 2, np.float64(3.4), np.float64(3.1), 2.74, np.float64(3.24)), (11, 16.4, 2, np.float64(3.15), np.float64(1.05), 1.7, np.float64(1.71))]
+
+real	3m27.640s
+user	2m44.136s
+sys	0m0.671s
+
+===== Trace the persistent false walker on a static thing
+<persisted-output>
+Output too large (32.7KB). Full output saved to: /root/.claude/projects/-home-user-G1/261c2a95-a4fa-54f8-a44b-cd31593c2854/tool-results/bxwg4zag3.txt
+
+Preview (start and end):
+things near [('cylinder', [9.08, 1.98, 1.25], [0.25, 2.5]), ('cylinder', [8.83, 1.57, 1.25], [0.15, 2.5])]
+23.5 robot [ 6.17 -0.25] people [[8.07, 0.81, 389], [9.2, 0.09, 138], [9.83, -0.81, 96]] | static returns within .7 m 64 of them moving 0 obstacle cells within .5 m 16 | tracks [(4, 188, True, [8.04, 0.8], [0.22, -0.44], 0.23, 0.0), (11, 5, True, [7.97, 0.96], [-1.47, 0.08], 0.27, 0.4), (12, 7, True, [9.18, 0.09], [0.66, -1.0], 0.21, 0.0)]
+[… 31KB omitted …]
+34.1 robot [9.49 0.02] people [[8.92, 0.83, 1312], [9.5, 0.97, 1449]] | static returns within .7 m 270 of them moving 6 obstacle cells within .5 m 26 | tracks [(12, 84, True, [8.99, 1.74], [-0.47, -0.4], 0.22, 0.0), (14, 44, True, [8.5, 0.76], [0.68, 0.2], 0.21, 0.5), (16, 30, True, [9.08, 1.11], [-0.16, 1.37], 0.35, 0.0)]
+34.2 robot [9.49 0.02] people [[9.0, 0.85, 1537], [9.43, 0.89, 1486]] | static returns within .7 m 0 of them moving 0 obstacle cells within .5 m 26 | tracks [(12, 84, True, [8.99, 1.74], [-0.47, -0.4], 0.22, 0.1), (14, 45, True, [9.15, 0.96], [1.02, 0.31], 0.24, 0.0), (16, 30, True, [9.08, 1.11], [-0.16, 1.37], 0.35, 0.1)]
+34.3 robot [9.49 0.01] people [[9.08, 0.87, 802], [9.37, 0.82, 1689]] | static returns within .7 m 0 of them moving 0 obstacle cells within .5 m 26 | tracks [(12, 84, True, [8.99, 1.74], [-0.47, -0.4], 0.22, 0.2), (14, 46, True, [9.24, 0.92], [0.99, 0.19], 0.26, 0.0), (16, 30, True, [9.08, 1.11], [-0.16, 1.37], 0.35, 0.2)]
+34.4 robot [9.5 0. ] people [[9.16, 0.89, 162], [9.3, 0.74, 1894]] | static returns within .7 m 0 of them moving 0 obstacle cells within .5 m 26 | tracks [(12, 84, True, [8.99, 1.74], [-0.47, -0.4], 0.22, 0.3), (14, 47, True, [9.29, 0.82], [0.7, -0.5], 0.25, 0.0), (16, 30, True, [9.08, 1.11], [-0.16, 1.37], 0.35, 0.3)]
+</persisted-output>
+
+===== Show the middle of the trace
+23.9 robot [ 6.37 -0.23] people [[8.17, 0.63, 601], [9.46, -0.31, 82], [9.83, -0.81, 125]] | st 183 mv 0 cells 17 | tracks [(4, 192, True, [8.15, 0.62], [0.26, -0.45], 0.22, 0.0), (12, 8, True, [9.25, -0.01], [0.68, -1.0], 0.21, 0.3)]
+24.0 robot [ 6.42 -0.23] people [[8.19, 0.59, 408], [9.53, -0.41, 261], [9.83, -0.81, 257]] | st 288 mv 0 cells 17 | tracks [(4, 193, True, [8.17, 0.58], [0.26, -0.44], 0.22, 0.0), (12, 8, True, [9.25, -0.01], [0.68, -1.0], 0.21, 0.4)]
+24.1 robot [ 6.47 -0.23] people [[8.22, 0.54, 254], [9.59, -0.51, 283], [9.83, -0.81, 107]] | st 323 mv 0 cells 17 | tracks [(4, 194, True, [8.2, 0.54], [0.26, -0.43], 0.22, 0.0), (12, 8, True, [9.25, -0.01], [0.68, -1.0], 0.21, 0.5)]
+24.2 robot [ 6.52 -0.22] people [[8.24, 0.5, 418], [9.66, -0.61, 130], [9.81, -0.71, 7]] | st 99 mv 0 cells 17 | tracks [(4, 195, True, [8.23, 0.49], [0.26, -0.44], 0.21, 0.0)]
+24.3 robot [ 6.56 -0.2 ] people [[8.27, 0.46, 671], [9.73, -0.71, 162], [9.79, -0.61, 28]] | st 117 mv 0 cells 18 | tracks [(4, 196, True, [8.25, 0.45], [0.25, -0.44], 0.21, 0.0)]
+24.4 robot [ 6.61 -0.18] people [[8.29, 0.41, 269], [9.79, -0.81, 251], [9.78, -0.51, 301]] | st 302 mv 0 cells 18 | tracks [(4, 197, True, [8.27, 0.41], [0.24, -0.43], 0.21, 0.0)]
+24.5 robot [ 6.66 -0.16] people [[8.31, 0.37, 434], [9.76, -0.41, 241]] | st 287 mv 0 cells 19 | tracks [(4, 198, True, [8.29, 0.36], [0.24, -0.45], 0.21, 0.0)]
+24.6 robot [ 6.71 -0.14] people [[8.34, 0.33, 624], [9.74, -0.31, 79]] | st 103 mv 0 cells 19 | tracks [(4, 199, True, [8.32, 0.32], [0.24, -0.44], 0.21, 0.0)]
+24.7 robot [ 6.75 -0.13] people [[8.36, 0.28, 429], [9.72, -0.22, 155]] | st 184 mv 1 cells 19 | tracks [(4, 200, True, [8.34, 0.28], [0.24, -0.43], 0.21, 0.0), (13, 6, True, [9.7, -0.23], [0.02, 0.68], 0.41, 0.0)]
+24.8 robot [ 6.8  -0.12] people [[8.39, 0.24, 406], [9.7, -0.12, 371]] | st 292 mv 0 cells 19 | tracks [(4, 201, True, [8.37, 0.23], [0.24, -0.44], 0.21, 0.0), (13, 7, True, [9.7, -0.13], [0.01, 0.75], 0.37, 0.0)]
+24.9 robot [ 6.85 -0.12] people [[8.41, 0.19, 764], [9.69, -0.02, 189]] | st 183 mv 0 cells 19 | tracks [(4, 202, True, [8.39, 0.19], [0.24, -0.44], 0.21, 0.0), (13, 8, True, [9.69, -0.03], [-0.01, 0.79], 0.34, 0.0)]
+25.0 robot [ 6.9  -0.12] people [[8.44, 0.15, 498], [9.67, 0.08, 26]] | st 107 mv 0 cells 19 | tracks [(4, 203, True, [8.41, 0.15], [0.23, -0.42], 0.21, 0.0), (13, 9, True, [9.69, 0.06], [0.01, 0.83], 0.32, 0.0)]
+25.1 robot [ 6.96 -0.12] people [[8.46, 0.11, 358], [9.65, 0.18, 0]] | st 219 mv 0 cells 19 | tracks [(4, 204, True, [8.43, 0.11], [0.24, -0.42], 0.21, 0.0), (13, 9, True, [9.69, 0.06], [0.01, 0.83], 0.32, 0.1)]
+25.2 robot [ 7.01 -0.12] people [[8.48, 0.06, 607], [9.91, -0.86, 253], [9.63, 0.28, 0]] | st 469 mv 0 cells 19 | tracks [(4, 205, True, [8.46, 0.06], [0.23, -0.44], 0.21, 0.0), (13, 9, True, [9.69, 0.06], [0.01, 0.83], 0.32, 0.2)]
+25.3 robot [ 7.06 -0.11] people [[8.51, 0.02, 832], [9.9, -0.81, 80], [9.62, 0.37, 78]] | st 285 mv 0 cells 19 | tracks [(4, 206, True, [8.48, 0.02], [0.24, -0.43], 0.21, 0.0), (13, 10, True, [9.68, 0.36], [-0.04, 0.94], 0.3, 0.0)]
+25.4 robot [ 7.1 -0.1] people [[8.53, -0.02, 507], [9.88, -0.76, 199], [9.6, 0.47, 232]] | st 144 mv 0 cells 19 | tracks [(4, 207, True, [8.51, -0.02], [0.24, -0.43], 0.21, 0.0), (13, 11, True, [9.63, 0.46], [-0.13, 0.95], 0.28, 0.0)]
+25.5 robot [ 7.15 -0.08] people [[8.56, -0.07, 630], [9.87, -0.71, 381], [9.58, 0.57, 174]] | st 260 mv 0 cells 19 | tracks [(4, 208, True, [8.53, -0.07], [0.24, -0.44], 0.21, 0.0), (13, 12, True, [9.6, 0.56], [-0.17, 0.95], 0.27, 0.0)]
+25.6 robot [ 7.2  -0.06] people [[8.58, -0.11, 757], [9.86, -0.67, 126], [9.56, 0.67, 199]] | st 454 mv 1 cells 19 | tracks [(4, 209, True, [8.55, -0.11], [0.24, -0.43], 0.21, 0.0), (13, 13, True, [9.57, 0.66], [-0.2, 0.96], 0.26, 0.0)]
+25.7 robot [ 7.24 -0.04] people [[8.61, -0.15, 552], [9.84, -0.62, 80], [9.55, 0.77, 419]] | st 195 mv 0 cells 19 | tracks [(4, 210, True, [8.58, -0.16], [0.25, -0.43], 0.21, 0.0), (13, 14, True, [9.54, 0.75], [-0.23, 0.97], 0.25, 0.0)]
+25.8 robot [ 7.29 -0.02] people [[8.63, -0.2, 704], [9.83, -0.57, 22], [9.53, 0.87, 397]] | st 158 mv 0 cells 19 | tracks [(4, 211, True, [8.61, -0.2], [0.25, -0.44], 0.21, 0.0), (13, 15, True, [9.52, 0.86], [-0.23, 0.98], 0.24, 0.0)]
+25.9 robot [ 7.34 -0.01] people [[8.65, -0.24, 917], [9.81, -0.52, 0], [9.51, 0.97, 165]] | st 300 mv 0 cells 19 | tracks [(4, 212, True, [8.63, -0.24], [0.24, -0.42], 0.21, 0.0), (13, 16, True, [9.49, 0.96], [-0.23, 1.0], 0.24, 0.0)]
+26.0 robot [ 7.39 -0.01] people [[8.68, -0.29, 476], [9.8, -0.47, 0], [9.49, 1.06, 165]] | st 421 mv 0 cells 19 | tracks [(4, 213, True, [8.66, -0.28], [0.25, -0.42], 0.21, 0.0), (13, 17, True, [9.48, 1.06], [-0.21, 1.0], 0.23, 0.0)]
+26.1 robot [ 7.44 -0.01] people [[8.7, -0.33, 733], [9.79, -0.43, 0], [9.47, 1.16, 250]] | st 295 mv 0 cells 19 | tracks [(4, 214, True, [8.68, -0.33], [0.24, -0.43], 0.21, 0.0), (13, 18, True, [9.46, 1.15], [-0.2, 0.98], 0.23, 0.0)]
+26.2 robot [ 7.49 -0.01] people [[8.73, -0.37, 886], [9.77, -0.38, 59], [9.46, 1.26, 473]] | st 153 mv 0 cells 19 | tracks [(4, 215, True, [8.7, -0.37], [0.24, -0.43], 0.2, 0.0), (13, 19, True, [9.44, 1.25], [-0.19, 0.98], 0.22, 0.0)]
+26.3 robot [ 7.5  -0.02] people [[8.75, -0.42, 760], [9.76, -0.33, 300], [9.44, 1.36, 435]] | st 270 mv 0 cells 18 | tracks [(4, 216, True, [8.73, -0.4], [0.24, -0.41], 0.2, 0.0), (12, 24, True, [9.77, -0.34], [-0.17, 0.47], 0.22, 0.0), (13, 20, True, [9.42, 1.35], [-0.19, 0.98], 0.22, 0.0)]
+26.4 robot [ 7.5  -0.02] people [[8.78, -0.46, 534], [9.74, -0.28, 364], [9.43, 1.43, 393]] | st 401 mv 1 cells 18 | tracks [(4, 217, True, [8.75, -0.45], [0.25, -0.42], 0.2, 0.0), (12, 25, True, [9.75, -0.29], [-0.19, 0.47], 0.22, 0.0), (13, 21, True, [9.41, 1.44], [-0.19, 0.95], 0.22, 0.0)]
+26.5 robot [ 7.5  -0.02] people [[8.8, -0.5, 605], [9.73, -0.23, 262], [9.43, 1.43, 205]] | st 521 mv 0 cells 18 | tracks [(4, 218, True, [8.78, -0.5], [0.25, -0.43], 0.2, 0.0), (12, 26, True, [9.72, -0.25], [-0.2, 0.47], 0.22, 0.0), (13, 22, True, [9.39, 1.49], [-0.18, 0.84], 0.22, 0.0)]
+26.6 robot [ 7.55 -0.01] people [[8.82, -0.55, 768], [9.72, -0.19, 175], [9.43, 1.43, 126]] | st 264 mv 0 cells 18 | tracks [(4, 219, True, [8.8, -0.54], [0.25, -0.44], 0.21, 0.0), (12, 27, True, [9.7, -0.19], [-0.2, 0.48], 0.22, 0.0), (13, 23, True, [9.4, 1.47], [-0.0, 0.25], 0.21, 0.0)]
+26.7 robot [7.6 0. ] people [[8.85, -0.59, 690], [9.7, -0.14, 411], [9.43, 1.43, 482]] | st 166 mv 1 cells 18 | tracks [(12, 28, True, [9.68, -0.15], [-0.2, 0.47], 0.22, 0.0), (13, 24, True, [9.41, 1.45], [0.04, 0.02], 0.21, 0.0)]
+26.8 robot [7.65 0.01] people [[8.87, -0.64, 453], [9.69, -0.09, 560], [9.43, 1.43, 397]] | st 341 mv 5 cells 18 | tracks [(12, 29, True, [9.66, -0.09], [-0.19, 0.49], 0.22, 0.0), (13, 25, True, [9.41, 1.43], [0.04, -0.04], 0.21, 0.0)]
+26.9 robot [7.7  0.02] people [[8.9, -0.68, 912], [9.67, -0.04, 308], [9.43, 1.43, 211]] | st 358 mv 8 cells 18 | tracks [(12, 30, True, [9.65, -0.04], [-0.19, 0.51], 0.21, 0.0), (13, 26, True, [9.42, 1.51], [0.04, 0.2], 0.24, 0.0)]
+27.0 robot [7.75 0.02] people [[8.92, -0.72, 623], [9.66, 0.01, 274], [9.43, 1.43, 285]] | st 220 mv 8 cells 18 | tracks [(12, 31, True, [9.63, 0.01], [-0.18, 0.5], 0.21, 0.0), (13, 27, True, [9.42, 1.55], [0.05, 0.25], 0.25, 0.0)]
+27.1 robot [7.8  0.01] people [[8.95, -0.77, 544], [9.65, 0.05, 462], [9.43, 1.43, 551]] | st 234 mv 21 cells 18 | tracks [(12, 32, True, [9.62, 0.05], [-0.17, 0.49], 0.21, 0.0), (13, 28, True, [9.43, 1.57], [0.05, 0.24], 0.27, 0.0)]
+27.2 robot [7.85 0.  ] people [[8.97, -0.81, 728], [9.63, 0.1, 694], [9.43, 1.43, 401]] | st 412 mv 51 cells 18 | tracks [(12, 33, True, [9.61, 0.1], [-0.16, 0.49], 0.21, 0.0), (13, 29, True, [9.42, 1.58], [0.02, 0.21], 0.28, 0.0)]
+27.3 robot [ 7.9  -0.01] people [[8.99, -0.85, 822], [9.62, 0.15, 468], [9.43, 1.43, 250]] | st 596 mv 11 cells 34 | tracks [(12, 34, True, [9.59, 0.15], [-0.16, 0.49], 0.21, 0.0), (13, 30, False, [9.42, 1.58], [0.0, 0.16], 0.28, 0.0)]
+27.4 robot [ 7.95 -0.02] people [[9.02, -0.9, 466], [9.6, 0.2, 355], [9.43, 1.43, 153]] | st 397 mv 2 cells 34 | tracks [(12, 35, True, [9.58, 0.2], [-0.15, 0.5], 0.21, 0.0), (13, 31, True, [9.42, 1.5], [0.03, -0.41], 0.27, 0.0)]
+27.5 robot [ 8.   -0.02] people [[9.04, -0.94, 670], [9.59, 0.25, 347], [9.43, 1.43, 501]] | st 209 mv 21 cells 18 | tracks [(12, 36, True, [9.57, 0.25], [-0.14, 0.48], 0.21, 0.0), (13, 32, True, [9.42, 1.52], [0.02, -0.12], 0.28, 0.0)]
+27.6 robot [ 8.05 -0.02] people [[9.07, -0.99, 874], [9.58, 0.29, 640], [9.43, 1.43, 526]] | st 311 mv 57 cells 18 | tracks [(12, 37, True, [9.55, 0.29], [-0.14, 0.46], 0.21, 0.0), (13, 33, True, [9.41, 1.55], [-0.03, 0.03], 0.29, 0.0)]
+27.7 robot [ 8.1  -0.01] people [[9.09, -1.03, 553], [9.56, 0.34, 783], [9.43, 1.43, 352]] | st 512 mv 80 cells 18 | tracks [(12, 38, True, [9.54, 0.34], [-0.14, 0.47], 0.21, 0.0), (13, 34, True, [9.39, 1.57], [-0.08, 0.08], 0.29, 0.0)]
+27.8 robot [8.15 0.  ] people [[9.55, 0.39, 509], [9.43, 1.43, 257]] | st 422 mv 53 cells 18 | tracks [(12, 39, True, [9.52, 0.39], [-0.14, 0.48], 0.21, 0.0), (13, 35, True, [9.39, 1.58], [-0.05, 0.09], 0.3, 0.0)]
+27.9 robot [8.2  0.01] people [[9.53, 0.44, 547], [9.43, 1.43, 576]] | st 248 mv 55 cells 18 | tracks [(12, 40, True, [9.51, 0.43], [-0.14, 0.47], 0.21, 0.0), (13, 36, True, [9.4, 1.58], [-0.03, 0.06], 0.31, 0.0)]
+28.0 robot [8.25 0.02] people [[9.52, 0.49, 702], [9.43, 1.43, 573]] | st 398 mv 99 cells 18 | tracks [(12, 41, True, [9.5, 0.48], [-0.14, 0.46], 0.21, 0.0), (13, 37, True, [9.39, 1.59], [-0.05, 0.06], 0.31, 0.0)]
+28.1 robot [8.3  0.02] people [[9.51, 0.53, 974], [9.43, 1.43, 262]] | st 525 mv 87 cells 18 | tracks [(12, 42, True, [9.48, 0.52], [-0.14, 0.46], 0.21, 0.0), (13, 38, True, [9.38, 1.6], [-0.04, 0.07], 0.32, 0.0)]
+28.2 robot [8.35 0.01] people [[9.49, 0.58, 800], [9.43, 1.43, 369]] | st 484 mv 5 cells 34 | tracks [(12, 42, True, [9.48, 0.52], [-0.14, 0.46], 0.21, 0.1), (13, 38, False, [9.38, 1.6], [-0.04, 0.07], 0.32, 0.1), (14, 1, False, [9.53, 1.0], [0.0, 0.0], 0.5, 0.0)]
+28.3 robot [8.4 0. ] people [[9.48, 0.63, 692], [9.43, 1.43, 554]] | st 286 mv 3 cells 35 | tracks [(12, 42, True, [9.48, 0.52], [-0.14, 0.46], 0.21, 0.2), (13, 38, False, [9.38, 1.6], [-0.04, 0.07], 0.32, 0.2), (14, 2, False, [9.53, 1.04], [0.01, 0.24], 0.51, 0.0)]
+28.4 robot [ 8.45 -0.01] people [[9.46, 0.68, 617], [9.43, 1.43, 703]] | st 388 mv 8 cells 37 | tracks [(12, 42, True, [9.48, 0.52], [-0.14, 0.46], 0.21, 0.3), (13, 38, False, [9.38, 1.6], [-0.04, 0.07], 0.32, 0.3), (14, 3, True, [9.52, 1.08], [-0.04, 0.33], 0.51, 0.0)]
+28.5 robot [ 8.5  -0.02] people [[9.45, 0.73, 760], [9.43, 1.43, 447]] | st 638 mv 5 cells 24 | tracks [(12, 42, True, [9.48, 0.52], [-0.14, 0.46], 0.21, 0.4), (13, 38, False, [9.38, 1.6], [-0.04, 0.07], 0.32, 0.4), (14, 4, True, [9.46, 1.07], [-0.31, 0.17], 0.49, 0.0)]
+28.6 robot [ 8.55 -0.02] people [[9.44, 0.77, 990], [9.4, 1.36, 347]] | st 742 mv 2 cells 24 | tracks [(12, 42, True, [9.48, 0.52], [-0.14, 0.46], 0.21, 0.5), (13, 38, False, [9.38, 1.6], [-0.04, 0.07], 0.32, 0.5), (14, 5, True, [9.42, 1.06], [-0.33, 0.07], 0.48, 0.0)]
+28.7 robot [ 8.6  -0.02] people [[9.42, 0.82, 976], [9.36, 1.27, 349]] | st 515 mv 6 cells 24 | tracks [(12, 42, True, [9.48, 0.52], [-0.14, 0.46], 0.21, 0.6), (13, 38, False, [9.38, 1.6], [-0.04, 0.07], 0.32, 0.6), (14, 6, True, [9.38, 1.04], [-0.36, -0.02], 0.45, 0.0)]
+28.8 robot [ 8.65 -0.01] people [[9.35, 0.84, 1188], [9.31, 1.18, 367]] | st 282 mv 11 cells 24 | tracks [(12, 43, True, [9.3, 0.94], [-0.26, 0.6], 0.22, 0.0), (13, 38, False, [9.38, 1.6], [-0.04, 0.07], 0.32, 0.7), (14, 6, True, [9.38, 1.04], [-0.36, -0.02], 0.45, 0.1)]
+28.9 robot [8.7 0. ] people [[9.25, 0.84, 1312], [9.27, 1.09, 169]] | st 645 mv 2 cells 25 | tracks [(12, 44, True, [9.23, 0.94], [-0.33, 0.49], 0.23, 0.0), (14, 6, True, [9.38, 1.04], [-0.36, -0.02], 0.45, 0.2)]
+29.0 robot [8.75 0.01] people [[9.15, 0.85, 1481], [9.23, 1.0, 0]] | st 485 mv 0 cells 25 | tracks [(12, 45, True, [9.17, 0.92], [-0.39, 0.34], 0.22, 0.0), (14, 6, True, [9.38, 1.04], [-0.36, -0.02], 0.45, 0.3)]
+29.1 robot [8.8  0.02] people [[9.05, 0.85, 1476], [9.19, 0.9, 322]] | st 200 mv 0 cells 25 | tracks [(12, 46, True, [9.12, 0.91], [-0.42, 0.25], 0.23, 0.0), (14, 6, True, [9.38, 1.04], [-0.36, -0.02], 0.45, 0.4)]
+29.2 robot [8.85 0.02] people [[8.95, 0.86, 1113], [9.15, 0.81, 1185]] | st 0 mv 0 cells 25 | tracks [(12, 47, True, [9.07, 0.92], [-0.43, 0.19], 0.24, 0.0), (14, 6, True, [9.38, 1.04], [-0.36, -0.02], 0.45, 0.5)]
+29.3 robot [8.9  0.01] people [[8.85, 0.86, 1059], [9.11, 0.72, 1893]] | st 0 mv 0 cells 25 | tracks [(12, 47, True, [9.07, 0.92], [-0.43, 0.19], 0.24, 0.1), (14, 7, True, [8.99, 0.84], [-0.61, -0.29], 0.42, 0.0)]
+29.4 robot [8.95 0.  ] people [[8.75, 0.87, 963], [9.07, 0.63, 2100]] | st 0 mv 0 cells 25 | tracks [(12, 47, True, [9.07, 0.92], [-0.43, 0.19], 0.24, 0.2), (14, 8, True, [8.91, 0.75], [-0.64, -0.39], 0.4, 0.0)]
+29.5 robot [ 9.   -0.01] people [[8.65, 0.87, 648], [9.02, 0.54, 2709]] | st 0 mv 0 cells 25 | tracks [(12, 47, True, [9.07, 0.92], [-0.43, 0.19], 0.24, 0.3), (14, 9, True, [8.85, 0.65], [-0.64, -0.52], 0.38, 0.0)]
+29.6 robot [ 9.05 -0.02] people [[8.55, 0.88, 316], [8.98, 0.45, 3041]] | st 0 mv 0 cells 25 | tracks [(12, 47, True, [9.07, 0.92], [-0.43, 0.19], 0.24, 0.4), (14, 10, True, [8.8, 0.55], [-0.61, -0.65], 0.36, 0.0)]
+29.7 robot [ 9.1  -0.02] people [[8.45, 0.88, 0], [8.94, 0.36, 3591]] | st 0 mv 0 cells 25 | tracks [(12, 47, True, [9.07, 0.92], [-0.43, 0.19], 0.24, 0.5), (14, 11, True, [8.89, 0.34], [0.6, -1.74], 0.33, 0.0)]
+29.8 robot [ 9.15 -0.02] people [[8.35, 0.89, 0], [8.9, 0.27, 4147]] | st 219 mv 0 cells 25 | tracks [(12, 47, True, [9.07, 0.92], [-0.43, 0.19], 0.24, 0.6), (14, 12, True, [8.95, 0.19], [0.57, -1.65], 0.3, 0.0)]
+29.9 robot [ 9.2  -0.01] people [[8.25, 0.89, 0], [8.86, 0.18, 4146]] | st 772 mv 24 cells 27 | tracks [(12, 47, True, [9.07, 0.92], [-0.43, 0.19], 0.24, 0.7), (14, 13, True, [8.95, 0.09], [0.38, -1.41], 0.28, 0.0)]
+30.0 robot [ 9.25 -0.  ] people [[9.09, -0.99, 1493], [8.15, 0.9, 155], [8.82, 0.09, 3486]] | st 529 mv 4 cells 27 | tracks [(12, 48, True, [8.93, 1.62], [-0.17, 0.88], 0.23, 0.0), (14, 14, True, [8.93, 0.01], [0.2, -1.2], 0.26, 0.0), (15, 1, False, [8.12, 0.91], [0.0, 0.0], 0.22, 0.0)]
+30.1 robot [9.3  0.01] people [[9.05, -0.92, 1448], [8.05, 0.9, 601], [8.78, -0.01, 2878]] | st 466 mv 5 cells 27 | tracks [(12, 49, True, [8.93, 1.64], [-0.14, 0.77], 0.22, 0.0), (14, 15, True, [8.89, -0.05], [0.04, -1.05], 0.25, 0.0), (15, 2, False, [8.06, 0.89], [-0.4, -0.17], 0.22, 0.0)]
+30.2 robot [9.35 0.02] people [[9.01, -0.85, 1464], [7.95, 0.91, 688], [8.73, -0.1, 2548]] | st 654 mv 4 cells 27 | tracks [(12, 50, True, [8.93, 1.71], [-0.12, 0.76], 0.22, 0.0), (14, 15, True, [8.89, -0.05], [0.04, -1.05], 0.25, 0.1), (15, 3, True, [7.98, 0.89], [-0.63, -0.07], 0.22, 0.0)]
+30.3 robot [9.4  0.02] people [[8.98, -0.78, 1698], [7.85, 0.91, 699], [8.69, -0.19, 1917]] | st 616 mv 3 cells 26 | tracks [(4, 256, True, [8.72, -0.52], [-1.5, 1.6], 0.29, 0.0), (12, 51, True, [8.93, 1.75], [-0.09, 0.67], 0.22, 0.0), (14, 15, True, [8.89, -0.05], [0.04, -1.05], 0.25, 0.2), (15, 4, True, [7.88, 0.89], [-0.78, -0.04], 0.22, 0.0)]
+30.4 robot [9.45 0.02] people [[8.94, -0.71, 1488], [7.75, 0.92, 402], [8.65, -0.28, 1794]] | st 524 mv 11 cells 26 | tracks [(4, 257, True, [8.62, -0.52], [-1.19, 0.78], 0.31, 0.0), (12, 52, True, [8.93, 1.76], [-0.07, 0.54], 0.21, 0.0), (14, 15, True, [8.89, -0.05], [0.04, -1.05], 0.25, 0.3), (15, 5, True, [7.78, 0.89], [-0.87, -0.02], 0.21, 0.0)]
+30.5 robot [9.5  0.01] people [[8.9, -0.64, 1774], [7.65, 0.92, 277], [8.61, -0.37, 1250]] | st 435 mv 7 cells 26 | tracks [(4, 257, True, [8.62, -0.52], [-1.19, 0.78], 0.31, 0.1), (12, 53, True, [8.94, 1.68], [0.07, -0.4], 0.21, 0.0), (14, 16, True, [8.74, -0.54], [-0.27, -1.16], 0.27, 0.0), (15, 6, True, [7.68, 0.9], [-0.92, 0.02], 0.21, 0.0)]
+30.6 robot [ 9.5 -0. ] people [[8.86, -0.57, 1504], [7.55, 0.92, 271], [8.57, -0.46, 765]] | st 591 mv 5 cells 26 | tracks [(4, 257, True, [8.62, -0.52], [-1.19, 0.78], 0.31, 0.2), (12, 54, True, [8.94, 1.68], [0.01, -0.22], 0.21, 0.0), (15, 7, True, [7.58, 0.91], [-0.94, 0.04], 0.21, 0.0)]
+30.7 robot [ 9.5  -0.01] people [[8.83, -0.49, 1729], [7.45, 0.93, 416], [8.53, -0.55, 171]] | st 664 mv 4 cells 26 | tracks [(4, 257, True, [8.62, -0.52], [-1.19, 0.78], 0.31, 0.3), (12, 55, True, [8.94, 1.68], [0.01, -0.13], 0.21, 0.0), (14, 18, True, [8.75, -0.54], [0.08, -0.14], 0.27, 0.0), (15, 8, True, [7.48, 0.92], [-0.96, 0.05], 0.21, 0.0)]
+30.8 robot [ 9.5  -0.02] people [[8.79, -0.42, 1658], [7.35, 0.93, 523], [8.48, -0.64, 0]] | st 640 mv 8 cells 26 | tracks [(4, 257, True, [8.62, -0.52], [-1.19, 0.78], 0.31, 0.4), (12, 56, True, [8.94, 1.68], [-0.0, -0.09], 0.21, 0.0), (14, 19, True, [8.8, -0.45], [0.29, 0.33], 0.26, 0.0), (15, 9, True, [7.37, 0.93], [-0.98, 0.06], 0.21, 0.0)]
+
+===== Show the second half of the trace
+30.9 robot [ 9.49 -0.02] people [[8.75, -0.35, 1835], [7.25, 0.94, 463], [8.44, -0.73, 161]] | st 673 mv 6 cells 26 | tracks [(4, 257, True, [8.62, -0.52], [-1.19, 0.78], 0.31, 0.5), (12, 57, True, [8.94, 1.68], [0.01, -0.05], 0.2, 0.0), (14, 20, True, [8.78, -0.44], [0.11, 0.26], 0.26, 0.0), (15, 10, True, [7.27, 0.93], [-0.99, 0.05], 0.21, 0.0)]
+31.0 robot [ 9.5  -0.01] people [[8.72, -0.28, 1584], [7.15, 0.94, 277], [8.4, -0.82, 546]] | st 392 mv 2 cells 26 | tracks [(4, 257, True, [8.62, -0.52], [-1.19, 0.78], 0.31, 0.6), (12, 57, True, [8.94, 1.68], [0.01, -0.05], 0.2, 0.1), (14, 21, True, [8.73, -0.45], [-0.07, 0.14], 0.28, 0.0), (15, 11, True, [7.17, 0.94], [-0.99, 0.04], 0.21, 0.0)]
+31.1 robot [ 9.5 -0. ] people [[8.68, -0.21, 1825], [7.05, 0.95, 153], [8.36, -0.92, 812]] | st 500 mv 6 cells 26 | tracks [(4, 257, True, [8.62, -0.52], [-1.19, 0.78], 0.31, 0.7), (12, 58, True, [8.93, 1.69], [-0.01, -0.02], 0.2, 0.0), (14, 22, True, [8.67, -0.47], [-0.23, 0.04], 0.31, 0.0), (15, 12, True, [7.07, 0.94], [-1.0, 0.05], 0.21, 0.0)]
+31.2 robot [9.5  0.01] people [[8.64, -0.14, 1529], [6.95, 0.95, 188]] | st 493 mv 7 cells 26 | tracks [(12, 59, True, [9.05, 1.77], [0.7, 0.45], 0.2, 0.0), (14, 23, True, [8.67, -0.23], [-0.06, 1.85], 0.28, 0.0)]
+31.3 robot [9.51 0.01] people [[8.6, -0.07, 1552], [6.85, 0.96, 284]] | st 594 mv 9 cells 26 | tracks [(12, 60, True, [9.12, 1.8], [0.66, 0.38], 0.2, 0.0), (14, 24, True, [8.64, -0.06], [-0.17, 1.76], 0.27, 0.0)]
+31.4 robot [9.51 0.02] people [[8.57, 0.0, 1438], [6.75, 0.96, 401]] | st 544 mv 5 cells 26 | tracks [(12, 61, True, [8.98, 1.73], [-0.62, -0.3], 0.2, 0.0), (14, 25, True, [8.61, 0.04], [-0.24, 1.49], 0.25, 0.0)]
+31.5 robot [9.51 0.01] people [[8.53, 0.07, 1583], [6.65, 0.97, 229]] | st 447 mv 5 cells 26 | tracks [(12, 62, True, [8.93, 1.7], [-0.59, -0.3], 0.2, 0.0), (14, 26, True, [8.57, 0.12], [-0.27, 1.27], 0.24, 0.0)]
+31.6 robot [9.51 0.01] people [[8.49, 0.14, 1272], [6.55, 0.97, 24]] | st 482 mv 7 cells 26 | tracks [(12, 63, True, [8.91, 1.69], [-0.44, -0.23], 0.2, 0.0), (14, 27, True, [8.53, 0.19], [-0.31, 1.12], 0.24, 0.0)]
+31.7 robot [ 9.5 -0. ] people [[8.46, 0.21, 1322]] | st 452 mv 6 cells 26 | tracks [(12, 64, True, [8.98, 1.72], [0.19, 0.07], 0.2, 0.0), (14, 28, True, [8.49, 0.26], [-0.33, 1.0], 0.23, 0.0)]
+31.8 robot [ 9.49 -0.01] people [[8.42, 0.28, 1253]] | st 584 mv 5 cells 26 | tracks [(12, 65, True, [9.06, 1.75], [0.43, 0.16], 0.2, 0.0), (14, 29, True, [8.45, 0.32], [-0.34, 0.91], 0.22, 0.0)]
+31.9 robot [ 9.48 -0.01] people [[8.38, 0.35, 1279]] | st 554 mv 5 cells 26 | tracks [(12, 66, True, [9.08, 1.75], [0.36, 0.13], 0.2, 0.0), (14, 30, True, [8.41, 0.39], [-0.36, 0.84], 0.22, 0.0)]
+32.0 robot [ 9.48 -0.01] people [[8.34, 0.43, 1135]] | st 634 mv 8 cells 27 | tracks [(12, 67, True, [8.98, 1.72], [-0.39, -0.15], 0.2, 0.0), (14, 31, True, [8.37, 0.45], [-0.37, 0.78], 0.22, 0.0)]
+32.1 robot [ 9.49 -0.01] people [[8.31, 0.5, 869]] | st 501 mv 4 cells 25 | tracks [(12, 68, True, [8.93, 1.7], [-0.43, -0.15], 0.2, 0.0), (14, 32, True, [8.33, 0.51], [-0.38, 0.73], 0.21, 0.0)]
+32.2 robot [ 9.5 -0. ] people [[8.27, 0.57, 710]] | st 424 mv 9 cells 25 | tracks [(12, 69, True, [8.99, 1.72], [-0.07, -0.04], 0.2, 0.0), (14, 33, True, [8.29, 0.57], [-0.39, 0.71], 0.21, 0.0)]
+32.3 robot [9.51 0.  ] people [[8.23, 0.64, 743], [8.44, -0.89, 667]] | st 539 mv 11 cells 25 | tracks [(12, 70, True, [9.08, 1.79], [0.42, 0.38], 0.21, 0.0), (14, 34, True, [8.26, 0.64], [-0.37, 0.7], 0.21, 0.0)]
+32.4 robot [9.52 0.  ] people [[8.21, 0.67, 941], [8.5, -0.79, 578]] | st 538 mv 5 cells 25 | tracks [(12, 71, True, [9.1, 1.79], [0.33, 0.18], 0.21, 0.0), (14, 35, True, [8.23, 0.69], [-0.36, 0.65], 0.21, 0.0)]
+32.5 robot [9.52 0.  ] people [[8.21, 0.67, 727], [8.56, -0.68, 1038]] | st 588 mv 6 cells 26 | tracks [(12, 72, True, [8.99, 1.73], [-0.48, -0.25], 0.2, 0.0), (14, 36, True, [8.21, 0.71], [-0.31, 0.54], 0.21, 0.0)]
+32.6 robot [9.52 0.  ] people [[8.21, 0.67, 586], [8.62, -0.58, 1218]] | st 459 mv 4 cells 26 | tracks [(12, 73, True, [8.94, 1.7], [-0.5, -0.27], 0.2, 0.0), (14, 37, True, [8.2, 0.72], [-0.26, 0.42], 0.21, 0.0)]
+32.7 robot [9.51 0.  ] people [[8.21, 0.67, 533], [8.68, -0.48, 1332]] | st 463 mv 6 cells 26 | tracks [(12, 74, True, [8.92, 1.69], [-0.39, -0.21], 0.2, 0.0), (14, 38, True, [8.2, 0.72], [-0.19, 0.32], 0.21, 0.0), (16, 16, True, [8.7, -0.46], [0.62, 1.07], 0.2, 0.0)]
+32.8 robot [9.5 0. ] people [[8.21, 0.67, 622], [8.74, -0.37, 1612]] | st 430 mv 10 cells 26 | tracks [(12, 75, True, [9.06, 1.8], [0.84, 0.73], 0.21, 0.0), (14, 39, True, [8.21, 0.72], [-0.12, 0.22], 0.21, 0.0), (16, 17, True, [8.76, -0.35], [0.62, 1.06], 0.2, 0.0)]
+32.9 robot [9.49 0.  ] people [[8.21, 0.67, 820], [8.79, -0.27, 1912]] | st 565 mv 9 cells 26 | tracks [(12, 76, True, [9.08, 1.78], [0.53, 0.26], 0.21, 0.0), (14, 40, True, [8.21, 0.71], [-0.07, 0.14], 0.21, 0.0), (16, 18, True, [8.83, -0.25], [0.62, 1.06], 0.2, 0.0)]
+33.0 robot [9.48 0.  ] people [[8.21, 0.67, 866], [8.85, -0.16, 2172]] | st 602 mv 10 cells 26 | tracks [(12, 77, True, [9.09, 1.76], [0.37, 0.08], 0.21, 0.0), (14, 41, True, [8.22, 0.7], [-0.04, 0.08], 0.21, 0.0), (16, 19, True, [8.89, -0.15], [0.64, 1.04], 0.2, 0.0)]
+33.1 robot [9.48 0.  ] people [[8.21, 0.67, 862], [8.91, -0.06, 2362]] | st 582 mv 6 cells 26 | tracks [(12, 78, True, [9.0, 1.72], [-0.29, -0.18], 0.2, 0.0), (14, 42, True, [8.21, 0.68], [-0.05, 0.0], 0.21, 0.0), (16, 20, True, [8.96, -0.05], [0.64, 1.03], 0.2, 0.0)]
+33.2 robot [9.49 0.  ] people [[8.22, 0.67, 235], [8.97, 0.05, 2747]] | st 517 mv 4 cells 26 | tracks [(12, 79, True, [8.95, 1.7], [-0.39, -0.2], 0.2, 0.0), (14, 43, True, [8.21, 0.67], [-0.04, -0.01], 0.21, 0.0), (16, 21, True, [9.03, 0.05], [0.65, 1.02], 0.2, 0.0)]
+33.3 robot [9.5 0. ] people [[8.3, 0.69, 0], [9.03, 0.15, 3042]] | st 404 mv 12 cells 26 | tracks [(12, 80, True, [9.06, 1.8], [0.53, 0.54], 0.21, 0.0), (14, 43, True, [8.21, 0.67], [-0.04, -0.01], 0.21, 0.1), (16, 22, True, [9.09, 0.14], [0.65, 1.0], 0.2, 0.0)]
+33.4 robot [ 9.51 -0.  ] people [[8.38, 0.71, 0], [9.09, 0.25, 2812]] | st 554 mv 2 cells 26 | tracks [(12, 81, True, [9.12, 1.84], [0.57, 0.49], 0.22, 0.0), (14, 43, True, [8.21, 0.67], [-0.04, -0.01], 0.21, 0.2), (16, 23, True, [9.15, 0.23], [0.64, 0.97], 0.2, 0.0)]
+33.5 robot [ 9.51 -0.01] people [[8.46, 0.73, 0], [9.15, 0.36, 2999]] | st 358 mv 1 cells 26 | tracks [(12, 82, True, [9.04, 1.83], [-0.21, 0.13], 0.22, 0.0), (14, 43, True, [8.21, 0.67], [-0.04, -0.01], 0.21, 0.3), (16, 24, True, [9.21, 0.33], [0.61, 0.96], 0.2, 0.0)]
+33.6 robot [ 9.52 -0.01] people [[8.53, 0.74, 317], [9.21, 0.46, 2444]] | st 71 mv 0 cells 26 | tracks [(12, 82, True, [9.04, 1.83], [-0.21, 0.13], 0.22, 0.1), (14, 44, True, [8.5, 0.76], [0.68, 0.2], 0.21, 0.0), (16, 25, True, [9.26, 0.42], [0.59, 0.95], 0.2, 0.0)]
+33.7 robot [ 9.51 -0.01] people [[8.61, 0.76, 669], [9.27, 0.57, 2380]] | st 0 mv 0 cells 26 | tracks [(12, 82, True, [9.04, 1.83], [-0.21, 0.13], 0.22, 0.2), (14, 44, True, [8.5, 0.76], [0.68, 0.2], 0.21, 0.1), (16, 26, True, [9.13, 0.55], [-0.81, 1.21], 0.23, 0.0)]
+33.8 robot [ 9.51 -0.01] people [[8.69, 0.78, 1256], [9.33, 0.67, 1932]] | st 0 mv 0 cells 26 | tracks [(12, 82, True, [9.04, 1.83], [-0.21, 0.13], 0.22, 0.3), (14, 44, True, [8.5, 0.76], [0.68, 0.2], 0.21, 0.2), (16, 27, True, [9.04, 0.69], [-0.84, 1.31], 0.26, 0.0)]
+33.9 robot [9.5 0. ] people [[8.77, 0.8, 1219], [9.39, 0.77, 1975]] | st 59 mv 0 cells 26 | tracks [(12, 82, True, [9.04, 1.83], [-0.21, 0.13], 0.22, 0.4), (14, 44, True, [8.5, 0.76], [0.68, 0.2], 0.21, 0.3), (16, 28, True, [9.02, 0.83], [-0.6, 1.36], 0.29, 0.0)]
+34.0 robot [9.49 0.01] people [[8.85, 0.81, 1232], [9.45, 0.88, 1501]] | st 141 mv 11 cells 26 | tracks [(12, 83, True, [9.1, 1.83], [0.08, 0.03], 0.22, 0.0), (14, 44, True, [8.5, 0.76], [0.68, 0.2], 0.21, 0.4), (16, 29, True, [9.03, 0.98], [-0.39, 1.38], 0.32, 0.0)]
+34.1 robot [9.49 0.02] people [[8.92, 0.83, 1312], [9.5, 0.97, 1449]] | st 270 mv 6 cells 26 | tracks [(12, 84, True, [8.99, 1.74], [-0.47, -0.4], 0.22, 0.0), (14, 44, True, [8.5, 0.76], [0.68, 0.2], 0.21, 0.5), (16, 30, True, [9.08, 1.11], [-0.16, 1.37], 0.35, 0.0)]
+
+===== How long tracks live on at a pillar after somebody is gone
+== review3/tracker/wt
+hides: 12 runs; track without a person p50 0.5 p90 0.8 max 0.8 s; longer than 1 s in 0, than 2 s in 0, than 4 s in 0
+    seed 1 (0.8, 1, 3.8, [3.3, 0.64], 0.89) {'r': 0.29, 'pillar': (2.74, 0.35), 'v': 0.9, 'gap': 0.05, 'robot': 0.21}
+    seed 8 (0.8, 1, 3.8, [3.54, -0.1], 0.9) {'r': 0.27, 'pillar': (2.93, -0.19), 'v': 0.9, 'gap': 0.05, 'robot': 0.24}
+    seed 9 (0.8, 1, 3.8, [2.57, 0.2], 0.88) {'r': 0.27, 'pillar': (1.91, 0.31), 'v': 0.9, 'gap': 0.12, 'robot': 0.29}
+    seed 11 (0.8, 1, 3.8, [3.08, -0.33], 0.88) {'r': 0.27, 'pillar': (2.36, -0.42), 'v': 0.9, 'gap': 0.19, 'robot': -0.09}
+two: 12 runs; track without a person p50 0.8 p90 0.8 max 0.8 s; longer than 1 s in 0, than 2 s in 0, than 4 s in 0
+    seed 0 (0.8, 1, 3.3, [2.54, -0.27], 1.2) {'r': 0.2, 'pillar': (1.99, -0.09), 'v': 1.2, 'gap': 0.12, 'robot': 0.3}
+    seed 1 (0.8, 1, 3.8, [3.29, 0.64], 0.89) {'r': 0.29, 'pillar': (2.74, 0.35), 'v': 0.9, 'gap': 0.05, 'robot': 0.04}
+    seed 7 (0.8, 1, 5.2, [3.52, 0.72], 0.51) {'r': 0.2, 'pillar': (2.92, 0.51), 'v': 0.6, 'gap': 0.15, 'robot': -0.06}
+    seed 8 (0.8, 1, 3.8, [3.51, 0.03], 0.11) {'r': 0.27, 'pillar': (2.93, -0.19), 'v': 0.9, 'gap': 0.05, 'robot': 0.07}
+== snap/old
+hides: 12 runs; track without a person p50 0.1 p90 0.8 max 0.8 s; longer than 1 s in 0, than 2 s in 0, than 4 s in 0
+    seed 1 (0.8, 1, 3.8, [3.31, 0.63], 0.91) {'r': 0.29, 'pillar': (2.74, 0.35), 'v': 0.9, 'gap': 0.05, 'robot': 0.21}
+    seed 9 (0.8, 1, 3.8, [2.57, 0.2], 0.89) {'r': 0.27, 'pillar': (1.91, 0.31), 'v': 0.9, 'gap': 0.12, 'robot': 0.29}
+    seed 0 (0.7000000000000001, 1, 3.4, [2.53, -0.27], 1.21) {'r': 0.2, 'pillar': (1.99, -0.09), 'v': 1.2, 'gap': 0.12, 'robot': -0.02}
+    seed 8 (0.6000000000000001, 1, 3.8, [3.43, 0.16], 0.66) {'r': 0.27, 'pillar': (2.93, -0.19), 'v': 0.9, 'gap': 0.05, 'robot': 0.24}
+two: 12 runs; track without a person p50 0.6 p90 0.8 max 0.8 s; longer than 1 s in 0, than 2 s in 0, than 4 s in 0
+    seed 0 (0.8, 1, 3.3, [2.54, -0.27], 1.2) {'r': 0.2, 'pillar': (1.99, -0.09), 'v': 1.2, 'gap': 0.12, 'robot': 0.3}
+    seed 1 (0.8, 1, 3.8, [3.24, 0.73], 0.66) {'r': 0.29, 'pillar': (2.74, 0.35), 'v': 0.9, 'gap': 0.05, 'robot': 0.04}
+    seed 9 (0.8, 1, 3.8, [2.57, 0.2], 0.88) {'r': 0.27, 'pillar': (1.91, 0.31), 'v': 0.9, 'gap': 0.12, 'robot': 0.11}
+    seed 11 (0.7000000000000001, 1, 3.9, [3.11, -0.29], 0.26) {'r': 0.27, 'pillar': (2.36, -0.42), 'v': 0.9, 'gap': 0.19, 'robot': 0.34}
+
+real	4m24.557s
+user	3m40.065s
+sys	0m0.452s
+
+===== NOTE
+You've hit your 5-hour limit · resets 9:50pm (UTC)

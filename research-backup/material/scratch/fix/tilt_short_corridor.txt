@@ -1,0 +1,3 @@
+short_corridor 98-140 s: gate active for 36 s, walking speed p50/p95 0.55/0.91 m/s, latched 0 times
+ reasons: {}
+ (time, reasons, tilt rad, roll/pitch rate rad/s, speed m/s)

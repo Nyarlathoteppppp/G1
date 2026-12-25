@@ -1,0 +1,1908 @@
+
+===== NOTE
+I'll start with the commit messages, the diff, and the frozen copy.
+
+===== Show commit messages under review
+commit ecd0d80fc9bd9437da56e2a4dcd44b8c938ed6c2
+Author: Claude <noreply@anthropic.com>
+Date:   Thu Dec 24 18:18:30 2026 +0000
+
+    People may turn round, and the robot sticks to what it has decided
+    
+    The local planner now counts with somebody who turns round and comes back: a turn takes a second, how far it has got follows
+    from the speed that is gone, and that share is also how likely it is. Before, 27 of 63 people who passed and came back
+    within two seconds touched the robot in the plane, now 5, by 13 cm at most. Walking differently from what was decided a
+    moment ago has a price that fades within 1.5 s, because the legs need a second to follow and a robot that wavers does neither.
+    
+    The tracker no longer
+    - drops somebody who turns round, or leaves a gap of one scan between "walks" and "is an obstacle" when he stops,
+    - forgets the half of a person that comes out of the shadow of a pillar: the other half seemed to swerve by 0.3 to 0.8 m/s
+      and the planner walked past on the wrong side,
+    - takes a few returns at the edge of somebody who stands for a step.
+    
+    `encounters returns` is a new scene of the planar bench; people there and in the tests need a second to turn round.
+    
+    Co-Authored-By: Claude <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_015KNrywxMy9Gs3c8vASxzhA
+
+ realtime/benchmarks/encounters.py         |  49 +++++++--
+ realtime/cpp/include/g1rt/local_map.hpp   |   6 +-
+ realtime/cpp/include/g1rt/planner.hpp     |   9 +-
+ realtime/cpp/src/bind_local_map.cpp       |   3 +
+ realtime/cpp/src/bind_planner.cpp         |  14 ++-
+ realtime/cpp/src/local_map.cpp            |  55 +++++-----
+ realtime/cpp/src/planner.cpp              |  53 ++++++----
+ realtime/navigation/navigator.py          |  34 ++++++-
+ realtime/tests/test_benchmarks.py         |  20 ++++
+ realtime/tests/test_people.py             | 164 +++++++++++++++++++++++++-----
+ realtime/tests/test_safety_and_planner.py |   2 +-
+ 11 files changed, 322 insertions(+), 87 deletions(-)
+
+commit 9f2a43d9afd10079e0c47be31b12491a6d3c234e
+Author: Claude <noreply@anthropic.com>
+Date:   Thu Dec 24 17:00:52 2026 +0000
+
+    Somebody who walks no longer leaves a wall of obstacles behind in the local map
+    
+    In an open hall nothing comes back from behind a person, so no ray ever cleared what had been registered as an obstacle:
+    before the track was confirmed, in cells that no ray had passed yet, and below the ankles. On average 110 to 200 cells
+    stayed along the way of one person and the robot walked around them. Now everything on a confirmed walker is left out of
+    the map, and what was registered before is taken back when the person is first known to walk. Low things that people step
+    over stay. In simulated scans 0 cells are left with one person, 1 on average with two.
+    
+    Also removes a race from the test of the camera monitor: it did not wait for the first call of the tracker.
+    
+    Co-Authored-By: Claude <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_015KNrywxMy9Gs3c8vASxzhA
+
+ realtime/cpp/include/g1rt/local_map.hpp |  6 +++-
+ realtime/cpp/src/local_map.cpp          | 63 +++++++++++++++++++++++++--------
+ realtime/tests/test_camera_monitor.py   |  6 ++--
+ realtime/tests/test_people.py           | 37 +++++++++++++++++++
+ 4 files changed, 95 insertions(+), 17 deletions(-)
+
+commit acefcf347b337b928757e5fde45cc783fe8dd90c
+Author: Claude <noreply@anthropic.com>
+Date:   Thu Dec 24 13:01:49 2026 +0000
+
+    realtime: 行人规划先问“承诺之后还躲得开吗”，推演带上安全门状态
+    
+    - 走动的人自己的影子不再当作死角限速
+    - 局部规划：承诺约 1 s 后，对行人每种可能的走法选最好的反应，仍躲不开的加价
+    - 推演里带上安全门已放行的指令与真实的侧移、后退响应；接触代价按朝人走去的速度加权
+    - 新的平面相遇试验台 benchmarks/encounters.py（真实的导航器、规划器与安全门，不是全身仿真）
+    - 批量评测：不再选机器人获准移动之前就有人走来的起点，放行前的接触单独计数
+    
+    全身仿真尚未复测，见 NEXT_STEPS 第 1 项。
+    
+    Co-Authored-By: Claude <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_015KNrywxMy9Gs3c8vASxzhA
+
+ realtime/benchmarks/closed_loop_batch.py |  41 +++-
+ realtime/benchmarks/encounters.py        | 375 ++++++++++++++++++++++++++++++
+ realtime/cpp/include/g1rt/local_map.hpp  |   3 +-
+ realtime/cpp/include/g1rt/planner.hpp    |  18 +-
+ realtime/cpp/src/bind_planner.cpp        |  17 +-
+ realtime/cpp/src/local_map.cpp           |  27 ++-
+ realtime/cpp/src/planner.cpp             | 379 ++++++++++++++++++++++++-------
+ realtime/navigation/navigator.py         |   4 +-
+ realtime/tests/test_benchmarks.py        |  50 ++++
+ realtime/tests/test_path_model.py        |   3 +-
+ realtime/tests/test_people.py            | 100 +++++++-
+ 11 files changed, 899 insertions(+), 118 deletions(-)
+
+===== Make my own working copy and look at helpers
+blind
+c0
+change1
+delay
+delay2
+delay3
+fast1
+find1
+find2
+gate1
+ghost1
+ghost1t
+graded
+h0
+near1
+nf1
+nf2
+old
+reloc3
+s4
+s6
+s7
+s8
+s9
+st1
+trap1
+trap2
+trap3
+trap4
+turn1
+turn2
+turn3
+turn4
+turn5
+turn6
+turn7
+turn8
+turn8e
+8.0M	/tmp/claude-0/s/952302915169/scratchpad/snap/turn8
+/tmp/claude-0/s/952302915169/scratchpad/review3/planner/wt:
+total 80
+drwxr-xr-x  4 root root  4096 Dec 24 18:24 .
+drwxr-xr-x  3 root root  4096 Dec 24 18:24 ..
+-rw-r--r--  1 root root    41 Dec 24 18:24 COMMIT
+-rw-r--r--  1 root root 57982 Dec 24 18:24 DIFF
+drwxr-xr-x  3 root root  4096 Dec 24 18:24 fusion
+drwxr-xr-x 21 root root  4096 Dec 24 18:24 realtime
+
+/tmp/claude-0/s/952302915169/scratchpad/review3/planner/wt/realtime:
+total 1680
+drwxr-xr-x 21 root root    4096 Dec 24 18:24 .
+drwxr-xr-x  4 root root    4096 Dec 24 18:24 ..
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 .pytest_cache
+-rw-r--r--  1 root root    7784 Dec 24 18:24 README.md
+-rw-r--r--  1 root root       0 Dec 24 18:24 __init__.py
+drwxr-xr-x  2 root root    4096 Dec 24 18:24 __pycache__
+-rwxr-xr-x  1 root root 1610392 Dec 24 18:24 _core.cpython-312-x86_64-linux-gnu.so
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 benchmarks
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 calibration
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 config
+drwxr-xr-x  4 root root    4096 Dec 24 18:24 cpp
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 g1_adapter
+-rw-r--r--  1 root root    2043 Dec 24 18:24 geometry.py
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 localization
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 mapping
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 navigation
+-rw-r--r--  1 root root     456 Dec 24 18:24 requirements.txt
+-rwxr-xr-x  1 root root    3240 Dec 24 18:24 run.sh
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 runtime
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 safety
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 semantic_memory
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 sensors
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 simulation
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 synchronization
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 tests
+lrwxrwxrwx  1 root root      34 Dec 24 18:24 third_party -> /home/user/G1/realtime/third_party
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 vision
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 visualization
+#!/bin/bash
+# wt_run.sh WORKTREE module|file.py [args]: runs a module (or a script) against one working copy
+W=$1; M=$2; shift 2; export OMP_NUM_THREADS=1 PYTHONPATH=$W PYTHONSAFEPATH=1; cd /home/user/work
+case $M in *.py) exec /home/user/venvs/rt/bin/python $M "$@" ;; *) exec /home/user/venvs/rt/bin/python -m $M "$@" ;; esac
+#!/bin/bash
+# wt_test.sh WORKTREE [pytest args]: tests of one working copy
+W=$1; shift; cd $W; export OMP_NUM_THREADS=1 PYTHONPATH=$W PYTHONSAFEPATH=1 G1_DDS_PYTHON=/home/user/venvs/g1_adapter/bin/python LINGBOT_NAVI_SOURCE=/home/user/robbyant/lingbot-navi G1_DESCRIPTION=/home/user/ref/unitreerobotics/unitree_ros/robots/g1_description
+exec /home/user/venvs/rt/bin/python -m pytest -q -p no:cacheprovider "$@"
+total 23436
+drwxr-xr-x 14 root root    4096 Dec 24 18:23 .
+drwx------ 90 root root   36864 Dec 24 18:24 ..
+drwxr-xr-x  2 root root    4096 Dec 24 18:06 __pycache__
+-rwxr-xr-x  1 root root 1598104 Dec 24 13:06 _core_c0.so
+-rw-r--r--  1 root root     496 Dec 24 18:23 abq.sh
+-rw-r--r--  1 root root     926 Dec 24 17:21 aside.py
+-rw-r--r--  1 root root   27276 Dec 24 11:02 b0_crossing.jsonl
+-rw-r--r--  1 root root     202 Dec 24 11:02 b0_crossing.txt
+-rw-r--r--  1 root root       0 Dec 24 11:02 b0_crowd.jsonl
+-rwxr-xr-x  1 root root     206 Dec 24 11:02 bg.sh
+-rwxr-xr-x  1 root root     352 Dec 24 12:40 both.sh
+-rw-r--r--  1 root root    1364 Dec 24 10:50 brief.py
+-rw-r--r--  1 root root  917515 Dec 24 10:47 c_1009.pkl
+-rw-r--r--  1 root root     179 Dec 24 10:47 c_1009.txt
+-rw-r--r--  1 root root 1135396 Dec 24 10:47 c_1014.pkl
+-rw-r--r--  1 root root     178 Dec 24 10:47 c_1014.txt
+-rw-r--r--  1 root root  113337 Dec 24 10:47 c_1029.pkl
+-rw-r--r--  1 root root     175 Dec 24 10:47 c_1029.txt
+-rw-r--r--  1 root root 4293550 Dec 24 10:47 c_1031.pkl
+-rw-r--r--  1 root root     264 Dec 24 10:47 c_1031.txt
+-rw-r--r--  1 root root 1449329 Dec 24 10:47 c_1033.pkl
+-rw-r--r--  1 root root     183 Dec 24 10:47 c_1033.txt
+-rw-r--r--  1 root root 1513662 Dec 24 10:47 c_1036.pkl
+-rw-r--r--  1 root root     182 Dec 24 10:47 c_1036.txt
+-rw-r--r--  1 root root 1616856 Dec 24 10:47 c_1038.pkl
+-rw-r--r--  1 root root     183 Dec 24 10:47 c_1038.txt
+-rw-r--r--  1 root root     542 Dec 24 12:06 cell.py
+-rw-r--r--  1 root root    1490 Dec 24 12:07 cellwhy.py
+-rw-r--r--  1 root root    1388 Dec 24 18:08 comeback.py
+-rw-r--r--  1 root root    1592 Dec 24 12:14 cost.py
+-rw-r--r--  1 root root    1820 Dec 24 17:22 counted.py
+-rw-r--r--  1 root root    1828 Dec 24 17:31 counted2.py
+-rw-r--r--  1 root root 2021540 Dec 24 12:46 d_new.npz
+-rw-r--r--  1 root root 2021540 Dec 24 12:50 d_new2.npz
+-rw-r--r--  1 root root 2021540 Dec 24 12:59 d_new3.npz
+-rw-r--r--  1 root root 2021540 Dec 24 12:46 d_old.npz
+-rw-r--r--  1 root root    1869 Dec 24 12:46 dump.py
+-rw-r--r--  1 root root    5692 Dec 24 10:53 e_base_1000.jsonl
+-rw-r--r--  1 root root     708 Dec 24 11:55 edges.py
+-rw-r--r--  1 root root    1882 Dec 24 17:49 emerges.py
+-rw-r--r--  1 root root    1185 Dec 24 17:05 firstpass.py
+-rw-r--r--  1 root root    1077 Dec 24 12:54 flips.py
+-rw-r--r--  1 root root     288 Dec 24 12:58 follow.py
+-rw-r--r--  1 root root    1823 Dec 24 17:40 fringe.py
+-rw-r--r--  1 root root    1200 Dec 24 17:49 fringe2.py
+drwxr-xr-x  2 root root    4096 Dec 24 18:23 full
+-rw-r--r--  1 root root    1529 Dec 24 17:07 full.py
+-rw-r--r--  1 root root  526456 Dec 24 11:05 full_1033.pkl
+-rw-r--r--  1 root root     186 Dec 24 11:05 full_1033.txt
+-rw-r--r--  1 root root     396 Dec 24 16:55 g1.txt
+-rw-r--r--  1 root root    3969 Dec 24 17:31 g2_new.txt
+-rw-r--r--  1 root root    3969 Dec 24 17:31 g2_old.txt
+-rw-r--r--  1 root root     992 Dec 24 12:33 gate.py
+-rw-r--r--  1 root root     643 Dec 24 17:21 geometry.py
+-rw-r--r--  1 root root    1299 Dec 24 13:09 ghost_left.py
+-rw-r--r--  1 root root     671 Dec 24 13:04 ghost_where.py
+-rw-r--r--  1 root root    1581 Dec 24 13:03 ghosts.py
+-rw-r--r--  1 root root    3604 Dec 24 17:18 grazing.py
+-rw-r--r--  1 root root    2155 Dec 24 17:28 grazing2.py
+drwxr-xr-x  2 root root    4096 Dec 24 12:13 grid
+-rw-r--r--  1 root root    5157 Dec 24 12:03 grid.py
+-rw-r--r--  1 root root    1080 Dec 24 12:01 gridshow.py
+-rw-r--r--  1 root root     659 Dec 24 12:31 headon.py
+-rw-r--r--  1 root root     405 Dec 24 12:32 headon2.py
+-rwxr-xr-x  1 root root     366 Dec 24 11:57 loop.sh
+-rw-r--r--  1 root root     739 Dec 24 17:12 mind.py
+-rw-r--r--  1 root root    1373 Dec 24 18:12 mind2.py
+-rw-r--r--  1 root root     338 Dec 24 10:52 one.py
+-rw-r--r--  1 root root     874 Dec 24 16:53 outs.py
+-rw-r--r--  1 root root    1378 Dec 24 12:18 pair.py
+-rwxr-xr-x  1 root root     264 Dec 24 10:54 pause_after_find.sh
+-rw-r--r--  1 root root      29 Dec 24 11:04 paused.txt
+-rw-r--r--  1 root root     892 Dec 24 10:54 plane.py
+-rw-r--r--  1 root root   37952 Dec 24 12:46 planner_clean.cpp
+-rw-r--r--  1 root root   35468 Dec 24 12:42 planner_gate1.cpp
+-rw-r--r--  1 root root     250 Dec 24 12:20 prof.py
+-rw-r--r--  1 root root     397 Dec 24 12:52 prof2.py
+-rwxr-xr-x  1 root root     367 Dec 24 12:17 queue.sh
+-rwxr-xr-x  1 root root     357 Dec 24 12:31 queue2.sh
+-rw-r--r--  1 root root     206 Dec 24 12:20 quick.py
+-rw-r--r--  1 root root     560 Dec 24 10:54 r2rows.py
+-rw-r--r--  1 root root    1021 Dec 24 12:50 rate.py
+-rw-r--r--  1 root root   73980 Dec 24 10:45 response.json
+-rw-r--r--  1 root root    2833 Dec 24 10:44 response.py
+-rw-r--r--  1 root root     584 Dec 24 12:46 same.py
+-rw-r--r--  1 root root     706 Dec 24 18:13 scan8.py
+-rw-r--r--  1 root root    1518 Dec 24 10:47 show.py
+-rw-r--r--  1 root root    1608 Dec 24 12:43 split.py
+-rw-r--r--  1 root root    1289 Dec 24 17:09 st.py
+-rw-r--r--  1 root root    1589 Dec 24 17:36 stands.py
+-rw-r--r--  1 root root    2147 Dec 24 17:37 stands_old.txt
+-rw-r--r--  1 root root     654 Dec 24 12:51 starts.py
+-rw-r--r--  1 root root    1371 Dec 24 17:41 starts_again.py
+-rw-r--r--  1 root root     329 Dec 24 12:31 stopq.sh
+-rw-r--r--  1 root root     581 Dec 24 17:35 stops.py
+-rw-r--r--  1 root root     258 Dec 24 12:10 stopv.sh
+-rwxr-xr-x  1 root root     325 Dec 24 12:50 study1.sh
+-rw-r--r--  1 root root     336 Dec 24 17:07 study2.sh
+-rw-r--r--  1 root root     356 Dec 24 17:15 study3.sh
+-rw-r--r--  1 root root     364 Dec 24 18:10 study4.sh
+-rw-r--r--  1 root root     506 Dec 24 10:56 sum.py
+-rw-r--r--  1 root root     100 Dec 24 16:55 t1.txt
+-rw-r--r--  1 root root     100 Dec 24 13:00 t2.txt
+-rw-r--r--  1 root root 1907852 Dec 24 17:15 t2_1000.pkl
+-rw-r--r--  1 root root     183 Dec 24 17:15 t2_1000.txt
+-rw-r--r--  1 root root     110 Dec 24 13:00 t3.txt
+-rw-r--r--  1 root root   34256 Dec 24 10:43 t_1009.txt
+-rw-r--r--  1 root root   29767 Dec 24 10:43 t_1014.txt
+-rw-r--r--  1 root root   34426 Dec 24 10:43 t_1033.txt
+-rwxr-xr-x  1 root root     354 Dec 24 12:41 table.sh
+-rw-r--r--  1 root root   17326 Dec 24 17:00 test_people_turn.py
+-rwxr-xr-x  1 root root    1074 Dec 24 12:46 timing.sh
+-rw-r--r--  1 root root    1278 Dec 24 12:31 todo.py
+-rw-r--r--  1 root root    1238 Dec 24 12:39 tp.txt
+-rw-r--r--  1 root root    2329 Dec 24 17:15 trace.py
+-rw-r--r--  1 root root    1071 Dec 24 17:17 trackerr.py
+-rw-r--r--  1 root root     100 Dec 24 12:39 ts.txt
+-rw-r--r--  1 root root    1974 Dec 24 17:02 turngrid.py
+-rw-r--r--  1 root root     820 Dec 24 18:06 turnlist.py
+drwxr-xr-x  2 root root    4096 Dec 24 11:02 v
+drwxr-xr-x  3 root root    4096 Dec 24 12:18 v2
+drwxr-xr-x  2 root root    4096 Dec 24 12:36 v3
+drwxr-xr-x  2 root root    4096 Dec 24 12:21 v3_bench_bug
+drwxr-xr-x  2 root root    4096 Dec 24 12:41 v4
+drwxr-xr-x  2 root root    4096 Dec 24 12:51 v5
+drwxr-xr-x  2 root root    4096 Dec 24 17:11 v6
+drwxr-xr-x  2 root root    4096 Dec 24 17:30 v7
+drwxr-xr-x  2 root root    4096 Dec 24 18:14 v8
+-rw-r--r--  1 root root    1418 Dec 24 11:02 variants.py
+-rw-r--r--  1 root root     708 Dec 24 11:05 walkthrough.py
+-rw-r--r--  1 root root    2864 Dec 24 17:08 waver.py
+-rw-r--r--  1 root root    1443 Dec 24 11:01 why.py
+-rw-r--r--  1 root root    1962 Dec 24 12:19 why_slow.py
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/vda        252G   66G  3.8G  95% /
+ 18:24:45 up  1:32,  0 user,  load average: 3.69, 3.44, 2.80
+
+===== Show planner and navigator diff
+<persisted-output>
+Output too large (46.2KB). Full output saved to: /root/.claude/projects/-home-user-G1/261c2a95-a4fa-54f8-a44b-cd31593c2854/tool-results/b5a41ratx.txt
+
+Preview (start and end):
+diff --git a/realtime/cpp/include/g1rt/planner.hpp b/realtime/cpp/include/g1rt/planner.hpp
+index 58957a6..7422d39 100644
+--- a/realtime/cpp/include/g1rt/planner.hpp
++++ b/realtime/cpp/include/g1rt/planner.hpp
+@@ -4,6 +4,7 @@
+ #include <cmath>
+ #include <cstdint>
+ #include <limits>
++#include <optional>
+ #include <vector>
+ 
+ #include "g1rt/math.hpp"
+@@ -69,6 +70,7 @@ struct MovingDisc {
+   V2 p, v;
+   double r = 0.3;
+   double sigma_v = 0.2;           // uncertainty of the velocity [m/s]
+[… 44.3KB omitted …]
++        decided, decided_for = None, 0.0         # nothing to stick to, unless the last step was a moment ago and had an effect
++        if self._decided is not None and free and now - self._decided[0] < 0.35:
++            decided, decided_for = self._decided[1], now - self._decided[2]
+ 
+         def plan(config, field_=None, reference=None, limit=c.max_speed, distance=1e9, heading=np.nan) -> bool:
+             """Fills `out`. Returns whether the robot moves."""
+             config.creep = self.drift.bias
+-            r = _core.plan_local(grid, pose, velocity, field_, moving, reference, limit, distance, heading, config, observation_age)
++            r = _core.plan_local(grid, pose, velocity, field_, moving, reference, limit, distance, heading, config, observation_age, told, decided, decided_for)
+             self.stats.update(local_ms=r.ms, admissible=r.admissible)
+             out.speed_limit, out.clearance, out.time_to_collision = limit, r.clearance, r.time_to_collision
+             cmd = np.array(r.command) if r.feasible else np.zeros(3)
+             if not cmd[:2].any() and abs(cmd[2]) < 0.05:
+                 cmd[:] = 0.0
++            since = now if decided is None or np.linalg.norm((cmd - decided) * [1.0, 1.0, 0.3]) > 0.15 else now - decided_for
++            self._decided = now, cmd, since
+             out.command, out.local_path = self.drift.correct(cmd), r.trajectory if r.feasible else None
+             return bool(cmd.any())
+</persisted-output>
+
+===== Verify copy corresponds to reviewed commit
+same realtime/cpp/src/planner.cpp
+same realtime/cpp/include/g1rt/planner.hpp
+same realtime/cpp/src/bind_planner.cpp
+same realtime/cpp/src/local_map.cpp
+same realtime/navigation/navigator.py
+same realtime/tests/test_people.py
+same realtime/benchmarks/encounters.py
+same realtime/simulation/world.py
+cmp: /tmp/claude-0/s/952302915169/scratchpad/review3/planner/wt/realtime/safety/gate.py: No such file or directory
+realtime/benchmarks:
+__init__.py
+__pycache__
+blind_direction.py
+calibration_grandtour.py
+camera_monitor.py
+camera_mount.py
+closed_loop_batch.py
+dds_loop.py
+degeneracy.py
+dropout.py
+encounters.py
+fault_matrix.py
+find_object.py
+fusion_ablation.py
+fusion_grandtour.py
+lingbot_local.py
+lio_bag.py
+lio_grandtour.py
+long_run.py
+model_delay.py
+near_field.py
+picture_quality.py
+relocalisation.py
+semantic_grandtour.py
+semantic_objects.py
+trajectory.py
+walked_ground.py
+
+realtime/navigation:
+__init__.py
+__pycache__
+navigator.py
+reanchor.py
+
+realtime/runtime:
+__init__.py
+__pycache__
+app.py
+camera.py
+camera_monitor.py
+channels.py
+config.py
+contract.py
+core.py
+front.py
+latency.py
+links.py
+map_files.py
+map_server.py
+messages.py
+path_model.py
+processes.py
+recorder.py
+search.py
+stored.py
+
+realtime/safety:
+__init__.py
+__pycache__
+supervisor.py
+
+realtime/simulation:
+__init__.py
+__pycache__
+closed_loop.py
+detector.py
+live_robot.py
+network.py
+policy.py
+robot.py
+sensors.py
+synthetic.py
+world.py
+
+realtime/tests:
+__init__.py
+__pycache__
+conftest.py
+test_benchmarks.py
+test_calibration.py
+test_camera.py
+test_camera_monitor.py
+test_faults.py
+test_g1_adapter.py
+test_lingbot_local.py
+test_lio.py
+test_near_field.py
+test_operator.py
+test_path_model.py
+test_people.py
+test_remote_model.py
+test_runtime.py
+test_safety_and_planner.py
+test_search.py
+test_semantic_memory.py
+test_stored_maps.py
+test_visualization.py
+
+===== Planner diff
+<persisted-output>
+Output too large (31.8KB). Full output saved to: /root/.claude/projects/-home-user-G1/261c2a95-a4fa-54f8-a44b-cd31593c2854/tool-results/bmcbfl652.txt
+
+Preview (start and end):
+diff --git a/realtime/cpp/src/planner.cpp b/realtime/cpp/src/planner.cpp
+index 0bed15a..343d0cd 100644
+--- a/realtime/cpp/src/planner.cpp
++++ b/realtime/cpp/src/planner.cpp
+@@ -4,7 +4,9 @@
+ #include <chrono>
+ #include <cmath>
+ #include <limits>
++#include <numeric>
+ #include <queue>
++#include <stdexcept>
+ 
+ #include "g1rt/local_map.hpp"
+ 
+@@ -290,57 +292,134 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
+[… 29.9KB omitted …]
++
++  // The best command is found without working out the rest: no command can be better than its bound.
++  std::vector<uint32_t> heap(options.size());
++  std::iota(heap.begin(), heap.end(), 0u);
++  const auto later = [&](uint32_t a, uint32_t b) { return options[a].bound != options[b].bound ? options[a].bound > options[b].bound : a > b; };
++  std::make_heap(heap.begin(), heap.end(), later);
++  double best_score = 1e18;
++  while (!heap.empty()) {
++    std::pop_heap(heap.begin(), heap.end(), later);
++    const uint32_t k = heap.back();
++    heap.pop_back();
++    const Option& o = options[k];
++    if (o.bound >= best_score && !c.explain) break;
++    double score = o.bound;
++    if (escape) {
++      const double enough = c.explain ? 1e18 : o.early + (best_score - o.bound) / c.w_trapped;
++      const double caught = trapped(o.then, o.stuck, &meets[size_t(k) * cases.size()], &gaps[size_t(k) * cases.size()], o.early, enough);
++      score += c.w_trapped * (caught - o.early);
++      if (c.explain) best.table[k][3] = float(score), best.table[k][11] = float(caught);
++    }
++    if (score >= best_score) continue;
++    best_score = best.score = score;
++    best.feasible = true;
++    best.command = V3(o.vx, o.vy, o.wz);
++    best.clearance = double(o.min_clear), best.time_to_collision = o.ttc, best.time_to_contact = o.contact;
++    best.trajectory.assign(rolled.begin() + std::ptrdiff_t(o.poses), rolled.begin() + std::ptrdiff_t(o.end));
++  }
+   best.ms = ms_since(t0);
+   return best;
+ }
+</persisted-output>
+
+===== Last commit only, planner navigator and local map
+commit ecd0d80fc9bd9437da56e2a4dcd44b8c938ed6c2
+Author: Claude <noreply@anthropic.com>
+Date:   Thu Dec 24 18:18:30 2026 +0000
+
+    People may turn round, and the robot sticks to what it has decided
+    
+    The local planner now counts with somebody who turns round and comes back: a turn takes a second, how far it has got follows
+    from the speed that is gone, and that share is also how likely it is. Before, 27 of 63 people who passed and came back
+    within two seconds touched the robot in the plane, now 5, by 13 cm at most. Walking differently from what was decided a
+    moment ago has a price that fades within 1.5 s, because the legs need a second to follow and a robot that wavers does neither.
+    
+    The tracker no longer
+    - drops somebody who turns round, or leaves a gap of one scan between "walks" and "is an obstacle" when he stops,
+    - forgets the half of a person that comes out of the shadow of a pillar: the other half seemed to swerve by 0.3 to 0.8 m/s
+      and the planner walked past on the wrong side,
+    - takes a few returns at the edge of somebody who stands for a step.
+    
+    `encounters returns` is a new scene of the planar bench; people there and in the tests need a second to turn round.
+    
+    Co-Authored-By: Claude <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_015KNrywxMy9Gs3c8vASxzhA
+
+diff --git a/realtime/cpp/include/g1rt/local_map.hpp b/realtime/cpp/include/g1rt/local_map.hpp
+index deeb095..e5ed9c0 100644
+--- a/realtime/cpp/include/g1rt/local_map.hpp
++++ b/realtime/cpp/include/g1rt/local_map.hpp
+@@ -56,6 +56,7 @@ struct LocalMapConfig {
+   int static_reach = 1;               // returns this many voxels beside something static are not taken for moving
+   double cluster_gap = 0.25;          // [m]
+   int min_cluster_points = 8;
++  double min_moving_share = 0.1;      // of the returns from there: less than this is the edge of something that stands
+   double min_object_height = 0.35;    // [m]
+   double max_object_size = 1.4;       // [m]
+   double association_gate = 0.8;      // [m]
+@@ -66,6 +67,7 @@ struct LocalMapConfig {
+   double track_timeout = 0.8;         // [s]
+   int confirm_hits = 3;
+   double moving_speed = 0.3;          // slower tracks are treated as static obstacles [m/s]
++  double turning_time = 0.8;          // ... if they have been slower for this long [s]
+ 
+   // Places from which somebody may step out unseen.
+   double blind_range = 3.0;           // looked for up to this distance [m]
+@@ -81,7 +83,8 @@ struct Track {
+   double radius = 0.3, z_min = 0, z_max = 0;
+   int hits = 0;
+   double first_seen = 0;
+-  bool walks = false;            // known to be somebody who moves
++  bool walks = false;            // known to be somebody who moves, also in the moment in which he turns round
++  double fast = -1e9;            // when it was last faster than `moving_speed`
+   Eigen::Vector2d stood;         // where it was seen first, or stopped last
+ };
+ 
+@@ -160,7 +163,6 @@ class LocalMap {
+   void add_near(double t, const float* xyz, size_t n, const V3& lens);
+   void analyse_ground(double t, const V3& foot);
+   void track(double t, const float* xyz, size_t n, const V3& origin, const V3& foot);
+-  bool moves(const Track& k) const;
+   void vacate(const Eigen::Vector2d& a, const Eigen::Vector2d& b, double radius, double floor);
+   void distances();
+   void find_blind_edges(double t, const float* xyz, size_t n, const V3& origin, const V3& foot);
+diff --git a/realtime/cpp/src/local_map.cpp b/realtime/cpp/src/local_map.cpp
+index 079a31a..323ac6f 100644
+--- a/realtime/cpp/src/local_map.cpp
++++ b/realtime/cpp/src/local_map.cpp
+@@ -212,11 +212,19 @@ LocalMapStats LocalMap::update(double t, const float* xyz, size_t n, const V3& o
+     through[q] = crossed;
+   }
+ 
+-  // Moving-object seeds are judged against the evidence from earlier scans.
++  // Returns next to somebody who walks. Not only what is above the ankles counts: shoes are higher than a step.
++  static thread_local std::vector<uint8_t> on_track;
++  on_track.assign(n, 0);
++  for (const V3& k : walking(t))
++    for (size_t i = 0; i < n; ++i)
++      if (hits[i] >= 0 && xyz[3 * i + 2] > float(foot.z()) + kSole && std::hypot(xyz[3 * i] - k.x(), xyz[3 * i + 1] - k.y()) < k.z()) on_track[i] = 1;
++
++  // Moving-object seeds are judged against the evidence from earlier scans. A place that has just come out of a shadow is
++  // not known to be free. If somebody walks there, half of the person would be missing and the rest would seem to swerve.
+   dyn_index_.clear();
+   const int reach = cfg_.static_reach;
+   for (size_t i = 0; i < n; ++i) {
+-    if (hits[i] < 0 || odds_[size_t(hits[i])] > cfg_.confident_free) continue;
++    if (hits[i] < 0 || (odds_[size_t(hits[i])] > cfg_.confident_free && !on_track[i])) continue;
+     const float* p = xyz + 3 * i;
+     const int x = ifloor(p[0] * inv_), y = ifloor(p[1] * inv_), z = ifloor(p[2] * inv_);
+     // Rays that pass just beside the edge of a static thing keep emptying the voxels which that edge touches.
+@@ -267,15 +275,6 @@ LocalMapStats LocalMap::update(double t, const float* xyz, size_t n, const V3& o
+     }
+   }
+ 
+-  // Somebody who walks is in the list of tracks and must not leave a wall behind. Not only the seeds count, because a
+-  // place that no ray has passed yet is not known to be free, and not only what is above the ankles: shoes are higher than
+-  // a step. The robot gets the track instead.
+-  static thread_local std::vector<uint8_t> on_track;
+-  on_track.assign(n, 0);
+-  for (const V3& k : walking(t))
+-    for (size_t i = 0; i < n; ++i)
+-      if (hits[i] >= 0 && xyz[3 * i + 2] > float(foot.z()) + kSole && std::hypot(xyz[3 * i] - k.x(), xyz[3 * i + 1] - k.y()) < k.z()) on_track[i] = 1;
+-
+   // Fresh returns block at once; the flag expires early when they are not confirmed.
+   auto expire = [&](const std::vector<uint32_t>& list, float hold, float below) {
+     for (uint32_t k : list)
+@@ -293,7 +292,7 @@ LocalMapStats LocalMap::update(double t, const float* xyz, size_t n, const V3& o
+     if (hits[i] < 0) continue;
+     const size_t k = size_t(hits[i]), q = k / kLevels;
+     const uint64_t bit = 1ull << (k % kLevels);
+-    if (on_track[i] && !(occupied_[q] & bit)) continue;
++    if (on_track[i] && !(occupied_[q] & bit)) continue;  // the robot gets the track instead of a wall that somebody leaves behind
+     const float z = xyz[3 * i + 2] - std::floor(xyz[3 * i + 2] * inv_) * cell;
+     const int c = std::min<int>(count_[k], 50);
+     zmean_[k] += (z - zmean_[k]) / float(c + 1);
+@@ -344,6 +343,7 @@ void LocalMap::add_near(double t, const float* xyz, size_t n, const V3& lens) {
+   if (!n || !inside(ifloor(o.x() * inv_), ifloor(o.y() * inv_), ifloor(o.z() * inv_))) return;
+   std::fill(near_hit_.begin(), near_hit_.end(), 0);
+   const float now = float(t - t_ref_), cell = float(cfg_.cell);
++  const std::vector<V3> walkers = walking(t);
+   static thread_local std::vector<int32_t> hits;
+   hits.assign(n, -1);
+   for (size_t i = 0; i < n; ++i) {
+@@ -353,10 +353,8 @@ void LocalMap::add_near(double t, const float* xyz, size_t n, const V3& lens) {
+     const size_t q = column(x, y);
+     near_hit_[q] |= level_bit(z);
+     // Somebody who walks is in the list of tracks and must not leave a wall behind.
+-    bool walks = false;
+-    for (const Track& k : tracks_)
+-      walks |= moves(k) && (Eigen::Vector2d(p[0], p[1]) - k.p - k.v * (t - k.t)).norm() < k.radius + 0.25;
+-    if (!walks) hits[i] = int32_t(q * kLevels + level(z));
++    if (std::none_of(walkers.begin(), walkers.end(), [&](const V3& k) { return std::hypot(p[0] - k.x(), p[1] - k.y()) < k.z(); }))
++      hits[i] = int32_t(q * kLevels + level(z));
+   }
+   for (size_t i = 0; i < n; ++i) {
+     int covered = 0;
+@@ -596,7 +594,6 @@ std::vector<float> LocalMap::unknown_distance() const {
+   return out;
+ }
+ 
+-bool LocalMap::moves(const Track& k) const { return k.hits >= cfg_.confirm_hits && k.v.norm() >= cfg_.moving_speed; }
+ 
+ // Until somebody is known to walk, the returns count as a thing. Where nothing comes back from behind, no ray would ever
+ // take that away again. Where there is nothing above the knees it may be something low: people step over that, and the
+@@ -628,7 +625,7 @@ void LocalMap::vacate(const Eigen::Vector2d& a, const Eigen::Vector2d& b, double
+ std::vector<V3> LocalMap::walking(double t) const {
+   std::vector<V3> out;
+   for (const Track& k : tracks_) {
+-    if (!moves(k)) continue;
++    if (!k.walks || t - k.fast >= cfg_.turning_time) continue;     // from now on an obstacle, so that he is always one of the two
+     const Eigen::Vector2d p = k.p + k.v * (t - k.t);
+     out.emplace_back(p.x(), p.y(), k.radius + 0.25);
+   }
+@@ -698,7 +695,7 @@ void LocalMap::track(double t, const float* xyz, size_t n, const V3& origin, con
+   // Clusters of moving returns on a coarse 2D grid.
+   struct Cluster {
+     std::vector<int32_t> cells;
+-    Eigen::Vector2d centre = Eigen::Vector2d::Zero();
++    Eigen::Vector2d centre = Eigen::Vector2d::Zero(), mean = Eigen::Vector2d::Zero();  // of the person, of the returns
+     double radius = 0, size = 0, z0 = 1e9, z1 = -1e9;
+     int n = 0;
+   };
+@@ -741,7 +738,7 @@ void LocalMap::track(double t, const float* xyz, size_t n, const V3& origin, con
+       }
+       // Only the side that faces the sensor is visible. The middle of the returns is therefore too close by about half
+       // the radius, and in a direction that turns while the two pass each other, which looks like a velocity.
+-      Eigen::Vector2d mean = Eigen::Vector2d::Zero();
++      Eigen::Vector2d& mean = c.mean;
+       for (int32_t a : c.cells)
+         for (size_t i = span[size_t(a)].first; i < span[size_t(a)].second; ++i) mean += Eigen::Vector2d(xyz[3 * cells[i].second], xyz[3 * cells[i].second + 1]);
+       mean /= double(c.n);
+@@ -804,6 +801,17 @@ void LocalMap::track(double t, const float* xyz, size_t n, const V3& origin, con
+     }
+     P = F * k.P * F.transpose() + Q;
+   };
++  // Of a thing, or of somebody who stands, a few returns now and then fall beside the voxels that the map has for them. That is
++  // the edge and no step: somebody who stands would seem to walk again, and at any speed.
++  std::vector<uint8_t> used(clusters.size(), 0);
++  const std::vector<V3> walkers = walking(t);
++  for (size_t c = 0; c < clusters.size(); ++c) {
++    const Eigen::Vector2d& m = clusters[c].mean;
++    if (clusters[c].n < cfg_.min_cluster_points / 2 || std::any_of(walkers.begin(), walkers.end(), [&](const V3& k) { return (k.head<2>() - m).norm() < k.z(); })) continue;
++    int all = 0;
++    for (size_t i = 0; i < n; ++i) all += xyz[3 * i + 2] > foot.z() + 0.3 && std::hypot(xyz[3 * i] - m.x(), xyz[3 * i + 1] - m.y()) < 0.35;
++    used[c] = clusters[c].n < cfg_.min_moving_share * all;
++  }
+   const double r2 = cfg_.track_noise * cfg_.track_noise;
+   struct Pair {
+     double d2;
+@@ -816,14 +824,14 @@ void LocalMap::track(double t, const float* xyz, size_t n, const V3& origin, con
+     predict(tracks_[j], t - tracks_[j].t, x, P);
+     const Eigen::Matrix2d S = P.topLeftCorner<2, 2>() + Eigen::Matrix2d::Identity() * r2, I = S.inverse();
+     for (size_t c = 0; c < clusters.size(); ++c) {
+-      if (clusters[c].n < cfg_.min_cluster_points / 2) continue;
++      if (used[c] || clusters[c].n < cfg_.min_cluster_points / 2) continue;
+       const Eigen::Vector2d e = clusters[c].centre - x.head<2>();
+       // Somebody may turn round on the spot, which the filter does not expect; the plain distance allows for it.
+       if (const double d2 = e.dot(I * e); e.norm() < cfg_.association_gate && (d2 < 16.0 || e.norm() < 0.25)) pairs.push_back({d2, j, c});
+     }
+   }
+   std::sort(pairs.begin(), pairs.end(), [](const Pair& a, const Pair& b) { return a.d2 < b.d2; });
+-  std::vector<uint8_t> used(clusters.size(), 0), updated(tracks_.size(), 0);
++  std::vector<uint8_t> updated(tracks_.size(), 0);
+   for (const Pair& pr : pairs) {
+     if (used[pr.cluster] || updated[pr.track]) continue;
+     used[pr.cluster] = updated[pr.track] = 1;
+@@ -863,7 +871,8 @@ void LocalMap::track(double t, const float* xyz, size_t n, const V3& origin, con
+     tracks_.push_back(k);
+   }
+   for (Track& k : tracks_) {
+-    const bool walks = moves(k);
++    if (k.t == t && k.hits >= cfg_.confirm_hits && k.v.norm() >= cfg_.moving_speed) k.fast = t;
++    const bool walks = t - k.fast < cfg_.turning_time;
+     if (walks && !k.walks) vacate(k.stood - 0.3 * k.v.normalized(), k.p, k.radius + 0.1, foot.z());
+     if (!walks && k.walks) k.stood = k.p;
+     k.walks = walks;
+diff --git a/realtime/cpp/src/planner.cpp b/realtime/cpp/src/planner.cpp
+index 699dd1c..343d0cd 100644
+--- a/realtime/cpp/src/planner.cpp
++++ b/realtime/cpp/src/planner.cpp
+@@ -303,9 +303,15 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
+   // therefore represented by 13 cases (exact for polynomials up to the fifth degree), and a command is judged by the
+   // share of the cases in which it leads to contact. One position with an uncertainty that grows with time cannot tell
+   // a command that evades most of the cases from one that evades none.
+-  constexpr size_t CASES = 13;
++  constexpr size_t CASES = 14;             // the last one: he turns round
+   struct Person {
+     float x, y, vx, vy, r, spread;         // spread: how far the velocity of a case differs from the expected one at most
++    double turning;                        // for how long he has been turning round, if that is why he has slowed down [s]
++  };
++  // Nobody turns round at once. How far he is on the way back then, `t` from now, in seconds of walking.
++  auto back = [&](const Person& o, double t) {
++    auto gone = [&](double s) { return s < c.turn_time ? s - s * s / c.turn_time : c.turn_time - s; };
++    return gone(o.turning) - gone(o.turning + t);
+   };
+   struct Case {
+     float vx, vy, w;
+@@ -316,16 +322,26 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
+     const double s = std::hypot(o.sigma_v, c.person_sigma_v);
+     // Too far away to come close before the end of the prediction, whatever both of them do?
+     bool close = false;
++    // Who has lost speed may be turning round. Which part of the turn is done then follows from the speed, and it is also how likely
++    // that is. Who never had any speed goes anywhere: that is in his uncertainty.
++    const bool walks = o.gait.norm() > 0.3;
++    const double done = walks ? 0.5 - 0.5 * std::clamp(o.v.dot(o.gait) / o.gait.squaredNorm(), -1.0, 1.0) : 0.0, turn = walks ? c.p_turn + (1 - c.p_turn) * done : 0.0;
++    const Person person{float(o.p.x()), float(o.p.y()), float(o.v.x()), float(o.v.y()), float(o.r), float(2.2 * s), done * c.turn_time};
+     for (double t = 0; t < c.dynamic_horizon + c.dt && !close; t += c.dt)
+-      close = (o.p + t * o.v - q.pose.head<2>()).norm() < 2 * double(hull_r) + o.r + 0.6 + (2.2 * s + std::hypot(c.max_vx, c.max_vy)) * t;
++      for (bool turns : {false, true}) {
++        const double free = (o.p + (turns ? V2(-back(person, t) * o.gait) : V2(t * o.v)) - q.pose.head<2>()).norm() - (2 * double(hull_r) + o.r + 0.6 + std::hypot(c.max_vx, c.max_vy) * t);
++        close |= turns ? turn > 0 && free < 0 : free < 2.2 * s * t;
++      }
+     if (!close) continue;
+-    people.push_back({float(o.p.x()), float(o.p.y()), float(o.v.x()), float(o.v.y()), float(o.r), float(2.2 * s)});
+-    cases.push_back({float(o.v.x()), float(o.v.y()), 0.30f});
++    const float on = float(1 - turn);
++    people.push_back(person);
++    cases.push_back({float(o.v.x()), float(o.v.y()), 0.30f * on});
+     for (int ring = 1; ring <= 2; ++ring)
+       for (int k = 0; k < 6; ++k) {
+         const double a = (k + 0.5 * ring) * M_PI / 3, l = 1.1 * ring * s;
+-        cases.push_back({float(o.v.x() + l * std::cos(a)), float(o.v.y() + l * std::sin(a)), ring == 1 ? 0.0638f : 0.0529f});
++        cases.push_back({float(o.v.x() + l * std::cos(a)), float(o.v.y() + l * std::sin(a)), (ring == 1 ? 0.0638f : 0.0529f) * on});
+       }
++    cases.push_back({float(-o.gait.x()), float(-o.gait.y()), float(turn)});
+   }
+   // The discs of the footprint at one pose, always eight (the last one is repeated): the compiler works on four or eight at once.
+   constexpr int LANES = 8;
+@@ -401,6 +417,8 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
+   // There is no common speed limit from the distance ahead: each command is judged by the way it leads. Otherwise a
+   // robot that faces a wall could not walk along it or away from it.
+   const bool escape = c.w_trapped > 0 && !people.empty();
++  const V3 last = q.decided.value_or(V3::Zero());
++  const double reluctance = q.decided ? c.w_change * std::clamp(1 - q.decided_for / c.change_time, 0.0, 1.0) : 0.0;
+   const double vmax = escape ? c.max_vx : std::min(c.max_vx, q.speed_limit);
+   std::vector<double> vxs{0.0}, vys{0.0}, wzs;
+   if (vmax >= c.min_speed)
+@@ -458,15 +476,18 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
+                                                            {c.max_vx, c.max_vy}, {c.max_vx, -c.max_vy}, {c.min_vx, c.max_vy}, {c.min_vx, -c.max_vy}}};
+   std::vector<float> times;                // since now, after each of the double steps of a reaction
+   for (int s = commit; s < all_steps; s += 2) times.push_back(float(std::min(s + 2, all_steps) * c.dt));
++  std::vector<std::vector<float>> returning(people.size(), times);            // the same of everybody who turns round, in seconds of walking back
++  for (size_t p = 0; p < people.size(); ++p)
++    for (float& t : returning[p]) t = float(back(people[p], double(t)));
+   std::vector<Outline> ways(reactions.size() * times.size());                 // of the robot, for each reaction,
+   std::vector<float> beside(reactions.size() * people.size());                // and its smallest gap to where everybody is expected
+   std::array<bool, 9> followed;                                               // which of them are worked out for the present command
+   std::vector<uint8_t> favourite(cases.size(), 0);                            // reaction that was best for the command before
+-  auto along = [&](const Outline* way, float x, float y, float vx, float vy) {
++  auto along = [&](const Outline* way, const std::vector<float>& when, float x, float y, float vx, float vy) {
+     float low[LANES];
+     std::fill(low, low + LANES, 1e9f);
+-    for (size_t k = 0; k < times.size(); ++k) {
+-      const float px = x + vx * times[k], py = y + vy * times[k];
++    for (size_t k = 0; k < when.size(); ++k) {
++      const float px = x + vx * when[k], py = y + vy * when[k];
+       for (int l = 0; l < LANES; ++l) {
+         const float dx = way[k].x[l] - px, dy = way[k].y[l] - py, d2 = dx * dx + dy * dy;
+         low[l] = d2 < low[l] ? d2 : low[l];
+@@ -495,7 +516,7 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
+         ways[r * times.size() + k] = outline(m.x, m.y, m.cs, m.sn);
+       }
+       for (size_t p = 0; people.size() > 1 && p < people.size(); ++p)
+-        beside[r * people.size() + p] = along(&ways[r * times.size()], people[p].x, people[p].y, people[p].vx, people[p].vy) - people[p].r;
++        beside[r * people.size() + p] = along(&ways[r * times.size()], times, people[p].x, people[p].y, people[p].vx, people[p].vy) - people[p].r;
+       followed[r] = true;
+     };
+     for (size_t i = 0; i < cases.size(); ++i) {
+@@ -507,7 +528,7 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
+       for (size_t n = 0; n < reactions.size() && most < closest[i]; ++n) {
+         const size_t r = n == 0 ? first : n <= first ? n - 1 : n;
+         if (!followed[r]) follow(r);
+-        float near = std::min(closest[i], along(&ways[r * times.size()], o.x, o.y, cases[i].vx, cases[i].vy) - o.r);
++        float near = std::min(closest[i], along(&ways[r * times.size()], (i + 1) % CASES ? times : returning[i / CASES], o.x, o.y, cases[i].vx, cases[i].vy) - o.r);
+         // What helps against one person must not lead into another one.
+         for (size_t p = 0; people.size() > 1 && p < people.size(); ++p)
+           if (p != i / CASES) near = std::min(near, beside[r * people.size() + p]);
+@@ -619,14 +640,13 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
+           for (size_t p = 0; p < people.size(); ++p) {
+             const Person& o = people[p];
+             for (int s = 0; s < all_steps; ++s) {
+-              const float t = float((s + 1) * c.dt), px = o.x + o.vx * t, py = o.y + o.vy * t;
++              const float t = float((s + 1) * c.dt), tb = float(back(o, double(t))), px = o.x + o.vx * t, py = o.y + o.vy * t;
+               const Place& me = at[size_t(s)];
+               const float d2 = (px - me.x) * (px - me.x) + (py - me.y) * (py - me.y), touch = hull_r + o.r + gap, any = touch + o.spread * t, close = hull_r + o.r + 0.6f;
+               if (d2 < close * close) expected[size_t(s)] = std::min(expected[size_t(s)], gap_to(outlines[size_t(s)], px, py) - o.r);
+-              if (d2 > any * any) continue;
+-              for (size_t i = p * CASES; i < (p + 1) * CASES; ++i) {
+-                if (met[i] && s >= commit) continue;
+-                const float mx = o.x + cases[i].vx * t, my = o.y + cases[i].vy * t, ex = mx - me.x, ey = my - me.y, e2 = ex * ex + ey * ey;
++              for (size_t i = d2 > any * any ? (p + 1) * CASES - 1 : p * CASES; i < (p + 1) * CASES; ++i) {
++                if ((met[i] && s >= commit) || cases[i].w <= 0.f) continue;
++                const float ti = (i + 1) % CASES ? t : tb, mx = o.x + cases[i].vx * ti, my = o.y + cases[i].vy * ti, ex = mx - me.x, ey = my - me.y, e2 = ex * ex + ey * ey;
+                 if (e2 > touch * touch) continue;
+                 const float near = gap_to(outlines[size_t(s)], mx, my) - o.r;
+                 if (s < commit) closest[i] = std::min(closest[i], near);
+@@ -686,8 +706,7 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
+                              c.w_smooth * (std::fabs(vx - q.velocity.x()) + 0.6 * std::fabs(wz - q.velocity.z())) +
+                              c.w_lateral * std::fabs(vy) + (vx < 0 ? c.w_backward * (0.3 - vx) : 0.0);
+         if (escape) {
+-          const V3 change = (aim - start.told).cwiseAbs();
+-          score += c.w_haste * std::max(0.0, vx - q.speed_limit) + c.w_trapped * early + c.w_change * (change.x() + change.y() + 0.6 * change.z());
++          score += c.w_haste * std::max(0.0, vx - q.speed_limit) + c.w_trapped * early + reluctance * V3(vx - last.x(), vy - last.y(), 0.3 * (wz - last.z())).norm();
+         }
+         if (c.explain)
+           best.table.push_back({float(vx), float(vy), float(wz), float(score), float(goal_cost), float(heading), float(clear_cost / c.horizon * 2.0), float(miss), min_clear, float(risk), float(dyn_cost / c.dynamic_horizon * 2.0), -1.f});
+diff --git a/realtime/navigation/navigator.py b/realtime/navigation/navigator.py
+index 6b01d20..983c748 100644
+--- a/realtime/navigation/navigator.py
++++ b/realtime/navigation/navigator.py
+@@ -237,6 +237,24 @@ class DriftObserver:
+         return command - self.bias if np.any(command) else command
+ 
+ 
++class Gaits:
++    """How people walked before they slowed down. Somebody who does that may be turning round, and how far the turn has got follows
++    from the speed that is gone. Somebody who is slow for longer than a turn takes is simply slow."""
++
++    def __init__(self, memory: float = 1.5):
++        self.memory, self._known = memory, {}
++
++    def update(self, tracks: list) -> list[np.ndarray]:
++        known, self._known = self._known, {}
++        for k in tracks:
++            v = np.array(k.velocity, float)
++            since, gait = known.get(k.id, (k.t, v))
++            if np.linalg.norm(v) >= 0.8 * np.linalg.norm(gait) or k.t - since > self.memory:
++                since, gait = k.t, v
++            self._known[k.id] = since, gait
++        return [self._known[k.id][1] for k in tracks]
++
++
+ def _variant(config: _core.LocalPlannerConfig, **changes) -> _core.LocalPlannerConfig:
+     out = _core.LocalPlannerConfig()
+     for k in dir(config):
+@@ -254,13 +272,14 @@ class LocalNavigator:
+         self._away = _variant(c.local, w_clearance=4.0, w_lateral=0.2, w_backward=0.2, comfortable=0.6)
+         # With the usual weights the wish for more room balances the last third of a radian of a turn, and the robot stands still.
+         self._turn = _variant(c.local, w_clearance=0.2, w_heading=3.0)
+-        self.drift = DriftObserver(lag=c.local.lag_v)
++        self.drift, self.gaits = DriftObserver(lag=c.local.lag_v), Gaits()
+         self.guidance: Guidance | None = None
+         self.goal: Goal | None = None
+         self.mode = Mode.IDLE
+         self.replan = self.give_up = 0       # requests to the global half, see Report
+         self.stats: dict[str, float] = {}
+         self._stepped = 0.0                  # time of the last step
++        self._decided: tuple | None = None   # time of the last choice, the command, and since when it has been about the same
+         self._restart()
+ 
+     def _restart(self) -> None:
+@@ -317,22 +336,27 @@ class LocalNavigator:
+         grid = _core.Grid(state, esdf, cell, origin)
+         x, y = np.floor((pose[:2] - origin) / cell).astype(int)
+         near = float(esdf[y, x]) if 0 <= y < state.shape[0] and 0 <= x < state.shape[1] else np.inf      # distance of the body centre to the next obstacle
+-        tracks = [t for t in local.tracks if t.hits >= 2 and np.linalg.norm(t.velocity) > local.config.moving_speed * 0.7]
++        tracks = [t for t in local.tracks if t.walks or (t.hits >= 2 and np.linalg.norm(t.velocity) > local.config.moving_speed * 0.7)]
+         moving = [_core.MovingDisc(t.position + t.velocity * max(0.0, now - t.t), t.velocity, t.radius,
+-                                   float(np.clip(np.sqrt(0.5 * np.trace(np.asarray(t.covariance)[2:, 2:])), 0.05, 0.8)))
+-                  for t in tracks]
++                                   float(np.clip(np.sqrt(0.5 * np.trace(np.asarray(t.covariance)[2:, 2:])), 0.05, 0.8)), gait)
++                  for t, gait in zip(tracks, self.gaits.update(tracks))]
+ 
+         told = None if released is None else np.asarray(released, float) if free else np.zeros(3)
++        decided, decided_for = None, 0.0         # nothing to stick to, unless the last step was a moment ago and had an effect
++        if self._decided is not None and free and now - self._decided[0] < 0.35:
++            decided, decided_for = self._decided[1], now - self._decided[2]
+ 
+         def plan(config, field_=None, reference=None, limit=c.max_speed, distance=1e9, heading=np.nan) -> bool:
+             """Fills `out`. Returns whether the robot moves."""
+             config.creep = self.drift.bias
+-            r = _core.plan_local(grid, pose, velocity, field_, moving, reference, limit, distance, heading, config, observation_age, told)
++            r = _core.plan_local(grid, pose, velocity, field_, moving, reference, limit, distance, heading, config, observation_age, told, decided, decided_for)
+             self.stats.update(local_ms=r.ms, admissible=r.admissible)
+             out.speed_limit, out.clearance, out.time_to_collision = limit, r.clearance, r.time_to_collision
+             cmd = np.array(r.command) if r.feasible else np.zeros(3)
+             if not cmd[:2].any() and abs(cmd[2]) < 0.05:
+                 cmd[:] = 0.0
++            since = now if decided is None or np.linalg.norm((cmd - decided) * [1.0, 1.0, 0.3]) > 0.15 else now - decided_for
++            self._decided = now, cmd, since
+             out.command, out.local_path = self.drift.correct(cmd), r.trajectory if r.feasible else None
+             return bool(cmd.any())
+ 
+diff --git a/realtime/tests/test_safety_and_planner.py b/realtime/tests/test_safety_and_planner.py
+index b623022..fca4be2 100644
+--- a/realtime/tests/test_safety_and_planner.py
++++ b/realtime/tests/test_safety_and_planner.py
+@@ -355,7 +355,7 @@ def test_a_robot_that_is_held_now_and_then_still_notices_that_it_is_stuck():
+ 
+ 
+ def person(t, x, y, vx):
+-    return SimpleNamespace(position=np.array([x, y]), velocity=np.array([vx, 0.0]), radius=0.3, hits=9, t=t, covariance=0.01 * np.eye(4))
++    return SimpleNamespace(id=1, position=np.array([x, y]), velocity=np.array([vx, 0.0]), radius=0.3, hits=9, t=t, covariance=0.01 * np.eye(4), walks=True)
+ 
+ 
+ @pytest.mark.parametrize("who, turning, first", [(None, False, 6.0), ((-2.0, 1.8), False, 26.0), (None, True, 6.0), ((0.0, 1.0), True, 26.0), ((0.0, 1.8), True, 6.0)],
+
+===== Planner before the change
+LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlannerConfig& c) {
+  LocalResult best;
+  const auto t0 = Clock::now();
+  const float cell = float(g.cell), ox = float(g.origin.x()), oy = float(g.origin.y());
+  // Bilinear lookup of a layer; outside the window the value `outside` is used.
+  auto sample = [&](const float* f, float px, float py, float outside) {
+    const float x = (px - ox) / cell - 0.5f, y = (py - oy) / cell - 0.5f;
+    const int xi = ifloor(x), yi = ifloor(y);
+    if (xi < 0 || yi < 0 || xi + 1 >= g.w || yi + 1 >= g.h) return outside;
+    const float fx = x - float(xi), fy = y - float(yi);
+    const float* r = f + size_t(yi) * size_t(g.w) + size_t(xi);
+    const float a = r[0], b = r[1], d = r[g.w], e = r[g.w + 1];
+    if (!(a < kInf && b < kInf && d < kInf && e < kInf)) return std::min(std::min(a, b), std::min(d, e));
+    return (a + fx * (b - a)) * (1 - fy) + (d + fx * (e - d)) * fy;
+  };
+  auto static_clearance = [&](float x, float y, float cy, float sy) {
+    float m = kInf;
+    for (const Disc& d : c.footprint)
+      m = std::min(m, sample(g.esdf, x + cy * float(d.x) - sy * float(d.y), y + sy * float(d.x) + cy * float(d.y), 0.f) - float(d.r));
+    return m;
+  };
+  // Nobody knows how a person will go on. The velocity, with the uncertainty of the tracker and of people themselves, is
+  // therefore represented by 13 cases (exact for polynomials up to the fifth degree), and a command is judged by the
+  // share of the cases in which it leads to contact. One position with an uncertainty that grows with time cannot tell
+  // a command that evades most of the cases from one that evades none.
+  struct Case {
+    float x, y, vx, vy, r, w;
+  };
+  std::vector<Case> cases;
+  for (const MovingDisc& o : q.moving) {
+    const double s = std::hypot(o.sigma_v, c.person_sigma_v);
+    cases.push_back({float(o.p.x()), float(o.p.y()), float(o.v.x()), float(o.v.y()), float(o.r), 0.30f});
+    for (int ring = 1; ring <= 2; ++ring)
+      for (int k = 0; k < 6; ++k) {
+        const double a = (k + 0.5 * ring) * M_PI / 3, l = 1.1 * ring * s;
+        cases.push_back({float(o.p.x()), float(o.p.y()), float(o.v.x() + l * std::cos(a)), float(o.v.y() + l * std::sin(a)), float(o.r), ring == 1 ? 0.0638f : 0.0529f});
+      }
+  }
+  float hull_x = 0, hull_r = 0;  // one disc around the footprint, to reject most cases quickly
+  {
+    double lo = 1e9, hi = -1e9;
+    for (const Disc& d : c.footprint) lo = std::min(lo, d.x - d.r), hi = std::max(hi, d.x + d.r);
+    hull_x = float(0.5 * (lo + hi));
+    for (const Disc& d : c.footprint) hull_r = std::max(hull_r, float(std::hypot(d.x - double(hull_x), d.y) + d.r));
+  }
+  const float gap = float(c.person_gap);
+  std::vector<uint8_t> met(cases.size());
+  // Share of the cases that make contact at time t for the first time, and the clearance to the expected positions.
+  auto meet = [&](float x, float y, float cy, float sy, float t, float& nominal) {
+    const float hx = x + cy * hull_x, hy = y + sy * hull_x;
+    float share = 0;
+    nominal = kInf;
+    for (size_t i = 0; i < cases.size(); ++i) {
+      const Case& o = cases[i];
+      const float mx = o.x + o.vx * t, my = o.y + o.vy * t, ex = mx - hx, ey = my - hy;
+      const bool expected = i % 13 == 0;
+      const float far = hull_r + o.r + (expected ? 0.6f : gap);
+      if ((met[i] && !expected) || ex * ex + ey * ey > far * far) continue;
+      float near = kInf;
+      for (const Disc& d : c.footprint) {
+        const float dx = x + cy * float(d.x) - sy * float(d.y) - mx, dy = y + sy * float(d.x) + cy * float(d.y) - my;
+        near = std::min(near, std::sqrt(dx * dx + dy * dy) - float(d.r) - o.r);
+      }
+      if (expected) nominal = std::min(nominal, near);
+      if (near < gap && !met[i]) met[i] = 1, share += o.w;
+    }
+    return share;
+  };
+
+  // There is no common speed limit from the distance ahead: each command is judged by the way it leads. Otherwise a
+  // robot that faces a wall could not walk along it or away from it.
+  const double vmax = std::min(c.max_vx, q.speed_limit);
+  std::vector<double> vxs{0.0}, vys{0.0}, wzs;
+  if (vmax >= c.min_speed)
+    for (int i = 0; i + 1 < c.samples_vx; ++i) vxs.push_back(c.min_speed + (vmax - c.min_speed) * double(i) / double(std::max(1, c.samples_vx - 2)));
+  if (c.min_vx < -0.01) vxs.push_back(c.min_vx);
+  if (c.min_vx < -2 * c.min_speed) vxs.push_back(0.5 * c.min_vx);
+  // Finer for small shifts, which centre the robot in a narrow place; the largest one is for getting out of the way.
+  for (int i = 1; i <= c.samples_vy / 2; ++i)
+    for (double k : {-1.0, 1.0}) vys.push_back(k * c.max_vy * std::pow(double(i) / (c.samples_vy / 2), 1.9));
+  for (int i = 0; i < c.samples_wz; ++i) {
+    const double s = 2.0 * i / std::max(1, c.samples_wz - 1) - 1.0;
+    wzs.push_back(c.max_wz * (0.45 * s + 0.55 * s * std::fabs(s)));  // finer around straight walking
+  }
+  const int steps = std::max(1, int(std::lround(c.horizon / c.dt)));
+  const float start_cost = q.cost_to_go ? sample(q.cost_to_go, float(q.pose.x()), float(q.pose.y()), kInf) : 0.f;
+
+  const int all_steps = q.moving.empty() ? steps : std::max(steps, int(std::lround(c.dynamic_horizon / c.dt)));
+  // Every rollout starts from the same pose, so its first clearance does not depend on the command.
+  const float c0 = static_clearance(float(q.pose.x()), float(q.pose.y()), float(std::cos(q.pose.z())), float(std::sin(q.pose.z())));
+  // Nobody has seen the floor there: as bad as an obstacle, except in the shadow of the robot itself.
+  auto unseen = [&](double x, double y, double cy, double sy) {
+    for (const Disc& d : c.footprint) {
+      const double px = x + cy * d.x - sy * d.y, py = y + sy * d.x + cy * d.y;
+      if (std::hypot(px - q.pose.x(), py - q.pose.y()) < c.own_radius) continue;
+      const int xi = ifloor(float((px - g.origin.x()) / g.cell)), yi = ifloor(float((py - g.origin.y()) / g.cell));
+      if (xi < 0 || yi < 0 || xi >= g.w || yi >= g.h || g.state[size_t(yi) * size_t(g.w) + size_t(xi)] == 0) return true;
+    }
+    return false;
+  };
+
+  auto way_on = [&](double px, double py, double& direction) {
+    int x = ifloor(float((px - g.origin.x()) / g.cell)), y = ifloor(float((py - g.origin.y()) / g.cell));
+    auto value = [&](int i, int j) { return i < 0 || j < 0 || i >= g.w || j >= g.h ? kInf : q.cost_to_go[size_t(j) * size_t(g.w) + size_t(i)]; };
+    const double reach = 0.5 / g.cell;
+    double gone = 0;
+    float v = value(x, y);
+    while (gone < reach) {
+      int bk = -1;
+      float bv = v;
+      for (int k = 0; k < 8; ++k) {
+        const float n = value(x + DX[k], y + DY[k]);
+        if (n >= bv || (k >= 4 && (value(x + DX[k], y) == kInf || value(x, y + DY[k]) == kInf))) continue;
+        bv = n, bk = k;
+      }
+      if (bk < 0) break;
+      x += DX[bk], y += DY[bk], v = bv, gone += double(DL[bk]);
+    }
+    if (gone < 3) return false;
+    direction = std::atan2(g.origin.y() + (y + 0.5) * g.cell - py, g.origin.x() + (x + 0.5) * g.cell - px);
+    return true;
+  };
+
+  double best_score = 1e18;
+  std::vector<V3> traj;
+  traj.reserve(size_t(steps));
+  for (double vx : vxs)
+    for (double vy : vys)
+      for (double wz : wzs) {
+        if (vx < 0 && std::fabs(vy) > 1e-6 && std::fabs(wz) > 0.1) continue;    // stepping back at an angle, but not in a curve
+        if (const double v = std::hypot(vx, vy); v > 1e-6 && v < c.min_speed - 1e-6) continue;
+        ++best.candidates;
+        traj.clear();
+        const float need = float(c.margin + c.margin_speed * std::max(0.0, std::hypot(vx, vy) - c.min_speed));
+        // Closer to something than the smallest margin, the robot may still move slowly as long as the gap does not get
+        // smaller; when it already touches something in the map, only motion that gets away from it is allowed.
+        const bool tight = c0 < float(c.margin);
+        if (tight && std::hypot(vx, vy) > 2 * c.min_speed) continue;
+        double tx = vx, ty = vy, tw = wz;           // what the robot will really do with this command
+        if (vx != 0 || vy != 0 || wz != 0) {
+          tx = std::clamp(vx - c.creep.x(), std::min(c.min_vx, 0.0), std::max(c.max_vx, vx)) + c.creep.x();
+          ty = std::clamp(vy - c.creep.y(), -c.max_vy, c.max_vy) + c.creep.y();
+          tw = std::clamp(wz - c.creep.z(), -c.max_wz, c.max_wz) + c.creep.z();
+        }
+        double x = q.pose.x(), y = q.pose.y(), yaw = q.pose.z();
+        double cvx = q.velocity.x(), cvy = q.velocity.y(), cw = q.velocity.z();
+        float min_clear = kInf;
+        double ttc = c.horizon, contact = std::numeric_limits<double>::infinity(), clear_cost = 0, dyn_cost = 0, risk = 0;
+        bool hit = false;
+        std::fill(met.begin(), met.end(), 0);
+        for (int s = 0; s < all_steps; ++s) {
+          const double t = (s + 1) * c.dt;
+          if (!hit) {
+            // First-order response with an acceleration limit, like a walking controller.
+            auto lag = [&](double cur, double cmd, double tau, double acc) {
+              const double d = (cmd - cur) * (1.0 - std::exp(-c.dt / tau));
+              return cur + std::clamp(d, -acc * c.dt, acc * c.dt);
+            };
+            cvx = lag(cvx, tx, c.lag_v, c.acc_x), cvy = lag(cvy, ty, c.lag_v, c.acc_y), cw = lag(cw, tw, c.lag_w, c.acc_w);
+            const double mid = yaw + 0.5 * cw * c.dt, cs = std::cos(mid), sn = std::sin(mid);
+            const double nx = x + (cs * cvx - sn * cvy) * c.dt, ny = y + (sn * cvx + cs * cvy) * c.dt, na = yaw + cw * c.dt;
+            if (s < steps) {
+              const float cl = static_clearance(float(nx), float(ny), float(std::cos(na)), float(std::sin(na)));
+              // From within an obstacle: away from it, after half a second in which the walk gets going.
+              const float limit = !tight ? need : c0 > 0.f ? std::max(0.5f * c0, c0 - 0.01f) : std::min(need, c0 - 0.005f + 0.008f * float(std::max(0, s - 3)));
+              min_clear = std::min(min_clear, cl);
+              const double lack = std::clamp((c.comfortable - double(cl)) / c.comfortable, 0.0, 1.5);
+              if (cl < limit || unseen(nx, ny, std::cos(na), std::sin(na))) {  // it will have to stop in front of this; for moving objects it stands here from now on
+                hit = true;
+                ttc = t;
+                if (traj.empty()) traj.emplace_back(x, y, yaw);
+                // Then it stays in the tight place. Otherwise a turn that touches at once would cost less than walking away.
+                if (tight) clear_cost += lack * lack * (c.horizon - s * c.dt);
+              } else {
+                clear_cost += lack * lack * c.dt;
+              }
+            }
+            if (!hit) {
+              x = nx, y = ny, yaw = na;
+              if (s < steps) traj.emplace_back(x, y, yaw);
+            }
+          }
+          if (!q.moving.empty()) {
+            float m;
+            const double share = double(meet(float(x), float(y), float(std::cos(yaw)), float(std::sin(yaw)), float(t), m));
+            // Sooner is worse, because later there is still time to decide otherwise; and walking into somebody is worse
+            // than being run into while standing.
+            const bool standing = hit || std::hypot(cvx, cvy) < 0.05;
+            risk += share * std::clamp(1.0 - (t - 1.5) / 3.6, 0.25, 1.0) * (standing ? 0.6 : 1.0);
+            if (m < 0.f) contact = std::min(contact, t);
+            const double ld = std::clamp((0.6 - double(m)) / 0.6, 0.0, 1.0);
+            dyn_cost += ld * ld * c.dt;
+          } else if (hit) {
+            break;
+          }
+        }
+        // Admissible only if the robot could still stop before the predicted contact with the static world.
+        // Contacts with moving objects are never a reason to do nothing: the least bad command is needed.
+        const double speed = std::hypot(vx, vy);
+        const double stop_time = q.age + c.stop_reaction + speed / (2 * c.decel);
+        if (hit && ttc <= std::max(stop_time, 2 * c.dt) && speed > 1e-6) continue;
+        ++best.admissible;
+
+        const V3& e = traj.back();
+        double goal_cost = 0, heading = 0;
+        if (q.cost_to_go) {
+          const float ce = sample(q.cost_to_go, float(e.x()), float(e.y()), start_cost + 2.f);
+          goal_cost = double(std::min(ce, start_cost + 3.f) - (start_cost < kInf ? start_cost : 0.f));
+          if (!(ce < kInf)) goal_cost = 3.0;
+          // Where the way continues from the end of the rollout. Following the field cell by cell never looks through a
+          // wall, which the lowest value on a ring around the robot does.
+          double way;
+          if (q.goal_distance > 0.6 && way_on(e.x(), e.y(), way)) heading = 1.0 - std::cos(way - e.z());
+        }
+        if (q.goal_distance <= 0.6 && std::isfinite(q.goal_yaw)) heading = 1.0 - std::cos(q.goal_yaw - e.z());
+        double ref = 0;
+        if (q.reference.size() >= 2) {
+          for (size_t k = 1; k < traj.size(); k += 3) {
+            double bd = 1e9;
+            const V2 p(traj[k].x(), traj[k].y());
+            for (size_t s = 1; s < q.reference.size(); ++s) {
+              const V2 a = q.reference[s - 1], d = q.reference[s] - a;
+              const double l2 = d.squaredNorm(), u = l2 > 1e-9 ? std::clamp((p - a).dot(d) / l2, 0.0, 1.0) : 0.0;
+              bd = std::min(bd, (p - a - u * d).norm());
+            }
+            ref += std::min(bd, 1.0);
+          }
+          ref /= double(std::max<size_t>(1, (traj.size() + 1) / 3));
+        }
+        const double miss = hit ? (c.horizon - ttc) / c.horizon : 0.0;  // will need replanning later
+        const double score = c.w_goal * goal_cost + c.w_heading * heading + c.w_clearance * clear_cost / c.horizon * 2.0 +
+                             c.w_dynamic * dyn_cost / c.dynamic_horizon * 2.0 +
+                             c.w_dynamic_hit * risk + c.w_reference * ref + 1.5 * miss +
+                             c.w_smooth * (std::fabs(vx - q.velocity.x()) + 0.6 * std::fabs(wz - q.velocity.z())) +
+                             c.w_lateral * std::fabs(vy) + (vx < 0 ? c.w_backward * (0.3 - vx) : 0.0);
+        if (c.explain)
+          best.table.push_back({float(vx), float(vy), float(wz), float(score), float(goal_cost), float(heading), float(clear_cost / c.horizon * 2.0), float(miss), min_clear});
+        if (score < best_score) {
+          best_score = score;
+          best.feasible = true;
+          best.command = V3(vx, vy, wz);
+          best.score = score;
+          best.clearance = double(min_clear);
+          best.time_to_collision = ttc;
+          best.time_to_contact = contact;
+          best.trajectory = traj;
+        }
+      }
+  best.ms = ms_since(t0);
+  return best;
+}
+
+}  // namespace g1rt
+
+===== NOTE
+The memory rule in `Gaits` compares with the previous gait rather than the original one, so a gradual slow-down may walk it down. I'll test that first against the real tracker with simulated scans.
+
+===== Measure what Gaits remembers with the real tracker
+speed 0.8 turn 1.0 x 2.5: at zero speed: tracker  0.49 gait  0.49 p(turn) 0.05 | at -v/2: tracker  0.21 gait  0.49 p(turn) 0.32
+speed 0.8 turn 1.0 x 1.2: at zero speed: tracker  0.57 gait  0.57 p(turn) 0.05 | at -v/2: tracker  0.17 gait  0.57 p(turn) 0.38
+speed 0.8 turn 1.5 x 2.5: at zero speed: tracker  0.40 gait  0.40 p(turn) 0.05 | at -v/2: tracker -0.02 gait  0.40 p(turn) 0.55
+speed 0.8 turn 1.5 x 1.2: at zero speed: tracker  0.39 gait  0.49 p(turn) 0.15 | at -v/2: tracker -0.07 gait  0.49 p(turn) 0.60
+speed 0.8 turn 2.0 x 2.5: at zero speed: tracker  0.27 gait  0.35 p(turn) 0.17 | at -v/2: tracker -0.14 gait  0.35 p(turn) 0.72
+speed 0.8 turn 2.0 x 1.2: at zero speed: tracker  0.33 gait  0.33 p(turn) 0.05 | at -v/2: tracker -0.08 gait  0.33 p(turn) 0.64
+speed 0.8 turn 2.5 x 2.5: at zero speed: tracker  0.24 gait  0.30 p(turn) 0.15 | at -v/2: tracker -0.15 gait  0.30 p(turn) 0.77
+speed 0.8 turn 2.5 x 1.2: at zero speed: tracker  0.21 gait  0.30 p(turn) 0.00 | at -v/2: tracker -0.16 gait  0.30 p(turn) 0.00
+speed 1.0 turn 1.0 x 2.5: at zero speed: tracker  0.66 gait  0.66 p(turn) 0.05 | at -v/2: tracker -0.14 gait  0.66 p(turn) 0.63
+speed 1.0 turn 1.0 x 1.2: at zero speed: tracker  0.66 gait  0.66 p(turn) 0.05 | at -v/2: tracker -0.08 gait  0.66 p(turn) 0.58
+speed 1.0 turn 1.5 x 2.5: at zero speed: tracker  0.55 gait  0.55 p(turn) 0.05 | at -v/2: tracker  0.01 gait  0.55 p(turn) 0.52
+speed 1.0 turn 1.5 x 1.2: at zero speed: tracker  0.54 gait  0.54 p(turn) 0.05 | at -v/2: tracker  0.01 gait  0.54 p(turn) 0.52
+speed 1.0 turn 2.0 x 2.5: at zero speed: tracker  0.37 gait  0.46 p(turn) 0.15 | at -v/2: tracker -0.15 gait  0.46 p(turn) 0.68
+speed 1.0 turn 2.0 x 1.2: at zero speed: tracker  0.36 gait  0.46 p(turn) 0.15 | at -v/2: tracker -0.15 gait  0.46 p(turn) 0.68
+speed 1.0 turn 2.5 x 2.5: at zero speed: tracker  0.32 gait  0.41 p(turn) 0.16 | at -v/2: tracker -0.25 gait  0.41 p(turn) 0.82
+speed 1.0 turn 2.5 x 1.2: at zero speed: tracker  0.32 gait  0.41 p(turn) 0.15 | at -v/2: tracker -0.25 gait  0.41 p(turn) 0.82
+speed 1.2 turn 1.0 x 2.5: at zero speed: tracker  0.80 gait  0.80 p(turn) 0.05 | at -v/2: tracker -0.34 gait  0.80 p(turn) 0.72
+speed 1.2 turn 1.0 x 1.2: at zero speed: tracker  0.30 gait  0.91 p(turn) 0.37 | at -v/2: tracker -0.21 gait  0.91 p(turn) 0.63
+speed 1.2 turn 1.5 x 2.5: at zero speed: tracker  0.53 gait  0.67 p(turn) 0.15 | at -v/2: tracker  0.05 gait  0.67 p(turn) 0.49
+speed 1.2 turn 1.5 x 1.2: at zero speed: tracker  0.61 gait  0.61 p(turn) 0.05 | at -v/2: tracker -0.04 gait  0.61 p(turn) 0.56
+speed 1.2 turn 2.0 x 2.5: at zero speed: tracker  0.46 gait  0.58 p(turn) 0.15 | at -v/2: tracker -0.17 gait  0.58 p(turn) 0.67
+speed 1.2 turn 2.0 x 1.2: at zero speed: tracker  0.40 gait  0.52 p(turn) 0.16 | at -v/2: tracker -0.23 gait  0.52 p(turn) 0.73
+speed 1.2 turn 2.5 x 2.5: at zero speed: tracker  0.31 gait  0.41 p(turn) 0.16 | at -v/2: tracker -0.29 gait  0.41 p(turn) 0.86
+speed 1.2 turn 2.5 x 1.2: at zero speed: tracker  0.36 gait  0.45 p(turn) 0.15 | at -v/2: tracker -0.23 gait  0.45 p(turn) 0.77
+
+real	1m11.871s
+user	1m4.843s
+sys	0m0.302s
+
+===== Identify which snapshot holds the version before the change
+blind/ 0f3685dcc413 7810 c0/ acefcf347b33 0 change1/ 0f3685dcc413 60734 delay/ /bin/bash: line 1: delay//DIFF: No such file or directory
+delay2/ /bin/bash: line 1: delay2//DIFF: No such file or directory
+delay3/ /bin/bash: line 1: delay3//DIFF: No such file or directory
+fast1/ 0f3685dcc413 50606 find1/ /bin/bash: line 1: find1//DIFF: No such file or directory
+find2/ /bin/bash: line 1: find2//DIFF: No such file or directory
+gate1/ 0f3685dcc413 43803 ghost1/ 524686e13d08 11212 ghost1t/ 524686e13d08 11212 graded/ 0f3685dcc413 35777 h0/ /bin/bash: line 1: h0//DIFF: No such file or directory
+near1/ /bin/bash: line 1: near1//DIFF: No such file or directory
+nf1/ /bin/bash: line 1: nf1//DIFF: No such file or directory
+nf2/ /bin/bash: line 1: nf2//DIFF: No such file or directory
+old/ 0f3685dcc413 7810 reloc3/ /bin/bash: line 1: reloc3//DIFF: No such file or directory
+s4/ /bin/bash: line 1: s4//DIFF: No such file or directory
+s6/ /bin/bash: line 1: s6//DIFF: No such file or directory
+s7/ /bin/bash: line 1: s7//DIFF: No such file or directory
+s8/ /bin/bash: line 1: s8//DIFF: No such file or directory
+s9/ /bin/bash: line 1: s9//DIFF: No such file or directory
+st1/ /bin/bash: line 1: st1//DIFF: No such file or directory
+trap1/ 0f3685dcc413 23723 trap2/ 0f3685dcc413 33259 trap3/ 0f3685dcc413 33259 trap4/ 0f3685dcc413 33259 turn1/ 9f2a43d9afd1 32086 turn2/ 9f2a43d9afd1 34266 turn3/ 9f2a43d9afd1 34300 turn4/ 9f2a43d9afd1 39881 turn5/ 9f2a43d9afd1 52135 turn6/ 9f2a43d9afd1 57216 turn7/ 9f2a43d9afd1 57175 turn8/ 9f2a43d9afd1 57982 turn8e/ 9f2a43d9afd1 57982 old realtime/navigation/navigator.py = 0f3685d
+blind realtime/navigation/navigator.py = 0f3685d
+c0 realtime/cpp/src/planner.cpp = acefcf3
+c0 realtime/navigation/navigator.py = acefcf3
+
+===== Time plan_local for different numbers of people
+random   0 people: ms min-of-8 over 12 scenes: median    1.6 max    1.6
+random   1 people: ms min-of-8 over 12 scenes: median    2.4 max    3.6
+random   2 people: ms min-of-8 over 12 scenes: median    3.2 max   10.6
+random   3 people: ms min-of-8 over 12 scenes: median    4.1 max   17.7
+random   5 people: ms min-of-8 over 12 scenes: median    6.4 max    9.0
+random   8 people: ms min-of-8 over 12 scenes: median   13.2 max   29.3
+towards  0 people: ms min-of-8 over 12 scenes: median    1.6 max    2.0
+towards  1 people: ms min-of-8 over 12 scenes: median    4.8 max    7.7
+towards  2 people: ms min-of-8 over 12 scenes: median   11.1 max   16.6
+towards  3 people: ms min-of-8 over 12 scenes: median   16.5 max   27.4
+towards  5 people: ms min-of-8 over 12 scenes: median   23.1 max   36.9
+towards  8 people: ms min-of-8 over 12 scenes: median   31.1 max   46.6
+
+===== Build own planar lab and run the come-back grid with the real tracker filter
+distance 0.8 speed 0.8:   0.28  -0.18   0.08   0.38
+distance 0.8 speed 1.0:   0.17  -0.22   0.07   0.42
+distance 0.8 speed 1.2:   0.01  -0.30   0.13   0.52
+distance 1.1 speed 0.8:   0.23   0.05  -0.05   0.29
+distance 1.1 speed 1.0:   0.11  -0.17   0.11   0.43
+distance 1.1 speed 1.2:   0.17  -0.02   0.03   0.33
+distance 1.4 speed 0.8:   0.23   0.19  -0.01  -0.01
+distance 1.4 speed 1.0:   0.22  -0.26   0.03   0.40
+distance 1.4 speed 1.2:   0.08  -0.14   0.22   0.56
+turn 1.0 s rule now: contacts 10 deeper than 5 cm 7 closer than 10 cm 17 of 36, 55 s
+
+real	0m55.722s
+user	0m48.148s
+sys	0m0.068s
+
+===== Come-back grid with corrected memory rule and without the turn case
+distance 0.8 speed 0.8:   0.19   0.17   0.11   0.38
+distance 0.8 speed 1.0:   0.15   0.13   0.12   0.42
+distance 0.8 speed 1.2:   0.14   0.12   0.18   0.47
+distance 1.1 speed 0.8:   0.30   0.17  -0.01   0.28
+distance 1.1 speed 1.0:   0.27   0.18   0.14   0.42
+distance 1.1 speed 1.2:   0.21   0.26   0.14   0.35
+distance 1.4 speed 0.8:   0.27   0.25   0.27   0.02
+distance 1.4 speed 1.0:   0.27   0.17   0.08   0.38
+distance 1.4 speed 1.2:   0.24   0.20   0.21   0.53
+turn 1.0 s rule peak: contacts 1 deeper than 5 cm 0 closer than 10 cm 3 of 36, 52 s
+distance 0.8 speed 0.8:  -0.32  -0.04   0.23   0.58
+distance 0.8 speed 1.0:  -0.00  -0.06   0.29   0.66
+distance 0.8 speed 1.2:  -0.36  -0.00   0.37   0.59
+distance 1.1 speed 0.8:   0.09  -0.22   0.09   0.44
+distance 1.1 speed 1.0:  -0.31  -0.01   0.33   0.65
+distance 1.1 speed 1.2:   0.03  -0.09   0.28   0.60
+distance 1.4 speed 0.8:   0.14   0.04  -0.27   0.10
+distance 1.4 speed 1.0:   0.02  -0.14   0.20   0.55
+distance 1.4 speed 1.2:  -0.28   0.05   0.42   0.61
+turn 1.0 s rule none: contacts 13 deeper than 5 cm 9 closer than 10 cm 20 of 36, 52 s
+distance 0.8 speed 0.8:  -0.10   0.10   0.43   0.74
+distance 0.8 speed 1.0:  -0.20   0.15   0.50   0.69
+distance 0.8 speed 1.2:  -0.15   0.18   0.58   0.60
+distance 1.1 speed 0.8:  -0.26  -0.01   0.31   0.67
+distance 1.1 speed 1.0:  -0.16   0.06   0.52   0.75
+distance 1.1 speed 1.2:  -0.26  -0.01   0.46   0.65
+distance 1.4 speed 0.8:   0.07  -0.26   0.04   0.44
+distance 1.4 speed 1.0:  -0.24   0.04   0.46   0.74
+distance 1.4 speed 1.2:  -0.12   0.28   0.55   0.61
+turn 2.0 s rule now: contacts 11 deeper than 5 cm 9 closer than 10 cm 15 of 36, 56 s
+
+===== Same grid with slower turns
+distance 0.8 speed 0.8:   0.31   0.20   0.47   0.74
+distance 0.8 speed 1.0:   0.24   0.24   0.49   0.69
+distance 0.8 speed 1.2:   0.16   0.18   0.58   0.60
+distance 1.1 speed 0.8:   0.33   0.09   0.32   0.67
+distance 1.1 speed 1.0:   0.26   0.23   0.51   0.75
+distance 1.1 speed 1.2:   0.25   0.19   0.46   0.65
+distance 1.4 speed 0.8:   0.21   0.23   0.22   0.42
+distance 1.4 speed 1.0:   0.22   0.20   0.45   0.74
+distance 1.4 speed 1.2:   0.25   0.27   0.55   0.61
+turn 2.0 s rule peak: contacts 0 deeper than 5 cm 0 closer than 10 cm 1 of 36, 53 s
+distance 0.8 speed 0.8:  -0.01   0.32   0.66   0.72
+distance 0.8 speed 1.0:   0.02   0.38   0.68   0.68
+distance 0.8 speed 1.2:   0.08   0.46   0.59   0.59
+distance 1.1 speed 0.8:  -0.17   0.17   0.52   0.70
+distance 1.1 speed 1.0:   0.08   0.40   0.70   0.70
+distance 1.1 speed 1.2:   0.02   0.37   0.64   0.64
+distance 1.4 speed 0.8:  -0.35  -0.18   0.15   0.45
+distance 1.4 speed 1.0:  -0.10   0.15   0.61   0.72
+distance 1.4 speed 1.2:   0.14   0.49   0.61   0.61
+turn 2.0 s rule none: contacts 5 deeper than 5 cm 4 closer than 10 cm 9 of 36, 57 s
+distance 0.8 speed 0.8:  -0.31  -0.04   0.27   0.56
+distance 0.8 speed 1.0:  -0.40  -0.07   0.29   0.66
+distance 0.8 speed 1.2:  -0.38  -0.05   0.37   0.60
+distance 1.1 speed 0.8:  -0.40  -0.18   0.13   0.46
+distance 1.1 speed 1.0:  -0.32  -0.04   0.28   0.67
+distance 1.1 speed 1.2:  -0.30  -0.12   0.23   0.60
+distance 1.4 speed 0.8:   0.08   0.10  -0.18   0.22
+distance 1.4 speed 1.0:  -0.40  -0.07   0.26   0.59
+distance 1.4 speed 1.2:  -0.31   0.06   0.40   0.61
+turn 1.5 s rule now: contacts 16 deeper than 5 cm 13 closer than 10 cm 18 of 36, 41 s
+distance 0.8 speed 0.8:   0.24   0.04   0.25   0.56
+distance 0.8 speed 1.0:   0.27   0.15   0.28   0.62
+distance 0.8 speed 1.2:   0.20   0.08   0.37   0.60
+distance 1.1 speed 0.8:   0.23   0.17   0.10   0.45
+distance 1.1 speed 1.0:   0.35   0.06   0.31   0.65
+distance 1.1 speed 1.2:   0.24   0.25   0.22   0.60
+distance 1.4 speed 0.8:   0.24   0.24   0.17   0.21
+distance 1.4 speed 1.0:   0.31   0.07   0.24   0.59
+distance 1.4 speed 1.2:   0.23   0.05   0.39   0.61
+turn 1.5 s rule peak: contacts 0 deeper than 5 cm 0 closer than 10 cm 5 of 36, 54 s
+
+===== Run the returns scene with present and corrected memory
+now {"runs": 16, "meetings": 91, "closer_than_10_cm": 10, "gap_m_p50": 0.32, "arrived": 13, "contact_runs": 5, "contacts": 7, "robot_walked_into": 0, "before_it_could_move": 0, "time_s_p50_p95": [64.8, 88.4], "path_m_p50": 23.8} deep 5 touch 7 106 s
+peak {"runs": 16, "meetings": 97, "closer_than_10_cm": 8, "gap_m_p50": 0.32, "arrived": 13, "contact_runs": 2, "contacts": 2, "robot_walked_into": 0, "before_it_could_move": 0, "time_s_p50_p95": [75.5, 83.2], "path_m_p50": 26.3} deep 0 touch 2 114 s
+none {"runs": 16, "meetings": 84, "closer_than_10_cm": 22, "gap_m_p50": 0.44, "arrived": 16, "contact_runs": 8, "contacts": 11, "robot_walked_into": 0, "before_it_could_move": 0, "time_s_p50_p95": [65.4, 78.8], "path_m_p50": 24.3} deep 7 touch 11 113 s
+
+===== Measure the cost of people who are near but not in the way, new and old version
+nobody                                           arrived  took  21.3 s path  10.2 m stood  0.4 s aside 0.03 m gap   inf
+same way, beside at 1.0, 0.5 m/s                 arrived  took  22.8 s path  10.6 m stood  0.4 s aside 0.75 m gap  0.52
+same way, beside at 1.0, 1.0 m/s from 4 m behind arrived  took  21.4 s path  10.3 m stood  0.4 s aside 0.39 m gap  0.89
+opposite way at 1.0, 1.1 m/s                     arrived  took  21.3 s path  10.3 m stood  0.4 s aside 0.39 m gap  0.87
+same way, beside at 1.5, 0.5 m/s                 arrived  took  21.3 s path  10.3 m stood  0.3 s aside 0.23 m gap  1.02
+same way, beside at 1.5, 1.0 m/s from 4 m behind arrived  took  21.3 s path  10.2 m stood  0.4 s aside 0.09 m gap  1.09
+opposite way at 1.5, 1.1 m/s                     arrived  took  21.3 s path  10.2 m stood  0.4 s aside 0.11 m gap  1.11
+same way, beside at 2.0, 0.5 m/s                 arrived  took  21.3 s path  10.2 m stood  0.4 s aside 0.04 m gap  1.51
+same way, beside at 2.0, 1.0 m/s from 4 m behind arrived  took  21.2 s path  10.2 m stood  0.4 s aside 0.07 m gap  1.58
+opposite way at 2.0, 1.1 m/s                     arrived  took  21.3 s path  10.2 m stood  0.4 s aside 0.08 m gap  1.58
+ahead by 1.5 same way 0.4 m/s                    arrived  took  25.1 s path  10.6 m stood  0.3 s aside 0.75 m gap  0.89
+ahead by 1.5 same way 0.6 m/s                    arrived  took  22.1 s path  10.2 m stood  0.4 s aside 0.05 m gap  0.89
+ahead by 1.5 same way 0.9 m/s                    arrived  took  21.3 s path  10.3 m stood  0.5 s aside 0.21 m gap  0.89
+ahead by 2.5 same way 0.4 m/s                    arrived  took  22.8 s path  10.3 m stood  0.4 s aside 0.11 m gap  1.03
+ahead by 1.2 same way 1.2 m/s                    arrived  took  21.3 s path  10.3 m stood  0.3 s aside 0.26 m gap  0.59
+behind by 1.2 same way 0.5 m/s                   arrived  took  29.8 s path  12.9 m stood  0.7 s aside 1.22 m gap  0.47
+behind by 2.0 same way 0.5 m/s                   arrived  took  31.8 s path  13.8 m stood  0.4 s aside 1.35 m gap  0.55
+to and fro beside at 1.5, x 3..7, 1.0 m/s        arrived  took  21.3 s path  10.2 m stood  0.4 s aside 0.08 m gap  1.07
+to and fro beside at 2.5, x 3..7, 1.0 m/s        arrived  took  21.3 s path  10.2 m stood  0.4 s aside 0.04 m gap  2.04
+OLD
+nobody                                           arrived  took  21.3 s path  10.2 m stood  0.4 s aside 0.03 m gap   inf
+same way, beside at 1.0, 0.5 m/s                 arrived  took  23.0 s path  10.6 m stood  0.3 s aside 0.80 m gap  0.52
+same way, beside at 1.0, 1.0 m/s from 4 m behind arrived  took  21.3 s path  10.3 m stood  0.4 s aside 0.25 m gap  0.73
+opposite way at 1.0, 1.1 m/s                     arrived  took  21.3 s path  10.3 m stood  0.4 s aside 0.21 m gap  0.71
+same way, beside at 1.5, 0.5 m/s                 arrived  took  21.5 s path  10.3 m stood  0.4 s aside 0.26 m gap  1.01
+same way, beside at 1.5, 1.0 m/s from 4 m behind arrived  took  21.4 s path  10.2 m stood  0.4 s aside 0.14 m gap  1.15
+opposite way at 1.5, 1.1 m/s                     arrived  took  21.3 s path  10.2 m stood  0.4 s aside 0.10 m gap  1.11
+same way, beside at 2.0, 0.5 m/s                 arrived  took  21.3 s path  10.2 m stood  0.4 s aside 0.04 m gap  1.51
+same way, beside at 2.0, 1.0 m/s from 4 m behind arrived  took  21.3 s path  10.2 m stood  0.4 s aside 0.11 m gap  1.62
+opposite way at 2.0, 1.1 m/s                     arrived  took  21.2 s path  10.2 m stood  0.4 s aside 0.07 m gap  1.58
+ahead by 1.5 same way 0.4 m/s                    arrived  took  24.8 s path  10.3 m stood  0.4 s aside 0.07 m gap  0.89
+ahead by 1.5 same way 0.6 m/s                    arrived  took  21.3 s path  10.2 m stood  0.4 s aside 0.04 m gap  0.89
+ahead by 1.5 same way 0.9 m/s                    arrived  took  21.3 s path  10.2 m stood  0.4 s aside 0.03 m gap  0.89
+ahead by 2.5 same way 0.4 m/s                    arrived  took  22.3 s path  10.2 m stood  0.4 s aside 0.08 m gap  0.98
+ahead by 1.2 same way 1.2 m/s                    arrived  took  21.3 s path  10.2 m stood  0.4 s aside 0.03 m gap  0.59
+behind by 1.2 same way 0.5 m/s                   arrived  took  20.6 s path  10.2 m stood  0.4 s aside 0.11 m gap  0.22
+behind by 2.0 same way 0.5 m/s                   arrived  took  20.9 s path  10.2 m stood  0.4 s aside 0.06 m gap  0.84
+to and fro beside at 1.5, x 3..7, 1.0 m/s        arrived  took  21.3 s path  10.2 m stood  0.4 s aside 0.09 m gap  1.08
+to and fro beside at 2.5, x 3..7, 1.0 m/s        arrived  took  21.2 s path  10.2 m stood  0.4 s aside 0.04 m gap  2.04
+
+===== Test a person who follows the robot at a constant distance
+nobody                             arrived  took  21.3 s path  10.2 m stood  0.4 s aside 0.03 m gap   inf sideways>0.15   0 % backwards   0 %
+follower keeps 1.2 m, 0.0 m aside  goto     took  73.8 s path  37.9 m stood  0.4 s aside 7.35 m gap  0.14 sideways>0.15  42 % backwards   0 %
+follower keeps 1.5 m, 0.0 m aside  arrived  took  21.4 s path  10.9 m stood  0.4 s aside 0.92 m gap  0.44 sideways>0.15  49 % backwards   0 %
+follower keeps 2.0 m, 0.0 m aside  arrived  took  20.9 s path  10.3 m stood  0.4 s aside 0.13 m gap  0.94 sideways>0.15   7 % backwards   0 %
+follower keeps 2.5 m, 0.0 m aside  arrived  took  21.2 s path  10.2 m stood  0.4 s aside 0.04 m gap  1.44 sideways>0.15   0 % backwards   0 %
+follower keeps 3.0 m, 0.0 m aside  arrived  took  21.2 s path  10.2 m stood  0.4 s aside 0.04 m gap  1.94 sideways>0.15   0 % backwards   0 %
+follower keeps 1.5 m, 0.7 m aside  arrived  took  21.1 s path  10.2 m stood  0.4 s aside 0.10 m gap  0.67 sideways>0.15   0 % backwards   0 %
+follower keeps 2.0 m, 1.0 m aside  arrived  took  21.2 s path  10.2 m stood  0.4 s aside 0.05 m gap  1.25 sideways>0.15   0 % backwards   0 %
+OLD
+nobody                             arrived  took  21.3 s path  10.2 m stood  0.4 s aside 0.03 m gap   inf sideways>0.15   0 % backwards   0 %
+follower keeps 1.2 m, 0.0 m aside  arrived  took  20.7 s path  10.3 m stood  0.4 s aside 0.17 m gap  0.14 sideways>0.15  20 % backwards   0 %
+follower keeps 1.5 m, 0.0 m aside  arrived  took  20.8 s path  10.2 m stood  0.4 s aside 0.05 m gap  0.44 sideways>0.15   5 % backwards   0 %
+follower keeps 2.0 m, 0.0 m aside  arrived  took  20.9 s path  10.2 m stood  0.4 s aside 0.06 m gap  0.94 sideways>0.15   0 % backwards   0 %
+follower keeps 2.5 m, 0.0 m aside  arrived  took  21.2 s path  10.2 m stood  0.4 s aside 0.05 m gap  1.44 sideways>0.15   0 % backwards   0 %
+follower keeps 3.0 m, 0.0 m aside  arrived  took  21.2 s path  10.2 m stood  0.4 s aside 0.04 m gap  1.94 sideways>0.15   0 % backwards   0 %
+follower keeps 1.5 m, 0.7 m aside  arrived  took  21.3 s path  10.3 m stood  0.4 s aside 0.21 m gap  0.67 sideways>0.15   1 % backwards   0 %
+follower keeps 2.0 m, 1.0 m aside  arrived  took  21.0 s path  10.2 m stood  0.4 s aside 0.04 m gap  1.25 sideways>0.15   0 % backwards   0 %
+
+===== Trace the run in which the robot does not arrive
+{'mode': 'goto', 'took': 73.8, 'path_m': 37.9, 'stood': 0.4, 'aside': 7.35, 'gap_m': 0.139}
+t   0.1 robot  0.00 -0.00 yaw  0.00 | cmd  0.50  0.00  0.00 | he -0.67  0.00 v  0.00  0.00 dist 0.67 goto 
+t   1.1 robot  0.04  0.01 yaw -0.00 | cmd  0.50  0.00 -0.04 | he -0.67  0.00 v  0.00  0.00 dist 0.70 goto 
+t   2.1 robot  0.43  0.02 yaw -0.03 | cmd  0.50  0.30  0.00 | he -0.60  0.00 v  0.18  0.00 dist 1.03 goto 
+t   3.1 robot  0.93  0.10 yaw -0.13 | cmd  0.51  0.02  0.05 | he -0.28  0.01 v  0.43  0.02 dist 1.21 goto 
+t   4.1 robot  1.41 -0.02 yaw -0.06 | cmd  0.51 -0.29 -0.06 | he  0.20  0.04 v  0.51  0.01 dist 1.21 goto 
+t   5.1 robot  1.90 -0.24 yaw  0.00 | cmd  0.51 -0.10 -0.11 | he  0.71  0.01 v  0.51 -0.07 dist 1.22 goto 
+t   6.1 robot  2.40 -0.38 yaw -0.06 | cmd  0.51 -0.33  0.05 | he  1.22 -0.09 v  0.50 -0.11 dist 1.22 goto 
+t   7.1 robot  2.89 -0.63 yaw -0.02 | cmd  0.51 -0.12 -0.11 | he  1.72 -0.22 v  0.50 -0.16 dist 1.24 goto 
+t   8.1 robot  3.38 -0.77 yaw -0.03 | cmd  0.51 -0.33 -0.10 | he  2.22 -0.39 v  0.50 -0.17 dist 1.22 goto 
+t   9.1 robot  3.87 -0.98 yaw -0.10 | cmd  0.51 -0.34 -0.17 | he  2.72 -0.55 v  0.49 -0.17 dist 1.23 goto 
+t  10.1 robot  4.34 -1.20 yaw -0.17 | cmd  0.51 -0.35 -0.10 | he  3.21 -0.74 v  0.49 -0.20 dist 1.22 goto 
+t  11.1 robot  4.80 -1.49 yaw -0.13 | cmd  0.51 -0.35 -0.11 | he  3.69 -0.95 v  0.48 -0.22 dist 1.23 goto 
+t  12.1 robot  5.27 -1.72 yaw -0.19 | cmd  0.51 -0.34 -0.04 | he  4.17 -1.17 v  0.47 -0.23 dist 1.23 goto 
+t  13.1 robot  5.72 -1.98 yaw -0.16 | cmd  0.51 -0.13 -0.01 | he  4.64 -1.41 v  0.47 -0.24 dist 1.23 goto 
+t  14.1 robot  6.20 -2.14 yaw -0.17 | cmd  0.51 -0.35 -0.10 | he  5.10 -1.65 v  0.46 -0.23 dist 1.20 goto 
+t  15.1 robot  6.67 -2.40 yaw -0.12 | cmd  0.51 -0.35 -0.00 | he  5.57 -1.87 v  0.47 -0.22 dist 1.22 goto 
+t  16.1 robot  7.15 -2.62 yaw -0.10 | cmd  0.51 -0.12 -0.17 | he  6.04 -2.10 v  0.48 -0.23 dist 1.23 goto 
+t  17.1 robot  7.62 -2.81 yaw -0.20 | cmd  0.51 -0.35 -0.04 | he  6.51 -2.31 v  0.47 -0.21 dist 1.21 goto 
+t  18.1 robot  8.08 -3.09 yaw -0.12 | cmd  0.51 -0.14 -0.04 | he  6.98 -2.53 v  0.47 -0.23 dist 1.23 goto 
+t  19.1 robot  8.56 -3.31 yaw -0.18 | cmd  0.51 -0.35  0.05 | he  7.46 -2.77 v  0.47 -0.24 dist 1.22 goto 
+t  20.1 robot  9.02 -3.59 yaw -0.18 | cmd  0.51 -0.13 -0.10 | he  7.93 -3.01 v  0.47 -0.24 dist 1.24 goto 
+t  21.1 robot  9.48 -3.81 yaw -0.19 | cmd  0.51 -0.35 -0.10 | he  8.40 -3.25 v  0.47 -0.24 dist 1.22 goto 
+t  22.1 robot  9.94 -4.06 yaw -0.18 | cmd  0.51 -0.14  0.10 | he  8.86 -3.49 v  0.46 -0.24 dist 1.22 goto 
+t  23.1 robot 10.40 -4.31 yaw -0.22 | cmd  0.51 -0.13 -0.17 | he  9.32 -3.74 v  0.46 -0.25 dist 1.22 goto 
+t  24.1 robot 10.85 -4.54 yaw -0.26 | cmd  0.51 -0.34  0.47 | he  9.78 -3.98 v  0.45 -0.24 dist 1.20 goto 
+t  25.1 robot 11.28 -4.82 yaw -0.04 | cmd  0.51 -0.05  0.57 | he 10.23 -4.22 v  0.44 -0.25 dist 1.22 goto 
+t  26.1 robot 11.78 -4.78 yaw  0.50 | cmd  0.51 -0.35  0.56 | he 10.68 -4.45 v  0.45 -0.19 dist 1.15 goto 
+t  27.1 robot 12.28 -4.60 yaw  0.84 | cmd  0.51 -0.05  0.59 | he 11.12 -4.58 v  0.45 -0.07 dist 1.16 goto 
+t  28.1 robot 12.62 -4.24 yaw  1.28 | cmd  0.51 -0.12  0.33 | he 11.56 -4.58 v  0.42  0.06 dist 1.11 goto 
+t  29.1 robot 12.78 -3.75 yaw  1.71 | cmd  0.51 -0.34  0.23 | he 11.94 -4.46 v  0.34  0.19 dist 1.10 goto 
+t  30.1 robot 12.80 -3.23 yaw  1.87 | cmd  0.51 -0.13  0.11 | he 12.24 -4.20 v  0.26  0.32 dist 1.12 goto 
+t  31.1 robot 12.68 -2.74 yaw  1.88 | cmd  0.51  0.27  0.05 | he 12.45 -3.84 v  0.15  0.39 dist 1.12 goto 
+t  32.1 robot 12.35 -2.33 yaw  1.94 | cmd  0.51  0.30  0.04 | he 12.53 -3.44 v  0.00  0.41 dist 1.12 goto 
+t  33.1 robot 11.99 -1.93 yaw  2.07 | cmd  0.51  0.31 -0.01 | he 12.46 -3.02 v -0.13  0.43 dist 1.18 goto 
+t  34.1 robot 11.59 -1.58 yaw  2.08 | cmd  0.51  0.10  0.11 | he 12.27 -2.58 v -0.23  0.43 dist 1.21 goto 
+t  35.1 robot 11.20 -1.24 yaw  2.15 | cmd  0.51  0.33  0.00 | he 12.00 -2.16 v -0.31  0.41 dist 1.22 goto 
+t  36.1 robot 10.78 -0.92 yaw  2.17 | cmd  0.51  0.12  0.05 | he 11.66 -1.77 v -0.36  0.38 dist 1.22 goto 
+t  37.1 robot 10.33 -0.64 yaw  2.28 | cmd  0.51  0.34  0.10 | he 11.28 -1.41 v -0.39  0.35 dist 1.22 goto 
+t  38.1 robot  9.90 -0.43 yaw  2.47 | cmd  0.51  0.04  0.09 | he 10.88 -1.08 v -0.40  0.30 dist 1.18 goto 
+t  39.1 robot  9.50 -0.19 yaw  2.59 | cmd  0.39  0.04  0.25 | he 10.48 -0.81 v -0.39  0.26 dist 1.16 goto 
+t  40.1 robot  9.12  0.03 yaw  2.67 | cmd  0.51  0.03  0.11 | he 10.10 -0.57 v -0.38  0.23 dist 1.14 goto 
+t  41.1 robot  8.69  0.23 yaw  2.69 | cmd  0.51  0.02 -0.10 | he  9.71 -0.34 v -0.39  0.23 dist 1.17 goto 
+t  42.1 robot  8.24  0.44 yaw  2.58 | cmd  0.51  0.01 -0.24 | he  9.30 -0.11 v -0.43  0.23 dist 1.20 goto 
+t  43.1 robot  7.84  0.75 yaw  2.56 | cmd  0.51  0.01  0.35 | he  8.87  0.13 v -0.43  0.25 dist 1.20 goto 
+t  44.1 robot  7.40  0.99 yaw  2.61 | cmd  0.51  0.01  0.00 | he  8.44  0.38 v -0.43  0.25 dist 1.20 goto 
+t  45.1 robot  6.97  1.25 yaw  2.59 | cmd  0.51 -0.08  0.60 | he  8.00  0.63 v -0.43  0.25 dist 1.20 goto 
+t  46.1 robot  6.53  1.48 yaw  2.69 | cmd  0.51 -0.00 -0.35 | he  7.57  0.89 v -0.43  0.25 dist 1.20 goto 
+t  47.1 robot  6.10  1.75 yaw  2.61 | cmd  0.51  0.00  0.05 | he  7.14  1.14 v -0.43  0.25 dist 1.20 goto 
+t  48.1 robot  5.68  2.00 yaw  2.81 | cmd  0.51 -0.30  0.57 | he  6.71  1.40 v -0.43  0.25 dist 1.19 goto 
+t  49.1 robot  5.24  2.24 yaw  2.90 | cmd  0.51 -0.10 -0.17 | he  6.28  1.64 v -0.43  0.25 dist 1.20 goto 
+t  50.1 robot  4.79  2.44 yaw  2.75 | cmd  0.51 -0.02  0.06 | he  5.85  1.89 v -0.44  0.24 dist 1.19 goto 
+t  51.1 robot  4.36  2.70 yaw  2.91 | cmd  0.51 -0.32  0.26 | he  5.41  2.12 v -0.44  0.23 dist 1.20 goto 
+t  52.1 robot  3.93  2.99 yaw  2.92 | cmd  0.51 -0.03 -0.34 | he  4.97  2.37 v -0.44  0.25 dist 1.21 goto 
+t  53.1 robot  3.49  3.21 yaw  2.66 | cmd  0.51 -0.03 -0.09 | he  4.53  2.62 v -0.44  0.25 dist 1.20 goto 
+t  54.1 robot  3.08  3.47 yaw  2.83 | cmd  0.51 -0.03 -0.48 | he  4.10  2.87 v -0.43  0.25 dist 1.19 goto 
+t  55.1 robot  2.62  3.70 yaw  2.34 | cmd  0.51  0.29 -0.22 | he  3.67  3.12 v -0.43  0.25 dist 1.20 goto 
+t  56.1 robot  2.19  3.98 yaw  2.40 | cmd  0.51  0.08  0.04 | he  3.23  3.37 v -0.45  0.25 dist 1.21 goto 
+t  57.1 robot  1.79  4.24 yaw  2.49 | cmd  0.51  0.00  0.04 | he  2.79  3.62 v -0.42  0.26 dist 1.18 goto 
+t  58.1 robot  1.33  4.46 yaw  2.46 | cmd  0.51  0.09 -0.35 | he  2.38  3.88 v -0.42  0.25 dist 1.20 goto 
+t  59.1 robot  0.92  4.76 yaw  2.49 | cmd  0.51  0.02  0.34 | he  1.95  4.13 v -0.43  0.26 dist 1.21 goto 
+t  60.1 robot  0.49  5.01 yaw  2.55 | cmd  0.51  0.02  0.36 | he  1.52  4.39 v -0.43  0.26 dist 1.20 goto 
+t  61.1 robot  0.07  5.25 yaw  2.59 | cmd  0.51  0.09 -0.10 | he  1.09  4.64 v -0.42  0.25 dist 1.19 goto 
+t  62.1 robot -0.37  5.48 yaw  2.63 | cmd  0.51  0.08 -0.11 | he  0.67  4.89 v -0.42  0.25 dist 1.19 goto 
+t  63.1 robot -0.80  5.74 yaw  2.43 | cmd  0.51  0.09  0.12 | he  0.24  5.14 v -0.43  0.25 dist 1.20 goto 
+t  64.1 robot -1.21  6.04 yaw  2.74 | cmd  0.51  0.01 -0.13 | he -0.19  5.40 v -0.43  0.26 dist 1.21 goto 
+t  65.1 robot -1.65  6.28 yaw  2.70 | cmd  0.51 -0.00  0.05 | he -0.62  5.66 v -0.43  0.26 dist 1.20 goto 
+t  66.1 robot -2.11  6.49 yaw  2.86 | cmd  0.51 -0.31  0.34 | he -1.05  5.91 v -0.43  0.25 dist 1.20 goto 
+t  67.1 robot -2.56  6.79 yaw  2.99 | cmd  0.45 -0.02 -0.18 | he -1.50  6.17 v -0.45  0.26 dist 1.23 goto 
+t  68.1 robot -3.02  6.99 yaw  2.90 | cmd  0.51 -0.32  0.19 | he -1.95  6.42 v -0.45  0.25 dist 1.21 goto 
+t  69.1 robot -3.49  7.21 yaw  3.11 | cmd  0.51 -0.33  0.09 | he -2.40  6.66 v -0.46  0.23 dist 1.22 goto 
+t  70.1 robot -3.94  7.34 yaw  3.14 | cmd  0.51  0.26 -0.04 | he -2.86  6.89 v -0.45  0.21 dist 1.17 goto 
+t  71.1 robot -4.43  7.23 yaw  3.09 | cmd  0.32  0.29 -0.26 | he -3.30  7.06 v -0.44  0.12 dist 1.14 goto 
+t  72.1 robot -4.83  7.06 yaw  3.31 | cmd  0.51  0.01  0.57 | he -3.73  7.13 v -0.41  0.01 dist 1.11 goto 
+t  73.1 robot -5.20  6.85 yaw  3.89 | cmd  0.32 -0.08  0.55 | he -4.14  7.10 v -0.40 -0.06 dist 1.09 goto 
+t  74.1 robot -5.39  6.48 yaw  4.47 | cmd  0.51 -0.30  0.55 | he -4.51  7.01 v -0.33 -0.13 dist 1.03 goto
+
+===== Follower at several distances, several seeds, new and old version
+keeps 1.1 m seed 0: arrived  took  20.1 s path  10.7 m aside 0.60 m, to the goal  0.3 m, centre distance 1.03..1.31, gap  0.50, sideways  70 % of the time
+keeps 1.1 m seed 1: arrived  took  20.1 s path  10.4 m aside 0.39 m, to the goal  0.3 m, centre distance 1.03..1.31, gap  0.50, sideways  50 % of the time
+keeps 1.1 m seed 2: goto     took  43.8 s path  22.6 m aside 7.31 m, to the goal  8.2 m, centre distance 1.02..1.31, gap  0.49, sideways  51 % of the time
+keeps 1.2 m seed 0: goto     took  43.8 s path  15.9 m aside 3.05 m, to the goal  1.4 m, centre distance 0.90..1.41, gap  0.41, sideways  38 % of the time
+keeps 1.2 m seed 1: arrived  took  21.1 s path  11.0 m aside 1.08 m, to the goal  0.3 m, centre distance 1.12..1.41, gap  0.59, sideways  59 % of the time
+keeps 1.2 m seed 2: goto     took  43.8 s path  22.1 m aside 3.96 m, to the goal  7.2 m, centre distance 0.97..1.41, gap  0.50, sideways  39 % of the time
+keeps 1.3 m seed 0: goto     took  43.8 s path  23.1 m aside 5.19 m, to the goal  1.4 m, centre distance 1.16..1.51, gap  0.64, sideways  58 % of the time
+keeps 1.3 m seed 1: goto     took  43.8 s path  22.3 m aside 5.14 m, to the goal  6.8 m, centre distance 1.19..1.51, gap  0.67, sideways  59 % of the time
+keeps 1.3 m seed 2: goto     took  43.8 s path  22.4 m aside 6.57 m, to the goal  6.6 m, centre distance 1.16..1.51, gap  0.64, sideways  57 % of the time
+keeps 1.4 m seed 0: arrived  took  35.1 s path  17.8 m aside 4.34 m, to the goal  0.3 m, centre distance 1.21..1.61, gap  0.69, sideways  57 % of the time
+keeps 1.4 m seed 1: arrived  took  31.4 s path  15.0 m aside 3.23 m, to the goal  0.3 m, centre distance 1.15..1.61, gap  0.60, sideways  57 % of the time
+keeps 1.4 m seed 2: arrived  took  42.5 s path  20.6 m aside 3.45 m, to the goal  0.3 m, centre distance 1.06..1.61, gap  0.49, sideways  63 % of the time
+keeps 1.6 m seed 0: arrived  took  25.4 s path  11.8 m aside 1.36 m, to the goal  0.3 m, centre distance 1.36..1.81, gap  0.83, sideways  42 % of the time
+keeps 1.6 m seed 1: goto     took  43.8 s path  16.1 m aside 0.65 m, to the goal  1.2 m, centre distance 0.93..1.81, gap  0.39, sideways  32 % of the time
+keeps 1.6 m seed 2: arrived  took  26.7 s path  12.2 m aside 1.11 m, to the goal  0.3 m, centre distance 1.19..1.81, gap  0.59, sideways  38 % of the time
+OLD
+keeps 1.1 m seed 0: arrived  took  20.6 s path  10.3 m aside 0.12 m, to the goal  0.3 m, centre distance 1.00..1.31, gap  0.48, sideways  17 % of the time
+keeps 1.1 m seed 1: arrived  took  20.7 s path  10.3 m aside 0.19 m, to the goal  0.3 m, centre distance 1.01..1.31, gap  0.49, sideways  20 % of the time
+keeps 1.2 m seed 0: arrived  took  20.8 s path  10.2 m aside 0.08 m, to the goal  0.3 m, centre distance 1.07..1.41, gap  0.55, sideways  16 % of the time
+keeps 1.2 m seed 1: arrived  took  20.7 s path  10.2 m aside 0.09 m, to the goal  0.3 m, centre distance 1.09..1.41, gap  0.56, sideways  15 % of the time
+keeps 1.3 m seed 0: arrived  took  20.8 s path  10.2 m aside 0.06 m, to the goal  0.3 m, centre distance 1.18..1.51, gap  0.65, sideways  14 % of the time
+keeps 1.3 m seed 1: arrived  took  21.0 s path  10.2 m aside 0.06 m, to the goal  0.3 m, centre distance 1.15..1.51, gap  0.62, sideways  16 % of the time
+keeps 1.4 m seed 0: arrived  took  20.8 s path  10.2 m aside 0.06 m, to the goal  0.3 m, centre distance 1.27..1.61, gap  0.74, sideways   9 % of the time
+keeps 1.4 m seed 1: arrived  took  20.9 s path  10.2 m aside 0.06 m, to the goal  0.3 m, centre distance 1.26..1.61, gap  0.73, sideways   6 % of the time
+keeps 1.6 m seed 0: arrived  took  20.9 s path  10.2 m aside 0.04 m, to the goal  0.3 m, centre distance 1.48..1.81, gap  0.95, sideways   3 % of the time
+keeps 1.6 m seed 1: arrived  took  20.8 s path  10.2 m aside 0.03 m, to the goal  0.3 m, centre distance 1.48..1.81, gap  0.95, sideways   1 % of the time
+
+===== Find which term makes the robot flee from a follower
+== p_turn=0
+keeps 1.3 m seed 0: goto     took  43.8 s path  22.8 m aside 7.27 m, to the goal  4.6 m, centre distance 1.05..1.51, gap  0.57, sideways  53 % of the 
+keeps 1.3 m seed 1: goto     took  43.8 s path  22.2 m aside 4.38 m, to the goal  5.7 m, centre distance 1.17..1.51, gap  0.67, sideways  56 % of the 
+keeps 1.4 m seed 0: arrived  took  35.6 s path  18.2 m aside 4.47 m, to the goal  0.3 m, centre distance 1.24..1.61, gap  0.71, sideways  54 % of the 
+keeps 1.4 m seed 1: arrived  took  25.9 s path  13.5 m aside 3.28 m, to the goal  0.3 m, centre distance 1.26..1.61, gap  0.73, sideways  56 % of the 
+== w_change=0
+keeps 1.3 m seed 0: goto     took  43.8 s path  19.6 m aside 4.27 m, to the goal  4.3 m, centre distance 1.14..1.51, gap  0.65, sideways  68 % of the 
+keeps 1.3 m seed 1: arrived  took  43.4 s path  19.4 m aside 3.27 m, to the goal  0.3 m, centre distance 0.91..1.51, gap  0.44, sideways  63 % of the 
+keeps 1.4 m seed 0: arrived  took  21.5 s path  10.9 m aside 1.82 m, to the goal  0.3 m, centre distance 1.30..1.61, gap  0.77, sideways  42 % of the 
+keeps 1.4 m seed 1: arrived  took  31.3 s path  15.0 m aside 3.17 m, to the goal  0.3 m, centre distance 1.19..1.61, gap  0.66, sideways  67 % of the 
+== w_trapped=0
+keeps 1.3 m seed 0: arrived  took  20.8 s path  10.2 m aside 0.04 m, to the goal  0.3 m, centre distance 1.17..1.51, gap  0.65, sideways   2 % of the 
+keeps 1.3 m seed 1: arrived  took  20.8 s path  10.2 m aside 0.04 m, to the goal  0.3 m, centre distance 1.17..1.51, gap  0.64, sideways   3 % of the 
+keeps 1.4 m seed 0: arrived  took  20.8 s path  10.2 m aside 0.04 m, to the goal  0.3 m, centre distance 1.27..1.61, gap  0.74, sideways   0 % of the 
+keeps 1.4 m seed 1: arrived  took  20.8 s path  10.2 m aside 0.04 m, to the goal  0.3 m, centre distance 1.27..1.61, gap  0.74, sideways   0 % of the 
+== w_trapped=10
+keeps 1.3 m seed 0: arrived  took  20.7 s path  10.4 m aside 0.19 m, to the goal  0.3 m, centre distance 1.17..1.51, gap  0.64, sideways  29 % of the 
+keeps 1.3 m seed 1: arrived  took  20.8 s path  10.4 m aside 0.28 m, to the goal  0.3 m, centre distance 1.17..1.51, gap  0.65, sideways  32 % of the 
+keeps 1.4 m seed 0: arrived  took  20.8 s path  10.4 m aside 0.28 m, to the goal  0.3 m, centre distance 1.27..1.61, gap  0.74, sideways  31 % of the 
+keeps 1.4 m seed 1: arrived  took  20.8 s path  10.4 m aside 0.25 m, to the goal  0.3 m, centre distance 1.27..1.61, gap  0.74, sideways  31 % of the 
+== person_sigma_v=0.05
+keeps 1.3 m seed 0: goto     took  43.8 s path  16.6 m aside 2.45 m, to the goal  1.0 m, centre distance 0.76..1.51, gap  0.29, sideways  42 % of the 
+keeps 1.3 m seed 1: arrived  took  21.0 s path  10.8 m aside 1.28 m, to the goal  0.3 m, centre distance 1.19..1.51, gap  0.66, sideways  50 % of the 
+keeps 1.4 m seed 0: arrived  took  26.0 s path  11.7 m aside 1.14 m, to the goal  0.3 m, centre distance 1.16..1.62, gap  0.69, sideways  38 % of the 
+keeps 1.4 m seed 1: arrived  took  27.4 s path  12.4 m aside 0.77 m, to the goal  0.3 m, centre distance 0.89..1.61, gap  0.28, sideways  54 % of the
+
+===== People crossing at regular intervals, new and old version
+every 4.0 s one side   seed 0: goto     across after   nan s, took  58.8 s path 10.4 m stood 15.7 s gap  0.46 contacts 0 furthest back  0.00 aside 1.00
+every 4.0 s one side   seed 1: goto     across after   nan s, took  58.8 s path 12.5 m stood 10.7 s gap  0.49 contacts 0 furthest back  0.00 aside 1.43
+every 4.0 s both sides seed 0: arrived  across after  22.6 s, took  30.4 s path 10.5 m stood  3.4 s gap  0.19 contacts 0 furthest back  0.00 aside 1.24
+every 4.0 s both sides seed 1: arrived  across after  26.0 s, took  33.5 s path 10.5 m stood  5.5 s gap  0.38 contacts 0 furthest back  0.00 aside 0.91
+every 5.0 s one side   seed 0: arrived  across after  21.2 s, took  28.9 s path  9.8 m stood  2.5 s gap  0.30 contacts 0 furthest back  0.00 aside 1.03
+every 5.0 s one side   seed 1: arrived  across after  11.6 s, took  19.5 s path  9.0 m stood  0.5 s gap  0.24 contacts 0 furthest back  0.00 aside 1.35
+every 5.0 s both sides seed 0: arrived  across after  11.0 s, took  18.5 s path  8.5 m stood  0.4 s gap  0.28 contacts 0 furthest back  0.00 aside 0.79
+every 5.0 s both sides seed 1: arrived  across after  11.0 s, took  18.6 s path  8.6 m stood  0.5 s gap  0.35 contacts 0 furthest back  0.00 aside 0.92
+every 6.0 s one side   seed 0: arrived  across after  11.0 s, took  18.3 s path  8.3 m stood  0.4 s gap  0.58 contacts 0 furthest back  0.00 aside 0.33
+every 6.0 s one side   seed 1: arrived  across after  11.2 s, took  18.6 s path  8.3 m stood  0.5 s gap  0.47 contacts 0 furthest back  0.00 aside 0.37
+every 6.0 s both sides seed 0: arrived  across after  11.0 s, took  18.3 s path  8.3 m stood  0.4 s gap  0.57 contacts 0 furthest back  0.00 aside 0.39
+every 6.0 s both sides seed 1: arrived  across after  11.0 s, took  18.4 s path  8.3 m stood  0.5 s gap  0.59 contacts 0 furthest back  0.00 aside 0.43
+every 8.0 s one side   seed 0: arrived  across after  10.8 s, took  18.1 s path  8.2 m stood  0.4 s gap  1.00 contacts 0 furthest back  0.00 aside 0.05
+every 8.0 s one side   seed 1: arrived  across after  10.9 s, took  18.2 s path  8.2 m stood  0.5 s gap  1.02 contacts 0 furthest back  0.00 aside 0.04
+every 8.0 s both sides seed 0: arrived  across after  10.8 s, took  18.1 s path  8.2 m stood  0.4 s gap  1.00 contacts 0 furthest back  0.00 aside 0.05
+every 8.0 s both sides seed 1: arrived  across after  10.9 s, took  18.2 s path  8.2 m stood  0.5 s gap  1.02 contacts 0 furthest back  0.00 aside 0.05
+OLD
+every 4.0 s one side   seed 0: arrived  across after  13.6 s, took  21.0 s path  8.4 m stood  1.5 s gap  0.26 contacts 0 furthest back  0.00 aside 0.35
+every 4.0 s one side   seed 1: arrived  across after  13.8 s, took  21.3 s path  8.5 m stood  2.2 s gap  0.28 contacts 0 furthest back  0.00 aside 0.56
+every 4.0 s both sides seed 0: arrived  across after  13.8 s, took  21.2 s path  8.7 m stood  1.4 s gap  0.30 contacts 0 furthest back  0.00 aside 0.61
+every 4.0 s both sides seed 1: arrived  across after  17.2 s, took  24.5 s path  8.7 m stood  3.9 s gap  0.18 contacts 0 furthest back  0.00 aside 0.36
+every 5.0 s one side   seed 0: arrived  across after  10.7 s, took  18.1 s path  8.4 m stood  0.4 s gap  0.31 contacts 0 furthest back  0.00 aside 0.57
+every 5.0 s one side   seed 1: arrived  across after  10.6 s, took  18.1 s path  8.4 m stood  0.5 s gap  0.33 contacts 0 furthest back  0.00 aside 0.52
+every 5.0 s both sides seed 0: arrived  across after  10.7 s, took  18.1 s path  8.4 m stood  0.4 s gap  0.32 contacts 0 furthest back  0.00 aside 0.61
+every 5.0 s both sides seed 1: arrived  across after  10.6 s, took  18.0 s path  8.3 m stood  0.5 s gap  0.34 contacts 0 furthest back  0.00 aside 0.51
+every 6.0 s one side   seed 0: arrived  across after  10.7 s, took  18.0 s path  8.2 m stood  0.4 s gap  0.58 contacts 0 furthest back  0.00 aside 0.08
+every 6.0 s one side   seed 1: arrived  across after  10.6 s, took  17.9 s path  8.2 m stood  0.5 s gap  0.61 contacts 0 furthest back  0.00 aside 0.10
+every 6.0 s both sides seed 0: arrived  across after  10.7 s, took  18.0 s path  8.2 m stood  0.4 s gap  0.61 contacts 0 furthest back  0.00 aside 0.19
+every 6.0 s both sides seed 1: arrived  across after  10.6 s, took  17.9 s path  8.2 m stood  0.5 s gap  0.61 contacts 0 furthest back  0.00 aside 0.13
+every 8.0 s one side   seed 0: arrived  across after  10.7 s, took  18.0 s path  8.2 m stood  0.4 s gap  1.04 contacts 0 furthest back  0.00 aside 0.07
+every 8.0 s one side   seed 1: arrived  across after  10.6 s, took  17.9 s path  8.2 m stood  0.5 s gap  1.00 contacts 0 furthest back  0.00 aside 0.05
+every 8.0 s both sides seed 0: arrived  across after  10.7 s, took  18.0 s path  8.2 m stood  0.4 s gap  1.04 contacts 0 furthest back  0.00 aside 0.07
+every 8.0 s both sides seed 1: arrived  across after  10.6 s, took  17.9 s path  8.2 m stood  0.5 s gap  1.00 contacts 0 furthest back  0.00 aside 0.05
+
+===== Which term keeps the robot from crossing the stream
+== p_turn=0
+every 4.0 s one side   seed 0: arrived  across after  14.9 s, took  22.8 s path  9.4 m stood  1.3 s gap  0.13 contacts 0 furthest back  0.00 aside 1.42
+every 4.0 s one side   seed 1: arrived  across after  33.9 s, took  41.3 s path 12.6 m stood  5.1 s gap  0.28 contacts 0 furthest back  0.00 aside 1.89
+every 4.0 s both sides seed 0: arrived  across after  17.6 s, took  24.9 s path  9.4 m stood  1.6 s gap  0.36 contacts 0 furthest back  0.00 aside 0.73
+every 4.0 s both sides seed 1: arrived  across after  30.3 s, took  38.0 s path 12.5 m stood  2.8 s gap  0.17 contacts 0 furthest back  0.00 aside 1.00
+every 4.5 s one side   seed 0: arrived  across after  23.4 s, took  30.7 s path 13.6 m stood  0.4 s gap  0.34 contacts 0 furthest back  0.00 aside 2.15
+every 4.5 s one side   seed 1: arrived  across after  29.1 s, took  37.2 s path 14.0 m stood  3.1 s gap  0.37 contacts 0 furthest back  0.00 aside 2.77
+every 4.5 s both sides seed 0: arrived  across after  11.6 s, took  19.7 s path  9.2 m stood  0.4 s gap -0.03 contacts 1 furthest back  0.00 aside 1.42
+every 4.5 s both sides seed 1: arrived  across after  24.8 s, took  33.0 s path 14.6 m stood  0.9 s gap  0.09 contacts 0 furthest back  0.00 aside 2.23
+== w_change=0
+every 4.0 s one side   seed 0: goto     across after   nan s, took  58.8 s path  9.3 m stood 16.2 s gap  0.38 contacts 0 furthest back  0.00 aside 0.31
+every 4.0 s one side   seed 1: goto     across after   nan s, took  58.8 s path  9.6 m stood 15.5 s gap  0.41 contacts 0 furthest back  0.00 aside 0.37
+every 4.0 s both sides seed 0: arrived  across after  22.6 s, took  30.5 s path 10.1 m stood  2.7 s gap  0.11 contacts 0 furthest back  0.00 aside 1.17
+every 4.0 s both sides seed 1: goto     across after   nan s, took  58.8 s path  9.9 m stood 13.1 s gap  0.43 contacts 0 furthest back  0.00 aside 0.25
+every 4.5 s one side   seed 0: goto     across after   nan s, took  58.8 s path 10.5 m stood 12.1 s gap  0.38 contacts 0 furthest back  0.00 aside 0.60
+every 4.5 s one side   seed 1: goto     across after   nan s, took  58.8 s path 10.2 m stood 13.4 s gap  0.39 contacts 0 furthest back  0.00 aside 0.37
+every 4.5 s both sides seed 0: arrived  across after  11.1 s, took  18.9 s path  8.8 m stood  0.4 s gap  0.16 contacts 0 furthest back  0.00 aside 1.16
+every 4.5 s both sides seed 1: arrived  across after  15.1 s, took  22.6 s path  9.2 m stood  1.1 s gap  0.31 contacts 0 furthest back  0.00 aside 0.87
+== as it is
+every 4.5 s one side   seed 0: goto     across after   nan s, took  58.8 s path 14.8 m stood  7.2 s gap  0.38 contacts 0 furthest back  0.00 aside 1.90
+every 4.5 s one side   seed 1: arrived  across after  15.8 s, took  23.5 s path  9.3 m stood  2.0 s gap  0.12 contacts 0 furthest back  0.00 aside 1.22
+every 4.5 s both sides seed 0: arrived  across after  19.3 s, took  26.8 s path 10.5 m stood  1.3 s gap  0.18 contacts 0 furthest back  0.00 aside 0.99
+every 4.5 s both sides seed 1: arrived  across after  10.9 s, took  18.6 s path  8.7 m stood  0.5 s gap  0.25 contacts 0 furthest back  0.00 aside 1.13
+
+===== People behind a low wall, new and old version
+wall at 0.7: nobody                                         seed 0 arrived  took  21.3 s path  10.2 m stood  0.4 s aside 0.09 m static clearance  0.41
+wall at 0.7: same way 0.5 m/s beside                        seed 0 arrived  took  21.8 s path  10.3 m stood  0.3 s aside 0.39 m static clearance  0.41
+wall at 0.7: same way 0.5 m/s beside                        seed 1 arrived  took  21.9 s path  10.3 m stood  0.5 s aside 0.44 m static clearance  0.43
+wall at 0.7: same way 0.5 m/s 1.0 m behind                  seed 0 arrived  took  21.6 s path  10.2 m stood  0.4 s aside 0.15 m static clearance  0.41
+wall at 0.7: same way 0.5 m/s 1.0 m behind                  seed 1 arrived  took  21.2 s path  10.3 m stood  0.5 s aside 0.28 m static clearance  0.43
+wall at 0.7: opposite way 1.1 m/s                           seed 0 arrived  took  21.3 s path  10.2 m stood  0.4 s aside 0.14 m static clearance  0.41
+wall at 0.7: opposite way 1.1 m/s                           seed 1 arrived  took  21.3 s path  10.3 m stood  0.5 s aside 0.28 m static clearance  0.43
+wall at 0.7: opposite way 1.1 m/s, five of them             seed 0 arrived  took  21.3 s path  10.3 m stood  0.4 s aside 0.43 m static clearance  0.41
+wall at 0.7: opposite way 1.1 m/s, five of them             seed 1 arrived  took  21.3 s path  10.3 m stood  0.5 s aside 0.44 m static clearance  0.43
+wall at 0.7: comes up to the wall ahead and turns, 1.0 m/s  seed 0 arrived  took  21.3 s path  10.2 m stood  0.4 s aside 0.09 m static clearance  0.41
+wall at 0.7: comes up to the wall ahead and turns, 1.0 m/s  seed 1 arrived  took  21.3 s path  10.2 m stood  0.5 s aside 0.10 m static clearance  0.43
+wall at 0.7: two of them come up to it                      seed 0 arrived  took  21.9 s path  10.2 m stood  0.4 s aside 0.12 m static clearance  0.41
+wall at 0.7: two of them come up to it                      seed 1 arrived  took  22.0 s path  10.2 m stood  0.5 s aside 0.11 m static clearance  0.43
+wall at 0.9: nobody                                         seed 0 arrived  took  21.3 s path  10.2 m stood  0.4 s aside 0.03 m static clearance  0.61
+wall at 0.9: same way 0.5 m/s beside                        seed 0 arrived  took  21.3 s path  10.3 m stood  0.3 s aside 0.22 m static clearance  0.61
+wall at 0.9: same way 0.5 m/s beside                        seed 1 arrived  took  21.4 s path  10.3 m stood  0.5 s aside 0.23 m static clearance  0.64
+wall at 0.9: same way 0.5 m/s 1.0 m behind                  seed 0 arrived  took  21.3 s path  10.3 m stood  0.4 s aside 0.17 m static clearance  0.61
+wall at 0.9: same way 0.5 m/s 1.0 m behind                  seed 1 arrived  took  21.2 s path  10.2 m stood  0.5 s aside 0.15 m static clearance  0.61
+wall at 0.9: opposite way 1.1 m/s                           seed 0 arrived  took  21.3 s path  10.2 m stood  0.4 s aside 0.11 m static clearance  0.61
+wall at 0.9: opposite way 1.1 m/s                           seed 1 arrived  took  21.3 s path  10.2 m stood  0.5 s aside 0.07 m static clearance  0.58
+wall at 0.9: opposite way 1.1 m/s, five of them             seed 0 arrived  took  21.3 s path  10.2 m stood  0.4 s aside 0.27 m static clearance  0.61
+wall at 0.9: opposite way 1.1 m/s, five of them             seed 1 arrived  took  21.3 s path  10.3 m stood  0.5 s aside 0.41 m static clearance  0.54
+wall at 0.9: comes up to the wall ahead and turns, 1.0 m/s  seed 0 arrived  took  21.3 s path  10.2 m stood  0.4 s aside 0.04 m static clearance  0.61
+wall at 0.9: comes up to the wall ahead and turns, 1.0 m/s  seed 1 arrived  took  21.3 s path  10.2 m stood  0.5 s aside 0.04 m static clearance  0.58
+wall at 0.9: two of them come up to it                      seed 0 arrived  took  22.0 s path  10.2 m stood  0.4 s aside 0.06 m static clearance  0.58
+wall at 0.9: two of them come up to it                      seed 1 arrived  took  22.2 s path  10.2 m stood  0.5 s aside 0.07 m static clearance  0.56
+OLD
+wall at 0.7: nobody                                         seed 0 arrived  took  21.3 s path  10.2 m stood  0.4 s aside 0.08 m static clearance  0.41
+wall at 0.7: same way 0.5 m/s beside                        seed 0 arrived  took  22.1 s path  10.4 m stood  0.4 s aside 0.47 m static clearance  0.41
+wall at 0.7: same way 0.5 m/s beside                        seed 1 arrived  took  22.2 s path  10.4 m stood  0.5 s aside 0.47 m static clearance  0.43
+wall at 0.7: same way 0.5 m/s 1.0 m behind                  seed 0 arrived  took  21.4 s path  10.2 m stood  0.4 s aside 0.12 m static clearance  0.41
+wall at 0.7: same way 0.5 m/s 1.0 m behind                  seed 1 arrived  took  21.7 s path  10.3 m stood  0.5 s aside 0.13 m static clearance  0.43
+wall at 0.7: opposite way 1.1 m/s                           seed 0 arrived  took  21.3 s path  10.2 m stood  0.4 s aside 0.13 m static clearance  0.41
+wall at 0.7: opposite way 1.1 m/s                           seed 1 arrived  took  21.3 s path  10.2 m stood  0.5 s aside 0.14 m static clearance  0.43
+wall at 0.7: opposite way 1.1 m/s, five of them             seed 0 arrived  took  21.4 s path  10.3 m stood  0.4 s aside 0.41 m static clearance  0.41
+wall at 0.7: opposite way 1.1 m/s, five of them             seed 1 arrived  took  21.4 s path  10.3 m stood  0.5 s aside 0.44 m static clearance  0.43
+wall at 0.7: comes up to the wall ahead and turns, 1.0 m/s  seed 0 arrived  took  21.3 s path  10.2 m stood  0.4 s aside 0.08 m static clearance  0.41
+wall at 0.7: comes up to the wall ahead and turns, 1.0 m/s  seed 1 arrived  took  21.3 s path  10.2 m stood  0.5 s aside 0.09 m static clearance  0.43
+wall at 0.7: two of them come up to it                      seed 0 arrived  took  22.1 s path  10.2 m stood  0.4 s aside 0.09 m static clearance  0.41
+wall at 0.7: two of them come up to it                      seed 1 arrived  took  22.0 s path  10.2 m stood  0.5 s aside 0.09 m static clearance  0.43
+wall at 0.9: nobody                                         seed 0 arrived  took  21.3 s path  10.2 m stood  0.4 s aside 0.03 m static clearance  0.61
+wall at 0.9: same way 0.5 m/s beside                        seed 0 arrived  took  21.4 s path  10.3 m stood  0.4 s aside 0.26 m static clearance  0.61
+wall at 0.9: same way 0.5 m/s beside                        seed 1 arrived  took  21.8 s path  10.3 m stood  0.5 s aside 0.27 m static clearance  0.64
+wall at 0.9: same way 0.5 m/s 1.0 m behind                  seed 0 arrived  took  21.4 s path  10.2 m stood  0.4 s aside 0.10 m static clearance  0.61
+wall at 0.9: same way 0.5 m/s 1.0 m behind                  seed 1 arrived  took  21.4 s path  10.2 m stood  0.5 s aside 0.08 m static clearance  0.64
+wall at 0.9: opposite way 1.1 m/s                           seed 0 arrived  took  21.3 s path  10.2 m stood  0.4 s aside 0.10 m static clearance  0.61
+wall at 0.9: opposite way 1.1 m/s                           seed 1 arrived  took  21.3 s path  10.2 m stood  0.5 s aside 0.06 m static clearance  0.61
+wall at 0.9: opposite way 1.1 m/s, five of them             seed 0 arrived  took  21.3 s path  10.2 m stood  0.4 s aside 0.26 m static clearance  0.61
+wall at 0.9: opposite way 1.1 m/s, five of them             seed 1 arrived  took  21.3 s path  10.3 m stood  0.5 s aside 0.41 m static clearance  0.54
+wall at 0.9: comes up to the wall ahead and turns, 1.0 m/s  seed 0 arrived  took  21.2 s path  10.2 m stood  0.4 s aside 0.04 m static clearance  0.61
+wall at 0.9: comes up to the wall ahead and turns, 1.0 m/s  seed 1 arrived  took  21.2 s path  10.2 m stood  0.5 s aside 0.05 m static clearance  0.58
+wall at 0.9: two of them come up to it                      seed 0 arrived  took  22.0 s path  10.2 m stood  0.4 s aside 0.05 m static clearance  0.58
+wall at 0.9: two of them come up to it                      seed 1 arrived  took  21.7 s path  10.2 m stood  0.5 s aside 0.05 m static clearance  0.58
+
+===== Static clearance beside drops, unknown floor and walls while dodging people
+  seed 13: half width 0.90 person at 0.35 speed 1.22 angle -0.04: clearance 0.135 gap to the person -0.01 arrived 27.0
+drop: 20 runs, arrived 20, clearance min 0.085 p10 0.135 median 0.235; below 0: 0, below 0.03: 0; contacts with the person 1, gap p10 0.13; time median 22.1
+  seed 1: half width 0.83 person at 0.00 speed 1.15 angle 0.02: clearance -0.065 gap to the person 0.29 arrived 21.7
+  seed 5: half width 1.02 person at -0.16 speed 1.19 angle 0.04: clearance -0.065 gap to the person 0.15 arrived 21.7
+  seed 7: half width 0.88 person at -0.01 speed 0.92 angle -0.02: clearance -0.065 gap to the person 0.32 arrived 22.3
+  seed 10: half width 1.01 person at 0.27 speed 0.96 angle -0.03: clearance -0.115 gap to the person 0.31 arrived 22.1
+  seed 13: half width 0.90 person at 0.35 speed 1.22 angle -0.04: clearance -0.040 gap to the person 0.16 arrived 20.9
+  seed 16: half width 0.92 person at 0.06 speed 0.95 angle -0.04: clearance -0.085 gap to the person 0.41 arrived 21.8
+  seed 19: half width 0.88 person at -0.14 speed 1.05 angle 0.04: clearance 0.015 gap to the person 0.32 arrived 21.8
+unknown: 20 runs, arrived 20, clearance min -0.115 p10 -0.067 median 0.085; below 0: 6, below 0.03: 7; contacts with the person 0, gap p10 0.28; time median 21.6
+  seed 13: half width 0.90 person at 0.35 speed 1.22 angle -0.04: clearance 0.135 gap to the person -0.02 arrived 27.1
+wall: 20 runs, arrived 20, clearance min 0.085 p10 0.135 median 0.235; below 0: 0, below 0.03: 0; contacts with the person 1, gap p10 0.14; time median 22.1
+OLD
+  seed 7: half width 0.88 person at -0.01 speed 0.92 angle -0.02: clearance 0.535 gap to the person -0.29 arrived 26.3
+  seed 10: half width 1.01 person at 0.27 speed 0.96 angle -0.03: clearance 0.585 gap to the person -0.36 arrived 25.3
+  seed 13: half width 0.90 person at 0.35 speed 1.22 angle -0.04: clearance 0.385 gap to the person -0.23 arrived 23.5
+drop: 20 runs, arrived 20, clearance min 0.210 p10 0.258 median 0.425; below 0: 0, below 0.03: 0; contacts with the person 3, gap p10 -0.24; time median 20.8
+
+===== Doors with people near them, new and old version
+gap 0.8: nobody                                             seed 0 arrived  took  21.3 s path  10.2 m stood  0.4 s static  0.135 person   inf contacts 0
+gap 0.8: one crosses behind it, meets the robot             seed 0 arrived  took  21.6 s path  10.2 m stood  0.4 s static  0.135 person  1.10 contacts 0
+gap 0.8: one crosses behind it, meets the robot             seed 1 arrived  took  21.5 s path  10.2 m stood  0.5 s static  0.135 person  1.09 contacts 0
+gap 0.8: one crosses before it, meets the robot             seed 0 arrived  took  23.9 s path  10.3 m stood  0.6 s static  0.135 person  0.82 contacts 0
+gap 0.8: one crosses before it, meets the robot             seed 1 arrived  took  24.1 s path  10.3 m stood  0.5 s static  0.135 person  0.76 contacts 0
+gap 0.8: to and fro behind it, 1.2 m                        seed 0 arrived  took  24.1 s path  10.3 m stood  0.8 s static  0.114 person  0.48 contacts 0
+gap 0.8: to and fro behind it, 1.2 m                        seed 1 arrived  took  23.9 s path  10.3 m stood  0.7 s static  0.110 person  0.48 contacts 0
+gap 0.8: to and fro behind it, 2 m                          seed 0 arrived  took  23.0 s path  10.3 m stood  0.4 s static  0.110 person  0.33 contacts 0
+gap 0.8: to and fro behind it, 2 m                          seed 1 arrived  took  22.6 s path  10.3 m stood  0.5 s static  0.135 person  0.44 contacts 0
+gap 0.8: to and fro before it                               seed 0 arrived  took  23.5 s path  10.3 m stood  0.9 s static  0.110 person  0.38 contacts 0
+gap 0.8: to and fro before it                               seed 1 arrived  took  23.7 s path  10.3 m stood  0.9 s static  0.085 person  0.35 contacts 0
+gap 0.8: two of them behind it                              seed 0 arrived  took  23.7 s path  11.2 m stood  0.4 s static  0.110 person  0.14 contacts 0
+gap 0.8: two of them behind it                              seed 1 arrived  took  28.7 s path  11.2 m stood  1.6 s static  0.114 person  0.30 contacts 0
+gap 0.8: follows through the gap at 0.45 m/s, 1.5 m behind  seed 0 goto     took  63.8 s path  18.1 m stood 14.8 s static  0.065 person  0.52 contacts 0
+gap 0.8: follows through the gap at 0.45 m/s, 1.5 m behind  seed 1 arrived  took  21.6 s path  10.4 m stood  0.5 s static  0.065 person  0.82 contacts 0
+gap 1.0: nobody                                             seed 0 arrived  took  21.3 s path  10.2 m stood  0.4 s static  0.235 person   inf contacts 0
+gap 1.0: one crosses behind it, meets the robot             seed 0 arrived  took  21.6 s path  10.2 m stood  0.4 s static  0.210 person  1.12 contacts 0
+gap 1.0: one crosses behind it, meets the robot             seed 1 arrived  took  21.6 s path  10.2 m stood  0.5 s static  0.235 person  1.09 contacts 0
+gap 1.0: one crosses before it, meets the robot             seed 0 arrived  took  23.8 s path  10.3 m stood  0.6 s static  0.210 person  0.82 contacts 0
+gap 1.0: one crosses before it, meets the robot             seed 1 arrived  took  24.1 s path  10.3 m stood  0.5 s static  0.235 person  0.76 contacts 0
+gap 1.0: to and fro behind it, 1.2 m                        seed 0 arrived  took  24.0 s path  10.3 m stood  0.9 s static  0.213 person  0.50 contacts 0
+gap 1.0: to and fro behind it, 1.2 m                        seed 1 arrived  took  24.0 s path  10.4 m stood  1.2 s static  0.210 person  0.52 contacts 0
+gap 1.0: to and fro behind it, 2 m                          seed 0 arrived  took  22.9 s path  10.3 m stood  0.4 s static  0.235 person  0.37 contacts 0
+gap 1.0: to and fro behind it, 2 m                          seed 1 arrived  took  23.0 s path  10.3 m stood  0.5 s static  0.213 person  0.32 contacts 0
+gap 1.0: to and fro before it                               seed 0 arrived  took  23.5 s path  10.3 m stood  0.9 s static  0.197 person  0.39 contacts 0
+gap 1.0: to and fro before it                               seed 1 arrived  took  23.5 s path  10.3 m stood  0.9 s static  0.174 person  0.43 contacts 0
+gap 1.0: two of them behind it                              seed 0 arrived  took  34.5 s path  13.9 m stood  1.6 s static  0.110 person  0.16 contacts 0
+gap 1.0: two of them behind it                              seed 1 arrived  took  28.7 s path  11.3 m stood  1.4 s static  0.213 person  0.29 contacts 0
+gap 1.0: follows through the gap at 0.45 m/s, 1.5 m behind  seed 0 arrived  took  21.1 s path  10.4 m stood  0.4 s static  0.126 person  0.82 contacts 0
+gap 1.0: follows through the gap at 0.45 m/s, 1.5 m behind  seed 1 arrived  took  21.0 s path  10.3 m stood  0.5 s static  0.164 person  0.82 contacts 0
+OLD
+gap 0.8: nobody                                             seed 0 arrived  took  21.3 s path  10.2 m stood  0.4 s static  0.110 person   inf contacts 0
+gap 0.8: one crosses behind it, meets the robot             seed 0 arrived  took  21.5 s path  10.2 m stood  0.4 s static  0.135 person  1.11 contacts 0
+gap 0.8: one crosses before it, meets the robot             seed 0 arrived  took  23.4 s path  10.3 m stood  0.4 s static  0.114 person  0.83 contacts 0
+gap 0.8: to and fro behind it, 1.2 m                        seed 0 arrived  took  23.2 s path  10.3 m stood  0.6 s static  0.135 person  0.24 contacts 0
+gap 0.8: to and fro behind it, 2 m                          seed 0 arrived  took  21.9 s path  10.2 m stood  0.4 s static  0.110 person  0.60 contacts 0
+gap 0.8: to and fro before it                               seed 0 arrived  took  22.9 s path  10.3 m stood  0.8 s static  0.110 person  0.59 contacts 0
+gap 0.8: two of them behind it                              seed 0 arrived  took  28.2 s path  10.6 m stood  3.3 s static  0.110 person -0.06 contacts 1
+gap 0.8: follows through the gap at 0.45 m/s, 1.5 m behind  seed 0 arrived  took  21.0 s path  10.2 m stood  0.4 s static  0.110 person  0.82 contacts 0
+gap 1.0: nobody                                             seed 0 arrived  took  21.3 s path  10.2 m stood  0.4 s static  0.235 person   inf contacts 0
+gap 1.0: one crosses behind it, meets the robot             seed 0 arrived  took  21.6 s path  10.2 m stood  0.4 s static  0.210 person  1.20 contacts 0
+gap 1.0: one crosses before it, meets the robot             seed 0 arrived  took  23.4 s path  10.3 m stood  0.4 s static  0.210 person  0.83 contacts 0
+gap 1.0: to and fro behind it, 1.2 m                        seed 0 arrived  took  23.3 s path  10.3 m stood  0.9 s static  0.188 person  0.28 contacts 0
+gap 1.0: to and fro behind it, 2 m                          seed 0 arrived  took  21.9 s path  10.2 m stood  0.4 s static  0.235 person  0.60 contacts 0
+gap 1.0: to and fro before it                               seed 0 arrived  took  22.9 s path  10.3 m stood  0.8 s static  0.235 person  0.59 contacts 0
+gap 1.0: two of them behind it                              seed 0 arrived  took  28.2 s path  10.6 m stood  3.4 s static  0.210 person -0.05 contacts 1
+gap 1.0: follows through the gap at 0.45 m/s, 1.5 m behind  seed 0 arrived  took  21.0 s path  10.2 m stood  0.4 s static  0.235 person  0.82 contacts 0
+
+===== Trace the run at the door that did not finish
+{'mode': 'recovery', 'took': 83.8, 'path_m': 19.39, 'stood': 24.8, 'aside': 1.25, 'gap_m': 0.523}
+t   0.1 robot  0.00 -0.00 yaw  0.00 | cmd  0.50  0.00  0.00 lim 0.50 | he -1.50  0.00 dist 1.50 | goto 
+t   1.1 robot  0.04  0.01 yaw -0.00 | cmd  0.50  0.00 -0.04 lim 0.50 | he -1.38  0.00 dist 1.42 | goto 
+t   2.1 robot  0.43 -0.01 yaw -0.01 | cmd  0.50 -0.31 -0.05 lim 0.50 | he -0.93  0.00 dist 1.36 | goto 
+t   3.1 robot  0.92 -0.22 yaw  0.04 | cmd  0.51 -0.02  0.04 lim 0.50 | he -0.48  0.00 dist 1.42 | goto 
+t   4.1 robot  1.42 -0.30 yaw  0.04 | cmd  0.51 -0.02 -0.00 lim 0.50 | he -0.03  0.00 dist 1.48 | goto 
+t   5.1 robot  1.92 -0.28 yaw  0.05 | cmd  0.51 -0.10  0.00 lim 0.50 | he  0.42  0.00 dist 1.52 | goto 
+t   6.1 robot  2.42 -0.37 yaw  0.11 | cmd  0.51 -0.33  0.04 lim 0.50 | he  0.87  0.00 dist 1.60 | goto 
+t   7.1 robot  2.93 -0.46 yaw  0.10 | cmd  0.51 -0.03  0.11 lim 0.50 | he  1.32  0.00 dist 1.68 | goto 
+t   8.1 robot  3.44 -0.48 yaw  0.28 | cmd  0.51 -0.33  0.34 lim 0.50 | he  1.77  0.00 dist 1.74 | goto 
+t   9.1 robot  3.93 -0.48 yaw  0.55 | cmd  0.38 -0.12  0.03 lim 0.50 | he  2.22  0.00 dist 1.78 | goto 
+t  10.1 robot  4.26 -0.35 yaw  0.46 | cmd  0.38  0.05 -0.17 lim 0.50 | he  2.67  0.00 dist 1.63 | goto 
+t  11.1 robot  4.52 -0.24 yaw  0.35 | cmd  0.13  0.28 -0.25 lim 0.50 | he  3.12  0.00 dist 1.42 | goto 
+t  12.1 robot  4.74 -0.13 yaw  0.19 | cmd  0.32  0.08 -0.10 lim 0.50 | he  3.57  0.00 dist 1.18 | goto 
+t  13.1 robot  5.08 -0.04 yaw  0.12 | cmd  0.51 -0.00 -0.04 lim 0.50 | he  4.02  0.00 dist 1.07 | goto 
+t  14.1 robot  5.54 -0.02 yaw  0.06 | cmd  0.51 -0.31 -0.10 lim 0.50 | he  4.47  0.00 dist 1.08 | goto 
+t  15.1 robot  6.05 -0.23 yaw -0.00 | cmd  0.51 -0.02 -0.04 lim 0.50 | he  4.92  0.00 dist 1.15 | goto 
+t  16.1 robot  6.55 -0.37 yaw -0.03 | cmd  0.51 -0.10 -0.00 lim 0.50 | he  5.37  0.00 dist 1.24 | goto 
+t  17.1 robot  7.05 -0.42 yaw  0.04 | cmd  0.51 -0.33 -0.05 lim 0.50 | he  5.82  0.00 dist 1.30 | goto 
+t  18.1 robot  7.55 -0.51 yaw  0.10 | cmd  0.51 -0.12  0.10 lim 0.50 | he  6.27  0.00 dist 1.38 | goto 
+t  19.1 robot  8.07 -0.57 yaw  0.22 | cmd  0.51 -0.11  0.10 lim 0.50 | he  6.72  0.00 dist 1.46 | goto 
+t  20.1 robot  8.59 -0.58 yaw  0.36 | cmd  0.51 -0.33  0.25 lim 0.50 | he  7.17  0.00 dist 1.53 | goto 
+t  21.1 robot  9.08 -0.55 yaw  0.47 | cmd  0.38 -0.34 -0.05 lim 0.50 | he  7.62  0.00 dist 1.57 | goto 
+t  22.1 robot  9.47 -0.55 yaw  0.60 | cmd  0.19 -0.35  0.09 lim 0.45 | he  8.07  0.00 dist 1.51 | goto 
+t  23.1 robot  9.82 -0.58 yaw  0.71 | cmd  0.19 -0.35  0.10 lim 0.37 | he  8.52  0.00 dist 1.43 | goto 
+t  24.1 robot 10.18 -0.61 yaw  0.60 | cmd  0.32 -0.35 -0.46 lim 0.39 | he  8.97  0.00 dist 1.36 | goto 
+t  25.1 robot 10.56 -0.63 yaw  0.18 | cmd  0.38 -0.06 -0.55 lim 0.50 | he  9.42  0.00 dist 1.30 | goto 
+t  26.1 robot 10.96 -0.64 yaw  0.08 | cmd  0.45 -0.05 -0.00 lim 0.50 | he  9.87  0.00 dist 1.27 | goto 
+t  27.1 robot 11.44 -0.69 yaw -0.13 | cmd  0.45 -0.04  0.12 lim 0.50 | he 10.32  0.00 dist 1.32 | goto 
+t  28.1 robot 11.87 -0.76 yaw -0.02 | cmd  0.45 -0.02  0.09 lim 0.50 | he 10.77  0.00 dist 1.34 | goto 
+t  29.1 robot 12.32 -0.76 yaw  0.03 | cmd  0.45 -0.02  0.10 lim 0.50 | he 11.22  0.00 dist 1.34 | goto 
+t  30.1 robot 12.77 -0.73 yaw  0.03 | cmd  0.51  0.28 -0.04 lim 0.50 | he 11.67  0.00 dist 1.33 | goto 
+t  31.1 robot 13.23 -0.66 yaw  0.02 | cmd  0.45 -0.00  0.04 lim 0.50 | he 12.12  0.00 dist 1.29 | goto 
+t  32.1 robot 13.66 -0.67 yaw -0.00 | cmd  0.45  0.00 -0.04 lim 0.50 | he 12.57  0.00 dist 1.28 | goto 
+t  33.1 robot 14.11 -0.66 yaw  0.03 | cmd  0.45 -0.00 -0.01 lim 0.50 | he 13.02  0.00 dist 1.27 | goto 
+t  34.1 robot 14.55 -0.66 yaw -0.04 | cmd  0.51 -0.31 -0.60 lim 0.50 | he 13.47  0.00 dist 1.27 | goto 
+t  35.1 robot 14.94 -0.90 yaw -0.53 | cmd  0.45 -0.10 -0.55 lim 0.50 | he 13.92  0.00 dist 1.36 | goto 
+t  36.1 robot 15.14 -1.19 yaw -1.12 | cmd  0.01 -0.01 -0.55 lim 0.50 | he 14.37  0.00 dist 1.42 | goto 
+t  37.1 robot 15.15 -1.24 yaw -1.72 | cmd  0.01 -0.01 -0.55 lim 0.50 | he 14.82  0.00 dist 1.29 | goto 
+t  38.1 robot 15.15 -1.26 yaw -2.32 | cmd  0.01 -0.01 -0.55 lim 0.50 | he 15.27  0.00 dist 1.26 | goto 
+t  39.1 robot 15.13 -1.25 yaw -2.92 | cmd  0.00 -0.01 -0.55 lim 0.50 | he 15.72  0.00 dist 1.38 | goto 
+t  40.1 robot 15.13 -1.23 yaw -3.51 | cmd  0.00 -0.00 -0.55 lim 0.50 | he 16.17  0.00 dist 1.61 | goto 
+t  41.1 robot 15.13 -1.23 yaw -4.11 | cmd  0.00 -0.01 -0.55 lim 0.50 | he 16.62  0.00 dist 1.93 | goto 
+t  42.1 robot 15.12 -1.23 yaw -4.71 | cmd  0.00 -0.01 -0.56 lim 0.50 | he 17.07  0.00 dist 2.31 | goto 
+t  43.1 robot 15.13 -1.23 yaw -5.31 | cmd  0.00 -0.00 -0.56 lim 0.50 | he 17.52  0.00 dist 2.69 | goto 
+t  44.1 robot 15.14 -1.24 yaw -5.91 | cmd  0.00  0.00 -0.56 lim 0.50 | he 17.97  0.00 dist 3.09 | goto 
+t  45.1 robot 15.13 -1.23 yaw -6.51 | cmd  0.00 -0.00 -0.56 lim 0.50 | he 18.42  0.00 dist 3.51 | goto 
+t  46.1 robot 15.14 -1.22 yaw -7.11 | cmd  0.00 -0.01 -0.56 lim 0.50 | he 18.87  0.00 dist 3.92 | goto 
+t  47.1 robot 15.14 -1.23 yaw -7.71 | cmd  0.00 -0.00 -0.56 lim 0.50 | he 19.32  0.00 dist 4.36 | goto 
+t  48.1 robot 15.12 -1.23 yaw -8.31 | cmd  0.00  0.00 -0.56 lim 0.50 | he 19.77  0.00 dist 4.81 | goto 
+t  49.1 robot 15.13 -1.23 yaw -8.71 | cmd  0.00 -0.00  0.60 lim 0.00 | he 20.22  0.00 dist 5.23 | recovery turning to update the map
+t  50.1 robot 15.14 -1.24 yaw -8.26 | cmd  0.00 -0.00  0.32 lim 0.00 | he 20.67  0.00 dist 5.66 | recovery turning to update the map
+t  51.1 robot 15.13 -1.23 yaw -7.99 | cmd  0.00  0.00  0.24 lim 0.50 | he 21.12  0.00 dist 6.11 | goto 
+t  52.1 robot 15.12 -1.24 yaw -7.74 | cmd  0.00  0.00  0.24 lim 0.50 | he 21.57  0.00 dist 6.57 | goto 
+t  53.1 robot 15.13 -1.23 yaw -7.48 | cmd  0.00 -0.00  0.24 lim 0.50 | he 22.02  0.00 dist 7.00 | goto 
+t  54.1 robot 15.14 -1.23 yaw -7.22 | cmd  0.00 -0.00  0.24 lim 0.50 | he 22.47  0.00 dist 7.43 | goto 
+t  55.1 robot 15.13 -1.23 yaw -6.96 | cmd  0.00  0.00  0.24 lim 0.50 | he 22.92  0.00 dist 7.88 | goto 
+t  56.1 robot 15.13 -1.25 yaw -6.70 | cmd  0.00  0.00  0.24 lim 0.50 | he 23.37  0.00 dist 8.34 | goto 
+t  57.1 robot 15.13 -1.24 yaw -6.44 | cmd  0.00 -0.00  0.24 lim 0.50 | he 23.82  0.00 dist 8.78 | goto 
+t  58.1 robot 15.14 -1.22 yaw -6.67 | cmd  0.00 -0.00 -0.33 lim 0.00 | he 24.27  0.00 dist 9.21 | recovery turning to update the map
+t  59.1 robot 15.13 -1.23 yaw -6.99 | cmd  0.00  0.00 -0.24 lim 0.00 | he 24.72  0.00 dist 9.66 | recovery turning to update the map
+t  60.1 robot 15.12 -1.24 yaw -7.21 | cmd  0.00  0.00 -0.16 lim 0.50 | he 25.17  0.00 dist 10.12 | goto 
+t  61.1 robot 15.13 -1.24 yaw -7.39 | cmd  0.00 -0.00 -0.16 lim 0.50 | he 25.62  0.00 dist 10.56 | goto 
+t  62.1 robot 15.14 -1.23 yaw -7.56 | cmd  0.00 -0.00 -0.16 lim 0.50 | he 26.07  0.00 dist 10.99 | goto 
+t  63.1 robot 15.13 -1.23 yaw -7.74 | cmd  0.00  0.00 -0.16 lim 0.50 | he 26.52  0.00 dist 11.45 | goto 
+t  64.1 robot 15.12 -1.23 yaw -7.91 | cmd  0.00  0.00 -0.16 lim 0.50 | he 26.97  0.00 dist 11.91 | goto 
+t  65.1 robot 15.13 -1.24 yaw -8.09 | cmd  0.00 -0.00 -0.16 lim 0.50 | he 27.42  0.00 dist 12.35 | goto 
+t  66.1 robot 15.14 -1.24 yaw -8.29 | cmd  0.00 -0.00 -0.45 lim 0.00 | he 27.87  0.00 dist 12.78 | recovery turning to update the map
+t  67.1 robot 15.13 -1.24 yaw -8.70 | cmd  0.00  0.00 -0.33 lim 0.00 | he 28.32  0.00 dist 13.24 | recovery turning to update the map
+t  68.1 robot 15.13 -1.22 yaw -8.98 | cmd  0.00  0.00 -0.16 lim 0.00 | he 28.77  0.00 dist 13.70 | recovery turning to update the map
+t  69.1 robot 15.13 -1.23 yaw -9.16 | cmd  0.00 -0.00 -0.16 lim 0.50 | he 29.22  0.00 dist 14.14 | goto 
+t  70.1 robot 15.13 -1.25 yaw -9.34 | cmd  0.00 -0.00 -0.16 lim 0.50 | he 29.67  0.00 dist 14.59 | goto 
+t  71.1 robot 15.13 -1.24 yaw -9.52 | cmd  0.00  0.00 -0.16 lim 0.50 | he 30.12  0.00 dist 15.04 | goto 
+t  72.1 robot 15.13 -1.22 yaw -9.69 | cmd  0.00  0.00 -0.16 lim 0.50 | he 30.57  0.00 dist 15.48 | goto 
+t  73.1 robot 15.13 -1.23 yaw -9.87 | cmd  0.00 -0.00 -0.16 lim 0.50 | he 31.02  0.00 dist 15.93 | goto 
+t  74.1 robot 15.12 -1.25 yaw -10.05 | cmd  0.00 -0.00 -0.16 lim 0.50 | he 31.47  0.00 dist 16.39 | goto 
+t  75.1 robot 15.13 -1.24 yaw -9.86 | cmd  0.00  0.00  0.33 lim 0.00 | he 31.92  0.00 dist 16.83 | recovery turning to update the map
+t  76.1 robot 15.13 -1.22 yaw -9.52 | cmd  0.00  0.00  0.24 lim 0.00 | he 32.37  0.00 dist 17.28 | recovery turning to update the map
+t  77.1 robot 15.13 -1.23 yaw -9.26 | cmd  0.00 -0.00  0.24 lim 0.50 | he 32.82  0.00 dist 17.73 | goto 
+t  78.1 robot 15.14 -1.25 yaw -9.00 | cmd  0.00 -0.00  0.24 lim 0.50 | he 33.27  0.00 dist 18.17 | goto 
+t  79.1 robot 15.13 -1.24 yaw -8.74 | cmd  0.00  0.00  0.24 lim 0.50 | he 33.72  0.00 dist 18.63 | goto 
+t  80.1 robot 15.12 -1.23 yaw -8.48 | cmd  0.00  0.00  0.24 lim 0.50 | he 34.17  0.00 dist 19.09 | goto 
+t  81.1 robot 15.13 -1.23 yaw -8.22 | cmd  0.00 -0.00  0.24 lim 0.50 | he 34.62  0.00 dist 19.53 | goto 
+t  82.1 robot 15.14 -1.24 yaw -7.96 | cmd  0.00 -0.00  0.24 lim 0.50 | he 35.07  0.00 dist 19.96 | goto 
+t  83.1 robot 15.13 -1.23 yaw -7.68 | cmd  0.00  0.00  0.45 lim 0.00 | he 35.52  0.00 dist 20.42 | recovery turning to update the map
+t  84.1 robot 15.12 -1.24 yaw -7.26 | cmd  0.00  0.00  0.33 lim 0.00 | he 35.97  0.00 dist 20.88 | recovery turning to update the map
+
+===== Look into the spinning robot after the person has left
+pose [15.13 -1.23 -0.68] vel [ 0.   -0.05  0.26] people 1 limit 0.5 distance 1000000000.0 told [ 2.37201770e-05 -4.45622423e-03  2.41143898e-01] decided [0.         0.         0.26204082] 6.200000000000003 cmd [0.         0.         0.26204082] creep [-2.29483901e-05  2.53956940e-03  2.08484380e-02]
+candidates 624 admissible 624
+vx vy wz score goal heading clear miss minclear risk dyn trapped
+[ 0.     0.     0.262  0.004  0.004  0.     0.     0.     0.466  0.
+  0.    -1.   ]
+[ 0.     0.     0.176  0.011  0.004  0.     0.     0.     0.466  0.
+  0.    -1.   ]
+[ 0.     0.     0.361  0.013  0.004  0.     0.     0.     0.465  0.
+  0.    -1.   ]
+[ 0.     0.     0.104  0.018  0.003  0.     0.     0.     0.467  0.
+  0.    -1.   ]
+[ 0.     0.     0.045  0.023  0.003  0.     0.     0.     0.472  0.
+  0.    -1.   ]
+[ 0.     0.     0.474  0.024  0.005  0.     0.     0.     0.465  0.
+  0.    -1.   ]
+[ 0.     0.     0.     0.028  0.004  0.     0.     0.     0.473  0.
+  0.    -1.   ]
+[ 0.     0.    -0.045  0.03   0.003  0.     0.     0.     0.474  0.
+  0.    -1.   ]
+best that walk
+[ 0.31   0.    -0.6    1.638  0.603  1.817  0.003  0.     0.416  0.
+  0.    -1.   ]
+[ 0.31   0.    -0.474  1.684  0.626  1.864  0.017  0.     0.386  0.
+  0.    -1.   ]
+[ 0.31   0.08  -0.6    1.724  0.643  1.654  0.042  0.     0.364  0.
+  0.    -1.   ]
+[ 0.373  0.    -0.6    1.75   0.713  1.792  0.009  0.     0.396  0.
+  0.    -1.   ]
+[ 0.31   0.    -0.361  1.764  0.661  1.882  0.074  0.     0.324  0.
+  0.    -1.   ]
+route (15, array([15.13, -1.24]), array([10.38, -0.32]), array([10.,  0.]))
+field at robot rows: finite share 0.6125 (160, 160)
+
+===== Follower in the full simulation with the real tracker
+    def cut(self, kind: str) -> bool:
+        """Whether this stream between robot and software is interrupted, alone or with the adapter that carries all of them."""
+        more = self._learning if kind in ("lidar_loss", "imu_loss") else 0.0
+        return any(f.start <= self.robot.t < f.start + f.duration + (more if f.kind == "adapter_restart" else 0.0)
+                   for f in self.run_cfg.faults if f.kind in (kind, "adapter_restart"))
+
+    # ---- sensors ------------------------------------------------------------------------------
+    def _lidar(self) -> None:
+        t = self.robot.t
+        if t < 0.15 or self.cut("lidar_loss"):
+            return
+        for k, i in enumerate(self.walker_ids):
+            w = self.world.walkers[k]
+            self.scene.move(i, np.array([*w.position(), w.height / 2], np.float32))
+        scan = self.lidar.scan(self.scene, self.history, t, self._self_cast if self.run_cfg.self_hits else None)
+        if thin := self.fault("lidar_thin"):
+            block = (scan.rel_time * (self.lidar.points / self.lidar.period / 96)).astype(int)
+{'mode': 'arrived', 'time_s': 32.1, 'path_m': 12.05, 'collisions': [], 'fallen': False, 'min_pedestrian_gap_m': 0.84, 'goal_distance_m': 0.247} 23 s of computing
+t   5.7 robot  0.01 -0.04 yaw -0.02 | he -1.21 -0.00 dist 1.23 | cmd  0.50  0.00 -0.05 goto, 0 people
+t   7.8 robot  0.50 -0.11 yaw -0.03 | he -0.99 -0.01 dist 1.50 | cmd  0.51  0.01  0.17 goto, 0 people
+t   9.9 robot  1.52 -0.42 yaw -0.07 | he  0.22 -0.11 dist 1.33 | cmd  0.52 -0.32  0.01 goto, 1 people
+t  12.0 robot  2.47 -1.05 yaw -0.20 | he  1.33 -0.46 dist 1.28 | cmd  0.52 -0.12 -0.01 goto, 1 people
+t  14.1 robot  3.36 -1.56 yaw -0.19 | he  2.25 -0.94 dist 1.27 | cmd  0.53 -0.33  0.26 goto, 1 people
+t  16.2 robot  4.30 -2.00 yaw -0.16 | he  3.14 -1.43 dist 1.30 | cmd  0.53 -0.33  0.06 goto, 1 people
+t  18.3 robot  5.27 -2.59 yaw -0.08 | he  4.15 -1.96 dist 1.29 | cmd  0.46 -0.11  0.18 goto, 1 people
+t  20.4 robot  6.14 -2.61 yaw  0.12 | he  5.00 -2.38 dist 1.17 | cmd  0.46  0.31 -0.07 goto, 1 people
+t  22.5 robot  6.75 -2.11 yaw  0.21 | he  5.63 -2.43 dist 1.17 | cmd  0.25  0.10  0.05 goto, 1 people
+t  24.6 robot  7.40 -1.83 yaw  0.39 | he  6.10 -2.29 dist 1.38 | cmd  0.51  0.03  0.06 goto, 0 people
+t  26.7 robot  8.28 -1.34 yaw  0.50 | he  7.09 -1.90 dist 1.32 | cmd  0.51 -0.06  0.13 goto, 1 people
+t  28.8 robot  9.15 -0.77 yaw  0.69 | he  8.04 -1.43 dist 1.29 | cmd  0.52 -0.07  0.12 goto, 1 people
+t  30.9 robot  9.93 -0.31 yaw  0.82 | he  8.85 -0.94 dist 1.24 | cmd  0.00  0.00  0.00 arrived, 1 people
+
+===== NOTE
+You've hit your 5-hour limit · resets 9:50pm (UTC)

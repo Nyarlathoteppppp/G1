@@ -1,0 +1,77 @@
+{
+    "camera_info": {
+        "D": [
+            -0.06500657463932444,
+            0.0331724401464621,
+            0.0002780243674173525,
+            -0.0002130544788201019
+        ],
+        "K": [
+            1066.992160463982,
+            0.0,
+            964.8906181241582,
+            0.0,
+            1066.617034517532,
+            527.1921430815046,
+            0.0,
+            0.0,
+            1.0
+        ],
+        "P": [
+            1066.992160463982,
+            0.0,
+            964.8906181241582,
+            0.0,
+            0.0,
+            1066.617034517532,
+            527.1921430815046,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0
+        ],
+        "R": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0
+        ],
+        "binning_x": 0,
+        "binning_y": 0,
+        "distortion_model": "radtan",
+        "frame_id": "zed2i_left",
+        "height": 1080,
+        "roi": {
+            "do_rectify": false,
+            "height": 0,
+            "width": 0,
+            "x_offset": 0,
+            "y_offset": 0
+        },
+        "width": 1920
+    },
+    "description": "15Hz - 1920x1080 - Stereolabs Zed2i left (Color, 4MP, mounted up-side-down / we flipped the naming of the left and right camera w.r.t. ZED2i driver)",
+    "frame_id": "zed2i_left",
+    "topic": "zed2i_left_images",
+    "transform": {
+        "base_frame_id": "box_base",
+        "child_frame_id": "zed2i_left",
+        "rotation": {
+            "w": 0.5376457335765262,
+            "x": -0.4560279507472064,
+            "y": -0.45330473617163086,
+            "z": -0.5454267957009725
+        },
+        "translation": {
+            "x": 0.10794130666130296,
+            "y": -0.07812765789668064,
+            "z": -0.3950964183927077
+        }
+    }
+}

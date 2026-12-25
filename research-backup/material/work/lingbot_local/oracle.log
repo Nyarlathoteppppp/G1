@@ -1,0 +1,5 @@
+none 0.7 {'success': True, 'time_s': 36.2, 'path_m': 12.94, 'min_clearance_m': 0.374, 'collisions': []} sent None {'none': 293} mean weight 0.0
+observation 0.7 {'success': True, 'time_s': 37.1, 'path_m': 12.99, 'min_clearance_m': 0.382, 'collisions': []} sent 39 {'none': 8, 'ok': 286, 'blocked': 5, 'consumed': 3} mean weight 0.271
+observation 1.2 {'success': True, 'time_s': 36.6, 'path_m': 12.96, 'min_clearance_m': 0.362, 'collisions': []} sent 24 {'none': 13, 'ok': 88, 'expired': 196} mean weight 0.061
+delivery 0.7 {'success': True, 'time_s': 36.6, 'path_m': 12.98, 'min_clearance_m': 0.373, 'collisions': []} sent 38 {'none': 8, 'ok': 289} mean weight 0.626
+delivery 1.2 {'success': True, 'time_s': 37.0, 'path_m': 12.94, 'min_clearance_m': 0.358, 'collisions': []} sent 25 {'none': 13, 'ok': 274, 'blocked': 14} mean weight 0.48

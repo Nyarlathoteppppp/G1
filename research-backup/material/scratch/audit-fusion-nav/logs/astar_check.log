@@ -1,0 +1,8 @@
+B1 A* vs brute force lexicographic (steps, max-min clearance): solvable 624, unsolvable 2376, mismatches 0
+B2 clearance vs exact centre-to-rectangle distance: cells 27620, max abs diff 1.421e-14 mm
+B3 empty 10x10 m floor, radius 300 mm: manhattan length vs euclid, 90-degree turns
+   (20, 20)->(20, 180): path 8.00 m, straight 8.00 m, ratio 1.000, turns 0, 1 ms
+   (20, 20)->(100, 180): path 12.00 m, straight 8.94 m, ratio 1.342, turns 2, 35 ms
+   (20, 20)->(180, 180): path 16.00 m, straight 11.31 m, ratio 1.414, turns 3, 89 ms
+B4 radius 150 mm: steps 112, min clearance 175 mm, passes narrow gap True
+   roomy detour: steps 144, min clearance 175 mm

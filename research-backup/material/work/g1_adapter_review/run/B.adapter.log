@@ -1,0 +1,9 @@
+cyclonedds 0.10.5, domain 82, interface lo, motion possible for mock
+1798043269.838115 [82]     python: selected interface "lo" is not multicast-capable: disabling multicast
+[2677.573] shadow: no_command, start_latched
+[2677.623] shadow: supervisor_not_active
+[2680.643] LIVE: all conditions met
+[2685.709] shadow: robot_state_stale, fsm_unknown, remote_offline
+[2685.721] LIVE: all conditions met
+[2691.845] shadow: command_stale
+{"counts": {"imu": 2986, "imu_not_forwarded": 200, "imu_lost": 0, "scan": 148, "points_dropped": 29600, "scan_not_forwarded": 10, "low_state": 740, "sport_state": 299, "scan_lost": 13}, "errors": {}, "commands": 246, "rejected": 61, "sent": 151, "rpc_failures": 0, "loop_ms_max": 24.67, "stream_skew_ms": 16.73, "drift_ppm": -29.9}

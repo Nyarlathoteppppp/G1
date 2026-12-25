@@ -1,0 +1,56 @@
+/home/user/G1/realtime/vision/export_onnx.py:146: DeprecationWarning: You are using the legacy TorchScript-based ONNX export. Starting in PyTorch 2.9, the new torch.export-based ONNX exporter will be the default. To switch now, set dynamo=True in torch.onnx.export. This new exporter supports features like exporting LLMs with DynamicCache. We encourage you to try it and share feedback to help improve the experience. Learn more about the new export logic: https://pytorch.org/docs/stable/onnx_dynamo.html. For exporting control flow: https://pytorch.org/tutorials/beginner/onnx/export_control_flow_model_to_onnx_tutorial.html.
+  torch.onnx.export(vision, (torch.zeros(tokens * 4, 1536, dtype=dtype),), str(files["vision"]), input_names=["pixel_values"],
+/home/user/G1/realtime/vision/export_onnx.py:150: DeprecationWarning: You are using the legacy TorchScript-based ONNX export. Starting in PyTorch 2.9, the new torch.export-based ONNX exporter will be the default. To switch now, set dynamo=True in torch.onnx.export. This new exporter supports features like exporting LLMs with DynamicCache. We encourage you to try it and share feedback to help improve the experience. Learn more about the new export logic: https://pytorch.org/docs/stable/onnx_dynamo.html. For exporting control flow: https://pytorch.org/tutorials/beginner/onnx/export_control_flow_model_to_onnx_tutorial.html.
+  torch.onnx.export(head, (route, torch.zeros(1, n, VISION_WIDTH), torch.zeros(1, n, 6), torch.zeros(1, n, dtype=torch.bool)),
+[0;93m2026-12-23 18:25:26.845382560 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt'[m
+[0;93m2026-12-23 18:25:26.846112195 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_3'[m
+[0;93m2026-12-23 18:25:26.846538470 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_6'[m
+[0;93m2026-12-23 18:25:26.846969346 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_9'[m
+[0;93m2026-12-23 18:25:26.847345164 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_12'[m
+[0;93m2026-12-23 18:25:26.847804606 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_15'[m
+[0;93m2026-12-23 18:25:26.848161379 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_18'[m
+[0;93m2026-12-23 18:25:26.848569093 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_21'[m
+[0;93m2026-12-23 18:25:26.848943932 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_24'[m
+[0;93m2026-12-23 18:25:26.849299384 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_27'[m
+[0;93m2026-12-23 18:25:26.849734411 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_30'[m
+[0;93m2026-12-23 18:25:26.850066929 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_33'[m
+[0;93m2026-12-23 18:25:26.850408080 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_36'[m
+[0;93m2026-12-23 18:25:26.850930481 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_39'[m
+[0;93m2026-12-23 18:25:26.851311514 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_42'[m
+[0;93m2026-12-23 18:25:26.851758892 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_45'[m
+[0;93m2026-12-23 18:25:26.852135618 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_48'[m
+[0;93m2026-12-23 18:25:26.852572913 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_51'[m
+[0;93m2026-12-23 18:25:26.852925878 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_54'[m
+[0;93m2026-12-23 18:25:26.853260924 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_57'[m
+[0;93m2026-12-23 18:25:26.853675855 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_60'[m
+[0;93m2026-12-23 18:25:26.854030380 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_63'[m
+[0;93m2026-12-23 18:25:26.854382437 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_66'[m
+[0;93m2026-12-23 18:25:26.854821764 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_69'[m
+[0;93m2026-12-23 18:25:26.884695820 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_69'[m
+[0;93m2026-12-23 18:25:26.884753470 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_66'[m
+[0;93m2026-12-23 18:25:26.884763456 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_63'[m
+[0;93m2026-12-23 18:25:26.884772203 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_60'[m
+[0;93m2026-12-23 18:25:26.884781130 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_57'[m
+[0;93m2026-12-23 18:25:26.884789687 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_54'[m
+[0;93m2026-12-23 18:25:26.884797840 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_51'[m
+[0;93m2026-12-23 18:25:26.884806181 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_48'[m
+[0;93m2026-12-23 18:25:26.884814968 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_45'[m
+[0;93m2026-12-23 18:25:26.884822883 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_42'[m
+[0;93m2026-12-23 18:25:26.884831810 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_39'[m
+[0;93m2026-12-23 18:25:26.884839976 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_36'[m
+[0;93m2026-12-23 18:25:26.884848569 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_33'[m
+[0;93m2026-12-23 18:25:26.884857776 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_30'[m
+[0;93m2026-12-23 18:25:26.884867036 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_27'[m
+[0;93m2026-12-23 18:25:26.884875875 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_24'[m
+[0;93m2026-12-23 18:25:26.884898770 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_21'[m
+[0;93m2026-12-23 18:25:26.884907454 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_18'[m
+[0;93m2026-12-23 18:25:26.884915521 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_15'[m
+[0;93m2026-12-23 18:25:26.884923756 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_12'[m
+[0;93m2026-12-23 18:25:26.884932235 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_9'[m
+[0;93m2026-12-23 18:25:26.884940145 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_6'[m
+[0;93m2026-12-23 18:25:26.884947582 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt_3'[m
+[0;93m2026-12-23 18:25:26.884955950 [W:onnxruntime:, constant_folding.cc:589 ApplyImpl] Could not find a CPU kernel and hence can't constant fold Sqrt node '/Sqrt'[m
+vision: /home/user/work/lingbot_local/onnx/vision_640x480_fp16.onnx 665.6 MB
+head: /home/user/work/lingbot_local/onnx/head_6x300_fp32.onnx 37.1 MB
+exported in 18.3 s
+{'feature_relative_rms': 0.056051600724458694, 'waypoint_max_m': 0.002824996830895543, 'waypoint_rms_m': 0.0016783374594524503, 'same_actions': True, 'arrival_logit_max': 0.015006065368652344}

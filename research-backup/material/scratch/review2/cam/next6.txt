@@ -1,0 +1,29 @@
+[hands 8 %] 22.4: camera 0 (d435i_factory): the images do not fit the LiDAR points at all (large knock, clock step or dirty lens)
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/952302915169/scratchpad/review2/cam/why_lost.py", line 15, in <module>
+    runpy.run_path("/tmp/claude-0/s/952302915169/scratchpad/review2/cam/arm.py", run_name="__main__")
+  File "<frozen runpy>", line 286, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "/tmp/claude-0/s/952302915169/scratchpad/review2/cam/arm.py", line 88, in <module>
+    cv2.imwrite("/tmp/claude-0/s/952302915169/scratchpad/review2/cam/arm_views_%s_%d.png" % (a.camera, len(cases)), np.hstack([first[c.name] for c in cases if c.name in first]))
+                                                                                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/venvs/rt/lib/python3.12/site-packages/numpy/_core/shape_base.py", line 365, in hstack
+    return _nx.concatenate(arrs, 1, dtype=dtype, casting=casting)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: need at least one array to concatenate
+[grey arms 15 %] 39.2: camera 0 (forward): the images do not fit the LiDAR points at all (large knock, clock step or dirty lens)
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/952302915169/scratchpad/review2/cam/why_lost.py", line 15, in <module>
+    runpy.run_path("/tmp/claude-0/s/952302915169/scratchpad/review2/cam/arm.py", run_name="__main__")
+  File "<frozen runpy>", line 286, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "/tmp/claude-0/s/952302915169/scratchpad/review2/cam/arm.py", line 88, in <module>
+    cv2.imwrite("/tmp/claude-0/s/952302915169/scratchpad/review2/cam/arm_views_%s_%d.png" % (a.camera, len(cases)), np.hstack([first[c.name] for c in cases if c.name in first]))
+                                                                                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/venvs/rt/lib/python3.12/site-packages/numpy/_core/shape_base.py", line 365, in hstack
+    return _nx.concatenate(arrs, 1, dtype=dtype, casting=casting)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: need at least one array to concatenate
+finished

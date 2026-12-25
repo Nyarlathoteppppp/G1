@@ -1,0 +1,15 @@
+camera alphasense_front_center 1440 1080 equidistant readout 0.0 images 3513 span 351.2
+[2:5:50:adopt] 33.5: camera 0 (alphasense_front_center): mounting or clock differ from the calibration in use by 1.9 deg, 5.3 cm, -46 ms
+[0.7:0:0:adopt] 42.5: camera 0 (alphasense_front_center): mounting or clock differ from the calibration in use by 0.7 deg, 0.8 cm, +1 ms
+[0.7:0:0:adopt] 163.0: camera 0 (alphasense_front_center): calibration changed by 0.66 deg, 0.8 cm, +1.1 ms
+[2:5:50:adopt] 163.0: camera 0 (alphasense_front_center): calibration changed by 1.93 deg, 4.7 cm, -48.5 ms
+wall 297 s; untrusted packets 0
+0:0:0:adopt {"name": "alphasense_front_center", "state": "converged", "deviation": {"deg": 0.15, "cm": 0.7, "ms": 1.8}, "sigma": {"deg": 0.1, "cm": 0.8, "ms": 2.0}, "finding": null, "for_s": null, "warning": false, "reasons": [], "age_s": 6.5, "changes_s_ago": [], "keyframes": 491, "replaced": 2, "cpu_s": 44.3, "adopted": [], "problem": null}
+   estimate error after settling: rot deg p50/p95/max [0.1  0.15 0.16] time ms p5/p50/p95 [0.7 1.2 2. ] states {'converged': 499, 'collecting': 15, 'tracking': 36} found {'None': 550}
+   error of the calibration in use at the end: deg 0.0 cm [0. 0. 0.] ms 0.0
+0.7:0:0:adopt {"name": "alphasense_front_center", "state": "converged", "deviation": {"deg": 0.03, "cm": 0.1, "ms": 0.8}, "sigma": {"deg": 0.1, "cm": 0.8, "ms": 2.0}, "finding": null, "for_s": null, "warning": false, "reasons": [], "age_s": 6.5, "changes_s_ago": [], "keyframes": 491, "replaced": 2, "cpu_s": 44.4, "adopted": [{"t": 1731338290.98, "change": "0.66 deg, 0.8 cm, +1.1 ms", "file": null}], "problem": null}
+   estimate error after settling: rot deg p50/p95/max [0.1  0.15 0.16] time ms p5/p50/p95 [0.9 1.2 2. ] states {'converged': 498, 'collecting': 15, 'tracking': 37} found {'None': 339, 'moved': 211}
+   error of the calibration in use at the end: deg 0.115 cm [-0.58  0.1  -0.49] ms 1.09
+2:5:50:adopt {"name": "alphasense_front_center", "state": "converged", "deviation": {"deg": 0.05, "cm": 0.3, "ms": 0.9}, "sigma": {"deg": 0.1, "cm": 0.8, "ms": 2.0}, "finding": null, "for_s": null, "warning": false, "reasons": [], "age_s": 6.5, "changes_s_ago": [], "keyframes": 490, "replaced": 2, "cpu_s": 45.3, "adopted": [{"t": 1731338290.98, "change": "1.93 deg, 4.7 cm, -48.5 ms", "file": null}], "problem": null}
+   estimate error after settling: rot deg p50/p95/max [0.1  0.18 0.41] time ms p5/p50/p95 [1.4 1.7 2.6] states {'suspect': 68, 'converged': 425, 'collecting': 15, 'tracking': 42} found {'None': 324, 'moved': 226}
+   error of the calibration in use at the end: deg 0.117 cm [-0.94  2.24 -0.24] ms 1.49

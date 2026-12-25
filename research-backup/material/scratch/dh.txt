@@ -1,0 +1,19 @@
+usage: realtime.benchmarks.degeneracy [-h] [--seeds SEEDS]
+                                      [--first-seed FIRST_SEED]
+                                      [--seconds SECONDS] [--set KEY=VALUE]
+                                      [--only ONLY] [--variants VARIANTS]
+                                      [{blank,niche,hall,doors}]
+
+Odometry where LiDAR cannot see the motion (synthetic).
+
+positional arguments:
+  {blank,niche,hall,doors}
+
+options:
+  -h, --help            show this help message and exit
+  --seeds SEEDS
+  --first-seed FIRST_SEED
+  --seconds SECONDS
+  --set KEY=VALUE
+  --only ONLY           run only the methods with exactly this name
+  --variants VARIANTS   several sets of overrides on the same data: 'a=1,b=2'

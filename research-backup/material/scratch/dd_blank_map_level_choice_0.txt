@@ -1,0 +1,10 @@
+blank ['map.level_choice=0'] info ratio p5/50/95 [0.02 0.06 0.12] weak dirs 2.0 rows 1480.1384615384616
+  signif  0-1      points/scan   1434.1 info/scan     0.035 levels [27, 66, 1339] |nx|>0.7 0.0
+  signif  1-2      points/scan     38.9 info/scan     0.011 levels [1, 1, 35] |nx|>0.7 0.0
+  signif  2-3      points/scan      5.3 info/scan     0.005 levels [0, 0, 4] |nx|>0.7 0.0
+  signif  3-4      points/scan      1.0 info/scan     0.003 levels [0, 0, 0] |nx|>0.7 0.05
+  signif  4-5      points/scan      0.4 info/scan     0.003 levels [0, 0, 0] |nx|>0.7 0.0
+  signif  5-6      points/scan      0.1 info/scan     0.001 levels [0, 0, 0] |nx|>0.7 0.19
+  signif  6-8      points/scan      0.2 info/scan     0.002 levels [0, 0, 0] |nx|>0.7 0.22
+  signif  8-12     points/scan      0.1 info/scan     0.002 levels [0, 0, 0] |nx|>0.7 0.77
+  signif 12-1e+09  points/scan      0.1 info/scan     0.002 levels [0, 0, 0] |nx|>0.7 0.89

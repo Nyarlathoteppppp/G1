@@ -1,0 +1,2 @@
+short_corridor.bag: 50 s; far obstacles on ground that was free: cells per second P50/P95/max 12/31/34, different cells 210, later seen from within 4.5 m: solid 26, free 1
+  known earlier by P50/P95 [3.2 8.1] s

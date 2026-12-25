@@ -1,0 +1,9 @@
+[  12.04] injected stop into mapping
+[  21.07] injected cont into mapping
+{"scene": "office", "success": true, "mode": "arrived", "time_s": 43.5, "goal_distance_m": 0.231, "collisions": [], "fallen": false, "min_clearance_m": 0.351, "min_pedestrian_gap_m": null, "odometry_rmse_cm": 0.64, "odometry_max_cm": 2.7, "control_sessions": 1, "events": [[0.01, "idle / init lidar_timeout,imu_timeout,controller_not_walking,robot_state_lost,localisation"], [5.81, "goal sent"], [6.01, "goto / init"], [6.34, "goto / ready"], [6.41, "armed"], [6.44, "goto / active"], [11.33, "goto / hold lidar_timeout"], [11.96, "goto / active"], [25.62, "goto / hold lidar_timeout"], [27.77, "goto / active"], [35.63, "goto / hold lidar_timeout"], [37.36, "goto / active"], [43.52, "arrived / active"]]}
+stage                           n      p50      p95      p99      max  ms
+sim_lag                      2226     3.44    10.63    20.49    25.94
+sim_scan_delay                444    49.54   112.32   168.07   192.29
+command_transport            1622     8.84    15.09    17.76    21.96
+[  46.89] robot ended with code 0
+exit 0

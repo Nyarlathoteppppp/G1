@@ -1,0 +1,139 @@
+[   8.70] driver: collecting finding=None warning=False deviation=0.0 deg 0.0 ms adopted=0 mode=idle safety=ready
+[   8.72] driver: goto (3.0, 0.0) {'ok': True, 'goal': 1}
+[   9.42] driver: collecting finding=None warning=False deviation=0.0 deg 0.0 ms adopted=0 mode=goto safety=active
+[  16.47] driver: tracking finding=None warning=False deviation=1.22 deg 12.3 ms adopted=0 mode=goto safety=active
+[  17.19] driver: tracking finding=None warning=False deviation=1.26 deg 12.2 ms adopted=0 mode=goto safety=active
+[  17.89] driver: tracking finding=None warning=False deviation=1.31 deg 12.9 ms adopted=0 mode=goto safety=active
+[  18.60] driver: tracking finding=None warning=False deviation=1.33 deg 13.7 ms adopted=0 mode=goto safety=active
+[  19.30] driver: tracking finding=None warning=False deviation=1.28 deg 14.2 ms adopted=0 mode=goto safety=active
+[  20.01] driver: tracking finding=None warning=False deviation=0.88 deg 12.7 ms adopted=0 mode=arrived safety=active
+[  20.71] driver: tracking finding=None warning=False deviation=2.31 deg 11.4 ms adopted=0 mode=arrived safety=active
+[  21.41] driver: tracking finding=None warning=False deviation=0.45 deg 12.8 ms adopted=0 mode=arrived safety=active
+[  22.12] driver: tracking finding=None warning=False deviation=0.39 deg 11.3 ms adopted=0 mode=arrived safety=active
+[  22.82] driver: tracking finding=None warning=False deviation=0.37 deg 11.1 ms adopted=0 mode=arrived safety=active
+[  23.53] driver: tracking finding=None warning=False deviation=0.34 deg 10.2 ms adopted=0 mode=arrived safety=active
+[  24.95] driver: tracking finding=None warning=False deviation=0.37 deg 11.8 ms adopted=0 mode=arrived safety=active
+[  26.39] driver: tracking finding=None warning=False deviation=0.63 deg 12.6 ms adopted=0 mode=arrived safety=active
+[  26.40] driver: goto (0.2, 2.4) {'ok': True, 'goal': 2}
+[  27.33] driver: tracking finding=None warning=False deviation=0.63 deg 12.6 ms adopted=0 mode=goto safety=active
+[  28.06] driver: tracking finding=None warning=False deviation=1.65 deg 12.9 ms adopted=0 mode=goto safety=active
+[  28.80] driver: tracking finding=None warning=False deviation=1.22 deg 11.5 ms adopted=0 mode=goto safety=active
+[  29.50] driver: tracking finding=None warning=False deviation=0.75 deg 11.3 ms adopted=0 mode=goto safety=active
+[  30.21] driver: tracking finding=None warning=False deviation=0.73 deg 11.4 ms adopted=0 mode=goto safety=active
+[  30.92] driver: tracking finding=None warning=False deviation=0.72 deg 11.3 ms adopted=0 mode=goto safety=active
+[  31.62] driver: tracking finding=None warning=False deviation=0.71 deg 11.2 ms adopted=0 mode=goto safety=active
+[  32.34] driver: converged finding=moved warning=False deviation=0.7 deg 11.2 ms adopted=0 mode=goto safety=active
+[  33.09] driver: converged finding=moved warning=False deviation=0.7 deg 11.1 ms adopted=0 mode=goto safety=active
+[  33.80] driver: converged finding=moved warning=False deviation=0.69 deg 10.9 ms adopted=0 mode=goto safety=active
+[  35.21] driver: tracking finding=moved warning=False deviation=0.71 deg 11.0 ms adopted=0 mode=goto safety=active
+[  36.03] driver: tracking finding=moved warning=False deviation=0.72 deg 11.3 ms adopted=0 mode=goto safety=active
+[  36.80] driver: tracking finding=moved warning=False deviation=0.73 deg 11.5 ms adopted=0 mode=goto safety=active
+camera 0 (forward): mounting or clock differ from the calibration in use by 0.7 deg, 0.2 cm, +12 ms
+[  37.51] driver: converged finding=moved warning=True deviation=0.75 deg 11.8 ms adopted=0 mode=goto safety=active
+[  38.22] driver: converged finding=moved warning=True deviation=0.75 deg 12.0 ms adopted=0 mode=goto safety=active
+[  38.94] driver: converged finding=moved warning=True deviation=0.76 deg 12.1 ms adopted=0 mode=goto safety=active
+[  39.66] driver: tracking finding=moved warning=True deviation=0.77 deg 12.4 ms adopted=0 mode=goto safety=active
+[  40.37] driver: tracking finding=moved warning=True deviation=0.77 deg 12.7 ms adopted=0 mode=goto safety=active
+[  41.09] driver: converged finding=moved warning=True deviation=0.77 deg 12.4 ms adopted=0 mode=goto safety=active
+[  41.82] driver: converged finding=moved warning=True deviation=0.76 deg 12.3 ms adopted=0 mode=goto safety=active
+[  42.53] driver: converged finding=moved warning=True deviation=0.75 deg 12.2 ms adopted=0 mode=goto safety=active
+[  43.24] driver: converged finding=moved warning=True deviation=0.75 deg 12.1 ms adopted=0 mode=arrived safety=active
+[  43.94] driver: converged finding=moved warning=True deviation=0.75 deg 11.9 ms adopted=0 mode=arrived safety=active
+[  44.65] driver: converged finding=moved warning=True deviation=0.74 deg 11.9 ms adopted=0 mode=arrived safety=active
+[  45.36] driver: converged finding=moved warning=True deviation=0.75 deg 12.0 ms adopted=0 mode=arrived safety=active
+[  46.79] driver: converged finding=moved warning=True deviation=0.75 deg 12.1 ms adopted=0 mode=arrived safety=active
+[  48.21] driver: converged finding=moved warning=True deviation=0.76 deg 12.2 ms adopted=0 mode=arrived safety=active
+[  48.94] driver: converged finding=moved warning=True deviation=0.75 deg 12.2 ms adopted=0 mode=arrived safety=active
+[  49.67] driver: goto (5.0, 2.9) {'ok': True, 'goal': 3}
+[  50.38] driver: converged finding=moved warning=True deviation=0.75 deg 12.2 ms adopted=0 mode=goto safety=active
+[  51.81] driver: converged finding=moved warning=True deviation=0.74 deg 12.2 ms adopted=0 mode=goto safety=active
+[  52.52] driver: converged finding=moved warning=True deviation=0.73 deg 11.8 ms adopted=0 mode=goto safety=active
+[  53.24] driver: tracking finding=moved warning=True deviation=0.72 deg 11.7 ms adopted=0 mode=goto safety=active
+[  55.42] driver: converged finding=moved warning=True deviation=0.72 deg 11.7 ms adopted=0 mode=goto safety=active
+[  57.58] driver: converged finding=moved warning=True deviation=0.72 deg 11.6 ms adopted=0 mode=goto safety=active
+[  58.28] driver: converged finding=moved warning=True deviation=0.72 deg 11.7 ms adopted=0 mode=goto safety=active
+[  59.00] driver: converged finding=moved warning=True deviation=0.72 deg 11.8 ms adopted=0 mode=goto safety=active
+[  60.43] driver: converged finding=moved warning=True deviation=0.71 deg 11.9 ms adopted=0 mode=goto safety=active
+[  62.59] driver: converged finding=moved warning=True deviation=0.71 deg 12.0 ms adopted=0 mode=goto safety=active
+[  63.30] driver: converged finding=moved warning=True deviation=0.71 deg 11.9 ms adopted=0 mode=goto safety=active
+[  64.00] driver: converged finding=moved warning=True deviation=0.72 deg 11.9 ms adopted=0 mode=goto safety=active
+[  64.71] driver: converged finding=moved warning=True deviation=0.72 deg 12.0 ms adopted=0 mode=goto safety=active
+[  66.12] driver: converged finding=moved warning=True deviation=0.73 deg 12.0 ms adopted=0 mode=arrived safety=active
+camera 0 (forward): calibration changed by 0.73 deg, 0.0 cm, +12.0 ms, written to /tmp/claude-0/s/952302915169/scratchpad/review2/cam/live/cam_20261224_082232.toml
+[  68.28] driver: converged finding=None warning=False deviation=0.0 deg 0.0 ms adopted=1 mode=arrived safety=active
+[  78.28] driver: status before the kill {"name": "forward", "state": "converged", "deviation": {"deg": 0.02, "cm": 0.0, "ms": 0.1}, "sigma": {"deg": 0.1, "cm": 0.8, "ms": 2.0}, "finding": null, "for_s": null, "warning": false, "reasons": [], "age_s": 2.1, "changes_s_ago": [], "keyframes": 98, "replaced": 2, "cpu_s": 6.2, "adopted": [{"t": 1801.96, "change": "0.73 deg, 0.0 cm, +12.0 ms", "file": "/tmp/claude-0/s/952302915169/scratchpad/review2/cam/live/cam_20261224_082232.toml"}], "problem": null}
+[  78.28] driver: mapping process killed
+[  78.31] mapping ended with code -9
+[  78.82] mapping restarted
+[  78.98] driver: None finding=None warning=None deviation=None deg None ms adopted=0 mode=None safety=None
+[  79.73] driver: collecting finding=None warning=None deviation=None deg None ms adopted=0 mode=arrived safety=active
+[  79.73] driver: goto (0.0, 0.0) {'ok': False, 'error': 'ValueError: no scan has arrived yet'}
+[  81.88] driver: collecting finding=None warning=False deviation=0.0 deg 0.0 ms adopted=0 mode=arrived safety=active
+[  86.89] driver: goto (3.0, 0.0) {'ok': True, 'goal': 4}
+[  87.60] driver: collecting finding=None warning=False deviation=0.0 deg 0.0 ms adopted=0 mode=goto safety=active
+[  95.48] driver: tracking finding=None warning=False deviation=0.62 deg 9.5 ms adopted=0 mode=goto safety=active
+[  96.21] driver: tracking finding=None warning=False deviation=0.73 deg 10.3 ms adopted=0 mode=goto safety=active
+[  97.03] driver: tracking finding=None warning=False deviation=0.82 deg 10.5 ms adopted=0 mode=goto safety=active
+[  98.99] driver: tracking finding=None warning=False deviation=0.82 deg 10.5 ms adopted=0 mode=goto safety=hold
+[ 100.53] driver: tracking finding=None warning=False deviation=0.71 deg 10.7 ms adopted=0 mode=goto safety=hold
+[ 101.72] driver: tracking finding=None warning=False deviation=0.76 deg 10.5 ms adopted=0 mode=goto safety=hold
+[ 104.40] driver: tracking finding=None warning=False deviation=0.76 deg 10.5 ms adopted=0 mode=goto safety=active
+[ 105.40] driver: tracking finding=None warning=False deviation=0.76 deg 10.5 ms adopted=0 mode=goto safety=hold
+[ 107.05] driver: tracking finding=None warning=False deviation=0.76 deg 10.5 ms adopted=0 mode=goto safety=active
+[ 108.16] driver: tracking finding=None warning=False deviation=0.76 deg 10.5 ms adopted=0 mode=goto safety=hold
+[ 115.15] driver: tracking finding=None warning=False deviation=0.73 deg 10.6 ms adopted=0 mode=goto safety=active
+[ 117.31] driver: tracking finding=None warning=False deviation=0.73 deg 10.6 ms adopted=0 mode=goto safety=hold
+[ 118.17] driver: tracking finding=None warning=False deviation=0.73 deg 10.6 ms adopted=0 mode=goto safety=active
+[ 118.89] driver: tracking finding=None warning=False deviation=0.73 deg 11.1 ms adopted=0 mode=goto safety=active
+[ 119.61] driver: tracking finding=None warning=False deviation=0.79 deg 10.9 ms adopted=0 mode=goto safety=active
+[ 120.32] driver: tracking finding=None warning=False deviation=0.73 deg 11.1 ms adopted=0 mode=goto safety=active
+[ 121.05] driver: tracking finding=None warning=False deviation=0.76 deg 11.0 ms adopted=0 mode=goto safety=active
+[ 121.76] driver: tracking finding=None warning=False deviation=0.74 deg 11.5 ms adopted=0 mode=goto safety=active
+[ 122.46] driver: tracking finding=None warning=False deviation=0.73 deg 12.1 ms adopted=0 mode=goto safety=active
+[ 123.17] driver: tracking finding=None warning=False deviation=0.71 deg 12.5 ms adopted=0 mode=goto safety=active
+[ 124.00] driver: tracking finding=None warning=False deviation=0.71 deg 12.4 ms adopted=0 mode=goto safety=active
+[ 124.71] driver: tracking finding=None warning=False deviation=0.69 deg 11.8 ms adopted=0 mode=goto safety=active
+[ 125.45] driver: tracking finding=None warning=False deviation=0.72 deg 11.2 ms adopted=0 mode=goto safety=active
+[ 126.17] driver: tracking finding=None warning=False deviation=0.73 deg 10.7 ms adopted=0 mode=goto safety=active
+[ 126.90] driver: tracking finding=None warning=False deviation=0.75 deg 10.7 ms adopted=0 mode=arrived safety=active
+[ 127.60] driver: tracking finding=None warning=False deviation=0.75 deg 10.8 ms adopted=0 mode=arrived safety=active
+[ 128.31] driver: converged finding=moved warning=False deviation=0.75 deg 10.9 ms adopted=0 mode=arrived safety=active
+[ 129.02] driver: tracking finding=moved warning=False deviation=0.75 deg 11.1 ms adopted=0 mode=arrived safety=active
+[ 130.44] driver: tracking finding=moved warning=False deviation=0.76 deg 11.3 ms adopted=0 mode=arrived safety=active
+[ 131.14] driver: converged finding=moved warning=False deviation=0.76 deg 11.2 ms adopted=0 mode=arrived safety=active
+[ 132.58] driver: converged finding=moved warning=False deviation=0.77 deg 11.2 ms adopted=0 mode=arrived safety=active
+[ 133.31] driver: goto (0.2, 2.4) {'ok': True, 'goal': 5}
+camera 0 (forward): mounting or clock differ from the calibration in use by 0.8 deg, 0.5 cm, +11 ms
+[ 134.02] driver: converged finding=moved warning=True deviation=0.77 deg 11.2 ms adopted=0 mode=goto safety=active
+[ 135.57] driver: converged finding=moved warning=True deviation=0.77 deg 11.3 ms adopted=0 mode=goto safety=active
+[ 136.27] driver: tracking finding=moved warning=True deviation=0.74 deg 11.2 ms adopted=0 mode=goto safety=active
+[ 137.12] driver: tracking finding=moved warning=True deviation=0.71 deg 11.1 ms adopted=0 mode=goto safety=active
+[ 138.10] driver: tracking finding=moved warning=True deviation=0.7 deg 11.2 ms adopted=0 mode=goto safety=active
+[ 138.81] driver: tracking finding=moved warning=True deviation=0.7 deg 11.3 ms adopted=0 mode=goto safety=active
+[ 139.52] driver: converged finding=moved warning=True deviation=0.7 deg 11.3 ms adopted=0 mode=goto safety=active
+[ 144.56] driver: converged finding=moved warning=True deviation=0.71 deg 11.3 ms adopted=0 mode=goto safety=active
+[ 146.68] driver: tracking finding=moved warning=True deviation=0.72 deg 11.3 ms adopted=0 mode=goto safety=active
+[ 148.11] driver: tracking finding=moved warning=True deviation=0.73 deg 11.0 ms adopted=0 mode=goto safety=active
+[ 148.82] driver: tracking finding=moved warning=True deviation=0.74 deg 10.9 ms adopted=0 mode=goto safety=active
+[ 150.23] driver: tracking finding=moved warning=True deviation=0.73 deg 11.0 ms adopted=0 mode=goto safety=active
+[ 150.94] driver: tracking finding=moved warning=True deviation=0.73 deg 11.1 ms adopted=0 mode=arrived safety=active
+[ 152.38] driver: converged finding=moved warning=True deviation=0.73 deg 11.1 ms adopted=0 mode=arrived safety=active
+[ 155.22] driver: converged finding=moved warning=True deviation=0.72 deg 11.1 ms adopted=0 mode=arrived safety=active
+[ 156.63] driver: converged finding=moved warning=True deviation=0.73 deg 11.1 ms adopted=0 mode=arrived safety=active
+[ 157.36] driver: goto (5.0, 2.9) {'ok': True, 'goal': 6}
+[ 158.06] driver: converged finding=moved warning=True deviation=0.73 deg 11.1 ms adopted=0 mode=goto safety=active
+[ 158.78] driver: converged finding=moved warning=True deviation=0.73 deg 11.2 ms adopted=0 mode=goto safety=active
+[ 160.91] driver: converged finding=moved warning=True deviation=0.73 deg 11.3 ms adopted=0 mode=goto safety=active
+[ 162.33] driver: converged finding=moved warning=True deviation=0.74 deg 11.3 ms adopted=0 mode=goto safety=active
+[ 163.03] driver: converged finding=moved warning=True deviation=0.74 deg 11.4 ms adopted=0 mode=goto safety=active
+[ 164.44] driver: converged finding=moved warning=True deviation=0.74 deg 11.3 ms adopted=0 mode=goto safety=active
+[ 166.58] driver: converged finding=moved warning=True deviation=0.74 deg 11.2 ms adopted=0 mode=goto safety=active
+[ 167.41] driver: converged finding=moved warning=True deviation=0.74 deg 11.3 ms adopted=0 mode=goto safety=active
+[ 168.11] driver: converged finding=moved warning=True deviation=0.74 deg 11.4 ms adopted=0 mode=goto safety=active
+{"scene": "office", "success": false, "mode": "timeout", "time_s": 170.0, "goal_distance_m": 6.664, "collisions": [], "fallen": false, "min_clearance_m": 0.359, "min_pedestrian_gap_m": null, "odometry_rmse_cm": 0.0, "odometry_max_cm": 0.0, "control_sessions": 0, "events": []}
+stage                           n      p50      p95      p99      max  ms
+sim_lag                      8500     2.62     8.90    14.67    56.65
+sim_scan_delay               1698    27.05    94.80   121.21   189.82
+command_transport            6546     3.06    19.24    20.15    25.72
+[ 172.16] driver: converged finding=moved warning=True deviation=0.74 deg 11.4 ms adopted=0 mode=goto safety=hold
+[ 172.17] robot ended with code 0

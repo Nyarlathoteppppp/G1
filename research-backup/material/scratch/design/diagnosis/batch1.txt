@@ -1,0 +1,63 @@
+baseline: contact runs 25/48   [seconds before the recorded contact: 2.9,2.3]  (hits/runs, median gap to the person)
+   1009: 3/4 -0.04 | 1/4  0.02
+   1014: 1/4  0.02 | 2/4 -0.15
+   1031: 0/4  0.03 | 3/4 -0.35
+   1033: 2/4 -0.14 | 3/4 -0.02
+   1036: 2/4 -0.01 | 3/4 -0.11
+   1038: 2/4 -0.03 | 3/4 -0.02
+n.blind_person_speed:0: contact runs 22/48   [seconds before the recorded contact: 2.9,2.3]  (hits/runs, median gap to the person)
+   1009: 3/4 -0.04 | 1/4  0.02
+   1014: 0/4  0.14 | 0/4  0.13
+   1031: 0/4  0.03 | 3/4 -0.35
+   1033: 2/4 -0.14 | 3/4 -0.02
+   1036: 2/4 -0.01 | 3/4 -0.11
+   1038: 2/4 -0.06 | 3/4 -0.04
+w_dynamic_hit:16: contact runs 20/48   [seconds before the recorded contact: 2.9,2.3]  (hits/runs, median gap to the person)
+   1009: 1/4  0.10 | 1/4  0.17
+   1014: 1/4  0.02 | 2/4 -0.15
+   1031: 0/4  0.17 | 3/4 -0.31
+   1033: 2/4 -0.15 | 2/4 -0.04
+   1036: 1/4  0.02 | 4/4 -0.21
+   1038: 1/4  0.04 | 2/4  0.02
+w_dynamic_hit:30: contact runs 19/48   [seconds before the recorded contact: 2.9,2.3]  (hits/runs, median gap to the person)
+   1009: 0/4  0.14 | 0/4  0.16
+   1014: 1/4  0.02 | 2/4 -0.14
+   1031: 0/4  0.18 | 2/4 -0.04
+   1033: 3/4 -0.26 | 3/4 -0.21
+   1036: 1/4  0.11 | 4/4 -0.21
+   1038: 3/4 -0.11 | 0/4  0.13
+person_gap:0.25: contact runs 29/48   [seconds before the recorded contact: 2.9,2.3]  (hits/runs, median gap to the person)
+   1009: 1/4  0.04 | 1/4  0.02
+   1014: 1/4  0.00 | 3/4 -0.18
+   1031: 3/4 -0.15 | 4/4 -0.28
+   1033: 3/4 -0.22 | 3/4 -0.10
+   1036: 3/4 -0.03 | 4/4 -0.15
+   1038: 1/4  0.14 | 2/4 -0.06
+dynamic_horizon:6: contact runs 25/48   [seconds before the recorded contact: 2.9,2.3]  (hits/runs, median gap to the person)
+   1009: 2/4 -0.03 | 2/4  0.03
+   1014: 1/4  0.01 | 2/4 -0.15
+   1031: 1/4  0.01 | 3/4 -0.33
+   1033: 3/4 -0.21 | 3/4 -0.02
+   1036: 1/4  0.02 | 2/4  0.00
+   1038: 2/4 -0.00 | 3/4 -0.07
+w_backward:0.1,w_lateral:0.2: contact runs 17/48   [seconds before the recorded contact: 2.9,2.3]  (hits/runs, median gap to the person)
+   1009: 0/4  0.19 | 0/4  0.18
+   1014: 0/4  0.25 | 0/4  0.17
+   1031: 0/4  0.03 | 3/4 -0.21
+   1033: 3/4 -0.19 | 2/4  0.01
+   1036: 2/4  0.01 | 2/4 -0.03
+   1038: 2/4 -0.04 | 3/4 -0.02
+w_dynamic:5: contact runs 10/48   [seconds before the recorded contact: 2.9,2.3]  (hits/runs, median gap to the person)
+   1009: 0/4  0.18 | 0/4  0.17
+   1014: 1/4  0.03 | 1/4  0.01
+   1031: 0/4  0.17 | 2/4 -0.01
+   1033: 2/4 -0.04 | 1/4  0.01
+   1036: 0/4  0.03 | 1/4  0.08
+   1038: 1/4  0.05 | 1/4  0.05
+w_dynamic:5,w_dynamic_hit:16,w_backward:0.1,w_lateral:0.2: contact runs 5/48   [seconds before the recorded contact: 2.9,2.3]  (hits/runs, median gap to the person)
+   1009: 0/4  0.23 | 0/4  0.23
+   1014: 0/4  0.25 | 0/4  0.17
+   1031: 0/4  0.19 | 2/4  0.03
+   1033: 1/4  0.11 | 1/4  0.03
+   1036: 0/4  0.20 | 1/4  0.11
+   1038: 0/4  0.20 | 0/4  0.19

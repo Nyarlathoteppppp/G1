@@ -1,0 +1,13 @@
+# wrong on purpose
+name = "forward"
+size = [320, 240]
+model = "pinhole"
+intrinsics = [168.604820045, 168.604820045, 159.5, 119.5]
+time_offset = 0.01
+readout_time = 0.0
+
+[pose]
+frame = "imu"
+axes = "optical"
+xyz = [0.065071825, -0.02326, 0.068698958]
+quat_xyzw = [0.45086965, 0.44285307, 0.548418944, 0.547571346]

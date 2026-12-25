@@ -1,0 +1,924 @@
+{
+ "name": "g1-review-new-code",
+ "summary": "Review of the 3200 lines added since 2cc65d7: maps and frames, search and semantics, motion and processes, benchmark honesty; findings verified by a second agent",
+ "result": [
+  {
+   "area": "maps",
+   "findings": [
+    {
+     "file": "/home/user/wt/review/realtime/runtime/map_server.py",
+     "line": 234,
+     "severity": "wrong_result",
+     "summary": "`join` always moves everything into the frame of the map that was recognised last, and `localised` only means that no stored map is left. If the robot is already recognised in the map whose coordinates the operator uses and is then recognised in a second one (last autosave, or the map put aside at an odometry restart), the known frame is silently replaced and `localised` turns true.",
+     "failure_scenario": "1. `run --map maps/office --autosave maps/live` (deployment.md line 155). The first autosave is written before the robot is recognised, in a frame that begins at the power-on place. 2. The robot is recognised in the office map and goto works. 3. The mapping process dies before the next autosave and restarts with --map maps/live. `resume` joins the office map by name (right frame), but the autosave stays in `stored`. 4. A little later the robot is recognised in the autosave: everything, the office map included, moves into the autosave's frame, and status says localised: true. deployment.md line 164 tells the operator that office coordinates are valid from then on. 5. `goto x y` in office coordinates leads to another place, and `save maps/office` makes the new frame permanent. The same happens without a crash if the odometry restarts (dropout > 2 s) before the first recognition: `stored` is then [office, first seconds], and the parity of `_turn` decides which one is recognised last.",
+     "evidence": "map_server.py 233-238: `self.stored.remove(s); self.frame = s.frame; ... self.on_corrections(self.backend.move(T))`; 215: `return not self.stored`; processes.py 378: `if not self.map.joined: raise ValueError(...)`.\nexp_d4_program.py (synthetic walks, recognition decided by the program): 'recognised in office at 11.7 s; goto is allowed: True' / 'restarted: frame office, waiting for [live], goto allowed: False' / 'recognised in live (first minutes) at 13.5 s; goto allowed: True' / 'a new `goto 2.0 0.5` (office coordinates) leads 4.52 m away from the place'.\nexp_e6_saved.py: 'first place of the office map: stored at [1.05 -0.03] before, at [-3.45 -0.32] after `save office`; frame name kept: False'.\nexp_e3.py (odometry restart, no crash): order 0 -> 0.00 m off, order 1 -> 1.04 m off (the distance between the two starting points). Scripts: /tmp/claude-0/s/952302915169/scratchpad/review/maps_and_frames/."
+    },
+    {
+     "file": "/home/user/wt/review/realtime/runtime/stored.py",
+     "line": 147,
+     "severity": "crash_or_hang",
+     "summary": "`StoredMap.load` follows `others` recursively without remembering what it has already loaded. Two maps that name each other are loaded for ever until memory is exhausted, and ordinary commands produce such pairs.",
+     "failure_scenario": "Path 1: `run --map maps/office --autosave maps/live`. The autosave is written before recognition, so live refers to office. The robot is recognised in office, the mapping process crashes once and restarts from live, which is now the unrecognised map. `save maps/office` is allowed and writes others=[live]. Next day `run --map maps/office` (or --map maps/live) loads office -> live -> office ... The mapping process fills the memory it shares with the control process, dies and is restarted by the parent. Path 2: --save maps/office is refused, so the program writes maps/office_new (refers to office). Next run --map maps/office_new, recognised only in office, saved to maps/office: the same cycle. Without a cycle the same directory can still be loaded twice: `save maps/office` is then refused although the robot was recognised in it, and its keyframes are merged twice.",
+     "evidence": "stored.py 145-147: `for o in (path / o for o in others): if (o / 'grid.npz').exists(): out += cls.load(o, color_config, backend_config)`.\nexp_e6_saved.py: 'office refers to [live], live refers to [office]' / 'next day --map office: MemoryError after 16 s with a limit of 3 GB'. An earlier run without a limit was killed by the kernel at 10.5 GB.\nexp_c_cycle.py (path 2): 'MemoryError: std::bad_alloc after 350 loads, 33 s, peak 5.8 GB' for the map of a 16 s walk.\nexp_m_files.py: 'loaded: [office_new_new, office_new, office, office]', 'save maps/office: ... holds a map in which the robot has not been recognised yet', keyframes 10 -> 17 after the second join."
+    },
+    {
+     "file": "/home/user/wt/review/realtime/runtime/stored.py",
+     "line": 61,
+     "severity": "wrong_result",
+     "summary": "The writer deletes every `aside_*` directory whose path is not literally in `others`, so a relative and an absolute path of the same directory do not match and a map that is still waiting to be recognised is deleted. It is never written again because it already has a `path`.",
+     "failure_scenario": "Day 1: `run --map maps/office`, robot recognised, sensor dropout > 2 s: the whole office map is put aside. `save maps/office` before it is recognised again stores the small new map plus maps/office/aside_F, which now holds the real office map. Day 2: `run --map maps/office` passes the relative path on, so the aside map gets the path 'maps/office/aside_F'. The robot is recognised in the small map only. `save maps/office` sends an absolute path (app.py 278); the glob yields absolute paths, none is in `others`, and aside_F is removed. The next start only prints a warning. Second route: after a restart from maps/live an aside map has the path maps/live/aside_F. `save maps/office` then stores only a reference to it, and the first autosave of the next run with --autosave maps/live deletes it.",
+     "evidence": "stored.py 60-62: `for d in path.glob('aside_*'): if d not in others: shutil.rmtree(d, ignore_errors=True)`; map_server.py 272-273: `others.append(s.path or ...)`, `if s.path is None and ...` (only maps without a path are written).\nexp_b_aside_deleted.py: 'after recognition: still waiting for [maps/office/aside_c24c2d36f1bec742]' / 'on disk after `save maps/office`: [color.npz, grid.npz, keyframes.npz, things.npz]' while the new map still lists '.../maps/office/aside_c24c2d36f1bec742' in others / 'run 3 knows 1 map(s); keyframes lost: 2 voxels lost: 128486'.\nexp_b2_reference.py: 'maps/office refers to [maps/live/aside_e617...]' / 'after the first autosave of the next run: [maps/live, maps/office]'."
+    },
+    {
+     "file": "/home/user/wt/review/realtime/runtime/stored.py",
+     "line": 59,
+     "severity": "crash_or_hang",
+     "summary": "The files of a map are replaced one by one, so a process killed during an autosave leaves a directory that can never be loaded: the old map is gone and the new one is incomplete. `reuse_autosave` checks only the age of color.npz and passes this directory to every restart, so the mapping process never comes back in that run.",
+     "failure_scenario": "`run --autosave maps/live`, one complete autosave exists. During a later autosave the mapping process gets SIGKILL: out of memory (the autosave copies the whole map, so memory use peaks then), or the parent's own SIGKILL 8 s after the stop signal (app.py 263) if writing takes longer. keyframes.npz and grid.npz are new, color.npz is old. color.npz is newer than the start of the run, so each restart uses --map maps/live, `load` raises, the process exits with code 1 and is restarted for ever with the same argument. There is no fallback to --map or to an empty map. If the directory being saved is also the only copy of the stored map, that map is lost. The write pattern existed before 2cc65d7 and was moved into map_writer.",
+     "evidence": "stored.py 56-59 replaces grid, things, color in turn after `write_graph()`; 134-135: `raise ValueError(f'{path} is a mixture of two saved maps')`; app.py 220-221: `if ... Path(a.autosave, 'color.npz').stat().st_mtime > began: children[1].args = mapping_args + ['--map', a.autosave]`.\nexp_a_kill.py, 1.4 million voxels (BENCHMARKS.md: 1.2 million for the 426 m recording), loaded x86: files replaced at keyframes 0.0 s, graph 0.0, grid 0.01, things 0.01, color 2.78 s. So the directory is unusable for about 2.8 s of every 60 s. SIGKILL inside that window: 'load: ValueError ... is a mixture of two saved maps'. `app mapping --map` on this directory: exit code 1, twice."
+    },
+    {
+     "file": "/home/user/wt/review/realtime/mapping/backend.py",
+     "line": 282,
+     "severity": "crash_or_hang",
+     "summary": "`_build_reference` calls `xy.min(0)` on the upright structure of the stored keyframes. If none of them has a point between 0.35 and 2.2 m above the ground within 25 m, this raises in the mapping loop, and every restart with that map fails in the same way.",
+     "failure_scenario": "The robot walks a few metres in the middle of a large hall, car park or square, with no wall, pillar or person within 25 m of any keyframe. The odometry still works because of the walls 30-40 m away. A sensor dropout of more than 2 s starts a new odometry session, the map is put aside, and the next `background` calls `_recognise`: ValueError, the mapping process ends. It restarts from the autosave that contains the same map and dies again after the first scan, for the rest of the run. A map of such a place given with --map does the same at every start, wherever the robot is.",
+     "evidence": "backend.py 280-282: `xy = np.concatenate(xy); margin = 30.0; lo = xy.min(0) - margin`. The check `if len(q) < 30` for the current scan comes only afterwards (314).\nexp_r_hall.py (62 x 62 m hall, 91 of 91 scans trusted, sigma 0.003 m): 'upright points per keyframe: [0, 0, 0]', 'mapping loop ends after 1 scans: ... ValueError: zero-size array to reduction operation minimum which has no identity'.\nexp_r2_process.py, real `app mapping` process with --autosave, restarted as app.run does: '12.0 s: the odometry starts anew', then 'mapping ended with code 1' at 13.2, 15.6, 18.6 and 21.7 s with the same error."
+    },
+    {
+     "file": "/home/user/wt/review/realtime/runtime/processes.py",
+     "line": 421,
+     "severity": "wrong_result",
+     "summary": "Taking over task and map frame from a dead mapping process works only after SIGKILL. After a Python exception (or SIGTERM), `finally: m.close()` deletes the guidance slot that `_left_behind` needs, so goal and frame are lost. A slot left by the version before this change stops the new process from starting at all.",
+     "failure_scenario": "Case 1: any uncaught error in the mapping loop while the robot walks to a goal. app.mapping leaves through `finally: m.close()`, which unlinks the slot. The restarted process finds nothing, `resume` is not called, and its first guidance has goal None, another frame name and localised False. The robot drops its task, and goto is refused until the autosave has been recognised by search. ARCHITECTURE.md lines 201 and 244 and deployment.md line 189 promise that the restarted process continues the same map by name. The documented test only uses kill -9. Case 2: the last mapping process of the previous software version was SIGKILLed, so its slot is still in /dev/shm. After the update `Guidance.read` raises KeyError 'frame' in `Mapping.__init__`, before the slot is replaced, so every restart fails until someone deletes the file or reboots.",
+     "evidence": "processes.py 421 closes `self.guidance`; channels.py 229-232: `if self.created: self._shm.unlink()`; processes.py 317: `except (OSError, ValueError): return None` (around opening only); messages.py 145 reads `m['frame'], m['phrase']`.\nexp_p2_exception.py with the real process: sigkill -> 'slot left behind: True; first answer of the successor: goal [6. 0.5], frame the same, localised True'. RuntimeError in the loop -> 'code 1; slot left behind: False; first answer of the successor: goal None, frame ANOTHER, localised False'. SIGTERM -> the same as the exception.\nexp_q_oldslot.py, slot with the header of 2cc65d7: 'start 1 -> exit code 1 KeyError: frame; slot still there: True', start 2 the same."
+    },
+    {
+     "file": "/home/user/wt/review/realtime/runtime/processes.py",
+     "line": 378,
+     "severity": "wrong_result",
+     "summary": "One stored map that cannot be recognised blocks `goto` for the whole run, even while the robot is localised in the map whose coordinates are meant. If that map lies at the autosave path, autosaving is off as well. ARCHITECTURE.md line 246 says the opposite: coordinate goals are understood in the current frame.",
+     "failure_scenario": "Case 1: --map maps/office --autosave maps/live, robot recognised in office, one crash of the mapping process before the next autosave. After the restart the robot is in the office frame and still walks to its old goal, but maps/live is in `stored`: every new goto is refused, and `_may_overwrite` stops all further autosaves until the robot happens to be recognised in the area of the first minute. Case 2: the robot stands for more than 60 s after the start, so the autosave holds a map without keyframes. Started later with --map maps/live, this map can never be recognised because `relocalize` returns at `if not ids`. goto and saving to that directory are refused for the whole run. `new_session` guards against maps without keyframes (line 198), `storage` and `load` do not.",
+     "evidence": "map_server.py 215: `return not self.stored`; processes.py 372: `return all(s.path is None or s.path.resolve() != Path(self.autosave).resolve() for s in self.map.stored)`; 378-379: `if not self.map.joined: raise ValueError('the robot has not been recognised in the stored map yet, so coordinates mean nothing')`.\nexp_e5_process.py (class Mapping after resume): 'frame is the office's: True; goal taken over: Goal(id=1, ...)' / 'goto 2.0 0.5 -> {ok: False, error: ... has not been recognised in the stored map yet ...}' / 'status localised: False; autosave possible: False'.\nexp_h_empty.py: 'standing: scans 18, keyframes 0, voxels 68466; localised: False searches [8] refused [0]; save: standing holds a map in which the robot has not been recognised yet'."
+    },
+    {
+     "file": "/home/user/wt/review/realtime/runtime/stored.py",
+     "line": 57,
+     "severity": "crash_or_hang",
+     "summary": "Two writers of the same directory use the same temporary file names, and nothing waits for the running autosave thread before a `save` request or the final --save. If both hit one directory, the save fails with FileNotFoundError and the stored map can be unreadable.",
+     "failure_scenario": "`run --save maps/live --autosave maps/live` (nothing in the help forbids it). The run is stopped while the autosave thread is still compressing, about 3 s of every minute for 1.4 million voxels on this machine. The main thread writes the same color.tmp.npz; one of the two renames a file that the other is still writing. The final save raises FileNotFoundError, and app.mapping catches only ValueError. `close()` waits for the thread only afterwards. If the two started within a few hundredths of a second, the directory cannot be loaded. The same race exists for the request `save maps/live` during an autosave to maps/live, where the damage lasts until the next autosave.",
+     "evidence": "stored.py 57-59: `tmp = path / f'{name}.tmp.npz'; np.savez_compressed(tmp, ...); tmp.replace(...)`; app.py 113-122: `m.map.save(a.save)` ... `except ValueError` ... `finally: m.close()`; the join of the thread is in processes.py 419-420.\nexp_j_race.py: save starts 0.00 s after the autosave: 'save: FileNotFoundError ... color.npz | load: error: Error -3 while decompressing data'. 0.05 s: 'autosave thread: FileNotFoundError | load: BadZipFile: Bad magic number for file header'. 0.3, 0.8 and 1.5 s: 'save: FileNotFoundError', and the directory happens to be loadable."
+    },
+    {
+     "file": "/home/user/wt/review/realtime/runtime/app.py",
+     "line": 118,
+     "severity": "wrong_result",
+     "summary": "The fallback directory `<save>_new` is overwritten without a check or a message, so a second run that is not recognised destroys the map of the first. If `<save>_new` is itself a stored, unrecognised map, the fallback raises and nothing is saved.",
+     "failure_scenario": "Case 1: on Monday `run --map maps/office --save maps/office` in an unmapped wing; the robot is not recognised and the new map goes to maps/office_new. On Tuesday the same command, again not recognised, for example after a short walk: maps/office_new is replaced by the small map of Tuesday. The message is the same as on Monday. Case 2: `run --map maps/office_new --save maps/office`, not recognised: maps/office is refused, the fallback path maps/office_new is refused too, the second ValueError leaves app.mapping, and the map of the whole run is lost.",
+     "evidence": "app.py 114-119: `try: m.map.save(a.save) except ValueError as e: beside = str(Path(a.save).resolve()) + '_new'; m.map.save(beside); print(...)`.\nexp_m_files.py (same lines): 'day 1: maps/office_new = (de09dd, 7 keyframes)' / 'day 2: maps/office_new = (fa940d, 2 keyframes)' / '--map maps/office_new --save maps/office: the final save fails: ValueError .../maps/office_new holds a map in which the robo... -> nothing is stored'."
+    },
+    {
+     "file": "/home/user/wt/review/realtime/mapping/backend.py",
+     "line": 412,
+     "severity": "wrong_result",
+     "summary": "When a second stored map is joined, `_tie` connects the newest keyframe with the nearest keyframe of any other session, usually one of the map joined before. The new map, which holds the fixed keyframe, stays unconnected, and the first loop closure with it shifts all the rest rigidly instead of bending the way walked.",
+     "failure_scenario": "The mapping process restarts and joins its autosave (first join). The robot is then recognised in the office map beside its own old path (second join). The nearest foreign keyframe belongs to the autosave, so there is no edge to the office map. The robot walks 30 m through unmapped rooms, drifts by 0.3 m and closes a loop with the office elsewhere. The whole component of run and autosave moves by 0.3 m against the office, also at the place where the maps had been matched to a few centimetres, and walls are double there. If a loop closure near the join links the maps first, the damage is small.",
+     "evidence": "backend.py 164: `o = min((k for k in self.keyframes if k.session != kf.session), key=...)`; 410-412: `self._fixed ... = n + other._fixed ...; self._tie(self.keyframes[self._newest])`.\nOn the path of the program (exp_d4_program.py): 'recognised in office at 12.1 s: pose graph in 2 pieces, uncertainty to the office keyframes [inf inf inf inf inf inf inf], localised=True', still 2 pieces at the end of the walk.\nEffect, measured on constructed keyframes only (exp_d3_tear.py), 0.3 m drift on 30 m: as the program joins 'the place of the join moves by 0.30 m, the autosaved map by 0.30 m'; with one edge to the new map 0.01 m and 0.02 m."
+    },
+    {
+     "file": "/home/user/wt/review/realtime/runtime/stored.py",
+     "line": 108,
+     "severity": "misleading_claim",
+     "summary": "The module says a map is joined only when the answer is certain and that the robot cannot spoil a stored map from a wrong place. In a room built like the mapped one it joins within two seconds: the second search of a standing robot looks at practically the same view and adds no evidence, and a join cannot be undone.",
+     "failure_scenario": "The stored map holds one meeting room, hotel room or lift lobby. The robot is switched on in an identical one elsewhere or on another floor that is not in the map. The first search fits, the second (at least 1 s later, robot still standing) agrees, there is no conflict: joined at once, localised true, coordinates of the wrong room. `save`, or an autosave to the same directory, then replaces the stored map without a complaint. The rate of 0 wrong answers in 960 walks (BENCHMARKS.md section 4) comes from one simulated office, and the limitation is not mentioned there.",
+     "evidence": "stored.py 4-6: 'Only when the answer is certain does MapServer move its own map ... it cannot spoil a stored map from a wrong place'; 106-109: `self.confirmed = d is not None and ... < c.agree_distance ...; sure = self.confirmed and r.place.common >= c.at_once_common and self.share <= c.at_once`.\nexp_k_alike.py (synthetic, 8 x 6 m room, robot in a copy 100 m away): 'built alike: JOINED with the map of the other room 1.9 s after the first scan, 0.12 m from the start; (searches, places, share, common) (2, 1, 0.0, [10.6])' and '`save` overwrites the stored map without a complaint'. The check does work when something differs: with the cupboard 1 m further, or without the pillar and one table moved, the maps were not joined within 13 s."
+    },
+    {
+     "file": "/home/user/wt/review/realtime/runtime/map_server.py",
+     "line": 199,
+     "severity": "minor",
+     "summary": "A map is put aside or saved while its last keyframe is still open. The voxels, things and looked-at surfaces first seen since then carry the number K = len(keyframes), and after a join n + K is exactly the number of the running robot's next keyframe. The next loop closure moves this part of the old map with the robot's correction while the rest stays.",
+     "failure_scenario": "Any stored map is loaded and joined. The voxels of its last metre (3-10 % in the test) and the things last seen there now belong to the next keyframe of the robot. When a later loop closure corrects that keyframe by some centimetres or decimetres, these old walls and things are shifted by the same amount, although the stored map is meant to stay where it is. This gives thin double walls and displaced find-again positions; the navigation grid is not affected.",
+     "evidence": "map_server.py 72 inserts voxels with owner `self.backend.current_id` (the open keyframe); 196-199 and 264-275 do not close it; 239-240: `n = self.backend.join(s.backend) ... c['owner'] + n`; backend.py 116: `return len(self.keyframes)`.\nexp_f_owner.py: 'stored after 141 scans: 7 keyframes, 5546 voxels (2.9%) belong to the keyframe that was never closed (owner 7)'; after 45 scans 10.5 %. 'joined: stored keyframes are now 4..9; the next keyframe of the robot will be 10; voxels that already belong to it although no scan has been added since: 6223'. After a correction of 0.083 m for keyframe 10 and 0 for the stored map, 5155 of these 6223 places have no voxel within 2 cm any more."
+    }
+   ],
+   "covered": [
+    "/home/user/wt/review/realtime/runtime/map_server.py (all)",
+    "/home/user/wt/review/realtime/runtime/stored.py (all)",
+    "/home/user/wt/review/realtime/runtime/messages.py (all)",
+    "/home/user/wt/review/realtime/mapping/consistency.py (all)",
+    "/home/user/wt/review/realtime/mapping/backend.py (all)",
+    "/home/user/wt/review/realtime/mapping/global_grid.py (all)",
+    "/home/user/wt/review/realtime/cpp/src/color_map.cpp: insert, merge_voxel, reanchor, extract, first_solid, load, evict; bind_color_map.cpp (new parts)",
+    "/home/user/wt/review/realtime/cpp/src/pose_graph.cpp (all)",
+    "/home/user/wt/review/realtime/benchmarks/relocalisation.py (all; geometry and scoring look correct)",
+    "/home/user/wt/review/realtime/tests/test_runtime.py and tests/conftest.py (all; test_runtime.py passes on the frozen copy: 30 passed)",
+    "Neighbours read for the order of events: runtime/processes.py, runtime/app.py, runtime/front.py, runtime/core.py, runtime/search.py, runtime/links.py, runtime/channels.py, runtime/contract.py, navigation/navigator.py, semantic_memory/objects.py, semantic_memory/coverage.py, visualization/live.py",
+    "ARCHITECTURE.md sections 3 to 7; relevant parts of docs/realtime/deployment.md, BENCHMARKS.md, STATUS.md, research-log.md",
+    "Checked and found correct: direction of the transform in look/join/resume/move; all layers get it once at a join (voxels, grid patches, things, looked surfaces, planner goal and frontiers, search state, detector answers on their way); owner and patch numbering of closed keyframes; order of patches after a join; route and T_map_odom always travel together, so the robot never follows a route in the wrong frame; copies taken for the writer thread; maps without a scan, scans with very few or no points, a map of one keyframe"
+   ],
+   "not_covered": [
+    "No closed-loop simulation, no real recordings, no ARM board. All experiments use synthetic walks (or constructed keyframes where stated) on the shared x86 machine, so times are inflated by the other jobs.",
+    "Older parts of color_map.cpp (integrate, exposure and colour fusion) were only skimmed; viewer.html was only searched for the texts about recognition.",
+    "Joining while the newest scan is not trusted: `_add_patch` then uses the pose of a scan the keyframe does not contain. In exp_g_untrusted.py the last grid patch lay 0.77 m beside its place. Left out of the list because the trust must be lost within the 1-3 s between two searches.",
+    "Search time on large stored maps was measured only roughly (exp_i_time.py: first search 4.8 s for 110 x 58 m, later ones 1.9 s, loaded machine). The mapping loop is blocked meanwhile and the ring holds 2.4 s of scans; the effect on the robot was not examined.",
+    "Side effect of my work: one experiment for finding 2, started without a memory limit, used 10.5 GB and was killed by the kernel at about 02:57 UTC (pid 11016). The kernel log shows no other killed process, but timing measurements of other jobs around that minute may be disturbed.",
+    "My scripts and packet caches (about 480 MB) are in /tmp/claude-0/s/952302915169/scratchpad/review/maps_and_frames/. exp_e3.py and exp_r_hall.py create the caches the other scripts need."
+   ],
+   "verdicts": {
+    "verdicts": [
+     {
+      "index": 0,
+      "verdict": "confirmed",
+      "severity": "wrong_result",
+      "why": "All numbers here are from synthetic room data on this machine. map_server.py:234 sets `self.frame = s.frame` at every join, and line 238 moves the running map into it, so the map recognised last wins.\n\nWith a crash (x0_frame.py): documented daily command `--map office --autosave live`, first autosave before the recognition, robot recognised in office, crash, restart from live. `resume` first puts the robot back into the office frame and `goto` is accepted, while live still waits. In 2 of 4 runs live was recognised afterwards. At 13.5 s the frame changed to live's, `localised` stayed True, a new `goto 2.0 0.5` was accepted and led 4.516 m away from that place. `save` then stored the other frame: the first office keyframe moved from [1.05 -0.03] to [-3.45 -0.32]. In the other 2 runs live was not recognised before the data ended, so `goto` stayed refused (finding 6). A rerun of the reviewer's exp_d4 gave 4.52 m.\n\nWithout a crash (x0b_dropout.py): odometry restart before the first recognition, so office and the first minutes both wait. In 2 of 3 runs the frame at the end was not office and `goto` led 1.04 m away.\n\nLimits: which map is recognised varies between runs of the same data, because the search interval depends on wall time. A goal that is already running is moved correctly, and obstacle avoidance is not affected. The behaviour is new with this change.",
+      "fix": "Let the older frame win. If the running frame is older than that of the map being joined, move the stored map by inv(T) into the running frame and keep `frame` and `_fixed`; otherwise do as today. `joined` then means that no waiting map has an older frame, which also removes the first case of finding 6.\n\nTried in a private copy, with frame names that begin with their creation time: in 4 of 4 crash runs and 4 of 4 dropout runs the office frame stayed and `goto` was 0.002 m or less off. test_runtime and test_visualization passed (52). Diff: /tmp/claude-0/s/952302915169/scratchpad/review/maps_and_frames_check/tried_fixes_0_1_2_9_11.diff.\n\nCaveat: a robot computer whose clock can jump back would break the order by time. A rank stored with the map (1 + the largest rank among the maps it waits for) is safer; I did not try that.\n\nTest: two stored maps of one room, recognised one after the other in both orders and once after `resume`. The frame name and the poses of the office keyframes must stay."
+     },
+     {
+      "index": 1,
+      "verdict": "confirmed",
+      "severity": "crash_or_hang",
+      "why": "stored.py:145-147 calls `cls.load` for every entry of `others` without remembering visited directories.\n\nCycle (x1_storage.py 1a): `--map office --autosave live`, first autosave before the recognition, crash after it, restart from live, `save maps/office`. Both saves are accepted; office/others is [live] and live/others is [office]. `load(maps/office)` alternated between the two and was stopped by my counter after 40 loads. Every level keeps its map, so memory grows until the process dies, and each restart repeats it.\n\nSelf reference (x12_misc.py 1c), the simplest route: `rm -r maps/office; mv maps/office_new maps/office` after a refused save. The map then names itself; stopped after 30 loads.\n\nDiamond without a cycle (1b): load gives [new, live, office, office]. After one office was joined the second still waits, so `goto` and `save maps/office` are refused.\n\nThe map data on disk stays intact.",
+      "fix": "Hand a `seen` set of resolved paths through `load` and skip directories already in it. Tried in a private copy: the cycle loads [office, live], the diamond loads [new, live, office], and the save that was refused before is accepted.\n\nTest: two directories that name each other, one that names itself, and a diamond; each must be loaded exactly once."
+     },
+     {
+      "index": 2,
+      "verdict": "confirmed",
+      "severity": "wrong_result",
+      "why": "stored.py:60-62 deletes every `aside_*` for which `d not in others`. That compares the paths from `glob` literally with paths as they were written.\n\nCase 2a (x1_storage.py, rerun on the frozen copy): day 1 leaves an aside with 7 keyframes in maps/office. Day 2 loads with the relative `--map maps/office`, joins only the small main map and saves with an absolute path. Result: `others` still names the aside, directories are [], and the next load warns that it does not exist any more. app.py turns the path of a `save` request into an absolute one, so this mix occurs in normal use. Control with an absolute `--map`: the aside is kept.\n\nCase 2b: the aside lies in maps/live and only maps/office refers to it. The first `maps/live` save of the next run deletes it, and maps/office then loads without it.\n\nThe loss is permanent and shows up only as a warning at the next load.",
+      "fix": "Two parts, both tried in private copies.\n(1) Compare resolved paths; this keeps the aside in 2a and 2b.\n(2) When saving to another directory, write an aside next to the new map instead of only referring to it. Without this, a later run without `--map` whose autosave goes to maps/live still deletes it (x2c_aside.py: office loads [3 keyframes] instead of [3, 7]). With it, office keeps both.\nDiff for part 2: /tmp/claude-0/s/952302915169/scratchpad/review/maps_and_frames_check/tried_keep_waiting_map_beside.diff.\n\nTests: relative load followed by absolute save; and an aside in maps/live that maps/office refers to, followed by an autosave of another run."
+     },
+     {
+      "index": 3,
+      "verdict": "confirmed",
+      "severity": "crash_or_hang",
+      "why": "stored.py:55-59 replaces keyframes, grid, things and color one after the other.\n\nx3_writer.py: a writer that ends while writing file 1, 2 or 3 leaves a directory that fails with `ValueError: live is a mixture of two saved maps`; ending in the first file still loads. For 190 k voxels the directory is unusable from about 0.1 s to 0.45 s of a 0.5 s write.\n\nx3b_program.py, with the real `app run --map office --autosave live` and mapping killed while live was half written: `mapping ended with code 1`, and the restarts at 8.4, 12.9, 18.5 and 24.6 s all failed with the same error. `reuse_autosave` looks only at the time stamp of color.npz, and there is no way back to `--map office` or to an empty map.\n\nA hard kill happens without a crash too: at Ctrl-C without `--save` the parent waits 8 s (app.py:263), while `close()` waits up to 20 s for the writer. Writing 3 M voxels took 8 s here.\n\nNot new: 2cc65d7 has the same write pattern and the same `reuse_autosave`.",
+      "fix": "Not tried. Write into a temporary sibling directory and swap it in when complete, or use numbered generations and load the newest complete one. If the autosave cannot be loaded, start with the original `--map`, and with an empty map if that fails too.\n\nTests: stop the writer after each file, the directory must still load as the old or the new map; and a mapping process with a broken autosave must start."
+     },
+     {
+      "index": 4,
+      "verdict": "confirmed",
+      "severity": "minor",
+      "why": "x4_hall.py: a 62 x 62 m hall, 3 keyframes with 0 upright points. After an odometry restart the first scan raises `ValueError: zero-size array to reduction operation minimum which has no identity` (backend.py:282, called from stored.py:98 and map_server.py:225). `Mapping.step` calls `background` outside any try, so the process ends, and it ends again at every restart that loads such a map.\n\nI lowered the severity because of how rarely it can occur. Nothing higher than 0.35 m may lie within 25 m of any keyframe of the stored map. One person standing 3 m beside the start (117-138 upright points) was enough to avoid it, and an operator normally stands there.\n\n`_build_reference` is identical in 2cc65d7.",
+      "fix": "Not tried. Return a result that is not ok when the reference has no structure points, checked before `xy.min(0)`.\n\nTest: a stored map that consists of floor only; `look` must return None without an exception."
+     },
+     {
+      "index": 5,
+      "verdict": "confirmed",
+      "severity": "misleading_claim",
+      "why": "x5_successor.py:\n- Mapping ended by SIGKILL: the slot stays, and the successor has the same frame and goal and accepts `goto`.\n- Mapping ended by an exception: `finally: m.close()` in app.mapping removes the guidance slot. The successor starts with another frame and goal None, and refuses `goto` until it is recognised again. In that test this took 0.3 s of walking and brought back the same frame, but the goal stayed lost.\n- A slot written by the Guidance class of 2cc65d7: `KeyError: 'frame'` at start 1 and start 2, and the slot stays, so mapping never starts. This needs an update without a reboot after a hard kill.\n\nThe robot stops in all these cases, so it is fail-safe; I therefore lowered the severity from wrong_result. What is wrong is the promise: ARCHITECTURE.md 201 and 244 (a crashed or ended process continues on the same map) and docs/realtime/deployment.md 189 (\"不用管\"). The benchmark covers only `kill -9`, although an exception is the more likely way for Python code to end.\n\nThe removal of the slot is the same in 2cc65d7; the KeyError case is new.",
+      "fix": "Not tried. Remove the guidance slot only at a regular stop, not when leaving by an exception. In `_left_behind`, return None when `Guidance.read` raises KeyError or ValueError.\n\nTests: end Mapping by an exception, the successor must have the goal and the frame; and start with a slot of the old format."
+     },
+     {
+      "index": 6,
+      "verdict": "confirmed",
+      "severity": "wrong_result",
+      "why": "x6_goto.py, through the real Mapping class. `joined` is `not self.stored` (map_server.py:215), so any waiting map blocks.\n\nCase 1: after a crash and `resume` the running frame is office, but live still waits. `goto 2 0.5` is refused with \"the robot has not been recognised in the stored map yet, so coordinates mean nothing\", although it is in the office frame. The autosave is skipped without a message and `save live` is refused.\n\nCase 2: the autosave of a robot that stands still has 16 scans and 0 keyframes and is written anyway. In the next run with that map the whole walk brings no recognition (8 searches): `goto` refused, no autosave, `save` refused.\n\nCase 3: `goto` is refused before the recognition, while ARCHITECTURE.md 246 says that coordinates are understood in the current frame.\n\nNo command drops a stored map. The refusal itself is fail-safe; what is lost is `goto` and the autosave for the rest of the run.",
+      "fix": "(1) `joined` should ask whether a waiting map has an older frame, as in the fix of finding 0. Tried: in case 1 `goto` is accepted.\n(2) Write a waiting map next to the new one instead of refusing. Tried: in case 1 the autosave goes on. This also covers finding 8. One existing test expects the refusal and has to change (test_stored_map_is_continued_by_another_session); the other 29 in test_runtime pass. Diff: /tmp/claude-0/s/952302915169/scratchpad/review/maps_and_frames_check/tried_keep_waiting_map_beside.diff.\n(3) Neither store nor load maps without keyframes. Not tried.\n(4) Make ARCHITECTURE.md 246 agree with the code.\n\nTests: cases 1 and 2."
+     },
+     {
+      "index": 7,
+      "verdict": "confirmed",
+      "severity": "minor",
+      "why": "The temporary names are fixed (stored.py:57), and neither `save` nor the final `--save` waits for a running autosave thread.\n\nx3_writer.py: with two writers of one directory, one of them failed with FileNotFoundError at every delay from 0 to 0.3 s, and once the directory was unreadable afterwards (BadZipFile).\n\nx7_end.py, the lines of app.mapping with random overlap:\n- 40 trials: 26 ended with an error, 0 left an unreadable directory\n- 120 trials: 96 errors, 5 unreadable\n- 120 trials: 52 errors, 2 unreadable\n\nI lowered the severity because it needs `save` or `--save` to the same directory as `--autosave`, which the documentation does not suggest, during the short time in which the autosave is written. A `save` request reports the error to the operator. The final save catches only ValueError, so there the process ends with the exception.",
+      "fix": "Not tried. Join `_saving` before any other save, also before the final `--save`; use unique temporary names; catch OSError in app.mapping.\n\nTest: call `save` while the function returned by `storage()` for the same directory runs in a thread; both must end without an error and the directory must load."
+     },
+     {
+      "index": 8,
+      "verdict": "confirmed",
+      "severity": "wrong_result",
+      "why": "app.py saves to `<save>_new` without looking whether something is there (`m.map.save(beside)`).\n\nx1_storage.py, part 8, two runs in a row with `--map maps/office --save maps/office` that are never recognised: the first leaves maps/office_new with 6 keyframes; the second replaces it by 2 keyframes with another frame and prints only the usual message. The map of the first run is gone.\n\nThird run, started with `--map maps/office_new --save maps/office` and not recognised: the fallback itself raises ValueError, because maps/office_new holds the waiting map. Nothing is saved.\n\ndocs/realtime/deployment.md 166 describes the fallback without this warning.",
+      "fix": "Smallest change: take the first free name (`_new`, `_new2`, ...); not tried. Alternatively drop the fallback and write the waiting map next to the new one, as in the fix of finding 6. Tried (x8b_keep.py): after two unrecognised runs saved to maps/office, all three maps are there (3, 1 and 7 keyframes) and load.\n\nTest: two runs in a row that are not recognised and save to the directory they started from; the original and both new maps must still load."
+     },
+     {
+      "index": 9,
+      "verdict": "confirmed",
+      "severity": "minor",
+      "why": "backend.py:412 calls `_tie`, which takes the nearest keyframe of any other session, not one of the map that is being joined.\n\nIn a rerun of the reviewer's exp_d4 the pose graph was in 2 pieces, the uncertainty to the office keyframes was inf while localised was True, and it was still in 2 pieces at the end.\n\nx9_tie.py, with the real join, _tie and optimize: the tie goes to session 1 while office is session 2. A loop closure after 24 m with 0.1 / 0.3 m of drift moves the place of the join, which was right, by 0.100 / 0.300 m. With the tie restricted to the joined map there is 1 piece, and the place moves 0.011 / 0.034 m.\n\nI lowered the severity because it needs a second join in which a keyframe of the earlier map is nearer than any of the new one, the error is no larger than the drift, and loop closures near the join usually connect the two maps earlier.",
+      "fix": "In `join`, tie the newest keyframe to the nearest one among `self.keyframes[n:]`. Tried in a private copy: 1 piece, sigma to the office 0.06-0.10, and the place of the join moves 0.011 / 0.034 m.\n\nTest: a second join in which a keyframe of the first map is nearest; `relative_sigma` to every keyframe must be finite, and a later loop closure must not move the place of the join by more than a few centimetres."
+     },
+     {
+      "index": 10,
+      "verdict": "confirmed",
+      "severity": "misleading_claim",
+      "why": "Rerun of the reviewer's script: a robot in a room built exactly like the stored one is joined with the map of the other room 1.9 s after the first scan, 0.12 m from the start, and `save` then overwrites the stored map without a complaint. With a cupboard 1 m further along, or with a pillar removed, it is not joined.\n\nx10_alike.py: both searches took place 0.00 m from the start (fit 0.93, contradiction 0.00 m), joined at 1.0 s. The second search, which stored.py:104-109 requires as a confirmation, therefore saw the same view again and adds no independent evidence.\n\nThe limit concerns closed rooms that are truly identical: a corridor with doors every 5 m was refused.\n\nThe module docstring still says that the map is joined \"only when the answer is certain\" and that the robot \"cannot spoil a stored map from a wrong place\". The 960 test walks come from one simulated office, and neither the docs nor the benchmarks name this limit. No sensor can tell identical rooms apart from inside, so what can be corrected is the claim and the loss of the old map.",
+      "fix": "Not tried. State the limit in stored.py, ARCHITECTURE.md and BENCHMARKS.md; require movement (for example 1 m, or another view) between the two searches; keep a copy of the stored map when the first save after a join overwrites it.\n\nTest: a robot that stands still must not join from a single place; and the first save after a join must leave the previous version loadable."
+     },
+     {
+      "index": 11,
+      "verdict": "confirmed",
+      "severity": "minor",
+      "why": "x11_owner.py, for maps put aside after 45, 100 and 141 scans: 10.5 %, 7.2 % and 2.9 % of the stored voxels carry number K, a keyframe the map does not have. After the join 11813, 11614 and 5546 voxels carry the number of the robot's next keyframe.\n\nWhen the robot is then corrected by 8 cm and 0.01 rad, these voxels of the old map move with it by 0.10-0.14 m (median). 87-89 % of the old places then have no voxel within 2 cm, against 5-20 % right after the join (x11b.py).\n\nOnly the last places of the stored map are affected, and only by the size of a later correction. The same principle already existed in 2cc65d7.",
+      "fix": "Limit the owner numbers of voxels, things and looked cells to K-1 in `join`, or close the open keyframe before a map is put aside or stored. The limit was tried in a private copy: 0 voxels carry the foreign number, and after the correction 6-22 % of the old places have no voxel within 2 cm, practically the same as right after the join (5-20 %).\n\nTest: after a join no voxel, thing or looked cell of the stored map has an owner of n+K or more."
+     }
+    ],
+    "new_findings": [
+     "Misleading claim, not new (since 038f482): ARCHITECTURE.md 176 says that the robot slows down when the goal is uncertain (\"目标不确定度大时降速\"). `goal_sigma` is only sent and shown (map_server.py:302, core.py:101, processes.py:228); no planner or safety code reads it, only the drift limits the speed. After finding 9 it becomes infinite without any effect. Fix: use it in the speed limit, or correct the sentence.",
+     "Loss of function, not new: a `save` request compresses and writes inside the mapping loop (`self.map.save(q[\"path\"])` in processes.py `_request`), unlike the autosave, which writes in a thread. xd_block.py on this loaded machine, synthetic voxels: 0.76 M voxels 2.0 s, 3.04 M voxels 8.0 s (about 56 scans lost), 5.70 M voxels 10.4 s. The scan ring holds 2.4 s, and the robot stops when the guidance is older than 5 s, so saving a large map stops a walking robot. Fix: write in the same thread as the autosave and answer when it is done.",
+     "Wrong result, not new: an autosave is written even when there is no scan and no keyframe. x12_misc.py: with only `--autosave live` and no sensor, the autosave of the day before (7 keyframes) is replaced by an empty map after one period (60 s by default). Fix together with finding 6: do not write maps without keyframes.",
+     "Minor: recognition and join also run while the newest scans are not trusted (map_server.py:235-236). `_add_patch` then stores the newest local map for a keyframe that has the pose of the last trusted scan. Forced case (xc_untrusted.py): the patch lies 0.199 m beside its place after 3 untrusted scans and 0.414 m after 6 at 0.7 m/s. In the natural flow it showed once in the last reruns, with 0.07 m. Fix: neither search nor join while `packet.trusted` is False.",
+     "Minor: `map_mb` in the status does not count stored maps that are still waiting (xe_mem.py: 9.4 MB shown, 18.8 MB beside it), so the memory shown is too low exactly when two maps are held.",
+     "Minor: the first recognition search blocks the mapping loop on very large maps: 1.8 s for a map of 110 x 58 m and 5.0 s for 183 x 102 m with 980 keyframes (rev_i.py, synthetic, loaded machine). The second is longer than the 2.4 s scan ring, so scans are lost once at the start.",
+     "Housekeeping, not a defect of the code under review: /dev/shm holds test8739_d_* (about 75 MB) from a run of test_runtime.py at 02:46 UTC whose process is gone. It is not from my runs, so I left it."
+    ]
+   }
+  },
+  {
+   "area": "search",
+   "findings": [
+    {
+     "file": "/home/user/wt/review/realtime/runtime/search.py",
+     "line": 211,
+     "severity": "unsafe",
+     "summary": "`cancel` has no effect while a search is in the state ASKING. The request only clears the planner's goal, which is already empty in that state, so the search does not notice it. It sets a goal afterwards, although the operator was told ok.",
+     "failure_scenario": "The robot is armed. The operator sends `find extinguisher`, then `cancel` before the first detector answer. That window lasts up to 6 s and is the normal case on a CPU, where the project measured 3.3-6.9 s per picture. The mapping process answers ok. With the first answer, or after `ask_time` = 6 s without one, the search picks a candidate or starts exploring and publishes a goal. The robot walks off after an acknowledged cancel. A second `cancel` works. By reading only: a new odometry session during ASKING is missed in the same way, although ARCHITECTURE.md section 7 says the operator has to send the goal again.",
+     "evidence": "search.py L211-217: `if self.state is SearchState.ASKING: if plan.goal is not None: self._end(now, CANCELLED) elif self.phrase in self.sem.texts or now - self._since > self.cfg.ask_time: ...`. Only the other states test `plan.goal is None` (L218). processes.py L386-387: `elif what == \"cancel\": plan.cancel()`.\nExperiment with the real Mapping._request and MapServer on a synthetic map (/tmp/claude-0/s/952302915169/scratchpad/review/search/test_exp_p.py): \"answers of the mapping process: [('find', {'ok': True}), ('cancel', {'ok': True})] | goal None | search asking\", then \"0.4 s after the cancel: approaching | goal Goal(id=1, position=[6.81, -1.19], yaw=-2.36, label='cup') | guidance goal Goal(id=1, ...)\".\ntest_exp_a.py, same directory, without any detector answer: \"8 s after cancel, no detector: state exploring, goal Goal(id=1, position=None, label='cup')\"."
+    },
+    {
+     "file": "/home/user/wt/review/realtime/runtime/search.py",
+     "line": 350,
+     "severity": "wrong_result",
+     "summary": "`_check` counts every picture without a located detection near the target as proof against it. After four such pictures it deletes the thing from the object map (\"it is gone\"). It never tests whether the place was inside the picture, hidden, or measurable by the LiDAR.",
+     "failure_scenario": "(1) Not in the picture: a clock at 1.9 m on a wall is seen from 8 m and entered. The robot stands about 1.1 m in front of it, where the camera that looks 15 degrees down no longer sees it. Four empty pictures delete the right entry and the search ends with not_found.\n(2) Hidden: a person stands between robot and thing for four pictures (2 s at 2 Hz). The right entry is deleted.\n(3) No depth: the detector recognises the thing in every picture, but its box holds no LiDAR return, because the MID-360 only sees up to about 7 degrees above the horizon. The entry is deleted.\nThe deletion is stored with the map.",
+     "evidence": "L338: `near = np.linalg.norm(s.positions - m.position, axis=1) < reach` (NaN positions are never near). L347-351: `elif total - yes >= c.refuse_views: if anything: ...refused.add(...) else: # nothing at all stands there any more: self.map.things.remove([m.index])`.\nClosed-loop simulation, clock at 1.9 m (exp_clock.py): \"(12.6) approaching thing 3 at (8.89, 0.49, 0.47), score 0.61 ... (27.2) ruled out thing 3: it is gone ... (65.0) not_found\". No clock was left in the map.\nexp_k.py, standing place 1.12 m away, forward camera: centre up to 1.4 m located, 1.5-1.7 m in the picture but no LiDAR place, 1.9 m NOT IN THE PICTURE.\ntest_exp_a.py: recognised in every picture but without depth -> \"it is gone\", things [].\ntest_exp_l.py: person 0.8 m in front of the thing for 4 pictures -> \"it is gone\", things []. With the person 0.4 m in front, the pair (1, 'cup') is refused for good.\nAll scripts are in /tmp/claude-0/s/952302915169/scratchpad/review/search/. Simulation and synthetic data only."
+    },
+    {
+     "file": "/home/user/wt/review/realtime/semantic_memory/resolve.py",
+     "line": 113,
+     "severity": "wrong_result",
+     "summary": "For a thing that hangs on or stands near a wall, the standing place can be chosen on the other side of that wall. The 2D sight line of `standoff_poses` ends 0.35 m before the centre of the thing, so a wall inside that distance is never tested. The 3D test `sight` is not called when `standoff_poses` returns something.",
+     "failure_scenario": "An extinguisher hangs on a 12-15 cm partition with its centre up to about 0.15 m from the wall surface. Both rooms are mapped and the robot is in the other room. The cheapest standing place is in the robot's own room, facing the back of the wall. The robot goes there and takes four pictures of the wall. `_check` concludes \"it is gone\", deletes the right entry from the map, and the task ends with not_found although the position was correct. The project's find benchmark cannot show this, because the extinguisher is at an outer wall in both of its places.",
+     "evidence": "resolve.py L113-115: `s = standoff_poses(grid, state, esdf, origin, cell, p, start, d, c.clearance); if s: return Resolution(goal_id, ResolveStatus.OK, s[0][0], s[0][1], ...)`. navigator.py L509-511: `# The object itself is an obstacle, so the sight line is only checked up to its surface.` with factor `max(0.0, 1 - 0.35 / r)`.\nexp_f.py (15 cm wall): gap 0.05 / 0.10 / 0.15 m -> \"stands at [3. 4.2] -> WRONG SIDE of the wall\"; from 0.20 m on, the right side.\ntest_exp_g.py (real MapServer and ObjectSearch, map from a synthetic walk around a 12 cm partition): \"approaching, standing place [-0.3 1.] yaw 1.31 -> WRONG SIDE\", \"after four pictures of the wall: things left in the map 0 ruled out ['it is gone']\", end state not_found.\nScripts in /tmp/claude-0/s/952302915169/scratchpad/review/search/. Synthetic data."
+    },
+    {
+     "file": "/home/user/wt/review/realtime/runtime/search.py",
+     "line": 386,
+     "severity": "wrong_result",
+     "summary": "The search does not know that the robot may not move (not armed, or a person has taken over); `Report.safety` is never read. The navigator then reports `failed` after about 57 s. The search takes this as \"unreachable\", and marks surfaces that were never in a picture as looked at.",
+     "failure_scenario": "During a search the operator touches the remote control. The gate latches and the robot stands. Every goal fails after about 57 s. A known, reachable thing is postponed as \"unreachable\", and ruled out the second time. For an unknown thing, each failed viewpoint marks its surfaces as seen, and open frontiers are used up at one per 59 s. After about 21 minutes the task ends with not_found although the robot never moved. The false \"looked at\" marks carry the current time, so the second pass skips them too, and they are saved with the map.",
+     "evidence": "L386-387: `if done or failed: # what is still without a picture cannot be seen from there` / `looked.add(self._view.points, self.map.backend.current_id, now)`. L230-231: `elif failed: self._postpone(now, \"unreachable\")`.\ntest_exp_e.py (real LocalNavigator, robot stands): \"(57.6) postponed thing 1 ...: unreachable\".\ntest_exp_s.py (real MapServer, planner and search; the navigator is replaced by the timing measured in test_exp_e): \"the robot never moved (0.00 m), no picture was taken: not_found after 1257 s, 9 frontiers given up; 99% of the known surfaces are stored as looked at\".\nScripts in /tmp/claude-0/s/952302915169/scratchpad/review/search/. On a real robot the pictures from the standing place would rightly mark a part of these surfaces; the rest would still be marked without a picture."
+    },
+    {
+     "file": "/home/user/wt/review/realtime/runtime/search.py",
+     "line": 224,
+     "severity": "crash_or_hang",
+     "summary": "SCANNING, APPROACHING and LOOKING have no time limit of their own and are left mainly on `arrived` or `failed`. While the final turn at the goal is blocked, the navigator reports neither, because its stall timer is reset as long as the planner returns a turn command. The search then waits without end.",
+     "failure_scenario": "`next_view` offers the robot's own place without the 0.55 m clearance test that all other places must pass (coverage.py L140-142), for example inside a 0.95 m door. The robot is within the goal radius and has to turn. The planner proposes a turn and the safety gate refuses it (`turn_blocked`). `_supervise` sees `moves` = True, clears `_blocked_since` and never reaches FAILED. The search stays in `scanning` until the robot drifts free by chance. APPROACHING behaves the same.",
+     "evidence": "search.py L224-235 and L379-400 contain no limit for the way or the turn. navigator.py L337: `return self._supervise(now, out, plan(self._turn, limit=0.0, distance=0.0, heading=goal_yaw), ...)`. L394-399: `if moves: self._blocked_since = None ... return out`.\ntest_exp_i.py (/tmp/claude-0/s/952302915169/scratchpad/review/search/): \"scanning: after 900 simulated seconds at the same place the search is still scanning ... navigator {('goto', 'final turn'): 9001}\"; the same for approaching.\nIn the project's own simulation run (/tmp/claude-0/s/952302915169/scratchpad/fo/multi2.jsonl, case new 9): `[51.8, \"looking at 2.2 m of surface from (1.73, 1.16), 0.35 m/s, 77% seen\"], [177.8, \"exploring\"]`. That is 126 s of a 240 s task, and the task failed. The recording /tmp/claude-0/s/952302915169/scratchpad/wt_find/new9.txt shows `scanning #10`, `final turn`, clearance about -0.04 m and `turn_blocked`."
+    },
+    {
+     "file": "/home/user/wt/review/realtime/runtime/search.py",
+     "line": 368,
+     "severity": "wrong_result",
+     "summary": "Every 0.5 s the search floods the whole grid rectangle with `cost_to_go`, including all unknown cells, inside the only loop of the mapping process. On a grid of about 80 x 80 m one step takes longer than its period. The loop then reads one scan per background round and most scans are lost while a search runs.",
+     "failure_scenario": "A search runs (EXPLORING or LOOKING) on a floor whose bounding rectangle is about 80 x 80 m or more, or a stored map of that size has been joined. The step needs more than 0.5 s, so nearly every background round runs it again. The ring of 24 scans overflows, and coloured map, keyframes, loop closure and the depth for the detections get only a fraction of the scans. Without a search the same grid loses nothing. A slower robot computer would reach this limit at a smaller size; that was not measured.",
+     "evidence": "L367-368: `grid = _core.Grid(state, esdf, s.grid.cell, origin)` / `travel = _core.cost_to_go(grid, T[None, :2, 3], np.zeros(1, np.float32))`.\ntest_exp_p.py (47 x 47 m grid): \"known cells 4.9%, cells with a finite cost 99.9%, cost_to_go 127 ms CPU\", against \"the same on the known part only: 5 ms CPU\".\ntest_exp_r.py (real Mapping.step, scans at 10 Hz, a clock that counts only the CPU time of the process, x86 machine shared with other jobs, grid enlarged with unknown cells), with a search:\n47 x 47 m: 149 scans read, 0 lost of 150, step p50 176 ms\n82 x 82 m: 76 read, 49 lost of 154, step p50 644 ms\n102 x 102 m: 17 read, 99 lost of 151, step p50 1102 ms\n122 x 122 m: 15 read, 106 lost of 164, step p50 1404 ms\nWithout a search: 149 read, 0 lost of 150 in all four sizes.\nScripts in /tmp/claude-0/s/952302915169/scratchpad/review/search/."
+    },
+    {
+     "file": "/home/user/wt/review/realtime/runtime/search.py",
+     "line": 353,
+     "severity": "wrong_result",
+     "summary": "If the detector dies or pauses after the first confirming picture of a check, the 25 s limit rules out the right candidate. The 90 s limit for a silent detector applies only when not a single picture has arrived. This contradicts ARCHITECTURE.md sections 5.9 and 7.",
+     "failure_scenario": "The robot stands in front of the right thing and the first picture confirms it (1 of 1). Then the detector process crashes or hangs. A restart needs about a minute, according to the comment in the code. After 25 s the candidate is ruled out with \"only 1 of 1 pictures confirm it\". Its surroundings are excluded for the rest of the task, and the robot walks away from the thing it had just recognised.",
+     "evidence": "L353-356: `elif total and now - self._since > c.check_time: self._rule_out(now, f\"only {yes} of {total} pictures confirm it\")` / `elif now - self._since > c.silent_time: self._end(now, SearchState.UNCONFIRMED)`.\nARCHITECTURE.md L247 says that when the detector process exits or is very slow, the search waits for its restart for up to 90 s and then reports \"unconfirmed\". L211 says that a crash only makes the search slower.\ntest_exp_a.py (/tmp/claude-0/s/952302915169/scratchpad/review/search/, synthetic): \"(27.0) ruled out thing 1 ...: only 1 of 1 pictures confirm it\". With no picture at all, the search is still waiting after 80 s, as intended."
+    },
+    {
+     "file": "/home/user/wt/review/realtime/semantic_memory/objects.py",
+     "line": 71,
+     "severity": "wrong_result",
+     "summary": "`locate` takes the nearest surface that fills 25 % of the depth patches of a box. A small box covers only one or two patches of 16 px, so a door frame or edge inside such a patch decides. The thing is then placed metres in front of its real position.",
+     "failure_scenario": "The robot sees an extinguisher through a door from the corridor. The box is right, but its depth comes from the door frame. The thing is entered at the frame, about 3 m too near. Two pictures from the same place satisfy `min_views = 2`, so the robot walks to the frame, takes four pictures and rules the place out as \"gone\". The cost is a detour and a false entry that can be saved with the map, not a false \"found\": none of 20 such places was confirmed.",
+     "evidence": "L69-71: `cuts = np.flatnonzero(np.diff(z) > np.maximum(cfg.front_gap, 0.1 * z[:-1])) + 1` ... `g = next((g for g in groups if len(g) >= cfg.front_share * len(z)), max(groups, key=len))`.\nPerfect boxes, true poses, standing robot, simulated office:\nexp_c2.py: 137 boxes, 18.3 % more than 1 m wrong, 92 % of the errors in front of the thing (robot at (7.98, -0.18): located at 1.77 m, really 5.36 m).\nexp_q.py: 104 boxes, 20 of them 2.8-3.6 m wrong, all at the two door frames; from the standing places chosen for them, 0 of 20 confirmed and all ended as \"gone\".\nIn the project's own simulation runs, 6 of 38 walked to such a place with score 0.61 and 2-3 views, for example (-0.54, 2.62) instead of (-1.56, 5.99).\nScripts in /tmp/claude-0/s/952302915169/scratchpad/review/search/."
+    },
+    {
+     "file": "/home/user/wt/review/realtime/runtime/search.py",
+     "line": 273,
+     "severity": "wrong_result",
+     "summary": "Everything within 0.6 m of a ruled-out place is excluded for the rest of the task, whatever is seen there later. This includes the last chance and other things that stand next to it.",
+     "failure_scenario": "(1) Two things of the same kind stand 0.55 m apart, for example two extinguishers or two chairs. The first is checked and is not the wanted one. The second, a separate entry in the map, is never a candidate again and the task ends with not_found.\n(2) The right thing was ruled out by mistake (hidden for a moment, or a detector pause). Later pictures show it again at the same place and it gets a new entry, but the search ignores that entry.",
+     "evidence": "L270-273: `not_now = self.ruled_out + self.postponed` ... `return [m for m in out if all(np.linalg.norm(m.position - p) > self.cfg.ruled_out_radius for _, p, _ in not_now)][:6]`. Only `postponed` is cleared before the last chance (L247).\ntest_exp_l.py: two cups 0.55 m apart, the first one refused -> \"candidates left []\", also with last_chance=True.\ntest_exp_g.py: thing seen again in every picture -> \"seen again: [(2, 12)] candidates of the search: [] []\", end state not_found.\nScripts in /tmp/claude-0/s/952302915169/scratchpad/review/search/. Synthetic data."
+    },
+    {
+     "file": "/home/user/wt/review/realtime/runtime/search.py",
+     "line": 349,
+     "severity": "wrong_result",
+     "summary": "A candidate accepted as doubtful (0.12-0.25) can only be confirmed at >= 0.25, the same limit as for sure ones. With the real network some right things stay below that even from close by, so they are refused. The refusal is stored for good and is not withdrawn even when a later check confirms the thing. In the simulated detector the right word always scores 0.64, so this never shows.",
+     "failure_scenario": "The operator asks for a thing that the network scores at 0.15-0.2. The robot goes there in the last chance and stands in front of the right thing. Four pictures score below 0.25, and (id, phrase) goes into `things.refused`. The task ends with not_found, and later tasks with this phrase go everywhere else first. Separately: a thing that was refused once and then confirmed in the last chance stays refused, so the next task for it explores first instead of going there.",
+     "evidence": "L163-165: `doubtful: float = 0.12`, `confirm: float = 0.25`. L349: `self.map.things.refused.add((m.index, self.phrase))`. The FOUND branch (L341-346) does not remove the pair.\nexp_real2.py evaluates the OWLv2 outputs that the project had stored for the public GrandTour recording (another robot, 10 phrases for things that exist, boxes labelled by the project):\n\"orange racing car with the number 6 on its side\": 0 of 20 pictures >= 0.25, of which 12 from closer than 2.5 m with p50 0.15\n\"tall wheel with thin metal spokes\": 1 of 19, close up 1 of 5\nThe other 8 phrases reach 0.25 in a good part of their pictures.\nLimits: few pictures, and both phrases are long descriptions.\ntest_exp_j.py: \"end of the first task: found refused is still {(1, 'cup')}; next task for the same thing: exploring\".\nScripts in /tmp/claude-0/s/952302915169/scratchpad/review/search/."
+    },
+    {
+     "file": "/home/user/wt/review/realtime/semantic_memory/objects.py",
+     "line": 210,
+     "severity": "wrong_result",
+     "summary": "`join` compares each entry of the stored map also with entries of the same stored map that it has just added. Two alike things closer than about 0.8 m, which the stored map had kept apart, therefore become one entry whenever a stored map is recognised.",
+     "failure_scenario": "The stored map contains two equal chairs 0.65 m apart as two entries, because one picture had shown both. After a restart the robot is recognised in this map and `join` runs. The second chair is merged into the first: one entry with 20 views and the position of the first. A refusal that belonged to one chair now applies to the merged entry, so the other chair is no longer a candidate for that phrase in the first pass.",
+     "evidence": "L209-218: `for i in range(len(other)): k = self._same(Located(other.position[i], float(other.size[i]), 1.0), other.vector[i], set())`. `taken` is always empty, and `_same` searches all entries, including those that this loop has just created.\nexp_b.py (/tmp/claude-0/s/952302915169/scratchpad/review/search/, synthetic vectors): 2 chairs 0.65 m apart with 10 views each -> 1 thing with 20 views, refused {(1, 'my chair')}. With simulated detector noise, 200 of 200 pairs were merged at 0.50-0.75 m and 198 of 200 at 0.80 m."
+    },
+    {
+     "file": "/home/user/wt/review/realtime/runtime/search.py",
+     "line": 93,
+     "severity": "wrong_result",
+     "summary": "With two cameras, which the app supports by repeating `--camera`, pictures of either camera go to the detector and count as evidence. `Seen` does not record the camera or its view. The down-looking camera's pictures can therefore end a scan and count as \"without the thing\" in a check.",
+     "failure_scenario": "The app runs with the factory camera and the forward camera, and the detector takes 0.3-1 s per picture. Whichever camera delivers first when the detector becomes free gets its picture analysed; depending on the phase between the cameras this can be the down-looking one for a long time. In SCANNING, one such picture taken after arrival marks the whole planned wall as looked at. In CHECKING, four of them are four pictures without the thing, so the right entry is deleted as \"gone\".",
+     "evidence": "map_server.py L130-132 calls `self.semantics.on_image(cam, image, ...)` for every camera id. search.py L93-104 has no choice of camera. L385: `done = self._arrived is not None and any(s.t > self._arrived + 0.2 for s in self.sem.seen)`. L334-340 count every entry of `seen`.\ntest_exp_h.py (real MapServer and Semantics, factory and forward camera at 15 Hz with random phases, fake detector with a latency), some trials: latency 0.5 s -> {'d435i_factory': 18}; 1.0 s -> {'d435i_factory': 12}; cameras in reversed order, 0.3 s -> {'d435i_factory': 35}. No forward picture was analysed in these trials.\nexp_k.py: at a standing place 1.12 m away, everything from 0.8 m height upwards is outside the factory camera's picture.\nScripts in /tmp/claude-0/s/952302915169/scratchpad/review/search/."
+    }
+   ],
+   "covered": [
+    "/home/user/wt/review/realtime/runtime/search.py (complete)",
+    "/home/user/wt/review/realtime/semantic_memory/coverage.py (complete)",
+    "/home/user/wt/review/realtime/semantic_memory/objects.py (complete)",
+    "/home/user/wt/review/realtime/semantic_memory/resolve.py (complete)",
+    "/home/user/wt/review/realtime/vision/open_vocabulary.py (complete; an answer with zero rows was also passed through the shared-memory channel without a problem)",
+    "/home/user/wt/review/realtime/simulation/detector.py (complete)",
+    "/home/user/wt/review/realtime/tests/test_search.py (complete)",
+    "/home/user/wt/review/realtime/vision/worker.py (complete, as the protocol behind RemoteDetector; by reading, submit and poll never block and stale answers are dropped)",
+    "As context, in the parts that the search uses: realtime/runtime/map_server.py, processes.py (class Mapping), messages.py, channels.py, links.py, front.py, stored.py; realtime/navigation/navigator.py; realtime/semantic_memory/depth.py; realtime/simulation/closed_loop.py, world.py, sensors.py; realtime/benchmarks/find_object.py, semantic_objects.py; realtime/tests/conftest.py; ARCHITECTURE.md sections 3 to 9"
+   ],
+   "not_covered": [
+    "The real OWLv2 network was not run; only its stored outputs on one public recording from another robot were evaluated",
+    "Real robot, real cameras and the target computer: all other experiments are simulation or synthetic data on a shared x86 machine",
+    "Death, hang and restart of the detector process: checked by reading only, not by running RemoteDetector with a child process",
+    "A run with the real set of processes and shared memory; the mapping loop was driven with stand-ins for its channels",
+    "Only two short closed-loop simulations were made, so how often the reported cases occur in complete tasks is not known, except where the project's own benchmark logs are quoted",
+    "realtime/semantic_memory/memory.py and mapper.py, realtime/vision/lingbot_*.py, realtime/mapping/consistency.py, the C++ planner code, visualization",
+    "Object vectors stored with one set of weights and searched with another: by reading, they are compared without a warning; the effect was not measured",
+    "The complete test suite of the repository was not run"
+   ],
+   "verdicts": {
+    "verdicts": [
+     {
+      "index": 0,
+      "verdict": "confirmed",
+      "severity": "unsafe",
+      "why": "No guard found. `app cancel` goes only to the mapping process (runtime/app.py:268), and processes.py:386 does only `plan.cancel()`. In ASKING, search.py:211-217 ends the search only when `plan.goal is not None`; every other state also treats `goal is None` as an order (L218).\n\nReproduced with the real `Mapping.run` thread and real requests over the Unix socket (search_check/test_f0.py):\n- `find` -> ok; `cancel` after 0.5 s -> {ok: true}; `status` right after: still `asking`, goal None.\n- At 6.2 s the state is `exploring` with goal 1. At 7.3 s it is `scanning` with goal 2 and a path of 16 points in the guidance.\n- Only a second cancel ends it.\n\nWith an armed gate the robot walks off seconds after an acknowledged cancel. The protective field, the gate and `disarm` still work.\n\nThe new-session half is also reproduced (test_rest.py::test_0b): after packets of another session the search stays `asking` and then sets an explore goal, while the same event in APPROACHING gives `cancelled`. There the robot only moves after somebody arms it again.",
+      "fix": "Let the `cancel` request and `MapServer.new_session` end a running search (`search._end(now, CANCELLED)`) in addition to `planner.cancel()`.\n\nTest: find, cancel before the first detector answer, then deliver the vector or let 10 s pass; state must be CANCELLED and goal None. Same with packets of another session instead of the cancel."
+     },
+     {
+      "index": 1,
+      "verdict": "confirmed",
+      "severity": "wrong_result",
+      "why": "search.py:338 compares only positions, so a detection without a place (NaN) is never `near`. Four such pictures lead to `things.remove` (L347-352) without any test that the place is inside the picture or that the line to it is free.\n\nClosed loop (simulation, real loop code, detector without misses, sign centred 1.65 m above the floor; loop_sign.py 1.65 31 1):\n- The sign is located from afar at (7.39, 0.19, 0.25).\n- From the standing place 1.2 m away it is recognised in all 5 pictures (boxes such as [200,12,320,60]), every one with a NaN position.\n- Log at 23.2 s: `ruled out ... it is gone`. The entry is deleted. The next picture recognises the sign again, again without a place, so it never comes back from there.\n\nUnit level (test_state.py::test_1): the cup is recognised in every picture without depth -> `it is gone`, things []. Empty pictures give the same result.\n\nThe resolver's `need` only moves the robot back for low things, not for high ones.",
+      "fix": "Count a picture against the candidate only if its place projects into that picture and the LiDAR shows a free line through it (the test that `note_missing` already does). A matching box over the projected place without depth must not count against it. Never call `remove` without that proof. Stand further back for high things, as is done for low ones.\n\nTest: the cup recognised with a NaN position in 10 pictures must not be removed; the same for empty pictures with a near surface in front of it."
+     },
+     {
+      "index": 2,
+      "verdict": "confirmed",
+      "severity": "wrong_result",
+      "why": "`standoff_poses` (navigator.py:511) stops its 2D sight line 0.35 m before the centre, and resolve.py:113-115 returns that result without calling `sight`. `sight` itself would stop 0.45 m short.\n\nEnd to end (test_wrong_side.py: map from simulated scans of a walk around a 0.12 m partition, real resolver and search), with the thing 0.05, 0.09 and 0.14 m in front of the far face: the standing place is behind the wall in all three cases. After four pictures of the wall the correct entry is deleted as `it is gone`.\n\nFrequency on an ideal grid of the simulated office, thing up to 0.20 m from a 12 cm inner wall (wrong_side.py):\n- Robot anywhere in a known map: 46-53 % of the standing places are behind the wall.\n- Robot sees the thing from where it is: 1-6 %.\n- From 0.25 m distance on: 0-2 %.\n\nSo it matters mainly with a stored map or an earlier task, but there it is common and destroys the entry.",
+      "fix": "Store with each entry from where it was last seen. Accept a standing place only if the 2D line from it to the point 0.35 m in front of the thing, on that side, is free. Checked in wrong_side_fix.py: places behind the wall drop from 43-50 % to 0-4 %; 83-85 % of the cases still get a place directly (before 96-97 %), the rest goes to the 3D test.\n\nTest: partition mapped from both sides, thing on the far face; the standing place must be on its side."
+     },
+     {
+      "index": 3,
+      "verdict": "confirmed",
+      "severity": "wrong_result",
+      "why": "`Report.safety` is never read in search.py. With the real LocalNavigator, planner, MapServer and search, gate latched and robot standing (test_f3.py, test_f3b.py):\n- Known cup 3.08 m away: goal `failed` after 57.5 s -> `postponed: unreachable`, no candidate left in the first pass.\n- SCANNING: `failed` after 58.3 s -> 29 cells marked as looked at, unseen surface 7.0 m -> 3.6 m, with 0 pictures.\n- EXPLORING: `give_up` uses up the frontiers. In 297 s without one step, open frontiers fall from 13 to 2, so a few minutes of closed gate end in `not_found`.\n\nA plain `goto` or `explore` suffers from the same root, because the navigator's timers run while the gate passes nothing.",
+      "fix": "In the control process, restart the navigator's progress and recovery timers while the gate is not `active`, so that a closed gate never produces `failed` or `give_up`. In `_scan`, mark `_view.points` only after a picture, not on `failed`.\n\nTest: gate closed for 120 s in APPROACHING, SCANNING and EXPLORING; nothing postponed, no cell marked, no frontier given up, and the search goes on after arming."
+     },
+     {
+      "index": 4,
+      "verdict": "confirmed",
+      "severity": "crash_or_hang",
+      "why": "In the final turn (navigator.py:332-337) `plan(...)` returns True as long as a turn is wanted, and `_supervise` then clears `_blocked_since` (L394-399). The progress check exists only for the way, not for the turn. The gate meanwhile blocks the turn (`turn_blocked`, supervisor.py:209). Neither side ever reports a failure, and the search has no limit of its own.\n\nReal LocalNavigator and SafetySupervisor on simulated scans, with a body that does exactly what the gate passes, random poses in a door (turn_static2.py, 400 each):\n- 0.95 m door: 6 stand still for ever in `goto/final turn` with `turn_blocked`.\n- 0.80 m door: 42 stand still for ever, 2 are still turning after 90 s.\n\nClosed loop recordings of the project (simulation): wt_find/new9.txt shows one scan goal held from 57.5 to 183.4 s. fo/multi2.jsonl row 36 spends 126 of 240 s that way and does not succeed; row 8 loses 73 s.\n\ncoverage.py:140-142 offers the robot's own place without a clearance test, which is how such goals arise in doors. The robot itself is safe; the task hangs. A `goto` with a yaw in a narrow place has the same problem.",
+      "fix": "Give the final turn the same progress check: if the yaw error has not shrunk by about 0.1 rad within `progress_time`, set `moves = False` so that recoveries and then `failed` follow. Offer the own place in `next_view` only with enough clearance to turn.\n\nTest: static door of 0.95 m, pose (0.00, -0.09) m from its centre, yaw 2.56, wanted 5.34; must arrive or fail within 90 s."
+     },
+     {
+      "index": 5,
+      "verdict": "confirmed",
+      "severity": "wrong_result",
+      "why": "`cost_to_go` at search.py:368 runs over the whole grid including the unknown. CPU time best/median on the loaded x86 test machine (test_f5d.py):\n\n| grid | cost_to_go | same with unknown closed | whole search step |\n|---|---|---|---|\n| 47 x 47 m | 109/120 ms | 7/7 ms | 139/191 ms |\n| 79 x 79 m | 333/352 ms | 21/21 ms | 434/669 ms |\n\nThe real `Mapping.step` on a clock of CPU time, 15 s (test_f5b.py):\n- 47 m and 68 x 72 m grids: no scan lost.\n- 82 x 82 m: 91 scans lost, 27 read, 2.4 s old, and only 1 picture reaches the detector. Without a search on the same grid: 0 lost, 15 pictures. So the search also starves itself.\n\nA fresh grid is already 47 m wide, and 82 m is reached when the robot has searched at places 35 m apart in x and y (test_f5c.py). It is therefore a limit for a large floor, not for the test scenes. The limit on the robot's computer is not measured.",
+      "fix": "Close unknown cells for this flood (pass a copy of `state` in which UNKNOWN is an obstacle): 15 times faster in the measurement. Reuse the field in `standoff_poses`, see new findings.\n\nTest: enlarge the grid with `_grow` to 100 x 100 m; the CPU time of one exploring step must stay below about twice that of the 47 m grid."
+     },
+     {
+      "index": 6,
+      "verdict": "confirmed",
+      "severity": "wrong_result",
+      "why": "search.py:353 rules out as soon as `total` is non-zero and 25 s have passed, even if every picture so far confirms the thing. test_state.py::test_6:\n- One confirming picture, then silence: ruled out at 27.0 s with `only 1 of 1 pictures confirm it`.\n- A healthy but slow detector that recognises the cup in every picture: 3, 5, 7 and 8 s per picture -> found; 9 and 12 s per picture -> ruled out 25 s after arrival.\n\nThe worker accepts answers up to 20 s old, and ARCHITECTURE section 7 promises to wait up to 90 s for a slow or restarting detector and then to report `unconfirmed`. The place is then excluded for the rest of the task (finding 8).",
+      "fix": "Apply `check_time` only when at least one picture contradicts. Otherwise measure the silence from the last picture and end in UNCONFIRMED after `silent_time`.\n\nTests: one confirming picture and then silence stays CHECKING and ends UNCONFIRMED; 12 s per picture, all confirming, ends FOUND."
+     },
+     {
+      "index": 7,
+      "verdict": "confirmed",
+      "severity": "wrong_result",
+      "why": "objects.py:59-71: a box smaller than one or two 16 px patches takes the depth of the patch, and that is the median of everything in the patch, also outside the box.\n\nSimulated office, perfect boxes, true pose, 100 random corridor places from which the extinguisher is visible through the door (door_frame.py): 80 boxes located, 17 (21 %) more than 1 m wrong, all at the door frame, with 1 or 2 patches in the box. Example: box 12 x 36 px, thing 5.1 m away, patches [2.1, 4.7] m -> placed 2.8 m off.\n\nIn the 38 stored closed-loop runs (simulation) 12 of 69 approaches went to a place that is neither the thing, the carton nor its old place. They cost 7-58 s each, and two of the three unsuccessful runs contain such walks. None of these places was reported as found, so the harm is a wrong map entry and lost time, not a false success.",
+      "fix": "Use the LiDAR points of the window that project into the box (shrunk by 10 %) instead of whole patches, with the same grouping by depth. On the same 100 places this located 83 of 83 boxes, none more than 1 m wrong (door_frame2.py). Raising `front_share` to 0.5 or 0.6 does not help (still 17 wrong).\n\nTest: a near surface inside the patch but outside the box must not be taken."
+     },
+     {
+      "index": 8,
+      "verdict": "confirmed",
+      "severity": "wrong_result",
+      "why": "Confirmed in a narrower form; the neighbour half is mostly refuted.\n\nNeighbour of the same kind (test_state.py 8a): if it is in the same pictures it lies within `reach` of the check and confirms it, so the search ends FOUND at 0.30, 0.45 and 0.55 m. It is lost only for small things at 0.59 m, or when it is not visible from the standing place (8b: no candidates, also not in the last chance).\n\nThe same thing after a wrong rule-out (8c): the cup is hidden for four pictures -> `it is gone`. Afterwards it is seen in every picture (new entry, 9 views), yet the search ends `not_found`, because search.py:270-273 excludes everything within 0.6 m of a ruled-out place and `ruled_out` is never cleared, not even for the last chance. This turns every wrong rule-out of findings 1, 2 and 6 into a final one.",
+      "fix": "Remember the time of a rule-out. Allow the place once more in the last chance when an entry there has been seen in at least `min_views` pictures since then.\n\nTest: case 8c must end FOUND; a place refused with a visible wrong thing must still not be visited a third time."
+     },
+     {
+      "index": 9,
+      "verdict": "confirmed",
+      "severity": "minor",
+      "why": "Refusal outlives the confirmation: refused in an earlier task, confirmed in this one -> FOUND, but `refused` is still {(1,'cup')}, and the next task for the same thing starts with `exploring` instead of going there (test_state.py::test_9). It is found again only in the last chance, so this costs time, not the result.\n\nThreshold: things with 0.12-0.25 are approached in the last chance but need 0.25 from close by, and closeness does not raise the score by itself. Stored OWLv2 answers on the public recording (the reviewer's exp_real2.py, re-run):\n- `orange racing car ...`: 0 of 15 pictures below 4 m reach 0.25 (p50 0.15).\n- `tall wheel ...`: 1 of 8.\n\nThat is a calibration choice with an honest message (`not confirmed, best score ...`), not a logic error. Lowering the threshold would need a measurement of false confirmations first.",
+      "fix": "`things.refused.discard((m.index, self.phrase))` in the FOUND branch. Name the best doubtful candidate and its score in the NOT_FOUND report.\n\nTest: refused, then confirmed, then a new task must start with `approaching`."
+     },
+     {
+      "index": 10,
+      "verdict": "confirmed",
+      "severity": "minor",
+      "why": "objects.py:210 calls `_same(..., set())` against all entries, including those added by the same join. test_rest.py::test_10, two alike chairs of 0.3 m: 0.55 and 0.65 m apart they are two entries in the stored map and one after a join into an empty map (views 10+10 -> 20, position of the first). At 0.75 m they stay two. If the running map already has both, all 10 views of the second go to the first ([21, 1]). A refusal of one then stands for both.\n\nMinor because a search still leads next to both, and the second entry is created again as soon as one picture shows both.",
+      "fix": "Compare only with entries that existed before the join, and use each of them at most once (`taken`).\n\nTest: two chairs 0.65 m apart stay two after a join into an empty map and into a map that has both, with their own views and refusals."
+     },
+     {
+      "index": 11,
+      "verdict": "confirmed",
+      "severity": "wrong_result",
+      "why": "`Seen` carries no camera or view, map_server.py:118-134 gives the pictures of every camera to the detector, and `_check` and `_scan` count them all.\n\nReal MapServer, Semantics and search, robot in front of the cup, front and rear camera at 15 Hz with random phases, a detector that never errs (test_two_cameras.py): front camera only -> 6 of 6 found. With the rear camera -> 12 of 24 found, 12 of 24 `it is gone` and the entry deleted. The clocks lock, so in most failures the detector got only rear pictures.\n\nCondition: a second camera. The deployment manual shows only one, but the help of `--camera` offers it (`repeat it for a second camera`).",
+      "fix": "The visibility test of finding 1 removes the false evidence. Also let `_scan` finish only with a picture that covers the wanted surface, and give the detector the camera that sees the target, or restrict it to one named camera.\n\nTest: this scene with the rear camera offered first must end FOUND."
+     }
+    ],
+    "new_findings": [
+     "All scripts named here and in the verdicts are in /tmp/claude-0/s/952302915169/scratchpad/review/search_check/. Every number is simulation or CPU time on the loaded x86 test machine, nothing is from a real robot. The frozen copy is unchanged.",
+     "Pictures starve completely when scans arrive a little late (wrong_result, silent; map_server.py:101-116, older than this change but the search depends on it). `offer_image` replaces the waiting picture by every newer one, and a picture is used only when a scan with `packet.t >= t` has arrived. As soon as the scan lag exceeds the picture delay by more than one picture period, no picture is ever used, neither for colour nor for the detector. Measured with the real MapServer, pictures 40 ms after exposure (test_starve.py): camera 15 Hz: 2.2 pictures/s at 50 ms scan lag, 1.3 at 90 ms, 0.67 at 105 ms, 0.07 (one single picture) from 120 ms on. Camera 30 Hz: 0.1 or less from 70 ms on. BENCHMARKS.md gives 50/65/69/92 ms (P50/P95/P99/max) from end of scan to local map on x86, so a computer about twice as slow would lose all colour and all detections, with only the counter `image_replaced` as a sign. Fix: do not replace a waiting picture that is newer than the last scan. Test: 300 ms lag must still give about 2 pictures/s.",
+     "A takeover during CHECKING deletes the stored thing (wrong_result; search.py:330-352). The local navigator stays ARRIVED when somebody moves the robot (navigator.py:281), and the check never asks whether the robot still stands at its place or whether the gate is open. test_takeover.py: robot turned by 90 or 180 degrees after arrival, `Report.safety = latched`, perfect detector -> `it is gone`, entry deleted after 5 to 6 pictures in 4 of 4 cases; without the turn 2 of 2 found. Fix: the visibility test of finding 1, and no counting while the gate is not active.",
+     "A closed gate uses up the frontiers of every exploration, also of a plain `explore` (navigator `give_up` -> planner `_visited`, navigator.py:148). test_f3b.py: 297 s without a step, open frontiers 13 -> 2. Same root and same fix as finding 3.",
+     "`resolve` repeats the full flood for every candidate: `standoff_poses` computes the same `cost_to_go` that `resolve` already holds as `travel`. test_f5e.py: one choice among 6 candidates takes 6 floods, 875 ms CPU on the 47 m grid and 3.6 s on a 94 m grid, all in one background round, during which no scan is read (the ring holds 2.4 s) and no guidance is written (the robot stops after 5 s without it). Fix: pass `travel` into `standoff_poses`. Test: count the floods of one `_choose`.",
+     "The check credits a neighbour's score to the target (minor; search.py:333-342). Any detection within 0.5 m + half the size (up to 1.5 m) counts. test_state.py 8a: target thing 2 is recognised as a vase, the cup is 0.55 to 0.59 m beside it, and the search reports `found thing 2` with the vase's position. Fix: take the position of the entry that the confirming detections belong to.",
+     "On arrival in LOOKING, `_choose` uses the doubtful threshold 0.12 although frontiers are still open (minor; search.py:228). test_rest.py::test_C: the right thing (0.64) could not be resolved yet, so the robot went to a thing with score 0.13 instead of exploring. Fix: use 0.12 only for the candidate it went to look at.",
+     "`note_missing` counts a thing as missing although the detector recognises it, when the detection has no place of its own (minor; objects.py:138). test_rest.py::test_D: recognised in 4 pictures at the right spot, `misses` 4, `missing` True, and it is no longer a candidate before the last chance. Needs neighbouring patches with depth behind it, so mainly thin, dark or glass things. Fix: treat things under a matching box as known.",
+     "`status` stops working in a very long search (minor): the answer contains the whole `search.log`, `ask` reads 65536 bytes, and the JSON error is not caught in app.py. status_size.py: 800 entries pass, 2000 give JSONDecodeError, 3000 time out. At the 7 to 11.5 entries per minute of the stored runs that is well over an hour of one search. Fix: send only the last 50 entries.",
+     "Checked and refuted, so nobody needs to look again: after NOT_FOUND the explore goal stays in the planner, but the robot does not start again when a new frontier appears, because `LocalNavigator.accept` turns `exhausted` into a lasting FAILED for that goal and the planner then stops updating it (test_after_end.py)."
+    ]
+   }
+  },
+  {
+   "area": "motion",
+   "findings": [
+    {
+     "file": "realtime/simulation/live_robot.py",
+     "line": 267,
+     "severity": "unsafe",
+     "summary": "The wall-clock robot simulator uses the channels of the real robot by default (`--prefix` = contract.PREFIX = 'g1rt_'). It replaces the sensor channels, sends a goal and arms by itself. `Player` refuses this prefix and `app run --sim` replaces it; a direct start does neither. Older code (d20bc4b).",
+     "failure_scenario": "The live stack and the adapter (motion enabled) run, the robot stands in walking mode, not armed. Somebody starts `python -m realtime.simulation.live_robot office` on the same computer without `--prefix`. It re-creates the IMU/scan/robot channels; the control process re-attaches to the new files within 0.5 s and now works on simulated surroundings. The simulated operator sends `goto` and `arm`. The control process then writes 'active' commands to the slot which the real adapter reads: the real robot walks blind, and the collision check of the gate sees only the simulated scene.",
+     "evidence": "live_robot.py:267 `ap.add_argument(\"--prefix\", default=contract.PREFIX)`; :34 `prefix: str = contract.PREFIX`; :212 `self.armed = bool(ask(\"control\", {\"do\": \"arm\"}, 1.0, self.prefix).get(\"ok\"))`. Compare recorder.py:159 `if prefix == contract.PREFIX: raise ValueError(\"a recording must not be played on the channels of the real robot\")` and app.py:15 'their commands can never reach the adapter'.\nStub run of main(['office']): constructed with prefix 'g1rt_'.\nExperiment under a prefix of my own (never the live one): stack running and not armed, a second program creates the sensor channels again with another scene; 5.6 s later `goto` and `arm` were accepted, control events: `init -> ready, armed, ready -> active`. That the adapter executes 'active' commands is from reading g1_adapter/motion.py, not from a run."
+    },
+    {
+     "file": "realtime/runtime/search.py",
+     "line": 212,
+     "severity": "unsafe",
+     "summary": "`cancel` is answered with ok but has no effect while a search is in the state ASKING (waiting for the first answer of the detector, up to ask_time = 6 s). ASKING ends only if a goal exists, and `cancel` only sets the goal to None. New code (c596665).",
+     "failure_scenario": "The robot is armed and idle. The operator sends `find <phrase>`, notices a mistake and sends `cancel` one second later, before the detector has answered. Answer: ok. After the first answer of the detector, or after 6 s at the latest, the search sets its own goal and the robot starts to walk. Only a second cancel, after that moment, ends it. The same state also survives a restart of the odometry (new_session only calls planner.cancel()), although ARCHITECTURE.md section 7 says that the operator has to send the task again.",
+     "evidence": "search.py:211 `if self.state is SearchState.ASKING: if plan.goal is not None: self._end(now, SearchState.CANCELLED) elif self.phrase in self.sem.texts or now - self._since > self.cfg.ask_time: ... self._explore(now)`; processes.py:386 `elif what == \"cancel\": plan.cancel()`.\nFull stack (app run, synthetic sensors, stand-in detector process, armed): `find -> {'ok': True}`, `cancel, 1 s later -> {'ok': True}`; then '62 non-zero active commands, the first 5.3 s after the answer, e.g. [0.301, 0.0, 0.112]', search: scanning, goal id 2.\nMapping process alone: cancel 1.0 s and 0.0 s after find: both times search 'asking', then 7 s later 'scanning' with a goal and a route; a second cancel works.\nOdometry restarted 1.1 s after find: 'search exploring, goal 1, odometry session 1000.0' 4.9 s after the restart."
+    },
+    {
+     "file": "realtime/runtime/processes.py",
+     "line": 326,
+     "severity": "unsafe",
+     "summary": "After a restart the mapping process answers requests before the first odometry packet. That packet then calls `resume`, which takes over the goal (and the search phrase) of the dead process and overwrites what was accepted meanwhile. A cancelled or replaced goal comes back.",
+     "failure_scenario": "Armed robot on its way to a goal; the mapping process is killed (kernel out of memory, kill -9) and restarted after 0.5 s. The operator, or a script that repeats the request until it is answered, sends `cancel` in the few tenths of a second between the creation of the inbox and the first packet. Answer: {'ok': True}. Then the old goal is taken over from the guidance slot and the robot walks on to it. `goto` in this window: also ok, then the old goal again under the same id.",
+     "evidence": "processes.py:306 `self.inbox = Inbox(\"mapping\", prefix)`; :326 `self.map.resume(g, time.monotonic())` on the first packet; map_server.py:257 `self.planner.take_over(g.goal)` and :259 `self.find(g.phrase, now)`, unconditionally.\nFull stack (synthetic sensors, armed, on the way), mapping killed with SIGKILL, client repeats `cancel` until ok: 3 of 3 accepted cancels had goal [5.0, 0.5] again 4 s later, with 162 / 98 / 155 non-zero 'active' commands after the answer (last one 3.98 / 3.09 / 4.00 s after it).\nMapping process alone: with a retry every 20 ms 13 of 14 came back (accepted 0.35-0.80 s after the restart), with a retry every 50 ms 1 of 4, so the window is short.\n`resume` as a method is new, take_over on the first packet is older."
+    },
+    {
+     "file": "realtime/runtime/links.py",
+     "line": 112,
+     "severity": "unsafe",
+     "summary": "`ask` gives up after 2 s, but the datagram stays in the queue and carries neither a time nor an expiry. The receiver executes it whenever it polls again. A request reported to the operator as failed is therefore carried out later. Older code.",
+     "failure_scenario": "The mapping loop is busy for more than 2 s, for example with the `save` request, which runs synchronously in the loop (4.3 s with 1 M voxels), or the process is stopped or starved. The operator sends `goto`; the command line reports that there is no answer. The operator believes that nothing happens and walks up to the robot or arms it for something else. When the loop is free again the goal is accepted and an armed robot starts to walk.",
+     "evidence": "links.py:111-113 `s.settimeout(timeout); s.sendto(json.dumps(message, ...)); return json.loads(s.recv(65536))`; processes.py:352 `for q in self.inbox.poll(): self._request(q)` without any check of age.\nExperiment (mapping process, map with 1,002,314 made-up voxels): `save` took 4.27 s; `goto 3 0.5` sent meanwhile: client after 2 s 'no answer from the mapping process: timed out', guidance goal None; after the save the guidance had goal id 1 at [3.0, 0.5] with a route. 13 scans were lost in the same time."
+    },
+    {
+     "file": "realtime/runtime/app.py",
+     "line": 262,
+     "severity": "unsafe",
+     "summary": "At the end of `app run` the children are stopped in reverse order: mapping first, with up to 8 s (20 s with --save) to finish, and only then the control process. During this time the control process keeps following the last route with released commands. Older code.",
+     "failure_scenario": "Armed robot on its way. The parent gets SIGTERM alone (kill PID, docker stop, a service with KillMode=process) or `--duration` ends. Mapping receives its signal first and stores the map; control goes on with the last guidance until guidance_timeout = 5 s, or until mapping has finished. The robot walks on although the program has been told to stop. Ctrl-C in the terminal reaches all processes at once and is not affected.",
+     "evidence": "app.py:261-263 `finally: for c in children[::-1]: c.end(20.0 if a.save else 8.0)` with children = [control, mapping, ...].\nFull stack, synthetic sensors, small map, without --save, SIGTERM to the parent: last non-zero 'active' command 2.06 s after the signal, 103 such commands, 1.07 m commanded, parent ended after 2.68 s. With --save and a larger map the limit is the 5 s of guidance_timeout."
+    },
+    {
+     "file": "realtime/runtime/processes.py",
+     "line": 380,
+     "severity": "crash_or_hang",
+     "summary": "`goto` accepts nan, inf and huge coordinates, answers ok, and the global planner then ends the mapping process with an uncaught ValueError or MemoryError. Meanwhile the robot follows the route to the previous goal. Older code.",
+     "failure_scenario": "Armed robot on its way to goal 1. A client computes a goal and sends nan (JSON of Python passes NaN; `type=float` on the command line accepts 'nan' and 'inf'), or the coordinates are far too large. Answer: {'ok': true, 'goal': 2}. In the next background round the process ends with code 1. The robot continues to goal 1 for some seconds, then stands; the restarted process has neither the goal nor the map frame (see the next finding).",
+     "evidence": "processes.py:380 `g = plan.go_to([float(q[\"x\"]), float(q[\"y\"])], ...)`; only errors of the request itself are caught (line 394), the failure comes later in `m.background(now)`.\nFull stack, armed, on the way: `app goto nan 0 -> (0, '{ \"ok\": true, \"goal\": 2 }')`, 0.4 s later `ValueError: negative dimensions are not allowed`, `mapping ended with code 1`, `mapping restarted`; 172 non-zero 'active' commands from 1 s after the request on; goal None 12 s later. `goto inf 0`: the same error.\nIn-process: `1e19 0` the same ValueError; `1e4 1e4` MemoryError (37.5 GiB); `1e5 1e5` MemoryError (3.64 TiB)."
+    },
+    {
+     "file": "realtime/runtime/processes.py",
+     "line": 416,
+     "severity": "wrong_result",
+     "summary": "The restarted mapping process takes over goal and map frame only after kill -9. If the process ends by an exception, `close()` in the `finally` branch deletes the guidance slot, so the successor finds nothing to resume: new map frame, no goal, no search. ARCHITECTURE.md line 244 promises that the same map is continued, and the documented fault test covers only kill -9.",
+     "failure_scenario": "Any uncaught exception in the mapping loop (the typical crash of a Python process, e.g. a MemoryError or the ValueError of the finding above). app.mapping() runs `finally: m.close()`, SharedLatest.close() unlinks the slot because this process had created it. The next process reads `_left_behind` = None, `resume` is not called. The task is dropped without a message, coordinates known to the operator belong to a frame that is gone, and with --autosave the map comes back only as a stored map in which the robot has to be recognised first (until then `goto` is refused).",
+     "evidence": "app.py:121-122 `finally: m.close()`; processes.py:416-424 closes `self.guidance`; channels.py:229-232 `def close(self): self._shm.close(); if self.created: self._shm.unlink()`; ARCHITECTURE.md:244 '建图进程卡死或退出 | ... 重启后接续同一张图'.\nFull stack with --autosave: before: goal [5.0, 0.5], map frame 65cc2a5d0bbfd95f. 12 s after kill -9: same goal, same frame, localised True. 12 s after an end by an exception: goal None, map frame b07974c2457c2bc8, voxels 49175 instead of 82623, localised False, mode idle."
+    },
+    {
+     "file": "realtime/runtime/stored.py",
+     "line": 58,
+     "severity": "crash_or_hang",
+     "summary": "An autosave replaces the files of its directory one after the other. A process that dies in between leaves a mixture, and since every restart loads this directory with `--map`, the mapping process never comes up again. The temporary names are also fixed, so a second writer into the same directory (`save` or the final `--save`) destroys the result or fails. File new in this change, reuse_autosave older.",
+     "failure_scenario": "(1) `run --autosave maps/live`: the mapping process is killed, or the disk is full, after grid.npz has been replaced and before color.npz has been. color.npz exists and is newer than the start, so reuse_autosave adds `--map maps/live`; load raises ValueError in every new process, for ever. No goals, no status, no map until somebody removes the directory by hand. (2) `--save DIR --autosave DIR`, or the request `save DIR` during `--autosave DIR`: if it falls into a running autosave, both write color.tmp.npz; the final map of the session is damaged or not written.",
+     "evidence": "stored.py:56-59 `tmp = path / f\"{name}.tmp.npz\"; np.savez_compressed(tmp, ...); tmp.replace(...)`; :135 `raise ValueError(f\"{path} is a mixture of two saved maps\")`; app.py:219-221.\n(1) Full stack, --autosave-period 3, mapping killed when grid.npz of a later autosave was in place and color.npz not: restarts 0.56, 3.11, 7.04, 13.03, 23.55 and 35.42 s after the kill all ended with code 1 and this ValueError; `status`: Connection refused. Width of the window with made-up incompressible content on a loaded machine: 2.3 s at 0.3 M voxels, 8.7 s at 1 M voxels, in every 60 s.\n(2) Final save 0.00 s after the start of an autosave: 'saved', but the directory does not load (BadZipFile: Bad CRC-32 for file 'stamp.npy'); 0.05 s and 0.20 s: FileNotFoundError for color.tmp.npz in the final save (app.mapping catches only ValueError); 0.5 s and later: fine (0.2 M voxels)."
+    },
+    {
+     "file": "realtime/navigation/navigator.py",
+     "line": 337,
+     "severity": "crash_or_hang",
+     "summary": "The last turn has no check of progress. If the planner orders a turn which the safety gate refuses (`turn_blocked`: corners of the box reach 0.463 m, footprint of the planner 0.4085 m plus 0.03 m), `_supervise` sees 'moves' for ever: neither arrived nor failed. The new weights of the turn (w_clearance 0.2, w_heading 3.0) make this reachable. A search waits for arrived/failed without a time limit.",
+     "failure_scenario": "The robot arrives with a goal heading close to a narrow obstacle, about 0.42 to 0.46 m from its centre. The planner orders the turn on the spot, the gate sets it to zero, the robot stands. Mode stays 'goto', no recovery, no failure; a running `find` never ends.",
+     "evidence": "navigator.py:337 `return self._supervise(now, out, plan(self._turn, limit=0.0, distance=0.0, heading=goal_yaw), pose[2], near)` returns before the check of progress in lines 363-368.\nKinematic loop with the real planner and the real gate, distance field as in the real map: 3 of 400 random posts at 0.42-0.75 m hang (60 s limit), 0 of 400 with the weights used before; posts in front at 0.42-0.46 m: 25 of 80 hang, before 0 of 80.\nLimits: two short closed-loop MuJoCo runs did not hang (arrived after 14.5 s and 13.9 s), so this needs an unlucky place."
+    },
+    {
+     "file": "realtime/navigation/navigator.py",
+     "line": 367,
+     "severity": "wrong_result",
+     "summary": "Time in which the robot is not allowed to move counts as lack of progress. While the gate is not armed, on hold or taken over by the remote control, goals fail, things found by a search are put aside as unreachable, and frontiers are given up one after the other, although the robot never tried. By another way the first frontier after a restart of the control process is also given up untried: `_seen` (line 146) keeps the counters of the old process, those of the new one start at 0. Older code.",
+     "failure_scenario": "(1) `goto` or `explore` is sent and the operator arms a minute later, or takes over with the remote control for a while: the task has already failed or its frontiers are used up; arming again changes nothing. (2) An exploration gives up a frontier, the control process restarts, the operator orders a new exploration: (0, 0) != _seen, so the best frontier is put on the list of visited places at once.",
+     "evidence": "navigator.py:367 `if now - self._best_t > c.progress_time: out.note, moves = \"no progress\", False`, without looking at the state of the gate; :146-150 `if (report.replan, report.give_up) != self._seen: ... self._visited.append(self._frontier)`.\nOffice scene, synthetic data, robot stands, simulated time: goal 2.5 m ahead on free ground, never armed: mode failed after 57.3 s. `explore` with a take-over after 2 s: 'failed'/exhausted after 138.0 s with 3 frontiers open and the robot at (0, 0). `find` with a take-over after 8 s: '60.8 postponed thing 2 ...: unreachable', later 3 frontiers put aside, robot still at (0, 0).\n(2) in-process: planner remembers (6, 1), new session reports (0, 0): 0.2 s after the order the frontier (3.0, -0.3) is put aside while the report says give_up 0."
+    },
+    {
+     "file": "realtime/navigation/reanchor.py",
+     "line": 90,
+     "severity": "minor",
+     "summary": "Odd model outputs that the check at the top is meant to stop still get through: confidence nan gives weight nan and no feasible command at all; an empty path raises ValueError in the planning thread; and if the robot stands in an occupied cell, the relaxed clearance rule turns negative and accepts a path through a wall. Today only the simulation and benchmarks feed predictions.",
+     "failure_scenario": "(1) The model returns confidence = nan: the reference weight becomes nan, no trajectory of the local planner is feasible any more, the robot stands on a free way and the goal fails, instead of driving without the reference. (2) A path without points and without a start: np.argmin of an empty array; in the real process an exception in the plan thread ends the control process. (3) Robot centre in an occupied cell (here = 0): threshold min(clearance, here - 0.02) = -0.02 within the first half metre, so occupied cells pass there.",
+     "evidence": "reanchor.py:59 checks points, pose and position but not `confidence`; :71 `k = int(np.argmin(dist))`; :82 `tight = clear < np.where(near, min(cfg.clearance, here - 0.02), cfg.clearance)`; :90 `w = pred.confidence * ...`, and np.clip(nan) stays nan.\nExperiment: confidence nan: weight nan, robot stands, FAILED after 29.6 s; empty path: `ValueError: attempt to get argmin of an empty sequence`; points of 1e200: weight nan; here = 0: path straight through a wall 0.3 m ahead accepted, whole path, weight 0.574. Consequence of (3) is limited, because the reference is only a cost and the planner still checks its own trajectories.\nAge limit, time nan and stamps from the future behave as intended."
+    },
+    {
+     "file": "realtime/simulation/live_robot.py",
+     "line": 243,
+     "severity": "misleading_claim",
+     "summary": "In the wall-clock simulation with real processes a search counts as success as soon as the search itself says 'found'. The position of the confirmed thing is not compared with the true one. The lock-step simulation demands an error below 0.5 m, so a wrong confirmation is a failure there and a success here. The part for `--find` is new.",
+     "failure_scenario": "`app run --sim office --camera forward --detector color --find extinguisher`: the detector takes the carton for the extinguisher and the search confirms it. The result says success: true. A regression of the confirmation in the real processes (late pictures, other order of events) would stay hidden in the runs which are meant to show it.",
+     "evidence": "live_robot.py:232 `self.final = {\"mode\": \"arrived\" if s[\"state\"] == \"found\" else \"failed\", ...}`; :243 `\"success\": bool(self.final and self.final[\"mode\"] == \"arrived\" and not self.robot.collisions and not self.robot.fallen)`. Lock-step: closed_loop.py `ok = s.state.value == \"found\" and miss is not None and miss < 0.5 and ...`.\nCall of LiveRobot.result with a robot in front of the carton and a search that says 'found' there: {'success': True, 'mode': 'arrived', 'goal_distance_m': 7.539}, while the thing asked for is at (12.4, 2.9). I found no published number that rests on this flag."
+    }
+   ],
+   "covered": [
+    "realtime/navigation/navigator.py",
+    "realtime/navigation/reanchor.py",
+    "realtime/runtime/front.py",
+    "realtime/runtime/core.py",
+    "realtime/runtime/processes.py",
+    "realtime/runtime/app.py",
+    "realtime/runtime/config.py",
+    "realtime/runtime/map_server.py",
+    "realtime/runtime/search.py",
+    "realtime/runtime/messages.py",
+    "realtime/runtime/links.py",
+    "realtime/runtime/channels.py",
+    "realtime/runtime/contract.py",
+    "realtime/runtime/stored.py",
+    "realtime/runtime/latency.py",
+    "realtime/runtime/recorder.py",
+    "realtime/simulation/closed_loop.py",
+    "realtime/simulation/live_robot.py",
+    "realtime/simulation/policy.py",
+    "realtime/visualization/live.py (read-only viewer: Host/Origin checks, no way to send goals; no defect found)",
+    "realtime/visualization/viewer.html",
+    "realtime/tests/test_safety_and_planner.py",
+    "realtime/tests/conftest.py",
+    "realtime/safety/supervisor.py",
+    "realtime/cpp/src/planner.cpp",
+    "realtime/cpp/include/g1rt/planner.hpp",
+    "realtime/mapping/global_grid.py",
+    "realtime/vision/worker.py",
+    "realtime/vision/open_vocabulary.py",
+    "realtime/config/g1.py",
+    "realtime/g1_adapter/motion.py",
+    "realtime/g1_adapter/__main__.py",
+    "realtime/run.sh",
+    "ARCHITECTURE.md sections 3 to 9",
+    "docs/realtime/deployment.md",
+    "docs/realtime/g1-adapter.md",
+    "Checked without a defect: guidance of another session is filtered; death of a control thread ends the process, which restarts not armed; an odometry restart latches the gate (by the numbers in the code, not run); the last turn with people walking past (7 contacts with the new weights, 6 with the old ones, in 200 cases each)"
+   ],
+   "not_covered": [
+    "Behaviour on a real robot or of the adapter over DDS: all experiments used synthetic sensor data in this container, which was overloaded (load 8 to 14), so wall-clock times are approximate",
+    "realtime/cpp/src/lio.cpp only in part (40-180, 285-500, 615-1110)",
+    "realtime/mapping/backend.py only 405-470 (storage and load)",
+    "realtime/simulation/synthetic.py only 1-85, realtime/vision/lingbot_local.py only 490-570, realtime/simulation/detector.py only 1-140",
+    "realtime/tests/test_runtime.py only in part",
+    "realtime/semantic_memory/* except the configuration of the standing places",
+    "realtime/runtime/camera.py, realtime/visualization/protocol.py, realtime/simulation/robot.py, realtime/g1_adapter/dds_source.py",
+    "Errors in the autosave thread (whether they become visible in the status) were not tested",
+    "Left out because of the limit of 12, both minor: ARCHITECTURE.md:176 says that a large uncertainty of the goal lowers the speed, but goal_sigma is only reported; the drift observer learns a bias from commands which are not executed while the gate is not armed (after 10 s [-0.08, 0.001, -0.1], first released commands then turn with 0.2 rad/s on a straight way)"
+   ],
+   "verdicts": {
+    "verdicts": [
+     {
+      "index": 0,
+      "verdict": "confirmed",
+      "severity": "unsafe",
+      "why": "No guard exists. live_robot.py:34 and :267 default to contract.PREFIX; only app.py:204-205 replaces it and only recorder.Player refuses it. Reproduced with the real module (motion_check/f0.py): `app run` with synthetic sensors of a standing robot, not armed, own prefix. Behind it ran the adapter's real MotionGate and SportSink with a stub port that only records calls. Then I started `python -m realtime.simulation.live_robot office --prefix <same>`. Its events: 0.22 s 'goal sent', 0.22 s 'armed by the operator' (so it armed the running stack on the previous healthy sensors). The gate went LIVE after 2.7 s and the first non-zero SetVelocity came 3.1 s after the start: 12 movements in 5 s, up to 0.17 m/s, interrupted by lidar_timeout on the loaded machine. Limits: it needs an adapter with all live conditions met AND a computer with the simulation assets. Without `run.sh sim-assets`, which the deployment manual never asks for, G1Robot() raises before any channel is created (checked, f0b.py). Remote takeover and e-stop still work because the adapter reads them from DDS. Unlikely, but the robot would walk blind.",
+      "fix": "First statement of LiveRobot.__init__: refuse contract.PREFIX with ValueError, as Player does, and make 'sim_' the default of --prefix. Test: LiveRobot('office', prefix=contract.PREFIX) raises ValueError and no channel appears; the parser default is not contract.PREFIX."
+     },
+     {
+      "index": 1,
+      "verdict": "confirmed",
+      "severity": "unsafe",
+      "why": "`cancel` only calls plan.cancel() (processes.py:387), and new_session() likewise (map_server.py:196-210). In ASKING the goal is None anyway, so search.py:211-217 sees no difference and explores after ask_time. Reproduced with the real Mapping object, sockets and slots and a detector that is still loading (c1.py): find -> ok, 1 s later cancel -> {'ok': True}, state stays 'asking'. 5.06 s after the cancel 'exploring, goal 1', then a route, then 'scanning, goal 2'. The real control half given that published guidance commands [0, 0, -0.47]. A second cancel works. Odometry restart 1 s after find: 'exploring' with goal and route 5.08 s after the restart, although deployment.md section 9 promises that the goal is cancelled. The window is the time until the first answer for a new phrase, at most 6 s.",
+      "fix": "Give ObjectSearch a cancel() that ends it in every state, and call it from the `cancel` request, from goto/explore and from new_session(). Test in test_search.py with a silent detector: find, cancel (and separately a packet of another session), then 10 s of background(): planner.goal stays None and the state is CANCELLED."
+     },
+     {
+      "index": 2,
+      "verdict": "confirmed",
+      "severity": "unsafe",
+      "why": "The inbox is answered while _left is unresolved, and resume() then sets goal and phrase unconditionally (processes.py:323-327, map_server.py:249-259). Two reproductions. (a) In process (c2.py): cancel before the first packet -> ok, goal None, one second later goal 1 at (5, 0) is published again; the same cancel after the first packet holds. Worse, `goto 1.5 0.5` is answered 'goal 1' and then the old goal (5, 0) comes back under the same number 1, so the client would take the arrival at the old place for its own goal. (b) Real processes with synthetic sensors, armed and walking, mapping killed by SIGKILL, client repeats cancel (f5.py, load 17): 2 of 3 accepted cancels came back (retry 0.02 s and 0.2 s), with 129 and 121 non-zero active commands later than 0.3 s after the accepted cancel; the third (0.05 s) held. It is rare: it needs a mapping process that dies without close(), and a request between the new socket and the first scan.",
+      "fix": "Do not poll the inbox until the first packet has settled _left, or drop goal and phrase of _left (keep the frame) as soon as goto/explore/find/cancel is accepted; continue numbering at max(own count, old id). Test: Mapping with a left-behind guidance, cancel (and goto) before the first packet, then packets: goal is None (or the new one, with a new number)."
+     },
+     {
+      "index": 3,
+      "verdict": "confirmed",
+      "severity": "unsafe",
+      "why": "links.ask sends no time or expiry and Inbox.poll checks no age. c2.py, real sockets, save made to last 4 s: `goto 3 0.5` -> TimeoutError after 2.00 s, i.e. the CLI prints 'no answer'. After the save the goal is (2, [3.0, 0.5]) with a route. Natural blockers exist besides `save`: a far goal blocks the loop for 14 s (see new findings). One relief: a late `arm` is harmless. With the control process suspended for more than the 2 s client timeout the arm was executed late, but the odometry had restarted, the supervisor went hold -> latched after 1.1 s, and a following goto gave 0 movements (f5.py).",
+      "fix": "ask() adds an expiry on time.monotonic() (same machine, same clock); Inbox.poll drops expired requests and counts them. Test: send with a timeout of 0.1 s, poll after 0.3 s: nothing is delivered; a request within its time still is."
+     },
+     {
+      "index": 4,
+      "verdict": "confirmed",
+      "severity": "unsafe",
+      "why": "app.py:261-263 ends the children in reverse order, so control is last. Real processes with synthetic sensors (f4.py): SIGTERM to the parent alone while walking at 0.52 m/s. Mapping ended after 1.88 s, control after 2.04 s, parent after 2.23 s. 93 non-zero active commands after the signal, the last one 1.93 s later, 0.98 m commanded. Upper bound is guidance_timeout, 5 s, when the final save takes long. The protective field stays active, Ctrl-C reaches all processes, and the documented stop procedure starts with `disarm`; it concerns kill/timeout/--duration.",
+      "fix": "End control first (or SIGTERM to all children at once, then wait). Test: run() with recorded fake children asserts that control is terminated before the wait for mapping; or the stack test with SIGTERM: no non-zero active command later than 0.3 s."
+     },
+     {
+      "index": 5,
+      "verdict": "confirmed",
+      "severity": "crash_or_hang",
+      "why": "processes.py:377-381 checks nothing. c5.py (real Mapping, address space limited to 6 GB): nan, inf and 1e19 -> ok, goal 2, then 'ValueError: negative dimensions are not allowed' ends the loop. (1e5, 1e5) -> MemoryError 3.64 TiB, (1e4, 1e4) -> 37.5 GiB, (2000, 2000) -> 6.14 GiB, so millimetres typed as metres are enough. argparse and JSON both let nan through. The process ends by an exception, so finding 6 applies: the running goal and the map frame are lost. Not in the finding: `yaw` is just as unchecked, and yaw = nan does not crash anything but makes the robot turn on the spot for ever (see new findings).",
+      "fix": "In _request refuse x, y, yaw that are not finite, and positions farther than some 100 m from the known map, before planner.go_to. Test: parametrise nan, inf, 1e19, 1e4 for x/y and nan/inf for yaw: answer ok False, the previous goal is unchanged, the process still answers `status`."
+     },
+     {
+      "index": 6,
+      "verdict": "confirmed",
+      "severity": "wrong_result",
+      "why": "app.mapping calls m.close() in `finally`, SharedLatest.close unlinks (channels.py:229-232), so _left_behind finds nothing. c2.py: after an emulated kill -9 the successor has the goal and the same frame; after close(), as on an exception, left behind None, goal None, new frame. ARCHITECTURE.md section 7 ('重启后接续同一张图') and deployment.md section 9 ('建图进程崩溃 ... 不用管') are therefore wrong for every crash by a Python exception, e.g. finding 5. The robot stops, so it is not unsafe.",
+      "fix": "On an exception close without unlinking the guidance slot (unlink only after a requested stop). Test: let Mapping.step raise inside app.mapping, then a new Mapping on the same prefix has _left with the goal, and after one packet of the same session the same frame and goal."
+     },
+     {
+      "index": 7,
+      "verdict": "confirmed",
+      "severity": "crash_or_hang",
+      "why": "c7.py, real SIGKILL at 12 evenly spaced moments of one write over an older map: 2 of 12 directories load, 10 of 12 raise 'is a mixture of two saved maps'. The real restart command `app mapping --map DIR --autosave DIR` ended with exit code 1 both times, and nothing in run() ever drops the --map argument, so mapping never comes back until somebody intervenes, while the manual says '不用管'. Another way there, by reading only: at a normal end without --save the parent waits 8 s (app.py:263) but close() waits up to 20 s for the autosave thread, so an autosave longer than 8 s is killed in the middle. Two writers in one directory (5 offsets): in 4 of 5 one of them got FileNotFoundError because of the shared tmp names; in app.mapping only ValueError is caught. In my 5 runs the directory itself stayed loadable, so the broken result is possible but not certain; the manual never uses one directory for both.",
+      "fix": "Write the complete map into a new directory beside the old one and swap by rename; keep the previous one for a fallback; join the autosave thread before any other save; let a failing autosave directory lead to an empty map instead of an endless restart. Test: abort the writer after each file, StoredMap.load must return the old or the new map; two concurrent writers must leave a loadable map."
+     },
+     {
+      "index": 8,
+      "verdict": "confirmed",
+      "severity": "crash_or_hang",
+      "why": "Confirmed with two corrections. The defect: navigator.py:332-337 returns before the progress check, and _supervise only sees that the planner ordered a turn, not that the gate refused it. Own kinematic loop of planner and real gate (c8.py, c8b.py, c8c.py). Object right in front at 0.40-0.47 m, robot nearly still (2-3 mm, 0.2 deg) with 1 cm range noise: 6 of 60 hang (60 s limit) with the new weights, 0 of 60 with the old ones; 95-99 % of the cycles in the three printed examples were turn_blocked, mode 'goto', 'final turn'. Correction 1: it depends on how still the robot stands. With the sway of a robot that steps on the spot (1-1.5 cm, 1 deg) 0 of 30 hang, against 10 of 30 without sway. That fits the two MuJoCo runs that did not hang and means the simulation hides it; how still a real G1 stands at zero velocity has to be verified on the robot. Correction 2: it is not new. Over 400 random posts at 0.42-0.75 m old and new weights both hang in 2 cases. The new weights only raise the rate for things straight ahead, which is what `find` produces. A search in APPROACHING indeed has no time limit of its own.",
+      "fix": "In the last turn track the smallest heading error; without an improvement of about 0.1 rad within progress_time count it as not moving, so that recovery and FAILED follow. Test: the `walk` helper of test_safety_and_planner.py with SafetySupervisor in the loop and a front at 0.43 m must end in arrived or failed within 60 s."
+     },
+     {
+      "index": 9,
+      "verdict": "confirmed",
+      "severity": "wrong_result",
+      "why": "nav.step gets the released command but uses it only for the drift observer (navigator.py:278-279). c9.py, free floor, goal 2.5 m ahead: never armed -> FAILED after 57.5 s; armed 45 s after the order -> arrives; armed after 60 s -> has already failed. Explore: one frontier given up roughly every 57 s (give_up = 3 after 177 s). The same must happen in shadow mode, where the supervisor is ACTIVE but nothing is executed (by reading: `executed` only switches the tracking check off). Second way (c9b.py): planner remembers (6, 1), new control reports (0, 0) -> the frontier chosen first is put aside 0.2 s later untried. It works in the other direction too: a restarted mapping process with (0, 0) and a control process that reports (6, 1).",
+      "fix": "While the supervisor is not ACTIVE or the adapter does not execute, move _best_t and _blocked_since along instead of counting; take the counters of the first report of a new goal or session as the starting value of _seen. Tests: 120 s without permission, then permission: arrives; planner with _seen (6, 1) and a report (0, 0): _visited stays empty."
+     },
+     {
+      "index": 10,
+      "verdict": "confirmed",
+      "severity": "minor",
+      "why": "The function-level claims hold (c10.py): confidence nan -> 'ok' with weight nan, empty path -> ValueError in argmin, own cell occupied -> a path through a wall 0.3 m ahead is accepted with weight 0.574. In the navigator (c10b.py, c10c.py, c10d.py): nan confidence -> robot stands and FAILED after 29.3 s; empty path -> the exception reaches plan(), which ends the control process. Two parts do not matter in context. Points of 1e200 are refused as 'blocked', because clearance outside the local grid is 0, and the robot arrives normally. The accepted path through the wall does not lead through it: the local planner's own collision check sent the robot around the end of the wall in every case. The only real producer cannot trigger it: LingBotLocalPlanner.predict raises on non-finite outputs and always returns 10 points (lingbot_local.py:375-377).",
+      "fix": "Return 'invalid' for a non-finite confidence and for fewer than one point; apply the relaxed near rule only when `here` is larger than the footprint needs. Test: three more cases in test_useless_predictions_are_refused."
+     },
+     {
+      "index": 11,
+      "verdict": "confirmed",
+      "severity": "misleading_claim",
+      "why": "live_robot.py:232 and :239-248 take 'found' as success and never compare with the truth; closed_loop.py:346 demands an error below 0.5 m. Called with a stub in state 'found' (c10c.py): success True regardless of where the robot stands. Coordinate goals have the same gap: 'arrived' is enough, while the lock-step version also demands d < 0.6 m. goal_distance_m is printed beside it, so a careful reader can notice. I found no published number that rests on it, but NEXT_STEPS.md item 1 plans exactly this run (`sim office --detector color --find extinguisher`), so its result would be unreliable.",
+      "fix": "In result() transform the candidate of the search with T_true_map and require less than 0.5 m to the nearest item of that label, and less than 0.6 m for coordinate goals. Test: LiveRobot.result with a stub whose candidate is 3 m off -> success False."
+     }
+    ],
+    "new_findings": [
+     "unsafe, realtime/runtime/app.py run(): control and mapping do not notice that their parent has died. SIGKILL (or an OOM kill) of `app run` while walking, real processes with synthetic sensors (motion_check/f4.py): both children live on, 521 non-zero active commands in the next 12 s, 4.33 m commanded, last one 11.1 s after the kill. Afterwards nobody restarts anything: mapping killed as well -> no new process, requests refused. The model worker already has the right pattern (vision/worker.py follow_parent). Smallest change: the same getppid watch in control and mapping, or PR_SET_PDEATHSIG. Test: SIGKILL of the parent, no active command later than 1 s.",
+     "unsafe, `goto X Y nan` (also inf): yaw is not checked in processes.py:380, and in navigator.py:332-337 `abs(wrap(nan)) < tolerance` is never true. The control half then turns on the spot without end: goal 1.5 m ahead, after 60 s mode 'goto', note 'final turn', command [0, 0, 0.26], 14.4 rad turned, neither arrived nor failed (c5b.py, kinematic loop). A fix of finding 5 that only checks x and y would leave this.",
+     "crash_or_hang, a far but finite goal cripples the mapping process for the rest of the session. The goal is included in the grid snapshot and the grid keeps the new size. `goto 300 300` (n3.py, real sockets, load 7-8): answered ok; `cancel` 0.3 s later times out after 2 s; the goal is gone only 13.8 s after the goto; 101 scans lost; memory 296 -> 824 MB; grid 784x784 -> 6592x6591 cells for good. With a normal goal at (3, 0.5) afterwards only 3 of 50 scans were taken in within 5 s and 22 were lost. A goal at 100 m is harmless (cancel answered, no loss). Fix: refuse goals far outside the known map and do not let the goal enlarge the stored grid.",
+     "crash_or_hang, no lock against a second `app run` on the same prefix (only the adapter has lock_instance), and close() removes slots and sockets by name without checking whose they are (channels.py:229-232, 322-325, links.py:97). n1.py: two writers of the same slot and inbox; after the first one closes, the reader of the second gets None, slot file and socket file are gone. So starting the stack twice and ending the first instance leaves the second one running but mute and deaf, including `disarm`. It fails towards standing still. The end of live_robot removes the IMU and scan rings of a real adapter in the same way.",
+     "wrong_result, goal numbers start at 1 again after a mapping restart that has nothing to resume (finding 6). LocalNavigator takes a goal with a known number for the old one: goal 1 at (1, 0) arrived, then another goal 1 at (3, 0) -> stays 'arrived' at 0.72 m, never walks; goal 2 at (3, 0) works (n2.py). It needs a goto accepted before the first packet of the new process, the window of finding 2; the client gets 'ok, goal 1' and nothing happens.",
+     "minor, a closed terminal or a dropped SSH connection (SIGHUP to the process group) ends all processes at once and `--save` is not carried out: exit code -1, map saved False, no movement afterwards (f5.py). app._stop_event handles only SIGTERM and SIGINT, the adapter handles SIGHUP too; the manual starts everything in plain terminals and does not mention tmux or similar.",
+     "minor, the restart delay of a child is never reset (app.py Child._delay). A process that crashes once per hour waits 0.5, 1, 2, 4, 8, 10, 10 s (n2.py), so late in a long session every control crash costs 10 s.",
+     "minor, an autosave that cannot be written (disk full, no permission) leaves only a traceback on stderr. `status` has no field for it and no counter exists (n1.py, unwritable directory). The operator relies on an autosave that is not there.",
+     "misleading_claim, docs/realtime/g1-adapter.md:118 gives the hard limits of the adapter as 0.20 m/s backwards and 0.20 m/s sideways; g1_adapter/motion.py LimitConfig allows 0.30 and 0.30 since commit 2dce371, which did not touch the document. This is the last limit before the robot and part of the live procedure.",
+     "minor, a successful `arm` is answered with {'ok': true, 'state': 'ready'} (processes.py _operator reads the state before the next supervisor step; seen in f4.py and f5.py). 'ready' is defined as healthy but NOT armed, so the operator reads the opposite of what has just happened.",
+     "minor, a `save` request with an empty path is accepted over the socket and writes the map files into the working directory of the mapping process (n1.py). Disclosure: my test did exactly this and put five files (color, grid, keyframes, things .npz and graph.json) into /home/user/work. I verified by content and by 21 earlier directory listings that they were mine and overwrote nothing, and removed them. Nothing else outside /tmp/claude-0/s/952302915169/scratchpad/review/motion_check was changed; the frozen copy is clean.",
+     "Checked and NOT a problem: malformed datagrams (empty, lists, numbers, invalid UTF-8, deep nesting) and requests with missing or wrong fields crash neither process (n1.py); a late `arm` ends latched; I found no way to send a goal or to arm through the HTTP viewer (by reading). All numbers above come from synthetic data or kinematic loops on a shared 4-core x86 machine at load 7-17, not from a robot."
+    ]
+   }
+  },
+  {
+   "area": "claims",
+   "findings": [
+    {
+     "file": "/home/user/wt/review/BENCHMARKS.md",
+     "line": 298,
+     "severity": "misleading_claim",
+     "summary": "All three contacts that occur only with the adopted usage (model path as reference) ended with the robot knocked to the ground: 3 falls in 60 reference runs, 0 in 40 runs without a model. BENCHMARKS, STATUS:30 and log entries 47 and 49 describe them only as a pedestrian walking into the standing robot, and summary() in model_delay.py:187-190 never prints the recorded field `fallen`.",
+     "failure_scenario": "Scene crossing, reference, delay 0.7 s, seed 14: walker_2 touches the robot at 13.30 s and at 13.70 s the run is aborted with the robot down. Without a model the same start arrives in 26.4 s without contact. A reader who decides whether the reference path may run near people sees '38 vs 36 of 40, difference not significant, robot speed at most 0.09 m/s' and takes the contacts for harmless touches.",
+     "evidence": "Records: eval_crossing.jsonl reference 0.2 s seed 1 (t 35.3) and 0.7 s seed 3 (t 18.4), eval_crossing3.jsonl 0.7 s seed 14 (t 13.7), all `\"fallen\": true`; `none` succeeds on all three starts. The two contacts of `none` (seeds 28, 37) did not end in a fall. I re-ran seed 14 with the frozen code: identical contact (13.297 s, speed 0.04), pelvis height 0.78 m at 13.2 s, 0.61 m at 13.6 s, 0.42 m at 13.7 s. The four direct usages fell in 40 of 120 crossing runs, also unreported. closed_loop_batch.py:97 does print `fallen`. The counts are too small to blame the usage (Fisher 3/60 vs 0/40: p = 0.27), but the quoted p = 0.5 comes from 2:0 discordant pairs, where p can never be below 0.5, so 'not significant' says nothing about the risk."
+    },
+    {
+     "file": "/home/user/wt/review/BENCHMARKS.md",
+     "line": 306,
+     "severity": "wrong_result",
+     "summary": "The object map gets 6 of 10 first answers right at the published setting (341 pictures, 2218 entries, 4.7 MB), not 7. The 7 comes from runs with every second or third picture, and the tie with the LingBot model also uses two different rules for a hit.",
+     "failure_scenario": "The table and log entry 43 (line 282) say 7 of 10 for both methods on the same recording and support 'no large model needed'. With one rule for both (answer within 0.3 m of the box, semantic_objects.py:109) it is 6 of 10 for the object map with 341 pictures against 8 of 10 for LingBot, whose memory used only 180 of these pictures. LingBot's answer 0.13 m from the red motorcycle is booked as 'ambiguous', while the object map's script would count it as a hit.",
+     "evidence": "Frozen code, `semantic_objects score`: stride 1 -> things 2218, kb 4729, hits 6 of 10, top three 10; stride 2 -> things 1721, kb 3669, hits 7; stride 3 -> things 1384, kb 2951, hits 7, top three 9. The saved owl_score.txt and owl_score_1.txt also say `{\"hits\": 6, \"of\": 10}` for 2218 things. docs/realtime/notes/lingbot-global-bridge.md:95: only 180 of the 341 views were encoded, although semantic_objects.py:8 says 'Same images'. Line 308 (3.3-6.9 s per picture) is a selection of running medians: the detector logs show P95 14.7 s in the second part, 34-63 s in the first, maximum 65.8 s, while the LingBot column gives the full range 15-128 s."
+    },
+    {
+     "file": "/home/user/wt/review/ARCHITECTURE.md",
+     "line": 185,
+     "severity": "wrong_result",
+     "summary": "The limit 'direct tracking becomes unstable above about 0.52 L/v' is correct only for an ideal follower that gets a new path at every instant. With the benchmark's schedule a held velocity command is unstable at 0.3-0.7 times that delay, and re-anchored tracking (two of the four direct usages) has no such limit. The sentence stands in the LingBot section without the label simulation and does not say that an oracle, not LingBot, produced the paths.",
+     "failure_scenario": "Someone holds one velocity command per model answer with L = 1.0 m at 0.5 m/s, takes 1.04 s as the limit and accepts a model that needs 0.7-0.9 s. With one inference in flight the loop is already unstable from about 0.62 s.",
+     "evidence": "Rederived: critical delay 0.5205 L/v, confirmed numerically for the ideal case (0.62 s for L = 0.6 m, 1.04 s for L = 1.0 m). Linear loop with the schedule of model_delay.py (next image at the next 0.2 s tick after the answer, commands every 0.1 s): hold 0.42 / 0.62 s for L = 0.6 / 1.0 m, or 0.22 / 0.62 s with the 0.15 s yaw lag of planner.hpp; path followed from the arrival pose 0.72 / 1.12 s, or 0.50 / 0.96 s with lag; re-anchored: stable up to 3 s. The bound was never compared with the runs: in tune.jsonl 'arrival' with L = 0.6 m at 0.7 s, above the quoted 0.62 s, succeeds in 5 of 6 runs without contact. research-log.md:277 quotes 0.62 s for L = 0.6 m although the hold and arrival rows were run with L = 1.0 m."
+    },
+    {
+     "file": "/home/user/wt/review/realtime/benchmarks/model_delay.py",
+     "line": 37,
+     "severity": "misleading_claim",
+     "summary": "The delay columns change more than the delay. The next inference starts only after the answer, so the update period grows from about 0.2-0.4 s to 1.2-1.4 s, and the lookahead was tuned only at 0.7 s in the office and then reused at 0.2 s, at 1.2 s and with pedestrians. The documents state neither fact nor the lookahead values, and log entry 42 claims a fixed period of 0.5 s.",
+     "failure_scenario": "At 1.2 s, hold and arrival run with L = 1.0 m, for which the authors' own bound is 1.04 s, so they are set up to be unstable in exactly the column quoted against them (0 of 10 and 4 of 10). L = 1.5 m (bound 1.56 s) was never tried at that delay. RESEARCH_IDEAS row 13 and STATUS:30 then attribute the whole drop to the delay.",
+     "evidence": "`TUNED = {\"hold\": 1.0, \"arrival\": 1.0, \"reanchored\": 0.6, \"checked\": 0.4}  # ... at 0.7 s; starts 100-105`. tune.jsonl contains only delay 0.7 and scene office. lingbot_local.py:442 `period: float = 0.2`, and tick() returns while `self.busy`. research-log.md:265 says '每 0.5 s 一次'. Recorded age of the prediction in use, median / maximum: 0.31 / 0.61 s at 0.2 s, 1.11 / 1.51 s at 0.7 s, 1.81 / 2.71 s at 1.2 s. BENCHMARKS:276 only says the lookahead was tuned per usage on 6 other starts."
+    },
+    {
+     "file": "/home/user/wt/review/RESEARCH_IDEAS.md",
+     "line": 252,
+     "severity": "wrong_result",
+     "summary": "Row 14 says the four direct usages 'walk into people in 40-90% of the runs, with little relation to the delay'. The 40-90% counts every contact run, including those where the robot stood still or was hit from behind, and for that count three of the four usages do get worse with delay.",
+     "failure_scenario": "The row is listed as evidence for a paper. 'Checked' at 1.2 s contributes 80%, but all 8 first contacts happened with the robot at 0.09 m/s or slower, so it did not walk into anybody. Anyone who recomputes the row from the records gets a different result for both halves of the sentence.",
+     "evidence": "eval_crossing.jsonl: 81 of 120 runs have a contact, but the robot itself moved towards the person (fields `speed` and `approach`) in only 42 of 120 runs (both above 0.1 m/s) or 52 of 120 (any positive approach). Contact runs without 'reanchored' at 0.2 / 0.7 / 1.2 s: 14 / 22 / 24 of 30, Fisher 0.2 vs 1.2 s p = 0.015; all four pooled 22 / 30 / 29 of 40, p = 0.16. Contact-free arrivals of all four: 18 / 10 / 8 of 40, p = 0.031. Row 13 (line 251) claims support for H1, but H1 requires the check of eq. (1), which line 70 says is not implemented, and delays up to 6 s; the test stops at 1.2 s and reanchor.py discards every path older than 1.6 s."
+    },
+    {
+     "file": "/home/user/wt/review/BENCHMARKS.md",
+     "line": 276,
+     "severity": "misleading_claim",
+     "summary": "The '10 random starts' of both delay tables are starts on which the adopted LiDAR planner had been repaired until it passed, while the followers got one parameter tuned on 6 other starts. The text does not say so, and 4 of the '30 new starts' are old debugging starts as well.",
+     "failure_scenario": "The rows 'no model' and 'reference' (10 of 10 in every office cell) are results on the planner's own debugging set and are compared with followers that never saw these starts. On the later batch, where 26 of 30 starts are new, the same planner drops to 28/30 and 27/30. The followers were never run on new starts, so the size of the advantage is unknown.",
+     "evidence": "Start poses compared one by one: eval.jsonl shares 10 of 10 with batch_office_a (8 of 18 ok), _b (11 of 13) and _c (24 of 24). eval_crossing.jsonl shares 10 of 10 with batch_crossing (18 of 24) and batch_crossing_valid (18 of 23), the runs behind the repairs in log entries 28 and 35. eval_crossing3.jsonl seeds 10, 11, 21, 22 equal the earlier seeds 10, 11, 22, 23. Cause: model_delay.py:216 and closed_loop_batch.py draw the same `start_poses(scene, ...)` sequence with seed 0. The caveat in section 6 covers only crossing. The object search has the same problem on a small scale: seeds 0 and 1 of the published 10 were used to debug it (multi1.jsonl, log entry 46)."
+    },
+    {
+     "file": "/home/user/wt/review/STATUS.md",
+     "line": 45,
+     "severity": "wrong_result",
+     "summary": "STATUS says 3 of 38 object searches timed out because the robot stayed too long at one viewpoint. The records show this for one run only; the other two failed for different reasons, so the open defects are described wrongly.",
+     "failure_scenario": "Someone fixes the long stop at a viewpoint and expects all three time-outs to disappear. 'moved 7' and 'moved 8' keep failing, because their causes (searching without a candidate, and chasing wrongly located candidates) are not listed anywhere.",
+     "evidence": "fo/multi2.jsonl. new 9: at one viewpoint from 51.8 s to 177.8 s, then timed out while checking a candidate at (10.28, 1.33), 2.8 m from the real object. moved 7: walked 48.4 m with no long stop at a viewpoint and was still 'exploring' at the end. moved 8: 104.6 s 'approaching thing 22' until 163.0 s 'postponed ... unreachable', then thing 23 until 197.4 s 'it is gone'. Log entry 49 itself says '其中一次' (one of them)."
+    },
+    {
+     "file": "/home/user/wt/review/BENCHMARKS.md",
+     "line": 165,
+     "severity": "wrong_result",
+     "summary": "Of the 76 walks that were not recognised, 46 never see a mapped keyframe, not 62. The 62 counts walks whose first place sees none, so 30 walks, not 14, came past mapped places and still were not recognised.",
+     "failure_scenario": "The sentence '其中 62 次从头到尾看不到旧地图的关键帧' excuses 82% of the misses as impossible cases. The true share is 61%, so missed recognitions in mapped areas are twice as frequent as the document says.",
+     "evidence": "relo2/score.json, set `places`, 76 rows with answer null: `near` > 90 (first place) in 62 rows, `near_way` > 90 (all places of the walk) in 46 rows."
+    },
+    {
+     "file": "/home/user/wt/review/BENCHMARKS.md",
+     "line": 155,
+     "severity": "misleading_claim",
+     "summary": "The relocalisation results '398 right, 0 wrong' and '960 walks, 0 wrong' were measured on the same maps and scans on which the thresholds had been chosen. This is not disclosed, and the command in line 352 builds different data. My own check on new places agrees with the claim, so what is missing is the disclosure, not the result.",
+     "failure_scenario": "A reader takes the numbers for an independent test. Whoever runs the printed command gets other maps (60 s walks without the look-alike object instead of 240 s walks with it) and another set of changed scenes, and cannot reproduce or refute the table.",
+     "evidence": "sha256 of reloc/queries.npz equals relo2/places.npz (27a9d06c...) and reloc/queries_changed.npz equals relo2/places_changed.npz (48593515...); relo2_prep.py: 'the maps and scans made earlier by hand scripts, under the names of the benchmark'. reloc_ext.py, reloc_both.py and reloc_dist.py scan 0.15/0.25/0.35 m and 0.2-1.5 m on these files on Dec 23 (23:10-23:21); the score file is from Dec 24 00:57. Check with 120 new places (other seeds, same 4 maps) and changes: walks 298 right, 0 wrong, 182 unknown; single checks 269 right, 5 wrong. Without changes, map 0 only: walks 117 / 0 / 3, single checks 116 / 0. The walks also use the true relative poses as odometry (relocalisation.py:141, `D @ T[i]`)."
+    },
+    {
+     "file": "/home/user/wt/review/BENCHMARKS.md",
+     "line": 320,
+     "severity": "misleading_claim",
+     "summary": "'No wrong place was reported' follows from how the stand-in detector is built, not from the search. Its only confusion (carton as extinguisher) is switched off once the object is 110 pixels tall in the picture, which is where the close-up check looks, and it has no other false detections.",
+     "failure_scenario": "A real detector gives a high score to a wrong object from close by. The search confirms at 0.25, reports a wrong place, and nothing in the 38 runs could have shown this. Line 311 describes the detector as having 'missed and false detections', which suggests that the check was put to the test.",
+     "evidence": "detector.py:27 `near_px: int = 110  # height in the picture from which on it is no longer confused`; line 87 `if name in c.looks_like and tall < c.near_px`; line 40 'equal names score about 0.6, different names 0.02'. In the 38 runs all 16 candidates refused from close by scored exactly 0.02 and all 35 finds scored 0.576-0.591, against a threshold of 0.25. With real OWLv2 on the museum data (frozen code) wrong first answers score 0.49 and 0.271, while the correct racing car scores 0.166. In addition, all 10 'first search' runs start from the same pose (0, 0, 0) and differ only in noise."
+    },
+    {
+     "file": "/home/user/wt/review/BENCHMARKS.md",
+     "line": 284,
+     "severity": "misleading_claim",
+     "summary": "The time column is the median over successful runs only, and neither this nor the 120 s limit is stated, so usages with many time-outs look fast. The first number is called 'arrived' but counts contact-free success, so the crossing table hides that many runs did reach the goal after a contact.",
+     "failure_scenario": "'Stop when the path fails the check' at 0.2 s shows 53.7 s against 66.0 s without a model and looks faster, although 5 of its 10 runs timed out at 120 s. 'Arrival' at 1.2 s shows 86.1 s from four easy starts on which the planner without a model needs 43.9 s, not 66.0 s.",
+     "evidence": "model_delay.py:182 and 188: `ok = [r for r in g if r[\"success\"]]` and `of(\"time_s\", np.median, ok)`. Medians with failed runs counted as 120 s: checked 0.2 s 100.0 (table 53.7), checked 0.7 s 101.1 (85.6), hold 0.7 s 88.4 (80.8), arrival 1.2 s 120.0 (86.1). Crossing, runs that reached the goal against the 'arrived' numbers summed over the three delays: hold 19 vs 10, arrival 20 vs 10, reanchored 20 vs 9, checked 10 vs 7."
+    },
+    {
+     "file": "/home/user/wt/review/BENCHMARKS.md",
+     "line": 354,
+     "severity": "minor",
+     "summary": "The printed command does not reproduce the two delay tables: without `--tuned` every follower runs with a lookahead of 0.6 m, and the default is 8 starts instead of 10.",
+     "failure_scenario": "Running `bench model_delay office` gives hold and arrival with L = 0.6 m (tables: 1.0 m) and checked with 0.6 m (tables: 0.4 m) on 8 starts, so three of the four follower rows cannot match. The lookahead values are written down nowhere in the documents, so the reader cannot find the cause there.",
+     "evidence": "model_delay.py:220 `[TUNED[usage]] if a.tuned else a.lookahead or [0.6]`; `--runs` has `default=8`. Lookahead in eval.jsonl and eval_crossing.jsonl: hold 1.0, arrival 1.0, reanchored 0.6, checked 0.4, with 10 seeds each."
+    }
+   ],
+   "covered": [
+    "/home/user/wt/review/realtime/benchmarks/model_delay.py (complete)",
+    "/home/user/wt/review/realtime/benchmarks/find_object.py (complete)",
+    "/home/user/wt/review/realtime/benchmarks/relocalisation.py (complete)",
+    "/home/user/wt/review/realtime/benchmarks/semantic_objects.py (complete)",
+    "/home/user/wt/review/realtime/benchmarks/closed_loop_batch.py (complete)",
+    "/home/user/wt/review/realtime/simulation/detector.py, closed_loop.py, world.py, robot.py (complete)",
+    "/home/user/wt/review/realtime/vision/lingbot_local.py (complete)",
+    "/home/user/wt/review/realtime/navigation/reanchor.py, navigator.py (complete)",
+    "/home/user/wt/review/realtime/runtime/search.py, stored.py (complete)",
+    "/home/user/wt/review/realtime/semantic_memory/objects.py (complete)",
+    "/home/user/wt/review/realtime/mapping/consistency.py (complete); relocalize, register, ground_at in mapping/backend.py",
+    "/home/user/wt/review/BENCHMARKS.md, STATUS.md, NEXT_STEPS.md, RESEARCH_IDEAS.md, research-log.md; ARCHITECTURE.md sections 3 to 9",
+    "Recomputed from the raw records: office and crossing delay tables, the 30-start batch, the tuning runs, relocalisation (960 rows), object search (38 runs), OWLv2 scores and timings, the depth camera data of log entry 50. Apart from the points reported as findings, the published numbers match the records. Entry 50 also matches; its table covers only the upper of the two cameras.",
+    "Experiments with the frozen code: one closed-loop run (crossing, reference, 0.7 s, seed 14) that reproduces the recorded fall; object-map scoring at strides 1, 2 and 3; relocalisation on 120 new places with changes against all 4 maps and without changes against map 0; numerical check of the pure-pursuit delay bound with the benchmark's update schedule",
+    "Checked without a finding: the simulation's true state does not reach the predictor (the oracle uses the LiDAR planner's own live route, which the documents disclose), and I found no unlabelled statement about measurements on real G1 hardware in the changed sections"
+   ],
+   "not_covered": [
+    "Relocalisation on new places without changes against maps 1 to 3 (only map 0 was run, because the machine was heavily loaded)",
+    "New maps for relocalisation: my check used new places but the same 4 stored maps on which the thresholds were chosen",
+    "Closed loop with the released LingBot weights or with real OWLv2: the authors have not run these comparisons yet, so there is nothing to check",
+    "/home/user/wt/review/realtime/vision/open_vocabulary.py, realtime/semantic_memory/coverage.py and realtime/runtime/map_server.py were not read",
+    "/home/user/wt/review/realtime/benchmarks/semantic_grandtour.py was read only in part (header, questions, asking and scoring stages)",
+    "The follower runs on new start poses that would show how large the adopted usage's advantage really is (needs many full simulations)"
+   ],
+   "verdicts": {
+    "verdicts": [
+     {
+      "index": 0,
+      "verdict": "confirmed",
+      "severity": "misleading_claim",
+      "why": "Recomputed from md/eval_crossing.jsonl and md/eval_crossing3.jsonl. `reference` has contacts in 5 of 60 runs, and 3 of them carry `fallen: true`: 0.2 s seed 1 (contact 34.58 s, end 35.3 s), 0.7 s seed 3 (17.72, 18.4 s), 0.7 s seed 14 (13.30, 13.7 s). `none` arrives on the same three starts (37.2, 31.8, 26.4 s) and never falls in 40 runs (2 contacts). The four direct usages fall in 40 of 120 runs (hold 10, arrival 9, reanchored 9, checked 12). Fisher 3/60 against 0/40 gives p = 0.27. The quoted p = 0.5 comes from two discordant pairs and could not have been smaller. A grep over all documents finds no fall reported for these runs. `summary()` fed with made-up rows containing a fallen run prints no such field (a15.py), while closed_loop_batch.py:97 prints it. Only defence found: the pedestrians are mocap bodies that nothing can push, so a standing robot topples more easily than in life, and these runs are already counted as not arrived. That does not excuse leaving it out.",
+      "fix": "In model_delay.summary() add \"fallen\": sum(r[\"fallen\"] for r in g). In BENCHMARKS.md:298, STATUS.md:30 and a new log entry (the log is append-only) state that all three contacts that only the reference usage had ended with the robot on the floor (3/60 against 0/40, p = 0.27), and that the direct usages fell in 40 of 120 runs. Test: summary() of made-up rows with one fallen run must return fallen == 1."
+     },
+     {
+      "index": 1,
+      "verdict": "confirmed",
+      "severity": "wrong_result",
+      "why": "`semantic_objects score` of the frozen code on the stored detections. Stride 1 (341 pictures, 2218 things, 4729 kB, i.e. the published row): 6 of 10 hits, top three 10. Stride 2: 1721 things, 7 hits. Stride 3: 1384 things, 7 hits, top three 9. At stride 1, min_views 1/2/3 gives 5/6/8 hits, so ten questions cannot carry 'as good as'. The hit rules differ: the script counts < 0.3 m to the box (semantic_objects.py:109), while the LingBot column counts only answers inside the box and books its red motorcycle, 0.13 m off, as ambiguous. One rule for both gives 6 against 8 (0.3 m) or 5 against 7 (inside). The LingBot memory was built from 180 of 341 views (lingbot-global-bridge.md section 4.2), although semantic_objects.py:8 says 'Same images'. Detector log: the running median falls from 15.9 to 3.2 s in the first part (P95 34-63 s, max 65.8 s) and from 7.0 to 3.7 s in the second (P95 14.7 s, max 18.0 s). '3.3-6.9 s' is therefore a selection of medians, next to a full range in the other column. Defence: the bridge note itself discloses the 180 views and the ambiguous rule; BENCHMARKS and the log do not.",
+      "fix": "BENCHMARKS.md:306 and a new log entry: '6 (341 pictures, 2218 entries; 7 with every 2nd or 3rd picture; 5-8 depending on min_views), top three 10', the same hit rule in both columns (0.3 m: 6 against 8), and 'LingBot memory from 180 of the 341 views'. Line 308: P50, P95 and maximum of both parts. Correct the docstring in semantic_objects.py:8. Check: let `score` print stride, min_views and the hits under both rules in one line, and copy the table row from that line only."
+     },
+     {
+      "index": 2,
+      "verdict": "confirmed",
+      "severity": "misleading_claim",
+      "why": "The number is right for the ideal loop. l^2 + 2(l+1)exp(-lT) = 0 with T = tau*v/L gives T = 0.5205, and a simulated pure dead-time loop turns unstable at 0.623 s (L = 0.6 m) and 1.041 s (L = 1.0 m) at 0.5 m/s. It does not hold for the loop that was benchmarked. I ran the real ModelFollower and OraclePredictor on a straight route with a kinematic robot, one inference at a time, 0.1 s command period, lags 0.35/0.15 s (a2b.py). Offset in the last quarter after a start at 0.02 m: hold L = 0.6: 0.000 m at 0.2 s, 0.150 m at 0.3 s; hold L = 1.0: 0.008 at 0.5 s, 0.253 at 0.6 s; arrival L = 0.6: 0.003 at 0.3 s, 0.165 at 0.4 s; arrival L = 1.0: 0.038 at 0.7 s, 0.368 at 0.8 s; reanchored 0.000 up to 1.6 s for every L. So for `hold` the bound is up to about 2.5 times too optimistic. Not reproduced: the finding's limits for 'arrival' (0.72/1.12 s). Mine lie below the ideal bound (linear model 0.52/0.82 s without and 0.42/0.72 s with yaw lag). ARCHITECTURE.md:185 says neither 'simulation' nor that an oracle made the paths. The recorded runs were never compared with the bound: arrival L = 0.6 at 0.7 s arrived in 5 of 6 runs without contact. hold and arrival ran with L = 1.0, while log line 277 quotes 0.62 s for L = 0.6. Severity lowered: above the bound the loops in my test that reach it do oscillate, and no code uses the number, but as a design rule it is not on the safe side.",
+      "fix": "ARCHITECTURE.md:185: add '(simulation, ideal predictor, not LingBot)' and call 0.52 L/v the ideal limit with a new path at every instant. With one inference at a time and the yaw lag, a held command already oscillates from about 0.3 s (L = 0.6 m) or 0.6 s (L = 1.0 m); following from the pose of the picture shows no such limit up to 1.6 s. Test: the kinematic loop as a unit test with the real ModelFollower (reanchored converges at 1.6 s, hold with L = 0.6 diverges at 0.5 s)."
+     },
+     {
+      "index": 3,
+      "verdict": "confirmed",
+      "severity": "misleading_claim",
+      "why": "OraclePredictor.tick (lingbot_local.py:483) returns while an inference is running. Counting deliveries with the real code gives 0.30/0.80/1.30 s between answers on average (medians 0.23/0.80/1.30) for delays of 0.2/0.7/1.2 s. Log 42 (research-log.md:265) says 'every 0.5 s', which is true for no column. Path age in the records, median/largest: 0.31/0.61, 1.11/1.5-1.6, 1.81/2.71 s. TUNED (model_delay.py:37) was found at 0.7 s on office starts 100-105 only (tune.jsonl holds nothing else), then used at 0.2 and 1.2 s and with pedestrians. No document gives the values. At 1.2 s hold and arrival run with L = 1.0, beyond their own ideal limit of 1.04 s, and L = 1.5 was never tried there. In my kinematic loop L = 1.5 reduces the oscillation of `arrival` at 1.2 s from 0.59 to 0.03 m, so part of that column is a tuning effect. Partial defence: a robot with one inference at a time has both effects together (docstring line 5 says so), and L = 1.5 had 3 contacts in 6 runs at 0.7 s, so a longer lookahead is not free. The result for the adopted usage is not affected.",
+      "fix": "BENCHMARKS.md:276 and a new log entry: 'one inference at a time, so a new path only every 0.3/0.8/1.3 s on average; lookahead 1.0/1.0/0.6/0.4 m, tuned at 0.7 s in the office only', and correct 'every 0.5 s'. In STATUS.md:30 and RESEARCH_IDEAS row 13 write 'delay together with the longer update interval'. Record the interval between answers in every row. Test: drive OraclePredictor.tick with a stub simulator and check that interval for the three delays."
+     },
+     {
+      "index": 4,
+      "verdict": "confirmed",
+      "severity": "misleading_claim",
+      "why": "eval_crossing.jsonl, four direct usages, 120 runs. 40-90 % is the share of runs with any contact (4-9 of 10 per cell). Runs in which the robot itself moved towards the person (speed and approach > 0.1 m/s) are 42 of 120, 20-70 % per cell; with approach > 0 they are 52 of 120. In the cell 'checked, 1.2 s' (8 of 10 with contact) the robot stood (<= 0.09 m/s) at every first contact, so 'walks into people in 40-90 %' is false there. Delay: contacts 22/30/29 of 40 (0.2 against 1.2 s p = 0.16); without reanchored 14/22/24 of 30 (p = 0.015, but this subset was chosen afterwards); contact-free arrivals 18/10/8 of 40 (p = 0.031). For the strict count 'robot walks into somebody' (13/16/13 of 40) there is indeed no trend, so the two halves of the sentence use different counts. Row 13: H1 (line 111) demands the check of eq. (1) and ages up to 6 s. Line 70 says that this guarantee cannot be claimed now, the test ends at 1.2 s, reanchor.py:37 drops paths older than 1.6 s, and 0 of 10 per delay still allows 26 % contacts at 95 %. Severity lowered: the counts are right, the wording is not.",
+      "fix": "RESEARCH_IDEAS.md:252: 'contact in 40-90 % of the runs (22/30/29 of 40 by delay); the robot itself walked into somebody in 13/16/13 of 40; contact-free arrivals fall from 18 to 8 of 40 (p = 0.03)'. Line 251: replace 'supports H1' by 'consistent with H1, not a test of it: no check of eq. (1), delays only up to 1.2 s'. Add the number of runs with speed and approach > 0.1 at a contact to summary(). Test: made-up rows with one standing and one walking contact must give 2 contact runs and 1 walking contact."
+     },
+     {
+      "index": 5,
+      "verdict": "confirmed",
+      "severity": "misleading_claim",
+      "why": "Both benchmarks call start_poses(scene) with the same seed, so seeds 0-9 are the starts of the planner's repair batches. Office: all ten occur in batch_office_a (8 of 18 ok; 0, 1, 3, 6, 7, 8 failed) and were repaired until batch_office_c (24/24). Crossing: all ten occur in batch_crossing (18 of 24; 4 and 6 failed), then in the repair rounds up to fin_crossing (23/23). The followers' tuning starts 100-105 were other ones. Of the '30 new starts', seeds 10, 11, 21, 22 equal the old starts 10, 11, 22, 23. On that batch `none` has 28/30 and `reference` 27/30, against 10/10 and 9-10/10 before. The caveat at BENCHMARKS.md:195 stands in section 6 and only for crossing. Object search: seeds 0 and 1 with the same second starts occur in the debugging runs try, try2, multi1 and one_0. The ranking itself is not at risk: with pedestrians the best follower has 6/10 against 27/30 on mostly new starts.",
+      "fix": "Add under both tables: 'these 10 starts were also used while the planner was repaired; the followers got one parameter tuned on 6 other starts', and write '30 further starts, 4 of them old'. Repeat the office table on unused seeds (--first 40). For the object search say that seeds 0 and 1 were used for debugging. Check: keep a list of the starts used for debugging next to start_poses and let the benchmark print how many of its starts are in it; test that seeds 0-9 are reported."
+     },
+     {
+      "index": 6,
+      "verdict": "confirmed",
+      "severity": "misleading_claim",
+      "why": "Logs in fo/multi2.jsonl. new 9: 126 s at viewpoint (1.73, 1.16), from 51.8 to 177.8 s. moved 7: walked 48.4 m; its longest gap is a 53.8 s walk to the old place, with no long stay at a viewpoint. moved 8: 104.6-163.0 s towards thing 22, which ends 'unreachable', then until 197.4 s to thing 23, 'it is gone'. Log 49 says 'one of them', so STATUS.md:45 gives a wrong cause for two of the three runs and points the root-cause search in the wrong direction. I repeated new 9 with 300 s instead of 240 s: identical log up to the limit, then found at 271.4 s, 8.8 cm off. That one really is a time loss, not a failure to find. Severity lowered: the counts and the published table are right.",
+      "fix": "STATUS.md:45: 'in one of 38 runs the robot stood 126 s at one viewpoint and ran out of time; two others ran out of time walking after a thing that had been moved (one unreachable and one vanished candidate)'. Let find_object print the longest stay at one viewpoint per run from the search log. Test: a made-up log with two viewpoints gives the right longest stay."
+     },
+     {
+      "index": 7,
+      "verdict": "confirmed",
+      "severity": "misleading_claim",
+      "why": "relo2/score.json, unchanged set, 76 walks without an answer. At the first place no mapped keyframe is in sight for 62 (near > 90), on the whole way for 46 (near_way > 90). The table says 'from beginning to end' for the 62. So 30, not 14, of the 433 walks that do see the mapped part stay unrecognised (6.9 %). Log 49 uses the right base. The finding's 'twice as frequent in mapped areas' is too strong: 23 of the 30 only see keyframes more than 6 m away, and 7 of the 369 walks that come within 4 m are missed. The weaker row carries no such note: in the changed scenes 209 are unknown, only 51 of them never see the map, and 132 of 379 walks that come within 4 m stay unrecognised. The safety-relevant number, 0 wrong, is not touched.",
+      "fix": "BENCHMARKS.md:165: 46 instead of 62, plus '23 of the other 30 only saw keyframes more than 6 m away'. Next row: '209, of which 51 never see the old map'. Let relocalisation.score() print the unknown walks with and without a mapped keyframe on the way. Test: feed made-up rows (near = 99, near_way = 3) to the counting function and expect them not to be counted as 'never'."
+     },
+     {
+      "index": 8,
+      "verdict": "confirmed",
+      "severity": "misleading_claim",
+      "why": "The hashes of relo2/places.npz and places_changed.npz equal reloc/queries.npz and queries_changed.npz, and the maps are copies (relo2_prep.py). reloc_ext.py, reloc_both.py and reloc_dist.py (23:10-23:21) scan margins, distances and limits on exactly these 4 maps and 2 x 120 scans, before score.json (00:57). Replaying reloc_dist.py prints the table that limits such as 0.8 m and shares of 0.03 and 0.10 are read from. No document says so; BENCHMARKS.md:161 only mentions 'the same maps and places'. The command in line 352 builds other data: relocalisation.py:51 walks 60 s without a look-alike, while the published maps came from mkmap.py with a 240 s limit and carton -> extinguisher (they last 75, 54, 63 and 224 s), and people and doors come from another random stream. Walks use D @ T[i] (lines 122 and 141), the true relative poses, and a 2 s standing scan at every place, so odometry drift and walking are not in the number. The result itself holds. I recounted the reviewer's 120 new places on the same four maps from the score files. Changed scenes: walks 298 right / 0 wrong / 182 unknown, one search 269 / 5 wrong. Unchanged, map 0 only: walks 117 / 0 / 3.",
+      "fix": "BENCHMARKS.md section 4 and STATUS.md:28: 'thresholds were chosen on these maps and scans; 120 new places on the same maps with changes: 298 right, 0 wrong, 182 unknown; standing scans, exact relative poses; one scene'. Give `make` options for walking time, look-alike and seed so that the published data can be rebuilt, or publish the numbers of the printed command. Test: `make` with a second seed gives places that differ from the default ones, and one walk with odometry noise added to D @ T[i] still gives no wrong answer."
+     },
+     {
+      "index": 9,
+      "verdict": "confirmed",
+      "severity": "misleading_claim",
+      "why": "detector.py:87 mixes in the wrong name only below 110 px, there is no other false detection, and line 40 gives equal names about 0.6 and different names 0.02. The search confirms at 0.25. In the 38 published runs all 16 candidates refused from close by scored exactly 0.02 and all 35 finds 0.576-0.591, so confirming a wrong thing was impossible by construction. The documents do say 'simulated detector with misses and false alarms', but not that it never errs from close by. Real OWLv2 on the museum data: wrong first answers score 0.49 (red motorcycle) and 0.271 (enclosed motorcycle), the correct racing car 0.166. So two wrong things lie above the confirmation score and a right one below it. All ten 'first search' runs start at (0, 0, 0), which is not stated. The other route to a wrong report, a thing placed wrongly, was handled in the one case available: new 9 was checking a place 2.8 m off when time ran out. With 300 s it refuses that place ('it is gone') and finds the right one.",
+      "fix": "BENCHMARKS.md:320: 'the simulated detector never confuses names from close by (0.58 against 0.02, threshold 0.25), so this says nothing about wrong reports with a real detector; the ten first searches share one start'. Add an option to DetectorConfig for a look-alike that persists at close range, and a test in realtime/tests/test_search.py that records what the search reports then. Run a small batch with --detector owlv2 before claiming more."
+     },
+     {
+      "index": 10,
+      "verdict": "confirmed",
+      "severity": "misleading_claim",
+      "why": "summary() (model_delay.py:176-191) takes the median over successful runs only. The table header just says 'median time', and neither BENCHMARKS nor the log mentions this or the 120 s limit. With failures counted as 120 s: checked 0.2 s 100.0 instead of 53.7, checked 0.7 s 101.1 instead of 85.6, hold 0.7 s 88.4 instead of 80.8, arrival 1.2 s 120.0 instead of 86.1. The four successes of arrival at 1.2 s are starts on which the planner alone needs 43.9 s, so the row hides a slow-down of 37 s. 5 of 10 `checked` runs at 0.2 s end at the limit. The same selection flatters unstable usages: arrival at 0.2 s looks 17 s faster than the planner (48.6 against 66.0), but on the same starts the gain is 5.8 s. 'Arrived' means arrived without contact. With pedestrians the goal was reached 19/20/20/10 times (hold, arrival, reanchored, checked) against 10/10/9/7 in the table. That second point can be guessed from the contact column, the first cannot.",
+      "fix": "Header of both tables: 'arrived without contact / runs with contact / median time of the successful runs; limit 120 s', plus a column with the median in which failures count as 120 s, or the number of time-outs. Add \"timeouts\", \"reached_goal\" and \"time_s_p50_all\" to summary(). Test: three made-up rows (success 30 s, fall at 13.7 s, time-out at 120 s) must give time_s_p50 = 30, time_s_p50_all = 120 and timeouts = 1. Today none of the last two exists (a15.py)."
+     },
+     {
+      "index": 11,
+      "verdict": "confirmed",
+      "severity": "minor",
+      "why": "model_delay.py:199 has --runs 8 as default, and by line 220 every follower gets 0.6 m without --tuned. The published rows have 10 starts and lookaheads of 1.0/1.0/0.6/0.4 m (field `lookahead` in the records). BENCHMARKS.md:354 prints neither option. NEXT_STEPS.md:20 has --tuned but not --runs 10, so neither documented command reproduces the tables. The values stand only in the constant TUNED (line 37).",
+      "fix": "BENCHMARKS.md:354 and NEXT_STEPS.md:20: `bench model_delay office --tuned --runs 10` (and crossing; the later batch with --first 10 --runs 30 --delay 0.7 --usage none --usage reference), and give the four lookahead values in section 8. Alternatively make the tuned values and 10 runs the defaults. Test: parse the documented command with the benchmark's own parser and compare runs and lookahead with the published ones."
+     }
+    ],
+    "new_findings": [
+     "misleading_claim, BENCHMARKS.md:190 ('four pedestrians that do not give way'), also lines 185, 196, 287 and research-log.md:175, 300 ('pedestrians never give way or stop, harsher than real people'). realtime/simulation/world.py:189-191 has three pedestrians; the four are pillars. walker_1, the one that walks along the robot's straight line head-on, has reactive=True (since e3a220e) and stands still when the robot is within 0.9 m in front of it. Experiment (a16.py): robot 0.85 m ahead for 1 s, walker_0 walks 1.0 m, walker_1 0.0 m, walker_2 1.2 m. walker_1 is involved in 1 of the 87 first contacts with a person in the two crossing records. Log line 127 itself says three. Fix: 'three pedestrians, two of which never give way; the one coming head-on stops 0.9 m in front of the robot', or switch reactive off and repeat. Test: assert len(walkers) and the reactive flags of the scene next to the text.",
+     "misleading_claim, BENCHMARKS.md:302-309. The object map is said to be asked 'the same 12 questions', but only the 10 present things are reported, while line 271 credits the global model with refusing both absent ones. The frozen `semantic_objects score` at stride 1 returns a place for the absent refrigerator with score 0.183 (3 views), above the correct racing car (0.166). Of the 12 absent phrases in the script, 4 score above SearchConfig.doubtful = 0.12 (refrigerator 0.183, hospital wheelchair 0.182, traffic light 0.149, piano 0.126) and none above accept = 0.25. So no score threshold separates present from absent, and once exploration has ended a robot would walk to such a thing. The script asks these phrases 'to see how often the robot would walk to something wrong', but the answer is in no document. Fix: one table row with the result for the absent phrases.",
+     "misleading_claim, RESEARCH_IDEAS.md:250 (row 12): 'being able to stop is not safe: knocked down by pedestrians after stopping; planner changed | negative -> fixed'. With the adopted usage the standing robot is still knocked down in 3 of 60 runs with pedestrians (see finding 0), and the old version had 2 such contacts in 24 new starts. Fix: 'reduced, not fixed', with these numbers.",
+     "minor, research-log.md:323-331 (entry 50). The caption says two cameras, 340 frames and 2.56 million pairs, but the first row (0.6-1.0 m: -0.54 cm, 1.10 cm, 0.08 %) is the upper camera alone with 0.44 million pairs. Both cameras together give -0.47, 0.68, 0.03 %. The range 0.3-0.6 m, only seen by the lower camera (0.97 million pairs, more than a third of all), is left out, and there 1.50 % of the pairs differ by more than 6 cm, 19 times the share in the first row. This is the range next to the feet for which the depth camera is wanted. Recomputed from near/depth_camera_front_*.npy. Fix: label the rows by camera and add the missing one; say whether the 1.5 % are the robot's own legs.",
+     "minor, BENCHMARKS.md:318. The control row 'same starts as the second search, without the old map' covers 10 seeds, the row it controls only 9, because seed 9 never stored a map. On the same nine seeds the control median is 92.4 s, not 97 (paired gain 12-93 s in every pair, so the conclusion stands). Also, there is no control for the row 'thing has been moved', since the control keeps the thing at its old place.",
+     "Hint for the root cause of the stall in search run new 9 (deduced from code and log, not verified in simulation). For 126 s the robot neither arrived nor failed: after an arrival `_scan` would have gone on with the next picture or ended the search after 90 s. realtime/runtime/search.py:379-398 has no time limit for that case; it just returns until 80 % of the surface has been seen. In realtime/navigation/navigator.py the final turn at the goal (line 332-337) returns through _supervise before the no-progress check at line 367, so a robot that keeps turning or creeping at a viewpoint never gives up. The viewpoint (1.73, 1.16) lies in a doorway. Suggested guard: a limit on the time spent on one viewpoint, with a test in which the local planner reports movement but the yaw error never closes."
+    ]
+   }
+  }
+ ]
+}

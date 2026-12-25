@@ -1,0 +1,10 @@
+[  15.02] injected kill into control
+[  15.07] control ended with code -9
+[  15.58] control restarted
+{"scene": "office", "success": true, "mode": "arrived", "time_s": 58.8, "goal_distance_m": 0.235, "collisions": [], "fallen": false, "min_clearance_m": 0.379, "min_pedestrian_gap_m": null, "odometry_rmse_cm": 0.54, "odometry_max_cm": 2.06, "control_sessions": 2, "events": [[0.01, "idle / init lidar_timeout,imu_timeout,controller_not_walking,localisation,robot_state_lost"], [6.1, "goal sent"], [6.19, "goto / init"], [6.47, "goto / ready"], [6.71, "armed by the operator"], [6.73, "goto / active"], [15.1, "idle / init localisation"], [21.07, "idle / ready"], [22.34, "localised in the old map, off by 0.6 cm"], [22.34, "goal sent"], [22.51, "goto / ready"], [23.56, "armed by the operator"], [23.57, "goto / active"], [58.85, "arrived / active"]]}
+stage                           n      p50      p95      p99      max  ms
+sim_lag                      2993     2.63     2.81     3.94     8.07
+sim_scan_delay                597    19.61    25.96    31.01    34.90
+command_transport            2178    18.01    19.07    19.35    23.16
+[  60.89] robot ended with code 0
+exit 0

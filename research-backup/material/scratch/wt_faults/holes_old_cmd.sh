@@ -1,0 +1,1 @@
+bash /tmp/claude-0/s/952302915169/scratchpad/wt_run.sh /tmp/claude-0/s/952302915169/scratchpad/wt_faults/snap3 realtime.benchmarks.dropout /home/user/data/hr2kilo/run.bag /home/user/data/hr2kilo/spin.bag --offset 0.0087 --jobs 1

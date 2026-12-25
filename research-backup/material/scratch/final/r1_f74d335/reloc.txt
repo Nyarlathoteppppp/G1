@@ -1,0 +1,8 @@
+map0: 6.52 m, 10 keyframes
+map1: 10.33 m, 14 keyframes
+map2: 10.25 m, 22 keyframes
+map3: 7.9 m, 17 keyframes
+places 120
+places_changed 120
+/usr/lib/python3.12/multiprocessing/resource_tracker.py:254: UserWarning: resource_tracker: There appear to be 6 leaked semaphore objects to clean up at shutdown
+  warnings.warn('resource_tracker: There appear to be %d '

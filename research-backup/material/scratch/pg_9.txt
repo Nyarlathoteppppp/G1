@@ -1,0 +1,9 @@
+profiles 804 used 804 share of rotation: p10 p50 p90 [0.65  0.745 0.849]
+rotation axis |z| p50 0.09313147346024364 translation |z| p50 0.0979169454615251
+e (along +yaw) mean 0.0007216092873530229 std 0.013869792360101165 | sigma p50 0.020150644304562156 prior sigma p50 0.012344100016159654 | rises p10/p50 [ 8.686 10.356] spread p10/p50 [3.683 5.077]
+scans   600: profiles   13 used   13 rot share 0.72 |axis z| 0.02 e mean +0.0007 std 0.0095 sigma 0.0201 prior 0.0075 move dir [0.22  0.246 0.11 ]
+scans   800: profiles  184 used  184 rot share 0.70 |axis z| 0.20 e mean -0.0003 std 0.0094 sigma 0.0196 prior 0.0108 move dir [0.251 0.263 0.071]
+scans  1000: profiles  353 used  353 rot share 0.72 |axis z| 0.58 e mean +0.0019 std 0.0164 sigma 0.0201 prior 0.0130 move dir [0.296 0.225 0.018]
+scans  1200: profiles  153 used  153 rot share 0.82 |axis z| 0.06 e mean +0.0008 std 0.0131 sigma 0.0206 prior 0.0125 move dir [0.145 0.139 0.036]
+scans  1400: profiles   15 used   15 rot share 0.81 |axis z| 0.06 e mean -0.0003 std 0.0155 sigma 0.0224 prior 0.0079 move dir [0.144 0.145 0.045]
+scans  1600: profiles   81 used   81 rot share 0.85 |axis z| 0.03 e mean -0.0019 std 0.0106 sigma 0.0218 prior 0.0111 move dir [0.139 0.096 0.046]

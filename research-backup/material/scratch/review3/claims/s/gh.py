@@ -1,0 +1,10 @@
+import numpy as np
+R=np.load("/tmp/claude-0/s/952302915169/scratchpad/design/audit/ghosts.npy",allow_pickle=True).item()
+A=np.concatenate(list(R.values()))
+print("runs",len(R),"calls",len(A))
+print("ghosts within 2 m (the script counts d<2.0): pooled %.3f, mean of runs %.3f"%((A[:,2]>0).mean(),np.mean([(r[:,2]>0).mean() for r in R.values()])))
+m=(A[:,3]<1)
+print("any non-static cell within 1 m, incl. those under people: pooled %.3f mean of runs %.3f"%(m.mean(),np.mean([(r[:,3]<1).mean() for r in R.values()])))
+print("cells where a person is now: pooled %.3f"%((A[:,1]>0).mean()))
+print("within 1 m and no cells under people at all: %.3f"%(((A[:,3]<1)&(A[:,1]==0)).mean()))
+for s,r in R.items(): print(s,"%.2f %.2f"%((r[:,2]>0).mean(),(r[:,3]<1).mean()))

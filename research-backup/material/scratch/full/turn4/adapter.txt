@@ -1,0 +1,9 @@
+........................................................................ [ 69%]
+...............................                                          [100%]
+============================= slowest 5 durations ==============================
+11.31s call     realtime/tests/test_g1_adapter.py::test_dds_closed_loop
+4.42s call     realtime/tests/test_g1_adapter.py::test_dds_shadow_mode_transmits_nothing
+3.28s call     realtime/tests/test_g1_adapter.py::test_main_loop_from_the_command_slot_to_the_port
+3.14s call     realtime/tests/test_g1_adapter.py::test_dds_termination_sends_zero
+2.90s call     realtime/tests/test_g1_adapter.py::test_braking_is_sent_at_once
+103 passed in 41.80s

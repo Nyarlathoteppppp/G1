@@ -1,0 +1,107 @@
+{
+ "status": {
+  "things": 9,
+  "pictures": 21,
+  "answers": 19,
+  "detector": {
+   "state": "ready",
+   "pid": 8699,
+   "submitted": 21,
+   "results": 19,
+   "expired": 0,
+   "restarts": 0,
+   "timeouts": 0,
+   "crashes": 0,
+   "errors": 0,
+   "last_error": "",
+   "infer_ms_p50_p95": [
+    555.9,
+    1464.8
+   ]
+  },
+  "search": {
+   "phrase": "extinguisher",
+   "state": "exploring",
+   "candidate": null,
+   "score": null,
+   "ruled_out": 0,
+   "things": 9,
+   "log": [
+    [
+     3.33,
+     "exploring"
+    ]
+   ]
+  },
+  "scans": 1143,
+  "keyframes": 0,
+  "voxels": 72179,
+  "colored": 16618,
+  "map_mb": 9.2,
+  "localised": true,
+  "position": [
+   0.014,
+   -0.152,
+   -0.487
+  ],
+  "mode": "waiting",
+  "safety": "init",
+  "route": 53,
+  "lost_scans": 33,
+  "backlog": 10
+ },
+ "stages_ms": {
+  "map_insert": {
+   "n": 1143,
+   "p50": 26.929,
+   "p95": 142.697,
+   "p99": 274.461,
+   "max": 479.441
+  },
+  "semantic_scan": {
+   "n": 1143,
+   "p50": 5.616,
+   "p95": 92.432,
+   "p99": 533.078,
+   "max": 1826.148
+  },
+  "scan_to_map": {
+   "n": 1143,
+   "p50": 18099.014,
+   "p95": 23380.086,
+   "p99": 24203.125,
+   "max": 25570.936
+  },
+  "semantic_step": {
+   "n": 564,
+   "p50": 0.078,
+   "p95": 12.525,
+   "p99": 80.216,
+   "max": 212.576
+  },
+  "semantic_view": {
+   "n": 32,
+   "p50": 708.648,
+   "p95": 2133.709,
+   "p99": 2434.367,
+   "max": 2540.213
+  },
+  "color_fusion": {
+   "n": 32,
+   "p50": 31.661,
+   "p95": 103.282,
+   "p99": 115.094,
+   "max": 119.881
+  },
+  "global_plan": {
+   "n": 553,
+   "p50": 0.096,
+   "p95": 521.394,
+   "p99": 1123.967,
+   "max": 1380.251
+  }
+ },
+ "events": {
+  "image_replaced": 493
+ }
+}

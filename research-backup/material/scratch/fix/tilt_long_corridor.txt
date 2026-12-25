@@ -1,0 +1,3 @@
+long_corridor 62-112 s: gate active for 44 s, walking speed p50/p95 0.63/1.01 m/s, latched 0 times
+ reasons: {}
+ (time, reasons, tilt rad, roll/pitch rate rad/s, speed m/s)

@@ -1,0 +1,9 @@
+pixel max diff 0.0 (1200, 1536)
+0 0.00e+00 7.28e-12 1.82e-12 (np.True_, 1, 1, np.float64(0.0)) official 6943 ms mine {'preprocess': 12.6, 'vision': 7351.7, 'head': 140.2, 'total': 7504.9, 'route_offset_m': 0.0}
+1 4.77e-07 3.27e-11 1.41e-11 (np.True_, 2, 2, np.float64(0.0)) official 9623 ms mine {'preprocess': 6.8, 'vision': 5192.4, 'head': 196.0, 'total': 5395.7, 'route_offset_m': 0.0}
+2 0.00e+00 1.82e-12 1.82e-12 (np.True_, 2, 2, np.float64(0.0)) official 12652 ms mine {'preprocess': 5.0, 'vision': 5517.7, 'head': 190.1, 'total': 5713.4, 'route_offset_m': 0.0}
+3 0.00e+00 1.82e-12 4.55e-13 (np.True_, 2, 2, np.float64(0.0)) official 13177 ms mine {'preprocess': 6.8, 'vision': 4919.0, 'head': 187.2, 'total': 5113.4, 'route_offset_m': 0.1}
+4 0.00e+00 9.09e-13 0.00e+00 (np.True_, 3, 3, np.float64(0.0)) official 33493 ms mine {'preprocess': 10.2, 'vision': 11049.9, 'head': 586.0, 'total': 11650.6, 'route_offset_m': 0.1}
+5 0.00e+00 9.09e-13 1.82e-12 (np.True_, 3, 3, np.float64(0.0)) official 35924 ms mine {'preprocess': 11.9, 'vision': 8089.2, 'head': 562.5, 'total': 8664.1, 'route_offset_m': 0.2}
+6 0.00e+00 1.82e-12 1.82e-12 (np.True_, 3, 3, np.float64(0.0)) official 36746 ms mine {'preprocess': 15.6, 'vision': 8816.2, 'head': 629.7, 'total': 9462.1, 'route_offset_m': 0.3}
+7 9.83e-07 1.11e-10 2.22e-10 (np.True_, 4, 4, np.float64(0.0)) official 44731 ms mine {'preprocess': 12.9, 'vision': 12032.7, 'head': 1324.8, 'total': 13370.8, 'route_offset_m': 0.4}

@@ -1,0 +1,8 @@
+....................................................                     [100%]
+============================= slowest 5 durations ==============================
+7.47s setup    realtime/tests/test_search.py::test_maps_of_one_run_are_kept_until_they_are_joined
+2.18s call     realtime/tests/test_search.py::test_a_wrong_thing_is_ruled_out_and_remembered
+1.87s call     realtime/tests/test_search.py::test_things_above_and_below_are_looked_at_from_further_away
+1.76s call     realtime/tests/test_search.py::test_a_doubtful_thing_does_not_come_before_what_is_unexplored
+1.70s call     realtime/tests/test_search.py::test_a_search_ends_when_it_cannot_go_on
+52 passed in 34.83s

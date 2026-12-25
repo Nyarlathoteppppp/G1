@@ -1,0 +1,7 @@
+............................................................             [100%]
+============================= slowest 4 durations ==============================
+18.94s call     realtime/tests/test_near_field.py::test_mounting_is_corrected_with_the_floor_that_both_see
+10.14s call     realtime/tests/test_people.py::test_person_behind_a_pillar_keeps_its_speed
+9.42s call     realtime/tests/test_people.py::test_person_who_turns_round_is_not_carried_on
+6.88s call     realtime/tests/test_people.py::test_person_is_tracked_at_its_centre_and_not_at_its_visible_side
+60 passed in 88.45s (0:01:28)

@@ -1,0 +1,10 @@
+  t= 10.0 pos=(1.57,-0.12) mode=goto safety=active cmd=[ 0.5   0.   -0.13] ()
+{"scene": "crossing", "seed": 0, "success": false, "mode": "goto", "safety": "latched", "time_s": 18.5, "path_m": 6.18, "goal_distance_m": 7.273, "collisions": [[18.395, "walker_0"]], "fallen": true, "min_clearance_m": 1.491, "min_pedestrian_gap_m": 0.144, "mean_speed": 0.399, "observation_age_ms_p50_p95": [190, 190], "odometry": {"rmse_cm": 0.24, "max_cm": 0.43, "final_cm": 0.39, "rot_rmse_deg": 0.051}, "core": {"scans": 129, "keyframes": 6, "color_voxels": 185149, "colored": 0, "mode": "goto", "safety": "latched", "map_mb": 25.1}, "timeline": [[5.71, "goto"], [17.41, "waiting"], [17.81, "goto"]], "safety_events": [[6.16, "init -> ready"], [6.18, "armed"], [6.18, "ready -> active"], [18.22, "latched tilt"], [18.22, "active -> latched (tilt)"]], "wall_s": 11.9}
+stage                           n      p50      p95      p99      max  ms
+lio                           183     2.68     3.77     4.48    15.54
+safety                        911     0.26     0.48     0.69     1.09
+local_map                     129    23.43    31.11    33.99    43.28
+map_insert                    129     5.11     7.57    19.64    23.66
+global_plan                    65     0.01    26.73    29.23    31.70
+local_plan                    128     9.78    12.25    15.54    15.76
+loop_detect                     4     0.01     0.01     0.01     0.01

@@ -1,0 +1,75 @@
+
+==================================== ERRORS ====================================
+_______________ ERROR collecting fusion/alignment/test_align.py ________________
+ImportError while importing test module '/home/user/G1/fusion/alignment/test_align.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+fusion/alignment/test_align.py:12: in <module>
+    from alignment import align
+E   ModuleNotFoundError: No module named 'alignment'
+_______________ ERROR collecting fusion/alignment/test_ground.py _______________
+ImportError while importing test module '/home/user/G1/fusion/alignment/test_ground.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+fusion/alignment/test_ground.py:9: in <module>
+    from alignment.align import Clip, fit_clip
+E   ModuleNotFoundError: No module named 'alignment'
+_______________ ERROR collecting fusion/multiclip/test_apply.py ________________
+ImportError while importing test module '/home/user/G1/fusion/multiclip/test_apply.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+fusion/multiclip/test_apply.py:16: in <module>
+    from sitefusion.merge import merge_sites
+fusion/sitefusion/merge.py:7: in <module>
+    from plyfile import PlyData, PlyElement
+E   ModuleNotFoundError: No module named 'plyfile'
+_______________ ERROR collecting fusion/tests/test_cloud_pair.py _______________
+ImportError while importing test module '/home/user/G1/fusion/tests/test_cloud_pair.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+fusion/tests/test_cloud_pair.py:10: in <module>
+    from cloud_pair import register, xyz
+fusion/cloud_pair.py:10: in <module>
+    from plyfile import PlyData, PlyElement
+E   ModuleNotFoundError: No module named 'plyfile'
+________________ ERROR collecting fusion/tests/test_fieldkit.py ________________
+ImportError while importing test module '/home/user/G1/fusion/tests/test_fieldkit.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+fusion/tests/test_fieldkit.py:10: in <module>
+    from plyfile import PlyData
+E   ModuleNotFoundError: No module named 'plyfile'
+________________ ERROR collecting fusion/tests/test_overview.py ________________
+ImportError while importing test module '/home/user/G1/fusion/tests/test_overview.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+fusion/tests/test_overview.py:10: in <module>
+    from plyfile import PlyData, PlyElement
+E   ModuleNotFoundError: No module named 'plyfile'
+=========================== short test summary info ============================
+ERROR fusion/alignment/test_align.py
+ERROR fusion/alignment/test_ground.py
+ERROR fusion/multiclip/test_apply.py
+ERROR fusion/tests/test_cloud_pair.py
+ERROR fusion/tests/test_fieldkit.py
+ERROR fusion/tests/test_overview.py
+!!!!!!!!!!!!!!!!!!! Interrupted: 6 errors during collection !!!!!!!!!!!!!!!!!!!!
+6 errors in 1.81s

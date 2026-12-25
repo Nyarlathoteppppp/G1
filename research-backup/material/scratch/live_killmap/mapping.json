@@ -1,0 +1,69 @@
+{
+ "status": {
+  "scans": 277,
+  "keyframes": 8,
+  "voxels": 166753,
+  "colored": 48887,
+  "map_mb": 20.4,
+  "localised": true,
+  "position": [
+   11.093,
+   2.455,
+   -0.55
+  ],
+  "mode": "arrived",
+  "safety": "hold",
+  "route": 5,
+  "lost_scans": 1,
+  "backlog": 0
+ },
+ "stages_ms": {
+  "map_insert": {
+   "n": 277,
+   "p50": 20.538,
+   "p95": 103.874,
+   "p99": 186.307,
+   "max": 364.2
+  },
+  "scan_to_map": {
+   "n": 277,
+   "p50": 252.125,
+   "p95": 1609.332,
+   "p99": 2432.414,
+   "max": 2661.336
+  },
+  "color_fusion": {
+   "n": 39,
+   "p50": 6.897,
+   "p95": 53.914,
+   "p99": 105.254,
+   "max": 106.24
+  },
+  "global_plan": {
+   "n": 109,
+   "p50": 0.057,
+   "p95": 314.933,
+   "p99": 652.149,
+   "max": 892.01
+  },
+  "loop_detect": {
+   "n": 7,
+   "p50": 0.007,
+   "p95": 0.066,
+   "p99": 0.067,
+   "max": 0.067
+  },
+  "autosave_copy": {
+   "n": 4,
+   "p50": 115.533,
+   "p95": 266.208,
+   "p99": 287.28,
+   "max": 292.549
+  }
+ },
+ "events": {
+  "resumed": 1,
+  "image_without_pose": 1,
+  "image_replaced": 25
+ }
+}

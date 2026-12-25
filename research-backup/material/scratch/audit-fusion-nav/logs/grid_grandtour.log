@@ -1,0 +1,16 @@
+map (2015940, 3) bounds mm (-18000, -37000, 19000, 4000) cells 740 x 820 path 162.6 m (jittery sum)
+poses sampled 560
+repository rule: floor>=3 within 3 cm, any voxel 3 cm..1.9 m blocks free   268.8 m2 | radius 300: walked poses that are legal  32.5% | 2 m route pairs solvable  18.8% | largest region   33.9 m2
+   same, radius 150                                                free   268.8 m2 | radius 150: walked poses that are legal  40.5% | 2 m route pairs solvable  25.4% | largest region  117.4 m2
+   same, radius 200                                                free   268.8 m2 | radius 200: walked poses that are legal  37.1% | 2 m route pairs solvable  21.0% | largest region  104.0 m2
+   same, radius 250                                                free   268.8 m2 | radius 250: walked poses that are legal  35.5% | 2 m route pairs solvable  21.0% | largest region   55.4 m2
+corridor cells 32532; blocked 14199 (43.6%): only low returns 3-10 cm 77.6%, returns above 10 cm 19.1%, insufficient floor (<3) and no obstacle 3.3% (of which completely unobserved 1.4%)
+height of those low returns, cm percentiles 5/50/95: [3.3 6.  9.4]
+floor voxel z in corridor: mean 1.63 cm, std 2.71 cm
+obstacle threshold 10 cm instead of 3 cm                           free   283.3 m2 | radius 300: walked poses that are legal  38.6% | 2 m route pairs solvable  26.1% | largest region   34.9 m2
+floor>=1                                                           free   310.7 m2 | radius 300: walked poses that are legal  50.0% | 2 m route pairs solvable  41.3% | largest region  155.8 m2
+floor>=1, obstacle > 10 cm                                         free   335.3 m2 | radius 300: walked poses that are legal  58.2% | 2 m route pairs solvable  52.2% | largest region  172.3 m2
+unknown treated as free, obstacle > 10 cm (NOT safe, bound only)   free  1343.0 m2 | radius 300: walked poses that are legal  84.1% | 2 m route pairs solvable  77.5% | largest region  641.6 m2
+local 1 m ground offsets, cm percentiles 5/50/95: [-1.4  2.3  9.4]
+local ground reference, floor>=1 within 4 cm, obstacle > 6 cm      free   540.9 m2 | radius 300: walked poses that are legal  90.7% | 2 m route pairs solvable  84.8% | largest region  280.6 m2
+same, obstacle needs >=2 voxels                                    free   548.9 m2 | radius 300: walked poses that are legal  93.8% | 2 m route pairs solvable  89.1% | largest region  298.0 m2

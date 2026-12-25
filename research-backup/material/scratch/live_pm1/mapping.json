@@ -1,0 +1,124 @@
+{
+ "status": {
+  "cameras": {
+   "0": {
+    "name": "forward",
+    "state": "converged",
+    "deviation": {
+     "deg": 0.03,
+     "cm": 0.6,
+     "ms": 0.2
+    },
+    "sigma": {
+     "deg": 0.1,
+     "cm": 0.8,
+     "ms": 2.0
+    },
+    "finding": null,
+    "for_s": null,
+    "warning": false,
+    "reasons": [],
+    "age_s": 1.4,
+    "changes_s_ago": [],
+    "keyframes": 64,
+    "replaced": 2,
+    "cpu_s": 3.7,
+    "adopted": [],
+    "problem": null
+   }
+  },
+  "path_model": {
+   "state": "ready",
+   "submitted": 196,
+   "results": 127,
+   "expired": 0,
+   "restarts": 0,
+   "timeouts": 0,
+   "errors": 0,
+   "last_error": "",
+   "infer_ms_p50_p95": [
+    300.6,
+    304.2
+   ],
+   "address": "127.0.0.1:7812",
+   "link_ms_p50_p95": [
+    2.0,
+    9.8
+   ],
+   "kb_p50": 14.9
+  },
+  "scans": 394,
+  "keyframes": 10,
+  "voxels": 173593,
+  "colored": 55790,
+  "map_mb": 20.1,
+  "localised": true,
+  "position": [
+   9.87,
+   1.366,
+   -0.632
+  ],
+  "mode": "goto",
+  "safety": "hold",
+  "waiting_maps": 0,
+  "autosave": null,
+  "route": 40,
+  "lost_scans": 0,
+  "backlog": 0
+ },
+ "stages_ms": {
+  "live_view": {
+   "n": 443,
+   "p50": 1.852,
+   "p95": 10.828,
+   "p99": 17.866,
+   "max": 66.138
+  },
+  "camera_monitor": {
+   "n": 66,
+   "p50": 122.693,
+   "p95": 221.478,
+   "p99": 294.851,
+   "max": 317.669
+  },
+  "map_insert": {
+   "n": 394,
+   "p50": 6.971,
+   "p95": 19.53,
+   "p99": 33.245,
+   "max": 39.641
+  },
+  "scan_to_map": {
+   "n": 394,
+   "p50": 60.024,
+   "p95": 87.13,
+   "p99": 100.895,
+   "max": 127.006
+  },
+  "global_plan": {
+   "n": 195,
+   "p50": 0.04,
+   "p95": 49.303,
+   "p99": 72.721,
+   "max": 82.737
+  },
+  "color_fusion": {
+   "n": 79,
+   "p50": 6.323,
+   "p95": 15.722,
+   "p99": 21.506,
+   "max": 27.666
+  },
+  "loop_detect": {
+   "n": 10,
+   "p50": 0.008,
+   "p95": 0.018,
+   "p99": 0.02,
+   "max": 0.02
+  }
+ },
+ "events": {
+  "image_dropped": 8,
+  "image_without_pose": 1
+ }
+}

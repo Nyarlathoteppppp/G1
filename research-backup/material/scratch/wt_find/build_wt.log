@@ -1,0 +1,29 @@
+-- The CXX compiler identification is GNU 13.3.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Found Python: /home/user/venvs/rt/bin/python (found version "3.12.3") found components: Interpreter Development.Module 
+-- Performing Test HAS_FLTO_AUTO
+-- Performing Test HAS_FLTO_AUTO - Success
+-- Found pybind11: /home/user/venvs/rt/lib/python3.12/site-packages/pybind11/include (found version "3.1.0")
+-- Found OpenMP_CXX: -fopenmp (found version "4.5") 
+-- Found OpenMP: TRUE (found version "4.5")  
+-- Configuring done (2.3s)
+-- Generating done (0.0s)
+-- Build files have been written to: /home/user/build/wt_find
+ninja: Entering directory `/home/user/build/wt_find'
+[0/2] Re-checking globbed directories...
+[1/12] Building CXX object CMakeFiles/_core.dir/src/bind_local_map.cpp.o
+[2/12] Building CXX object CMakeFiles/_core.dir/src/bind_color_map.cpp.o
+[3/12] Building CXX object CMakeFiles/_core.dir/src/bind_pose_graph.cpp.o
+[4/12] Building CXX object CMakeFiles/_core.dir/src/bind_planner.cpp.o
+[5/12] Building CXX object CMakeFiles/_core.dir/src/bind_scene.cpp.o
+[6/12] Building CXX object CMakeFiles/_core.dir/src/bindings.cpp.o
+[7/12] Building CXX object CMakeFiles/_core.dir/src/color_map.cpp.o
+[8/12] Building CXX object CMakeFiles/_core.dir/src/local_map.cpp.o
+[9/12] Building CXX object CMakeFiles/_core.dir/src/planner.cpp.o
+[10/12] Building CXX object CMakeFiles/_core.dir/src/pose_graph.cpp.o
+[11/12] Building CXX object CMakeFiles/_core.dir/src/lio.cpp.o
+[12/12] Linking CXX shared module _core.cpython-312-x86_64-linux-gnu.so

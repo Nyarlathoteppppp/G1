@@ -1,0 +1,30 @@
+--- a/realtime/runtime/map_server.py
++++ b/realtime/runtime/map_server.py
+@@ -271,12 +271,11 @@
+         """Copies the map and returns a function that writes it to a directory, see `map_writer`. Maps that were put aside in
+         this run are written next to it, once, because they do not change any more."""
+         path = Path(path)
+-        if any(s.path is not None and s.path.resolve() == path.resolve() for s in self.stored):
+-            raise ValueError(f"{path} holds a map in which the robot has not been recognised yet, it would be lost")
+         jobs, others = [], []
+-        for s in self.stored:
+-            others.append(s.path or path / f"aside_{s.frame}")
+-            if s.path is None and others[-1] not in s.copies:
++        for s in self.stored:                        # a map that lies here, or is only a part of another directory, is written next to the new one
++            here = s.path is None or s.path.resolve() == path.resolve() or s.path.name.startswith("aside_")
++            others.append(path / f"aside_{s.frame}" if here else s.path)
++            if here and others[-1] not in s.copies and not (s.path is not None and s.path.resolve() == others[-1].resolve()):
+                 jobs.append((s, others[-1], map_writer(others[-1], s.color, s.backend, s.grid, s.things, s.frame)))
+         last = map_writer(path, self.color, self.backend, self.grid, self.things, self.frame, others)
+ 
+--- a/realtime/runtime/processes.py
++++ b/realtime/runtime/processes.py
+@@ -359,7 +359,7 @@
+         if self.view is not None and now >= self._next_view:
+             self._next_view = now + 0.1
+             self.view.update(now)
+-        if self.autosave and now >= self._next_save and self._may_overwrite() and not (self._saving and self._saving.is_alive()):
++        if self.autosave and now >= self._next_save and not (self._saving and self._saving.is_alive()):
+             self._next_save = now + self.autosave_period
+             with self.lat.span("autosave_copy"):
+                 write = m.storage(self.autosave)

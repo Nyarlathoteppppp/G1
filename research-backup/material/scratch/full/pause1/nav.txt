@@ -1,0 +1,9 @@
+........................................................................ [ 69%]
+.....................s.........                                          [100%]
+============================= slowest 5 durations ==============================
+2.10s call     realtime/tests/test_safety_and_planner.py::test_a_robot_that_may_not_move_is_not_stuck[held by the safety gate-0.5]
+2.05s call     realtime/tests/test_benchmarks.py::test_keeps_clear_of_people_who_come_across_and_never_give_way[0]
+1.99s call     realtime/tests/test_benchmarks.py::test_keeps_clear_of_people_who_come_across_and_never_give_way[1]
+1.30s call     realtime/tests/test_safety_and_planner.py::test_people_nearby_excuse_a_robot_that_does_not_get_on_for_a_while[people]
+0.85s call     realtime/tests/test_safety_and_planner.py::test_people_nearby_excuse_a_robot_that_does_not_get_on_for_a_while[alone]
+102 passed, 1 skipped in 17.31s

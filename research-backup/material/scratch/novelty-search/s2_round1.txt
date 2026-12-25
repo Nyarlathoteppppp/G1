@@ -1,0 +1,6 @@
+## S2 asynchronous navigation foundation model latency pose compensation safety certificate | total 1
+- [2026-04-27] arXiv:2604.24086 | AsyncShield: A Plug-and-Play Edge Adapter for Asynchronous Cloud-based VLA Navigation | IEEE/RJS International Conference on Intelligent RObots and Systems
+S2 FAILED gait phase keyframe selection legged robot visual
+S2 FAILED submap anchored language features loop closure without re-embedding
+S2 FAILED stale semantic map free space LiDAR contradiction
+S2 FAILED map uncertainty compute allocation SLAM adaptive

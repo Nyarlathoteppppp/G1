@@ -1,0 +1,3 @@
+{"scene": "corridor", "seed": 2, "start": [-5.25, -0.55, 1.968], "success": false, "mode": "recovery", "time_s": 90.0, "path_m": 21.02, "goal_distance_m": 8.493, "collisions": [], "fallen": false, "min_clearance_m": 0.592, "min_pedestrian_gap_m": null, "odometry_max_cm": 30.17, "standing_s": 47.1}
+{"scene": "corridor", "runs": 1, "success": 0, "collision_runs": 0, "fallen": 0, "time_s_p50_max": [0.0, 0.0], "min_clearance_m_min_p5_p50": [0.592, 0.592, 0.592], "standing_s_max": 47.1}
+exit 1

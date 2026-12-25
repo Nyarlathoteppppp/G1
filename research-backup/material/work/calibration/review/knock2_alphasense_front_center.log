@@ -1,0 +1,10 @@
+alphasense_front_center 80ms changes [] rej 1 final [0.023, 0.087, 0.025, -0.495, 0.024, -0.135, -76.791] ms [335.6, 590.2, 778.2, 796.5] 9.7
+     [(0.08, 'collecting', 3), (5.48, 'tracking', 3), (36.68, 'suspect', 1), (40.88, 'tracking', 1), (42.68, 'suspect', 1), (51.08, 'tracking', 1)]
+alphasense_front_center 30ms changes [] rej 1 final [0.023, 0.096, 0.006, -0.987, -0.007, 0.083, -25.054] ms [351.8, 879.2, 1916.5, 2992.1] 15.0
+     [(0.08, 'collecting', 3), (5.48, 'tracking', 3), (34.28, 'suspect', 1), (41.48, 'tracking', 1), (51.08, 'suspect', 1), (58.28, 'tracking', 1)]
+alphasense_front_center 2deg changes [] rej 1 final [-1.107, 1.236, -1.1, -0.015, -0.001, 0.031, -0.053] ms [270.9, 966.8, 1341.8, 1819.1] 17.2
+     [(0.08, 'collecting', 3), (5.48, 'tracking', 3), (36.68, 'suspect', 1), (55.28, 'tracking', 1), (56.48, 'suspect', 1)]
+alphasense_front_center 1deg changes [40.9] rej 2 final [0.115, 0.051, -0.022, -1.879, 0.136, -0.768, -2.106] ms [278.5, 620.4, 1659.3, 2118.6] 16.1
+     [(0.08, 'collecting', 3), (5.48, 'tracking', 3), (33.68, 'suspect', 1), (41.48, 'collecting', 2), (46.88, 'tracking', 2)]
+alphasense_front_center 0.5deg changes [57.7] rej 2 final [0.196, 0.143, -0.194, -0.586, 0.097, -0.594, 1.622] ms [319.9, 501.9, 2182.8, 2640.2] 16.4
+     [(0.08, 'collecting', 3), (5.48, 'tracking', 3), (50.48, 'suspect', 1), (58.28, 'collecting', 2)]

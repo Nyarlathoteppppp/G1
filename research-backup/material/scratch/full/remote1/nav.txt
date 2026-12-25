@@ -1,0 +1,9 @@
+........................................................................ [ 90%]
+....s...                                                                 [100%]
+============================= slowest 5 durations ==============================
+4.16s call     realtime/tests/test_safety_and_planner.py::test_a_robot_that_may_not_move_is_not_stuck[held by the safety gate]
+1.03s call     realtime/tests/test_lingbot_local.py::test_worker_survives_hang
+0.92s call     realtime/tests/test_lingbot_local.py::test_child_cleans_up_after_a_killed_parent
+0.81s call     realtime/tests/test_safety_and_planner.py::test_commands_that_nobody_carries_out_teach_no_drift
+0.72s call     realtime/tests/test_safety_and_planner.py::test_a_robot_that_may_not_move_is_not_stuck[no news from the mapping process]
+79 passed, 1 skipped in 12.45s

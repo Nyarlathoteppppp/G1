@@ -1,0 +1,5 @@
+turn baseline: 17/40 contact (42 %), deeper than 5 cm 16; by time of warning L/v 0-1.6 s: 7/9 1.6-2.0 s: 9/18 2.0-2.5 s: 1/13 2.5-4.5 s: 0/0; time p50 19.2 p95 21.1; not arrived 0   [1.38 s per run]
+turn p_turn:0.15: 10/40 contact (25 %), deeper than 5 cm 5; by time of warning L/v 0-1.6 s: 1/9 1.6-2.0 s: 4/18 2.0-2.5 s: 5/13 2.5-4.5 s: 0/0; time p50 22.1 p95 24.2; not arrived 0   [2.60 s per run]
+turn p_turn:0.3: 5/40 contact (12 %), deeper than 5 cm 2; by time of warning L/v 0-1.6 s: 0/9 1.6-2.0 s: 0/18 2.0-2.5 s: 5/13 2.5-4.5 s: 0/0; time p50 22.3 p95 24.3; not arrived 0   [3.36 s per run]
+turn w_people:60,p_turn:0.05: 7/40 contact (18 %), deeper than 5 cm 4; by time of warning L/v 0-1.6 s: 0/9 1.6-2.0 s: 3/18 2.0-2.5 s: 4/13 2.5-4.5 s: 0/0; time p50 22.3 p95 24.3; not arrived 0   [2.66 s per run]
+turn w_people:60,p_turn:0.15: 4/40 contact (10 %), deeper than 5 cm 1; by time of warning L/v 0-1.6 s: 0/9 1.6-2.0 s: 1/18 2.0-2.5 s: 3/13 2.5-4.5 s: 0/0; time p50 22.8 p95 24.6; not arrived 0   [3.12 s per run]

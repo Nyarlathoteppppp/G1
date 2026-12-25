@@ -1,0 +1,246 @@
+[   0.67] idle / init lidar_timeout,imu_timeout,controller_not_walking,localisation,robot_state_lost
+[   1.57] idle / init lidar_timeout,imu_timeout,controller_not_walking,robot_state_lost,localisation
+[   2.57] idle / init lidar_timeout,imu_timeout,localisation
+[   3.46] idle / init lidar_timeout,localisation
+[   3.59] idle / init localisation
+[   9.27] idle / init 
+[   9.39] goto / init 
+[   9.78] goto / ready 
+[   9.79] armed
+[   9.91] goto / active 
+[  47.27] goto / active protective_slow
+[  47.39] goto / active 
+[  47.63] goto / active protective_slow
+[  47.99] goto / active 
+[  53.66] arrived / active 
+{
+ "scene": "office",
+ "shadow": false,
+ "faults": [],
+ "mode": "arrived",
+ "time_s": 53.66,
+ "adapter": null,
+ "goal_distance_m": 0.231,
+ "walked_m": 13.43,
+ "commands_received": 663,
+ "command_interval_ms_p50_p95_max": [
+  66.8,
+  109.8,
+  170.2
+ ],
+ "mock_late_ms_max": 16.6,
+ "control": {
+  "status": {
+   "index": 448,
+   "mode": "arrived",
+   "safety": "hold",
+   "reasons": [
+    "robot_state_lost",
+    "lidar_timeout",
+    "imu_timeout"
+   ],
+   "drift_sigma": 0.001,
+   "goal_sigma": 0.0,
+   "fsm_id": 500,
+   "events": [
+    [
+     19866.78,
+     "init -> ready"
+    ],
+    [
+     19866.861,
+     "armed"
+    ],
+    [
+     19866.861,
+     "ready -> active"
+    ],
+    [
+     19911.04,
+     "active -> hold (imu_timeout)"
+    ]
+   ],
+   "lost": {}
+  },
+  "stages_ms": {
+   "guard_jitter": {
+    "n": 2696,
+    "p50": 0.125,
+    "p95": 1.636,
+    "p99": 3.889,
+    "max": 11.13
+   },
+   "safety": {
+    "n": 2696,
+    "p50": 1.512,
+    "p95": 4.083,
+    "p99": 5.94,
+    "max": 10.407
+   },
+   "scan_transport": {
+    "n": 505,
+    "p50": 33.135,
+    "p95": 44.731,
+    "p99": 55.339,
+    "max": 66.556
+   },
+   "wait_for_imu": {
+    "n": 505,
+    "p50": 0.026,
+    "p95": 0.041,
+    "p99": 0.083,
+    "max": 1.201
+   },
+   "lio": {
+    "n": 505,
+    "p50": 2.653,
+    "p95": 4.987,
+    "p99": 6.927,
+    "max": 14.32
+   },
+   "scan_to_local_map": {
+    "n": 505,
+    "p50": 60.537,
+    "p95": 80.323,
+    "p99": 90.817,
+    "max": 120.564
+   },
+   "local_map": {
+    "n": 448,
+    "p50": 20.832,
+    "p95": 31.15,
+    "p99": 36.141,
+    "max": 49.447
+   },
+   "local_plan": {
+    "n": 487,
+    "p50": 13.997,
+    "p95": 20.446,
+    "p99": 24.732,
+    "max": 36.469
+   },
+   "observation_age": {
+    "n": 2209,
+    "p50": 116.518,
+    "p95": 157.919,
+    "p99": 176.563,
+    "max": 198.052
+   }
+  },
+  "events": {}
+ },
+ "mapping": {
+  "status": {
+   "scans": 448,
+   "keyframes": 12,
+   "voxels": 188910,
+   "colored": 0,
+   "map_mb": 21.1,
+   "localised": true,
+   "position": [
+    11.018,
+    2.418,
+    -0.65
+   ],
+   "mode": "arrived",
+   "safety": "hold",
+   "route": 9,
+   "lost_scans": 0,
+   "backlog": 0
+  },
+  "stages_ms": {
+   "map_insert": {
+    "n": 448,
+    "p50": 6.772,
+    "p95": 17.018,
+    "p99": 21.759,
+    "max": 37.282
+   },
+   "scan_to_map": {
+    "n": 448,
+    "p50": 75.802,
+    "p95": 108.118,
+    "p99": 126.858,
+    "max": 142.27
+   },
+   "global_plan": {
+    "n": 373,
+    "p50": 0.04,
+    "p95": 32.367,
+    "p99": 41.592,
+    "max": 44.461
+   },
+   "loop_detect": {
+    "n": 12,
+    "p50": 0.011,
+    "p95": 0.045,
+    "p99": 0.067,
+    "max": 0.073
+   }
+  },
+  "events": {}
+ },
+ "events": [
+  [
+   0.67,
+   "idle / init lidar_timeout,imu_timeout,controller_not_walking,localisation,robot_state_lost"
+  ],
+  [
+   1.57,
+   "idle / init lidar_timeout,imu_timeout,controller_not_walking,robot_state_lost,localisation"
+  ],
+  [
+   2.57,
+   "idle / init lidar_timeout,imu_timeout,localisation"
+  ],
+  [
+   3.46,
+   "idle / init lidar_timeout,localisation"
+  ],
+  [
+   3.59,
+   "idle / init localisation"
+  ],
+  [
+   9.27,
+   "idle / init "
+  ],
+  [
+   9.39,
+   "goto / init "
+  ],
+  [
+   9.78,
+   "goto / ready "
+  ],
+  [
+   9.79,
+   "armed"
+  ],
+  [
+   9.91,
+   "goto / active "
+  ],
+  [
+   47.27,
+   "goto / active protective_slow"
+  ],
+  [
+   47.39,
+   "goto / active "
+  ],
+  [
+   47.63,
+   "goto / active protective_slow"
+  ],
+  [
+   47.99,
+   "goto / active "
+  ],
+  [
+   53.66,
+   "arrived / active "
+  ]
+ ],
+ "log": "/tmp/claude-0/s/952302915169/scratchpad/dds1"
+}

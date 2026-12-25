@@ -1,0 +1,21 @@
+click==8.5.1
+cyclonedds==0.10.5
+glfw==2.11.1
+iniconfig==2.3.1
+markdown-it-py==4.4.0
+mdurl==0.1.2
+mujoco==4.2.0
+mujoco-core==4.2.0
+mujoco-studio==4.2.0
+mujoco-studio-wasm==4.2.0
+numpy==2.5.5
+packaging==26.4
+pluggy==1.7.0
+pygments==2.21.1
+pyopengl==4.0.0
+pytest==9.2.0
+rich==15.0.0
+rich-click==1.9.9
+scipy==1.18.1
+unitree-sdk2py @ file:///home/user/ref/unitreerobotics/unitree_sdk2_python
+websockets==17.4

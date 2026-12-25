@@ -1,0 +1,10 @@
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+original, points to 19 m, seed 511: max |x err|  40.76 m, end -40.76 m, lowest accepted ratio 0.92
+original, points to 19 m, seed 512: max |x err|  51.11 m, end -51.11 m, lowest accepted ratio 0.94
+original, points to 19 m, seed 513: max |x err|  18.11 m, end +14.21 m, lowest accepted ratio 0.84
+original, points to 40 m, seed 511: max |x err|  22.08 m, end -22.08 m, lowest accepted ratio 0.93
+original, points to 40 m, seed 512: max |x err|   9.95 m, end +7.76 m, lowest accepted ratio 0.90
+original, points to 40 m, seed 513: max |x err|  30.64 m, end -21.89 m, lowest accepted ratio 0.94
+realtime LIO, max_range 40 m: max |x err| 0.01 m, end -0.00 m; worst-direction localizability std p50/p95/max 6.6/7.6/9.3 mm; ok 92%; normalized_rms p50 0.88
+realtime LIO, max_range 19 m: max |x err| 20.11 m, end -20.06 m; worst-direction localizability std p50/p95/max 73.9/133.7/152.5 mm; ok 92%; normalized_rms p50 0.90
+realtime LIO, max_range 12 m: max |x err| 36.69 m, end -35.91 m; worst-direction localizability std p50/p95/max 43.1/133.0/144.8 mm; ok 92%; normalized_rms p50 0.96

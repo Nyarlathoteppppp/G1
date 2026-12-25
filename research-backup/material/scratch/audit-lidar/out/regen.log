@@ -1,0 +1,16 @@
+office20 frames 1251 sec 50.0
+corr frames 666 sec 9.4
+corrdoor frames 666 sec 11.6
+office08 frames 1251 sec 39.3
+officebias frames 1251 sec 42.2
+officelag frames 1251 sec 42.6
+syn_office20 fwd s 10.752378356999998 per frame ms 8.595026664268584
+syn_officelag fwd s 12.155772240999795 per frame ms 9.71684431734596
+syn_officebias fwd s 10.380488238999988 per frame ms 8.29775238928856
+syn_office08 fwd s 9.183860311999979 per frame ms 7.3412152773780806
+fwd s 10.336003335999976 per frame ms 8.262192914468406
+--- truth offset 0 ms
+syn_office20_traj s=1: +0.02 ms (rms mrad min 0.89, at 0: 0.89) s=2: +0.01 ms (rms mrad min 0.92, at 0: 0.92)
+--- truth offset +5 ms
+syn_officelag_traj s=1: +4.46 ms (rms mrad min 0.99, at 0: 2.01) s=2: +4.75 ms (rms mrad min 1.04, at 0: 3.03)
+syn_officelag_fwd_d5 s=1: +5.02 ms (rms mrad min 0.89, at 0: 2.16) s=2: +5.01 ms (rms mrad min 0.92, at 0: 3.15)

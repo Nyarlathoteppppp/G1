@@ -1,0 +1,49 @@
+new /home/user/G1/realtime/_core.cpython-312-x86_64-linux-gnu.so
+{
+ "bag": "short_corridor.bag",
+ "scans": 684,
+ "path_m": 24.8,
+ "options": [],
+ "ahead": {
+  "0.6-1.0 m": {
+   "samples": 7049,
+   "blocked_%": 0.0,
+   "not_walkable_%": 0.0,
+   "unknown_%": 0.0,
+   "scans_blocked_%": 0.0
+  },
+  "1.0-1.5 m": {
+   "samples": 7890,
+   "blocked_%": 0.0,
+   "not_walkable_%": 0.0,
+   "unknown_%": 0.2,
+   "scans_blocked_%": 0.0
+  },
+  "1.5-2.0 m": {
+   "samples": 6671,
+   "blocked_%": 0.0,
+   "not_walkable_%": 0.0,
+   "unknown_%": 0.3,
+   "scans_blocked_%": 0.0
+  },
+  "2.0-3.0 m": {
+   "samples": 9245,
+   "blocked_%": 0.0,
+   "not_walkable_%": 0.0,
+   "unknown_%": 0.0,
+   "scans_blocked_%": 0.0
+  },
+  "3.0-4.5 m": {
+   "samples": 3075,
+   "blocked_%": 0.0,
+   "not_walkable_%": 0.0,
+   "unknown_%": 0.0,
+   "scans_blocked_%": 0.0
+  }
+ },
+ "obstacle_cells_within_2.5m": 205.0,
+ "local_map_ms_p50_p95": [
+  37.9,
+  50.9
+ ]
+}

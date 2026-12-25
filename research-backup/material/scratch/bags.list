@@ -1,0 +1,7 @@
+/tmp/claude-0/s/952302915169/scratchpad/snap.sh s5 /tmp/claude-0/s/952302915169/scratchpad/bg_spin.txt realtime.benchmarks.lio_bag /home/user/data/hr2kilo/spin.bag --offset 0.0087
+/tmp/claude-0/s/952302915169/scratchpad/snap.sh s5 /tmp/claude-0/s/952302915169/scratchpad/bg_run.txt realtime.benchmarks.lio_bag /home/user/data/hr2kilo/run.bag --offset 0.0087
+/tmp/claude-0/s/952302915169/scratchpad/snap.sh s5 /tmp/claude-0/s/952302915169/scratchpad/bg_short.txt realtime.benchmarks.lio_bag /home/user/data/hr2kilo/short_corridor.bag --offset 0.0087
+/tmp/claude-0/s/952302915169/scratchpad/snap.sh s5 /tmp/claude-0/s/952302915169/scratchpad/bg_long.txt realtime.benchmarks.lio_bag /home/user/data/hr2kilo/long_corridor.bag --offset 0.0087
+/tmp/claude-0/s/952302915169/scratchpad/snap.sh h0 /tmp/claude-0/s/952302915169/scratchpad/bg_long0.txt realtime.benchmarks.lio_bag /home/user/data/hr2kilo/long_corridor.bag --offset 0.0
+/tmp/claude-0/s/952302915169/scratchpad/snap.sh s5 /tmp/claude-0/s/952302915169/scratchpad/bg_long5.txt realtime.benchmarks.lio_bag /home/user/data/hr2kilo/long_corridor.bag --offset 0.0
+/tmp/claude-0/s/952302915169/scratchpad/snap.sh h0 /tmp/claude-0/s/952302915169/scratchpad/bg_long00.txt realtime.benchmarks.lio_bag /home/user/data/hr2kilo/long_corridor.bag --offset 0.0087

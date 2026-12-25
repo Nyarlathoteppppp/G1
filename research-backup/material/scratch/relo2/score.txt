@@ -1,0 +1,19 @@
+
+unchanged: 480 places x maps, one search 234 ms (median), 769 ms (longest)
+  nearest keyframe in sight     n | without check: right wrong | with check: right wrong | walk from there: right wrong unknown, places needed
+                   0-1 m     150 |              118     1      |              150     0      |              150     0       0, 1.0
+                   1-2 m      59 |               52     0      |               58     0      |               56     0       3, 1.1
+                   2-4 m     112 |               58     4      |              108     0      |              109     0       3, 1.3
+                  4-90 m      74 |               32    14      |               65     0      |               66     0       8, 1.2
+                    none      85 |                8    51      |               17     0      |               23     0      62, 2.0
+  walks that never come into the mapped part: 47, joined with the map: 1
+
+people, closed door: 480 places x maps, one search 230 ms (median), 535 ms (longest)
+  nearest keyframe in sight     n | without check: right wrong | with check: right wrong | walk from there: right wrong unknown, places needed
+                   0-1 m     150 |               94     2      |               90     0      |              108     0      42, 2.7
+                   1-2 m      59 |               44     0      |               36     0      |               36     0      23, 2.6
+                   2-4 m     112 |               51     5      |               75     5      |               69     0      43, 2.2
+                  4-90 m      74 |               25    14      |               46     0      |               43     0      31, 2.0
+                    none      85 |                6    37      |               11     1      |               15     0      70, 2.9
+  walks that never come into the mapped part: 51, joined with the map: 0
+exit 0

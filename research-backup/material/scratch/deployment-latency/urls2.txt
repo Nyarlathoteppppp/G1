@@ -1,0 +1,9 @@
+https://arxiv.org/abs/2603.01898
+https://arxiv.org/abs/2611.26858
+https://arxiv.org/abs/2612.10030
+https://developer.nvidia.com/blog/whats-new-in-cuda-toolkit-13-0-for-jetson-thor-unified-arm-ecosystem-and-more
+https://docs.nvidia.com/cuda/cuda-programming-guide/04-special-topics/green-contexts.html
+https://forums.developer.nvidia.com/t/using-green-context-in-cuda-on-jetson-devices-with-ampere-architecture/330055
+https://images.nvidia.com/aem-dam/en-zz/Solutions/technologies/NVIDIA-ADA-GPU-PROVIZ-Architecture-Whitepaper_1.1.pdf
+https://pypi.jetson-ai-lab.io/jp6/cu126/onnxruntime-gpu/
+https://raw.githubusercontent.com/ros2/rmw_zenoh/rolling/docs/design.md

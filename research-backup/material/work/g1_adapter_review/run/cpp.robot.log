@@ -1,0 +1,5 @@
+1798043398.059267 [86]      robot: selected interface "lo" is not multicast-capable: disabling multicast
+server start ...
+server started. name:sport, enable proirity queue:0
+C++ robot: velocity requests 97 last {"velocity": [0.0, 0.0, 0.0], "duration": 0.4}
+robot exit 0

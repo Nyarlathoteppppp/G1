@@ -1,0 +1,41 @@
+F..F                                                                     [100%]
+=================================== FAILURES ===================================
+_________________ test_a_failed_run_counts_as_the_longest_one __________________
+
+    def test_a_failed_run_counts_as_the_longest_one():
+        """Otherwise a usage of the model that gives up in the difficult cases would look faster."""
+        from realtime.benchmarks.model_delay import summary
+    
+        def row(seed, **changes):
+            r = dict(scene="crossing", usage="hold", model="oracle", delay=0.2, lookahead=1.0, seed=seed, success=True, mode="arrived", time_s=20.0, path_m=5.0, goal_distance_m=0.2,
+                     collisions=[], fallen=False, min_clearance_m=0.5, min_pedestrian_gap_m=0.4, turn_rms=0.2, off_route_mean_m=0.05, gate_cut=0.0, usable=None)
+            return r | changes
+        into, by = ({"t": 9.0, "until": 9.5, "what": "walker_1", "approach": v, "speed": 0.4} for v in (0.3, -0.2))
+>       s, = summary([row(0), row(1, time_s=30.0, success=False, collisions=[into]), row(2, time_s=14.0, success=False, mode="goto", fallen=True, collisions=[by, by]),
+                      row(3, time_s=120.0, success=False, mode="goto", goal_distance_m=3.0)], longest=120.0)
+E       TypeError: summary() got an unexpected keyword argument 'longest'
+
+realtime/tests/test_benchmarks.py:15: TypeError
+_____________ test_commands_that_nobody_carries_out_teach_no_drift _____________
+
+    def test_commands_that_nobody_carries_out_teach_no_drift():
+        """Before the robot is armed the gate already shows what it would release, and in shadow mode somebody else moves the robot."""
+        for free in (False, True):
+            nav, view, T, last = LocalNavigator(NavigatorConfig()), Room().view(), np.eye(4), np.zeros(3)
+            T[0, 3] = -2.0
+            for t in np.arange(0.0, 5.0, 0.1):
+                nav.accept(Guidance(t, np.eye(4), Goal(1, np.zeros(2)), np.array([[-2.0, 0.0], [0.0, 0.0]])))
+                last = nav.step(t, view, T, np.zeros(3), 0.15, released=last, free=free).command
+>           assert last[0] > 0.2 and bool(nav.drift.bias.any()) is free
+E           assert (np.float64(0.5166666666666666) > 0.2 and True is False)
+E            +  where True = bool(np.True_)
+E            +    where np.True_ = <built-in method any of numpy.ndarray object at 0x7ff8494bb450>()
+E            +      where <built-in method any of numpy.ndarray object at 0x7ff8494bb450> = array([-0.08,  0.  ,  0.  ]).any
+E            +        where array([-0.08,  0.  ,  0.  ]) = <realtime.navigation.navigator.DriftObserver object at 0x7ff849487740>.bias
+E            +          where <realtime.navigation.navigator.DriftObserver object at 0x7ff849487740> = <realtime.navigation.navigator.LocalNavigator object at 0x7ff8494864e0>.drift
+
+realtime/tests/test_safety_and_planner.py:303: AssertionError
+=========================== short test summary info ============================
+FAILED realtime/tests/test_benchmarks.py::test_a_failed_run_counts_as_the_longest_one
+FAILED realtime/tests/test_safety_and_planner.py::test_commands_that_nobody_carries_out_teach_no_drift
+2 failed, 2 passed in 0.78s

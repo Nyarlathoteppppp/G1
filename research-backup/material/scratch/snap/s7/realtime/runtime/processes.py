@@ -1,0 +1,393 @@
+"""The two processes of the system, connected by shared memory.
+
+    sensors ── imu, scan, robot ──> CONTROL ── command ──> robot adapter
+                                    │     ^
+                     odom, report   v     │ guidance
+    camera ──────── image_k ──────> MAPPING ──> browser
+
+Control: 4 threads with one job each. `sensors` feeds the IMU and the joint angles, `scan` runs the odometry and the
+local map, `plan` the local planner, `guard` the safety gate at a fixed rate. No thread waits for another process.
+Mapping: one thread; whatever takes long there delays only the map and the route.
+
+When control stops writing commands, the adapter sends zero and the robot's own command timeout stops it. When mapping
+stops, the robot follows the known route for `guidance_timeout`, avoids obstacles meanwhile and then stands still. A
+restarted mapping process takes over goal and map frame from the last guidance, and the map from the last autosave.
+"""
+from __future__ import annotations
+
+import gc
+import os
+import sys
+import threading
+import time
+from dataclasses import dataclass
+from types import SimpleNamespace
+
+import numpy as np
+
+from realtime.config import g1
+from realtime.geometry import make, rot, yaw_of
+from realtime.navigation.navigator import Mode
+from realtime.runtime import contract
+from realtime.safety.supervisor import State
+from realtime.sensors.types import CameraModel, LidarScan
+
+from .config import CoreConfig
+from .front import FrontEnd
+from .latency import LatencyRecorder
+from .links import Inbox, Link
+from .map_server import MapServer
+from .messages import Guidance, Report, ScanPacket
+
+WALKING = (500, 501, 801)          # states of the G1 locomotion service that follow velocity commands
+
+
+@dataclass
+class ControlConfig:
+    guard_rate: float = 50.0             # [Hz]
+    plan_period: float = 0.1             # longest time between two plans; every new scan triggers one [s]
+    imu_wait: float = 0.03               # a scan waits at most this long for the IMU data that belong to it [s]
+    need_robot: bool = True              # False: no robot state is available (log replay), its age is not checked
+
+
+class ThreadGroup:
+    """Threads that live and die together: an exception in one of them ends the process, whose silence stops the robot."""
+
+    def __init__(self):
+        self.stop = threading.Event()
+        self.error: BaseException | None = None
+        self._threads: list[threading.Thread] = []
+
+    def start(self, name: str, fn, nice: int = 0) -> None:
+        def run():
+            if nice:
+                try:
+                    os.setpriority(os.PRIO_PROCESS, threading.get_native_id(), nice)
+                except OSError:              # needs a privilege, see the deployment manual
+                    pass
+            try:
+                fn()
+            except BaseException as e:
+                self.error = self.error or e
+                self.stop.set()
+                raise
+        t = threading.Thread(target=run, name=name, daemon=True)
+        self._threads.append(t)
+        t.start()
+
+    def join(self, timeout: float = 2.0) -> None:
+        self.stop.set()
+        for t in self._threads:
+            t.join(timeout)
+
+
+class Control:
+    def __init__(self, config: CoreConfig, control: ControlConfig | None = None, prefix: str = contract.PREFIX):
+        self.cfg, self.ctl = config, control or ControlConfig()
+        self.lat = LatencyRecorder()
+        self.front = FrontEnd(config, self.lat, session=time.time())
+        self.imu, self.scan = Link(contract.IMU, "ring", prefix), Link(contract.SCAN, "ring", prefix)
+        self.robot, self.guidance = Link(contract.ROBOT, prefix=prefix), Link(contract.GUIDANCE, prefix=prefix)
+        self.odom = contract.ring(contract.ODOM, True, prefix)
+        self.report = contract.slot(contract.REPORT, True, prefix=prefix)
+        self.command = contract.slot(contract.COMMAND, True, prefix=prefix)
+        self.inbox = Inbox("control", prefix)
+        self.robot_state: contract.RobotState | None = None
+        self._new_scan = threading.Event()
+        self._new_imu = threading.Event()
+        self._stamp: dict[str, float] = {}
+        self.threads = ThreadGroup()
+
+    # ---- threads ------------------------------------------------------------------------------
+    def _sensors(self) -> None:
+        core = self.front
+        while not self.threads.stop.wait(0.002):
+            rows = []
+            while (m := self.imu.read()) is not None:
+                rows.append(m[1])
+            if rows:
+                core.on_imu(np.concatenate(rows))
+                self._new_imu.set()
+            m = self.robot.read()
+            if m is not None:
+                h, q = m
+                self.robot_state = s = contract.RobotState(**{k: v for k, v in h.items() if k in contract.RobotState.__dataclass_fields__})
+                if len(q) >= 15:
+                    core.on_feet(s.t, g1.feet_in_imu(q[:12], tuple(q[12:15])))
+
+    def _scans(self) -> None:
+        core = self.front
+        while not self.threads.stop.is_set():
+            ring = self.scan.poll()
+            if ring is None:
+                self.threads.stop.wait(0.05)
+                continue
+            if not ring.wait(0.05, 0.001):
+                continue
+            item = ring.read()
+            if item is None:
+                continue
+            (t0, t_end, arrival, *_), a = item
+            if ring.backlog() >= 2:                  # too slow for the sensor: a gap costs less than a growing delay
+                self.lat.count("scan_skipped")
+                continue
+            taken = time.monotonic()
+            self.lat.add("scan_transport", (arrival - t_end) * 1e3)
+            end = taken + self.ctl.imu_wait
+            while core.last_imu < t_end and time.monotonic() < end:
+                self._new_imu.wait(0.005)
+                self._new_imu.clear()
+            self.lat.add("wait_for_imu", (time.monotonic() - taken) * 1e3)
+            _, packet = core.on_scan(LidarScan(t0, t_end, a[:, :3], a[:, 3]))
+            self._new_scan.set()
+            self.lat.add("scan_to_local_map", (time.monotonic() - t_end) * 1e3)
+            if packet is not None:
+                b = packet.buffer()
+                if b.nbytes <= self.odom.capacity:
+                    self.odom.write(b)
+                else:
+                    self.lat.count("packet_too_large")
+
+    def _plan(self) -> None:
+        core = self.front
+        while not self.threads.stop.is_set():
+            self._new_scan.wait(self.ctl.plan_period)
+            self._new_scan.clear()
+            m = self.guidance.read()
+            if m is not None:
+                core.guidance = Guidance.read(m[1])
+            now = time.monotonic()
+            out = core.plan(now)
+            if out is not None:
+                core.commit(out, now)
+
+    def _guard(self) -> None:
+        core, period = self.front, 1.0 / self.ctl.guard_rate
+        due, last = time.monotonic(), None
+        next_report = 0.0
+        while not self.threads.stop.is_set():
+            now = time.monotonic()
+            self.lat.add("guard_jitter", (now - due) * 1e3)
+            for m in self.inbox.poll():
+                self._operator(m, now)
+            r = self.robot_state
+            external = {}
+            if self.ctl.need_robot:
+                external = {"robot_state_age": np.inf if r is None else now - r.t, "remote_active": bool(r and r.remote_active), "estop": bool(r and r.estop),
+                            "controller_ready": bool(r and r.fsm_id in WALKING)}
+            s = core.guard(now, **external)
+            snap = core.snapshot
+            age = np.inf if snap is None else now - snap.t
+            self.command.write(np.asarray(s.command, float), **contract.header(contract.CommandHeader(time.monotonic(), s.state.value, min(age, 1e3))))
+            if s.state is State.ACTIVE:
+                self.lat.add("observation_age", age * 1e3)
+            if now >= next_report or (s.state, s.reasons) != last:
+                next_report, last = now + 0.1, (s.state, s.reasons)
+                self.report.write(core.report(now).buffer())
+            due = max(due + period, now)
+            self.threads.stop.wait(max(0.0, due - time.monotonic()))
+
+    def _operator(self, m: dict, now: float) -> None:
+        core, what = self.front, m.get("do")
+        if what == "arm":
+            ok = core.safety.arm(now)
+            self.inbox.reply(m, {"ok": ok, "state": core.safety.state.value, "reasons": list(core.last_safety.reasons) if core.last_safety else []})
+        elif what in ("disarm", "stop"):
+            core.safety.disarm(now)
+            self.inbox.reply(m, {"ok": True})
+        elif what == "status":
+            self.inbox.reply(m, {"ok": True, **self.status()})
+        else:
+            self.inbox.reply(m, {"ok": False, "error": f"unknown request {what!r}"})
+
+    # ---- life cycle ---------------------------------------------------------------------------
+    def start(self) -> "Control":
+        sys.setswitchinterval(5e-4)                  # the guard thread must not wait 5 ms for a busy one
+        gc.collect()
+        gc.freeze()
+        t = self.threads
+        t.start("sensors", self._sensors, -10)
+        t.start("guard", self._guard, -10)
+        t.start("scan", self._scans, -5)
+        t.start("plan", self._plan, -5)
+        return self
+
+    def status(self) -> dict:
+        core, r = self.front, self.robot_state
+        s = core.snapshot
+        return {"index": core.index, "mode": core.nav.mode.value, "safety": core.safety.state.value,
+                "reasons": list(core.last_safety.reasons) if core.last_safety else [], "drift_sigma": None if s is None else round(s.drift_sigma, 3),
+                "goal_sigma": round(core.guidance.goal_sigma, 3) if core.guidance else None,
+                "fsm_id": r.fsm_id if r else None, "events": core.safety.events[-10:],
+                "lost": {k: c.lost for k, l in (("imu", self.imu), ("scan", self.scan)) if (c := l.channel) is not None}}
+
+    def close(self) -> None:
+        self.threads.join()
+        for c in (self.imu, self.scan, self.robot, self.guidance, self.odom, self.report, self.command, self.inbox):
+            c.close()
+
+
+class MapView:
+    """What the live viewer reads from a `RealtimeCore`, here put together from the messages of the control process."""
+
+    def __init__(self, owner: "Mapping"):
+        self._o = owner
+        self.lat, self.safety = owner.lat, SimpleNamespace(cfg=owner.cfg.safety)
+
+    color, backend, grid, scan_count, cleared_voxels = (property(lambda s, n=n: getattr(s._o.map, n)) for n in ("color", "backend", "grid", "scan_count", "cleared_voxels"))
+    local = property(lambda s: s._o.map.packet.local)
+
+    @property
+    def last_scan(self):
+        p = self._o.map.packet
+        return None if p is None else SimpleNamespace(t=p.t, lio=SimpleNamespace(levelled=True))
+
+    def body_pose(self, t: float):
+        """Levelled pose at the newest scan, like `FrontEnd.body_pose`."""
+        m, p = self._o.map, self._o.map.packet
+        s = m.poses.state_at(p.t)
+        if s is None:
+            return None
+        T, (T_wi, v, w, _) = p.T_odom_imu @ m.T_imu_body, s
+        w = T_wi[:3, :3] @ w
+        v = v + np.cross(w, T[:3, 3] - T_wi[:3, 3])
+        L = make(rot("z", yaw_of(T)), [T[0, 3], T[1, 3], T_wi[2, 3] + p.ground_offset])
+        v = L[:3, :3].T @ v
+        return L, np.array([v[0], v[1], w[2]]), 0.0
+
+    @property
+    def nav(self):
+        plan, r = self._o.map.planner, self._o.map.report
+        return SimpleNamespace(goal=plan.goal, mode=Mode(r.mode), frontiers=plan.frontiers)
+
+    @property
+    def last_nav(self):
+        r = self._o.map.report
+        return SimpleNamespace(global_path=self._o.map.planner.path, local_path=r.local_path, command=r.command, observation_age=r.observation_age, note=r.note)
+
+    @property
+    def last_safety(self):
+        r = self._o.map.report
+        return SimpleNamespace(state=State(r.safety), reasons=r.reasons)
+
+
+class Mapping:
+    """`cameras`: camera index -> model. `view`: optional factory of a live view, called with an object that looks like the core."""
+
+    def __init__(self, config: CoreConfig, cameras: dict[int, CameraModel] | None = None, view=None, prefix: str = contract.PREFIX,
+                 stored: str | None = None, autosave: str | None = None, autosave_period: float = 60.0):
+        self.cfg = config
+        self.lat = LatencyRecorder()
+        self._left = self._left_behind(prefix)
+        self.map = MapServer.load(config, stored, self.lat) if stored else MapServer(config, recorder=self.lat)
+        self.autosave, self._next_save, self._saving = autosave, time.monotonic() + autosave_period, None
+        self.autosave_period = autosave_period
+        self.cameras = cameras or {}
+        self.odom, self.report = Link(contract.ODOM, "ring", prefix), Link(contract.REPORT, prefix=prefix)
+        self.images = {k: Link(contract.IMAGE.format(k), prefix=prefix) for k in self.cameras}
+        self.guidance = contract.slot(contract.GUIDANCE, True, prefix=prefix)
+        self.inbox = Inbox("mapping", prefix)
+        self._next_background = self._next_view = 0.0
+        self._session: float | None = None
+        self.source = MapView(self)
+        self.view = view(self.source) if view else None
+
+    @staticmethod
+    def _left_behind(prefix: str) -> Guidance | None:
+        """The last guidance of a mapping process that has died. Its goal and its map frame are still valid while the
+        odometry has not been restarted."""
+        try:
+            s = contract.slot(contract.GUIDANCE, prefix=prefix)
+        except (OSError, ValueError):
+            return None
+        item = s.read()
+        s.close()
+        return None if item is None else Guidance.read(item[1])
+
+    def _first_packet(self, p: ScanPacket) -> None:
+        g, self._left = self._left, None
+        if g is not None and g.session == p.session and g.localised:
+            self.map.resume(g, p)
+            self.lat.count("resumed")
+
+    def step(self) -> bool:
+        """One round. Returns whether there was anything to do."""
+        m, busy = self.map, False
+        r = self.report.read()
+        if r is not None:
+            m.report = Report.read(r[1])
+        p = self.odom.read()
+        if p is not None:
+            busy = True
+            packet = ScanPacket.read(p[1])
+            if self._session is None:
+                self._first_packet(packet)
+            elif packet.session != self._session:
+                m.new_session()                      # the control process was restarted, its odometry frame is a new one
+            self._session = packet.session
+            m.on_packet(packet)
+            self.lat.add("scan_to_map", (time.monotonic() - packet.t) * 1e3)
+        for k, link in self.images.items():
+            i = link.read()
+            if i is not None:
+                h, image = i
+                m.offer_image(k, self.cameras[k], image, h["t"], **{n: h[n] for n in ("exposure", "brightness") if h.get(n)})
+        now = time.monotonic()
+        for q in self.inbox.poll():
+            self._request(q)
+            self._next_background = 0.0
+        if now >= self._next_background:
+            self._next_background = now + 0.2
+            m.background(now)
+            self.guidance.write(m.guidance(time.monotonic()).buffer())
+        if self.view is not None and now >= self._next_view:
+            self._next_view = now + 0.1
+            self.view.update(now)
+        if self.autosave and now >= self._next_save and m.backend.localised and not (self._saving and self._saving.is_alive()):
+            self._next_save = now + self.autosave_period
+            with self.lat.span("autosave_copy"):
+                write = m.storage(self.autosave)
+            self._saving = threading.Thread(target=write, daemon=True)     # compressing and writing takes seconds
+            self._saving.start()
+        return busy
+
+    def _request(self, q: dict) -> None:
+        plan, what, answer = self.map.planner, q.get("do"), {"ok": True}
+        try:
+            if what == "goto":
+                g = plan.go_to([float(q["x"]), float(q["y"])], None if q.get("yaw") is None else float(q["yaw"]), str(q.get("label", "")))
+                answer["goal"] = g.id
+            elif what == "explore":
+                answer["goal"] = plan.explore(str(q.get("label", ""))).id
+            elif what == "cancel":
+                plan.cancel()
+            elif what == "save":
+                self.map.save(q["path"])
+            elif what == "status":
+                answer.update(self.status())
+            else:
+                answer = {"ok": False, "error": f"unknown request {what!r}"}
+        except (KeyError, TypeError, ValueError, OSError) as e:
+            answer = {"ok": False, "error": f"{type(e).__name__}: {e}"}
+        self.inbox.reply(q, answer)
+
+    def status(self) -> dict:
+        m = self.map
+        pose = None if m.packet is None else [round(float(v), 3) for v in m.T_map_body()[:3, 3]]
+        return {"scans": m.scan_count, "keyframes": len(m.backend.keyframes), "voxels": len(m.color), "colored": m.color.colored(1),
+                "map_mb": round(m.nbytes / 1e6, 1), "localised": m.backend.localised, "position": pose, "mode": m.report.mode, "safety": m.report.safety,
+                "route": 0 if m.planner.path is None else len(m.planner.path), "lost_scans": self.odom.channel.lost if self.odom.channel else 0,
+                "backlog": self.odom.channel.backlog() if self.odom.channel else 0}
+
+    def run(self, stop: threading.Event) -> None:
+        while not stop.is_set():
+            if not self.step():
+                stop.wait(0.003)
+
+    def close(self) -> None:
+        if self.view is not None:
+            self.view.close()
+        if self._saving is not None:
+            self._saving.join(20.0)
+        for c in (self.odom, self.report, *self.images.values(), self.guidance, self.inbox):
+            c.close()

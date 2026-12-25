@@ -1,0 +1,7 @@
+45 poses, 36 boxes
+extinguisher     36 boxes,  5.6% without a place, error > 0.3 m  8.8%, > 0.6 m  8.8%, > 1 m  8.8%, of these in front of the thing 100%, largest 3.45 m
+all              36 boxes,  5.6% without a place, error > 0.3 m  8.8%, > 0.6 m  8.8%, > 1 m  8.8%, of these in front of the thing 100%, largest 3.45 m
+examples of the extinguisher:
+   robot (9.09, 0.05, 0.47) box [232.0, 188.0, 244.0, 228.0] located at 1.51 m, really 4.35 m away
+   robot (7.52, -0.44, 1.06) box [476.0, 180.0, 492.0, 216.0] located at 2.32 m, really 5.88 m away
+   robot (8.52, -0.39, 0.60) box [280.0, 180.0, 292.0, 216.0] located at 2.24 m, really 5.06 m away

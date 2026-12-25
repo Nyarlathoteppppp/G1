@@ -1,0 +1,28 @@
+cyclonedds 0.10.5, domain 1, interface lo, motion possible for mock
+1798062345.170670 [1]     python: selected interface "lo" is not multicast-capable: disabling multicast
+[21752.719] shadow: supervisor_not_active, robot_state_stale, fsm_unknown, wrong_robot_variant, remote_offline, start_latched
+[21752.739] shadow: supervisor_not_active, robot_state_stale, fsm_unknown, wrong_robot_variant, remote_offline
+[21753.929] shadow: supervisor_not_active, robot_state_stale, wrong_robot_variant, remote_offline
+[21754.259] shadow: supervisor_not_active
+[21761.521] LIVE: all conditions met
+[21768.241] shadow: remote_active, takeover_latched
+[21768.261] shadow: supervisor_not_active, remote_active, takeover_latched
+[21770.221] shadow: supervisor_not_active
+[21771.001] LIVE: all conditions met
+[21774.341] shadow: supervisor_not_active
+[21775.521] LIVE: all conditions met
+[21780.561] LIVE: rpc_failing
+[21782.581] shadow: supervisor_not_active, rpc_failing
+[21782.821] shadow: supervisor_not_active
+[21783.761] LIVE: all conditions met
+[21787.241] shadow: remote_active, estop, estop_latched, takeover_latched
+[21787.261] shadow: supervisor_not_active, remote_active, estop, estop_latched, takeover_latched
+[21788.721] shadow: supervisor_not_active
+[21789.621] LIVE: all conditions met
+[21794.441] shadow: supervisor_not_active
+[21794.521] shadow: supervisor_not_active, robot_state_stale
+[21794.641] shadow: supervisor_not_active
+[21795.181] LIVE: all conditions met
+[21800.341] shadow: supervisor_not_active
+[21809.481] LIVE: all conditions met
+{"counts": {"imu": 13943, "imu_not_forwarded": 200, "imu_lost": 0, "low_state": 3646, "sport_state": 1467, "scan": 694, "points_dropped": 138800, "scan_not_forwarded": 7, "scan_lost": 36}, "errors": {}, "commands": 3734, "rejected": 1309, "sent": 740, "rpc_failures": 17, "loop_ms_max": 10.27, "stream_skew_ms": 21.35, "drift_ppm": -19.8}

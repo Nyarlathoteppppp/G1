@@ -1,0 +1,21 @@
+{"seed": 1, "height": 2.0, "hiccup_every_s": 5.0, "switches": [], "mode": "goto", "time_s": 120.0, "at_the_pane_since_s": 12.7, "end": [2.62, -0.4, -0.01], "holds": 12, "reasons": ["lidar_timeout"], "recoveries": 2, "commanded_forward_s": 14.3, "safety": "latched", "falls": null}
+   11.8 goto  0 active 1.95
+   13.2 goto  0 hold 2.45
+   14.1 goto  0 active 2.52
+   18.3 goto  0 hold 2.63
+   19.1 goto  0 active 2.62
+   20.9 goto  1 active 2.62
+   21.0 waiting no progress 1 active 2.62
+   21.1 recovery turning to update the map 1 active 2.62
+   23.3 recovery turning to update the map 1 hold 2.6
+   24.1 recovery turning to update the map 1 active 2.57
+   24.3 goto  1 active 2.57
+   28.3 goto  1 hold 2.61
+   29.1 goto  1 active 2.6
+   31.1 goto  2 active 2.63
+   31.2 waiting no progress 2 active 2.63
+   31.3 recovery turning to update the map 2 active 2.63
+   33.2 recovery turning to update the map 2 hold 2.62
+   34.1 recovery turning to update the map 2 active 2.58
+   34.5 goto  2 active 2.6
+   36.5 goto  2 latched 2.63

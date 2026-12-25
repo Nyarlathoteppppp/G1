@@ -1,0 +1,148 @@
+{
+ "schema_version": "lingbotnavi_encoder_style_self_attention_head_v1",
+ "head_format": "trainable_only",
+ "contract": {
+  "runtime": {
+   "model_config": {
+    "local_planner_head_type": "encoder_style_self_attention",
+    "ffn_dim": 1536,
+    "input_projection_mode": "auto",
+    "vision_width": 2560,
+    "prompt_width": 2560,
+    "use_prompt_features": false,
+    "hidden_dim": 384,
+    "layers": 4,
+    "heads": 8,
+    "kv_heads": 8,
+    "head_dim": 48,
+    "qwen_layers": [],
+    "lora_rank": 8,
+    "lora_alpha": 16,
+    "horizon": 10,
+    "spacing_m": 0.25,
+    "goal_scale_m": 1.0,
+    "goal_direction_eps": 1e-06,
+    "goal_noise_radius_m": 0,
+    "goal_conditioning_strategy": "point_noise_v1",
+    "goal_lookahead_m": 2.5,
+    "goal_point_encoding": null,
+    "smooth_l1_beta_m": 0.1,
+    "dropout": 0,
+    "attention_mode": "prefix_bidirectional",
+    "meta_action_mode": "turn_arrival_v1",
+    "meta_action_include_stop": false,
+    "action_query_distance_encoding": "slot_order_v1",
+    "initial_turn_threshold_deg": 60,
+    "stationary_epsilon_m": 0.0001,
+    "turn_epsilon_deg": 0.1,
+    "action_loss_weight": 1,
+    "arrival_loss_weight": 1,
+    "conditioning_mode": "route_history_v1",
+    "history_token_order": "prompt_images_navigation_queries_v1",
+    "route_point_encoding": "metric_fourier_xyz_arc_order_v1",
+    "route_config": {
+     "route_source": "qwen",
+     "route_scope": "reference_suffix",
+     "global_points": 16,
+     "route_crop_ahead_m": 4,
+     "route_crop_behind_m": 0.5,
+     "history_frames": 4,
+     "history_policy": "pose_keyframes_v1",
+     "history_distance_m": 0.5,
+     "history_rotation_deg": 30,
+     "history_stride": 10,
+     "clean_probability": 1,
+     "translation_std_m": 0,
+     "yaw_std_deg": 0,
+     "deformation_std_m": 0,
+     "explore_ratio": 0,
+     "eval_modes": [
+      "follow"
+     ],
+     "cache_index": "",
+     "cache_producer": ""
+    },
+    "navigation_contract": "current_ego_v1",
+    "reference_config": {},
+    "arrival_endpoint_policy": "route_end"
+   },
+   "max_pixels": null,
+   "vision_dtype": "bfloat16",
+   "processor_sha256": "78904109f83fcc1b28becacdaa48dd2dcccba0b34d9655ca5b94214f2ff9c943",
+   "planning_head_attention": {
+    "backend": "auto",
+    "scope": "planning_head_only",
+    "frozen_vision": "unchanged"
+   },
+   "qwen_source_identity": null,
+   "vision_identity": {
+    "config_sha256": "321dafa2386922972400e892976fdf5e5b4a23a86851cc782247247e892f1199",
+    "visual_weights_sha256": "d8819f3290aaac175829cba623857cedfbeb4f97749dc1e9e2505199cfd59452"
+   },
+   "prompt_encoder_identity": {
+    "base_config_sha256": "ddc63e1c717afa86c865bb5e01313d89d72bb53b97ad4a8a03ba8510c0621670",
+    "visual_identity": {
+     "config_sha256": "321dafa2386922972400e892976fdf5e5b4a23a86851cc782247247e892f1199",
+     "visual_weights_sha256": "d8819f3290aaac175829cba623857cedfbeb4f97749dc1e9e2505199cfd59452"
+    },
+    "image_preprocessing": {
+     "image_patch_size": 16,
+     "image_processor_class": "transformers.models.qwen2_vl.image_processing_qwen2_vl.Qwen2VLImageProcessor",
+     "max_pixels": 16777216,
+     "max_ratio": 200,
+     "min_pixels": 4096,
+     "pillow_version": "11.3.0",
+     "processor_do_resize": false,
+     "qwen_vl_utils_sha256": "f3710ced8ffe735da57d08cf5236cf9d326ff646ed1bdad2e62593a7801adc33",
+     "qwen_vl_utils_version": "0.0.14",
+     "schema_version": "lingbotnavi_native_still_image_preprocessing_v1",
+     "spatial_merge_size": 2,
+     "swift_image_io_sha256": "1b6b39d8dcff7e289e2be5380499c43b04d69d5f69e48aabd0d3e55ddfae9e0e",
+     "template_load_images": true,
+     "template_max_pixels": null,
+     "transformers_version": "5.9.0"
+    },
+    "image_processor_config": {
+     "do_convert_rgb": true,
+     "do_normalize": true,
+     "do_rescale": true,
+     "do_resize": true,
+     "image_mean": [
+      0.5,
+      0.5,
+      0.5
+     ],
+     "image_processor_type": "Qwen2VLImageProcessor",
+     "image_std": [
+      0.5,
+      0.5,
+      0.5
+     ],
+     "merge_size": 2,
+     "patch_size": 16,
+     "resample": 3,
+     "rescale_factor": 0.00392156862745098,
+     "size": {
+      "longest_edge": 16777216,
+      "shortest_edge": 65536
+     },
+     "temporal_patch_size": 2
+    }
+   }
+  },
+  "data_config": {
+   "ego_in_recorded_position_m": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "ego_in_recorded_rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  }
+ },
+ "head": "75 tensors"
+}

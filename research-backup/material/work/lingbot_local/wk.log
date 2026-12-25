@@ -1,0 +1,7 @@
+ready True 39.7
+result 1 12244 ms queue 2 age 12.3 [ 2.44 -0.14] 3 1.0
+result 121 12559 ms queue 88 age 12.7 [ 2.44 -0.14] 3 1.0
+result 245 13027 ms queue 82 age 13.2 [ 2.44 -0.14] 3 1.0
+result 374 11864 ms queue 3 age 12.0 [ 2.44 -0.14] 3 1.0
+submit ms p50/p99/max [1.01 3.53 6.33] poll [0.01 0.09 0.12] 492
+{'state': 'ready', 'pid': 13424, 'submitted': 492, 'results': 4, 'expired': 0, 'restarts': 0, 'timeouts': 0, 'crashes': 0, 'errors': 0, 'last_error': '', 'infer_ms_p50_p95': [12401.6, 12956.9]}

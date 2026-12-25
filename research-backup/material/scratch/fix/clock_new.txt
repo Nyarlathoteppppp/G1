@@ -1,0 +1,6 @@
+--- clock.py after the merge, everything 250 ms later from 20 s on; clock learned anew 0 times, problems reported []
+   0.00 s  init     lidar_timeout, imu_timeout, localisation newest scan:    inf s old for the gate,    inf s in truth
+   3.12 s  ready                                         newest scan:  0.020 s old for the gate,  0.020 s in truth
+   6.04 s  active                                        newest scan:  0.040 s old for the gate,  0.040 s in truth
+  20.10 s  hold     imu_timeout                          newest scan:  0.200 s old for the gate,  0.200 s in truth
+released commands after 21 s: 0

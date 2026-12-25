@@ -1,0 +1,5 @@
+{"start_to_closed_door_m": 5.5, "seed": 0, "switches": [], "legs": 4, "door_closed_at": 67.3, "asked_again_at": 90.5, "mode": "arrived", "ended_at": 115.9, "end": [10.29, 0.14, -0.9], "goal_distance_m": 0.252, "safety": "active"}
+   0.0 arrived  [2.3, -0.1, 0.2]
+   0.1 goto no global path [2.3, -0.1, 0.2]
+   0.3 goto  [2.3, -0.1, 0.2]
+   24.3 arrived  [10.3, 0.2, -0.9]

@@ -1,0 +1,7 @@
+{"model":"","mode":"前往目标","layer":false,"n":0}
+realtime.vision.lingbot_local:PlannerModel on 127.0.0.1:7831
+connected: 127.0.0.1
+connection closed: ConnectionError: the other end has closed the connection
+mapping {"state": "ready", "submitted": 170, "results": 3, "expired": 3, "restarts": 0, "timeouts": 0, "errors": 0, "last_error": "ConnectionRefusedError: [Errno 111] Connection refused", "infer_ms_p50_p95": [2282.2, 2420.0], "address": "127.0.0.1:7831", "link_ms_p50_p95": [4.4, 6.2], "kb_p50": 14.8} {'image_dropped': 7, 'image_without_pose': 1}
+control null {}
+"events": [[0.01, "idle / init lidar_timeout,imu_timeout,controller_not_walking,localisation,robot_state_lost"], [5.92, "goal sent"], [6.11, "goto / init"], [6.29, "goto / ready"], [6.53, "armed by the operator"], [6.53, "goto / active"]]}

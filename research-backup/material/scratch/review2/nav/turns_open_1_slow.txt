@@ -1,0 +1,1 @@
+{"seed": 1, "switches": [], "max_wz": 0.3, "max_vx": 0.2, "goals": 19, "with_recovery": 0, "failed": 0, "collisions": [], "safety": "active"}

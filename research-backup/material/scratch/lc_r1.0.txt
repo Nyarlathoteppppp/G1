@@ -1,0 +1,1 @@
+x_mode=5,degeneracy_ratio=1.0 legs 0 scans 10851 path 595.8 end-start [ 21.61 -18.6   -0.4 ] extent [120.3  82.    1.1] sigma end 0.461 ignored 0.304 prof 2081 82 disputed 389 conflict 155 ms [2.56 5.41]

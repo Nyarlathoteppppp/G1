@@ -1,0 +1,17 @@
+# adopted while running, 0.73 deg, 0.0 cm, +12.0 ms from cam.toml
+name = "forward"
+size = [320, 240]
+model = "pinhole"
+intrinsics = [168.604820045, 168.604820045, 159.5, 119.5]
+time_offset = 0.012008466
+readout_time = 0.0
+
+[pose]
+frame = "imu"
+axes = "optical"
+xyz = [0.065335393, -0.023614387, 0.068674263]
+quat_xyzw = [0.450317935, 0.443208256, 0.548399697, 0.547757219]
+
+[source]
+driver = "v4l2"
+device = 0

@@ -1,0 +1,5 @@
+R="bash /tmp/claude-0/s/952302915169/scratchpad/wt_run.sh /home/user/wt/faults realtime.benchmarks.dropout /home/user/data/hr2kilo/run.bag /home/user/data/hr2kilo/spin.bag --offset 0.0087 --jobs 1"
+$R --what link --holes 0.2 0.6 1.0 1.5 1.9 --save /tmp/claude-0/s/952302915169/scratchpad/wt_faults/link_new.json > /tmp/claude-0/s/952302915169/scratchpad/wt_faults/link_new.log 2>&1
+for w in both imu scan; do $R --what $w --holes 0.6 1.0 1.9 --save /tmp/claude-0/s/952302915169/scratchpad/wt_faults/${w}_new.json > /tmp/claude-0/s/952302915169/scratchpad/wt_faults/${w}_new.log 2>&1; done
+sed s,/home/user/wt/faults,/tmp/claude-0/s/952302915169/scratchpad/wt_faults/snap3,g <<< "$R" > /tmp/claude-0/s/952302915169/scratchpad/wt_faults/holes_old_cmd.sh
+for w in both imu scan; do bash -c "$(cat /tmp/claude-0/s/952302915169/scratchpad/wt_faults/holes_old_cmd.sh) --what $w --holes 0.6 1.0 1.9 --save /tmp/claude-0/s/952302915169/scratchpad/wt_faults/${w}_old.json" > /tmp/claude-0/s/952302915169/scratchpad/wt_faults/${w}_old.log 2>&1; done

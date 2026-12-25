@@ -1,0 +1,7 @@
+run hole 1.9 s, no scan lost      : 79 runs, not recovered after 3 s: 0 []
+run hole 1.9 s, second scan lost  : 79 runs, not recovered after 3 s: 0 []
+run hole 1.9 s, middle scan lost  : 79 runs, not recovered after 3 s: 0 []
+
+real	1m51.709s
+user	1m25.607s
+sys	0m0.282s

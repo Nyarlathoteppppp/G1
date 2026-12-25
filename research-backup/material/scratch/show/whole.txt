@@ -1,0 +1,13 @@
+0 0 1 s
+300 604642 20 s
+600 905028 43 s
+900 1175990 75 s
+1200 1833590 95 s
+1500 2455396 116 s
+1800 2832272 141 s
+2100 3186166 177 s
+2400 3528697 212 s
+2700 3841845 248 s
+3000 4011767 281 s
+3300 4145096 320 s
+{"scans": 3445, "frames": 670, "heldout_frames": 334, "heldout_psnr_db": 23.778, "heldout_mae": 0.0192, "heldout_corr": 0.8781, "voxels": 4218187, "voxels_2hits": 2658438, "colored_1view": 0.6284, "colored_3views": 0.5213, "deviation_median": 0.0258, "map_MB": 458.1, "lio_ms_p50": 3.36, "insert_ms_p50": 2.64, "fuse_ms_p50": 54.19, "fuse_ms_p95": 143.57, "fuse_stage_ms": [7.83, 29.59, 16.32], "visible_median": 25154, "sigma_px_median": 4.11}

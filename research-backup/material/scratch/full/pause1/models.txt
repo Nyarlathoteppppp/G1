@@ -1,0 +1,122 @@
+.connection closed: ConnectionError: the other end has closed the connection
+........connection closed: ConnectionError: the other end has closed the connection
+..connection closed: ConnectionError: the other end has closed the connection
+.connection closed: ConnectionError: the other end has closed the connection
+........F.........................                           [100%]
+=================================== FAILURES ===================================
+________________ test_the_other_machine_needs_no_compiled_core _________________
+
+    def test_the_other_machine_needs_no_compiled_core():
+        code = f"""import importlib, sys
+    sys.path.insert(0, {ROOT!r})
+    for name in "realtime._core", "scipy", "mujoco", "websockets":
+        sys.modules[name] = None                                                  # not installed there
+    for name in "remote", "lingbot_local", "open_vocabulary":
+        importlib.import_module("realtime.vision." + name)"""
+>       subprocess.run([sys.executable, "-I", "-c", code], check=True, timeout=60)
+
+realtime/tests/test_remote_model.py:283: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+input = None, capture_output = False, timeout = 60, check = True
+popenargs = (['/home/user/venvs/rt/bin/python', '-I', '-c', 'import importlib, sys\nsys.path.insert(0, \'/home/user/G1\')\nfor nam...\nfor name in "remote", "lingbot_local", "open_vocabulary":\n    importlib.import_module("realtime.vision." + name)'],)
+kwargs = {}
+
+    def run(*popenargs,
+            input=None, capture_output=False, timeout=None, check=False, **kwargs):
+        """Run command with arguments and return a CompletedProcess instance.
+    
+        The returned instance will have attributes args, returncode, stdout and
+        stderr. By default, stdout and stderr are not captured, and those attributes
+        will be None. Pass stdout=PIPE and/or stderr=PIPE in order to capture them,
+        or pass capture_output=True to capture both.
+    
+        If check is True and the exit code was non-zero, it raises a
+        CalledProcessError. The CalledProcessError object will have the return code
+        in the returncode attribute, and output & stderr attributes if those streams
+        were captured.
+    
+        If timeout is given, and the process takes too long, a TimeoutExpired
+        exception will be raised.
+    
+        There is an optional argument "input", allowing you to
+        pass bytes or a string to the subprocess's stdin.  If you use this argument
+        you may not also use the Popen constructor's "stdin" argument, as
+        it will be used internally.
+    
+        By default, all communication is in bytes, and therefore any "input" should
+        be bytes, and the stdout and stderr will be bytes. If in text mode, any
+        "input" should be a string, and stdout and stderr will be strings decoded
+        according to locale encoding, or by "encoding" if set. Text mode is
+        triggered by setting any of text, encoding, errors or universal_newlines.
+    
+        The other arguments are the same as for the Popen constructor.
+        """
+        if input is not None:
+            if kwargs.get('stdin') is not None:
+                raise ValueError('stdin and input arguments may not both be used.')
+            kwargs['stdin'] = PIPE
+    
+        if capture_output:
+            if kwargs.get('stdout') is not None or kwargs.get('stderr') is not None:
+                raise ValueError('stdout and stderr arguments may not be used '
+                                 'with capture_output.')
+            kwargs['stdout'] = PIPE
+            kwargs['stderr'] = PIPE
+    
+        with Popen(*popenargs, **kwargs) as process:
+            try:
+                stdout, stderr = process.communicate(input, timeout=timeout)
+            except TimeoutExpired as exc:
+                process.kill()
+                if _mswindows:
+                    # Windows accumulates the output in a single blocking
+                    # read() call run on child threads, with the timeout
+                    # being done in a join() on those threads.  communicate()
+                    # _after_ kill() is required to collect that and add it
+                    # to the exception.
+                    exc.stdout, exc.stderr = process.communicate()
+                else:
+                    # POSIX _communicate already populated the output so
+                    # far into the TimeoutExpired exception.
+                    process.wait()
+                raise
+            except:  # Including KeyboardInterrupt, communicate handled that.
+                process.kill()
+                # We don't call process.wait() as .__exit__ does that for us.
+                raise
+            retcode = process.poll()
+            if check and retcode:
+>               raise CalledProcessError(retcode, process.args,
+                                         output=stdout, stderr=stderr)
+E               subprocess.CalledProcessError: Command '['/home/user/venvs/rt/bin/python', '-I', '-c', 'import importlib, sys\nsys.path.insert(0, \'/home/user/G1\')\nfor name in "realtime._core", "scipy", "mujoco", "websockets":\n    sys.modules[name] = None                                                  # not installed there\nfor name in "remote", "lingbot_local", "open_vocabulary":\n    importlib.import_module("realtime.vision." + name)']' returned non-zero exit status 1.
+
+/usr/lib/python3.12/subprocess.py:571: CalledProcessError
+----------------------------- Captured stderr call -----------------------------
+Traceback (most recent call last):
+  File "<string>", line 6, in <module>
+  File "/usr/lib/python3.12/importlib/__init__.py", line 90, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap>", line 1387, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1331, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 935, in _load_unlocked
+  File "<frozen importlib._bootstrap_external>", line 995, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/home/user/G1/realtime/vision/remote.py", line 39, in <module>
+    from realtime.runtime.messages import pack, unpack
+  File "/home/user/G1/realtime/runtime/messages.py", line 23, in <module>
+    from realtime.mapping.no_go import Area
+  File "/home/user/G1/realtime/mapping/no_go.py", line 18, in <module>
+    from realtime import _core
+ModuleNotFoundError: import of realtime._core halted; None in sys.modules
+============================= slowest 5 durations ==============================
+3.26s setup    realtime/tests/test_path_model.py::test_it_is_asked_with_pose_and_route_of_the_moment_of_the_picture
+2.15s call     realtime/tests/test_remote_model.py::test_a_link_that_falls_silent_costs_one_answer_and_no_model
+2.00s call     realtime/tests/test_remote_model.py::test_closing_does_not_wait_for_a_name_server
+1.64s call     realtime/tests/test_path_model.py::test_the_control_process_takes_predictions_of_its_own_odometry
+1.54s call     realtime/tests/test_remote_model.py::test_a_slow_link_is_not_a_silent_one
+=========================== short test summary info ============================
+FAILED realtime/tests/test_remote_model.py::test_the_other_machine_needs_no_compiled_core
+1 failed, 45 passed in 19.34s

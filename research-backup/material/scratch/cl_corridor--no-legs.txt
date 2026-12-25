@@ -1,0 +1,10 @@
+{"scene": "corridor", "seed": 0, "success": false, "mode": "goto", "safety": "init", "time_s": 90.0, "path_m": 6.37, "goal_distance_m": 19.64, "collisions": [[40.59, "wall"], [41.297, "wall"], [42.907, "wall"], [44.49, "wall"], [46.127, "wall"], [47.66, "wall"]], "fallen": false, "min_clearance_m": 0.261, "min_pedestrian_gap_m": null, "mean_speed": 0.073, "observation_age_ms_p50_p95": [190, 190], "odometry": {"rmse_cm": 31657.8, "sigma_final_cm": 260953.0, "max_cm": 67618.97, "final_cm": 67618.97, "rot_rmse_deg": 0.194}, "core": {"scans": 603, "keyframes": 234, "color_voxels": 2374450, "colored": 0, "mode": "goto", "safety": "init", "blind_directions": 1, "drift_sigma": 99.0, "map_mb": 333.48}, "timeline": [[5.71, "goto"], [59.21, "waiting"], [59.91, "goto"], [60.91, "waiting"], [61.21, "goto"], [61.81, "waiting"], [62.81, "goto"], [64.71, "waiting"], [64.91, "goto"], [65.71, "waiting"], [66.51, "goto"], [67.51, "waiting"], [68.01, "goto"], [69.51, "waiting"], [69.61, "goto"], [70.71, "waiting"], [71.71, "goto"], [72.21, "waiting"], [72.41, "goto"], [74.01, "waiting"]], "safety_events": [], "wall_s": 125.4}
+stage                           n      p50      p95      p99      max  ms
+lio                           898     4.69    11.89    14.46    29.63
+safety                       4486     0.04     0.09     0.13     8.62
+local_plan                    843    14.43    29.68    35.06    41.16
+local_map                     603    23.16    45.89    59.52    79.21
+map_insert                    603     6.90    17.79    29.07    41.47
+global_plan                   421     0.01   679.12  1129.81  1289.32
+loop_detect                   126     0.01     1.04     1.37     1.47
+exit 0

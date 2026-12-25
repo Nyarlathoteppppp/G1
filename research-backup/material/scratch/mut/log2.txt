@@ -1,0 +1,6 @@
+untouched: [] 18 passed in 145.30s (0:02:25)
+caught  a LiDAR ray does not remove what the camera wrote | test_phantoms_where_the_lidar_looks_through_are_ignored | 1 failed, 17 passed in 28.17s
+caught  rays of the camera may remove anything | test_only_the_sensor_that_saw_a_thing_may_deny_it | 1 failed, 17 passed in 14.63s
+caught  walking people leave a wall | test_somebody_who_walks_past_the_feet_leaves_no_wall | 1 failed, 17 passed in 10.61s
+caught  own body is not taken out | test_somebody_who_walks_past_the_feet_leaves_no_wall, test_feet_and_hands_are_no_obstacles | 2 failed, 16 passed in 13.01s
+done

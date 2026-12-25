@@ -1,0 +1,7 @@
+merged coloured 486630 23.7568% overlap 17358
+set03 eligible 848/1169 = 72.5% candidate 26.61% multiview keep 82.8% lost 93922
+clip02 eligible 50/68 = 73.5% candidate 3.27% multiview keep 78.9% lost 14141
+candidate union bounds 545062 594693 26.61% .. 29.03%
+  union 545062: candidate-stage loss 1503324 (73.39% of map, 96.3% of uncoloured); multi-view loss 58432 (2.85% of map, 3.7% of uncoloured)
+  union 594693: candidate-stage loss 1453693 (70.97% of map, 93.1% of uncoloured); multi-view loss 108063 (5.28% of map, 6.9% of uncoloured)
+frame doubling 424->848: 545062/404724 = 1.347

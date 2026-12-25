@@ -1,0 +1,246 @@
+{
+ "name": "g1-review-merged-branches",
+ "summary": "Three independent reviewers try to break the merged navigation, odometry/fault and camera-monitor changes; every finding needs a reproduction",
+ "result": [
+  {
+   "key": "nav",
+   "result": {
+    "findings": [
+     {
+      "title": "Rule 1: anything about 1.2 m wide that is new on a known route, 4.5-6.2 m away, makes a freshly given goal fail after 15 s without a step",
+      "file": "realtime/navigation/navigator.py",
+      "line": 361,
+      "severity": "task_fails",
+      "what_happens": "Newer observations replace old FREE cells of the global grid only within 4.5 m of the robot (realtime/mapping/global_grid.py:143, override_radius), but the local map reaches 6.4 m. The global route therefore still leads through the new thing. The local field may now use unknown ground only within 0.5 m of that route (_only_along, navigator.py:435). The shadow behind the thing is wider than this strip, so the exit point of the route lies on an island of open cells, cut off from the known free floor beside the thing by closed unknown cells. cost_to_go is inf at the robot, _best_t stays -inf, and 'no progress' fires at once: six recoveries on the spot back to back, then FAILED after about 15 s. The robot never gets within 4.5 m, where the route would change. This happened with a cart 1.2 m wide and with two people standing side by side in a hall 6.4 m wide with more than 2 m of known free floor on both sides, and with a door that had been closed while a second door was open. With only this rule switched off the robot arrives in 24 s in all three cases. Regression of 400cde0.",
+      "reproduction": "bash /tmp/claude-0/s/952302915169/scratchpad/wt_run.sh /home/user/wt/r_nav /tmp/claude-0/s/952302915169/scratchpad/review2/nav/new_box.py 1.2 5.3\nVariants in the same folder: two_people.py 1.3 5.3 ; closed_door.py 5.5 (also 4.8, 6.0). Comparison with the rule off: NO_ROUTE_RULE=1 bash /tmp/claude-0/s/952302915169/scratchpad/wt_run.sh /tmp/claude-0/s/952302915169/scratchpad/review2/nav/exp <same script and arguments>",
+      "output": "new_box.py 1.2 5.3: \"mode\": \"failed\", \"end\": [2.55, -0.1, 0.14], \"goal_distance_m\": 8.452 ; 0.3 waiting no progress ... 15.3 failed no progress. Rule off: \"mode\": \"arrived\", 24.2 arrived\ntwo_people.py 1.3 5.3: 0.2 waiting no progress ... 15.0 failed no progress. Rule off: 24.1 arrived\nclosed_door.py 5.5: 0.3 waiting no progress ... 15.3 failed no progress, end [2.38, -0.17, 0.15]. Rule off: 24.3 arrived",
+      "likelihood": "High for a robot that returns to rooms it knows (carts, groups of people, closed doors) and is standing 4.5-6.2 m from the change when it gets its goal. Limits found: things 0.8 m and 1.0 m wide at 5.3 m are passed, and a robot that is already walking when the thing comes into this band is not affected (corner_box.py 1.6 at 5.0 and 5.6 m; closed_door.py 6.6 and 9.0).",
+      "smallest_fix": "In GlobalGrid._stamp let OBSTACLE cells of the live patch override old cells at any distance, so that the route leads around them. As a second line of defence, when the closed field is inf around the robot, compute it once more with the open state. Also start _best_t at the first step instead of -inf, so that a new goal does not begin with a recovery."
+     },
+     {
+      "title": "Rule 5: in hallways up to about 1.2 m wide the search reports not_found after 8 s without turning around",
+      "file": "realtime/semantic_memory/coverage.py",
+      "line": 145,
+      "severity": "wrong_result",
+      "what_happens": "Every viewing place, now also the robot's own position, needs 0.55 m to the next obstacle. In a hallway up to 1.1 m wide no cell has that; at 1.2-1.5 m the usable strip is only (width - 1.1 m) wide and often falls between the 0.5 m raster of the other places (line 140). next_view returns None, the frontiers are used up, and ObjectSearch ends with NOT_FOUND (search.py:267) although about 8 m of mapped surface behind the robot (62 %) have never been in a picture. Nothing in the result says so. With only this rule switched off the robot turns on the spot and finds the thing. Regression of c620fd0.",
+      "reproduction": "bash /tmp/claude-0/s/952302915169/scratchpad/wt_run.sh /home/user/wt/r_nav /tmp/claude-0/s/952302915169/scratchpad/review2/nav/hall_search2.py 1.1   (also 1.0, 1.15 and 1.2 with seed 1). Direct call: hall_places.py in the same folder. Comparison: NO_ROOM_RULE=1 with the copy /tmp/claude-0/s/952302915169/scratchpad/review2/nav/exp",
+      "output": "width 1.1: \"success\": false, \"state\": \"not_found\", \"surfaces_seen\": 0.36, \"largest_turn_deg\": 7 ; 8.4 not_found ; mapped surface that has never been in a picture: 8.1 m between x = -3.9 and -0.4\nrule off: \"success\": true, \"state\": \"found\", \"largest_turn_deg\": 178 ; 21.6 found thing 1\nhall_places.py (300 random cases per width), no viewing place in: 100 % up to 1.1 m, 56 % at 1.2 m, 34 % at 1.3 m, 17 % at 1.4 m, 8 % at 1.5 m, 0 % from 1.6 m; rule off: 0 % at every width",
+      "likelihood": "High in homes, where hallways are 0.8-1.2 m wide: whenever the search starts or runs out of other places while the robot stands in one. At 0.9 m neither version found the thing within 100 s.",
+      "smallest_fix": "Ask for the room that a turn needs instead of 0.55 m: about 0.43 m for the hull of the planner, 0.46 m for the corner of the box in the safety gate (hypot(0.39, 0.25)). Prefer roomier places by a cost, and take the roomiest cell of each 0.5 m square instead of a fixed raster. Do not report NOT_FOUND while a large share of the known surfaces has not been looked at."
+     },
+     {
+      "title": "Rule 4: a HOLD resets the clock of missing progress instead of stopping it, so a robot that is held for a moment every few seconds never recovers and never gives up",
+      "file": "realtime/navigation/navigator.py",
+      "line": 292,
+      "severity": "task_fails",
+      "what_happens": "In every step with free == False, _best_t is set to now, and _blocked_since and a running recovery are deleted. If the gate goes to HOLD for half a second at least once every 6 s, the 6 s of progress_time never pass. In the simulation the robot stood against a pane that the LiDAR does not see, 0.4 m before its goal, and kept being commanded forward until the end of the run: 107 s in mode 'goto', no recovery, no failure, no message. With the rule switched off 'no progress' comes 6 s after the contact.",
+      "reproduction": "bash /tmp/claude-0/s/952302915169/scratchpad/wt_run.sh /home/user/wt/r_nav /tmp/claude-0/s/952302915169/scratchpad/review2/nav/hold_resets.py   (LocalNavigator called directly, seconds)\nFull simulation: HICCUP=5 bash /tmp/claude-0/s/952302915169/scratchpad/wt_run.sh /home/user/wt/r_nav /tmp/claude-0/s/952302915169/scratchpad/review2/nav/glass.py 1 120 2.0 2.98",
+      "output": "held every 0 s: first recovery 6.2, failed 57.5\nheld every 4 s: first recovery None, failed None, recoveries 0, command at the end [0.5 0. 0.]   (the same for every 5 s and 6 s, over 120 s)\nheld every 7 s: first recovery 6.6, failed 48.5\nglass.py: \"mode\": \"goto\", \"time_s\": 120.0, \"at_the_pane_since_s\": 12.7, \"recoveries\": 0, \"commanded_forward_s\": 86.1, \"reasons\": [\"lidar_timeout\"]; rule off: 19.3 waiting no progress",
+      "likelihood": "Low. It needs a contact that the planner does not see at less than 0.25 m/s and a HOLD at least every 6 s, for example scans later than 0.3 s in about 2 % of the cases on an overloaded Orin NX. I injected the HOLDs as a fault; I did not find a cause inside the simulation that produces them by itself. Without them the rule works (recovery 6 s after contact), and above 0.25 m/s the gate latches with not_following_commands.",
+      "smallest_fix": "While silent or not free, move the clocks by the time since the last step (_best_t += dt, _blocked_since += dt, start of the recovery += dt) instead of setting them to now or None."
+     },
+     {
+      "title": "Rule 3: anybody who moves within 2.5 m switches the watch over the last turn off, even when the person is not in the way",
+      "file": "realtime/navigation/navigator.py",
+      "line": 349,
+      "severity": "minor",
+      "what_happens": "'or somebody' sets _best_t in every step as long as any track faster than about 0.25 m/s is within 2.5 m. A goal in a 0.8 m doorway asked for a heading for which there is hardly room. Without people the watch works: one recovery (a step away) and the robot arrives 15-20 s after the last turn began. With a person who walks to and fro in the next room, 1.9 m away and never in the way, the robot stays in the doorway in mode 'goto', note 'final turn', without any recovery. Not a regression: before dd03143 the last turn had no watch at all. The new watch just does not work where people are.",
+      "reproduction": "bash /tmp/claude-0/s/952302915169/scratchpad/wt_run.sh /home/user/wt/r_nav /tmp/claude-0/s/952302915169/scratchpad/review2/nav/turn_people.py 0.80 1 0 120   (seeds 1 and 2 as well); without the person: turn_people.py 0.80 0 0 120",
+      "output": "with a person: seed 0 \"mode\": \"goto\", \"ended_at\": 120.0, \"in_the_last_turn_s\": 96.1, \"recoveries\": 0 ; seed 1 the same with 94.8 s ; seed 2 arrived after 43.3 s in the last turn\nwithout: arrived, \"in_the_last_turn_s\": 15.4 / 19.7 / 16.0, \"recoveries\": 1",
+      "likelihood": "Low to medium: needs a goal with a heading in a door or a hallway under about 1 m and people who keep moving nearby. It becomes more frequent once viewing places in narrow hallways are allowed again (finding on coverage.py). It ends when the people leave. At a door 0.86 m wide the person made no difference.",
+      "smallest_fix": "Let 'somebody' hold the clock only for a limited time (for example 20 s since the last real progress), or in the last turn only when the person is closer than about 1.2 m."
+     }
+    ],
+    "checked_and_fine": [
+     "Rule 2, doors: kinematic robot through doors of 0.65, 0.70, 0.75 and 0.80 m (wall 0.1-0.4 m thick), 170 random starts: all arrive, no recovery, times identical with and without the rule (door_sweep.py).",
+     "Rule 2, starts in contact or less than 0.03 m from a wall, corner or table edge (120 starts): all arrive, identical times. Standing crosswise in a 0.80 m door or 0.90 m hallway (320 starts): all arrive; 11 instead of 2 need one recovery, a few seconds each; in the doors the deepest further contact is 2 cm instead of 4 cm (tight_sweep.py).",
+     "Rule 2, person walking past a robot that stands 0-0.03 m from a wall (60 runs): practically the same contacts (29 and 28, all but one while the robot stood still) and the same gaps with and without the rule (tight_person.py).",
+     "Rule 2, backing off into something unseen: switched on 0.42 m in front of a table with a 0.25 m high box 0.55 or 0.75 m behind the robot, three goals, full simulation: no contact, at most 0.13 m backwards, identical with and without the rule (low_behind.py).",
+     "Rule 3, false alarms: full simulation in an open room, 31 goals with random headings at normal speed and 19 at the limits for first steps (0.2 m/s, 0.3 rad/s): no recovery, no failure (turns_open.py). Kinematic robot with creep, sway and a goal that is moved by map corrections: fewer needless recoveries than without the rule (3 instead of 7 of 80; 25 instead of 43 of 60 for a slow robot; turn_sweep.py).",
+     "Rule 1, robot already walking: it reaches the goal around a new 1.6 m wide thing 5.0 and 5.6 m behind a corner, and past the closed door when it starts 6.6 or 9.0 m away (corner_box.py, closed_door.py). Things 0.8 and 1.0 m wide at 5.3 m are passed from standstill.",
+     "Rule 1, cost: _only_along takes 1.1 ms (median) next to 14 ms for the local field on this machine (time_only_along.py).",
+     "Rule 4, contact with an unseen pane without any HOLD: 'no progress' starts a recovery 6 s after the contact at low speed; at normal speed the gate latches with not_following_commands (glass.py).",
+     "Rule 4, by reading only: DEGRADED speed keeps the state ACTIVE, so free stays True; HOLD releases zero, so the drift observer learns nothing; free False in shadow mode and a goal that survives an emergency stop are intended according to commit 0ef82b6."
+    ],
+    "not_checked": [
+     "No random-start batch of the office, crossing, ledge and corridor worlds with single rules on and off; I relied on targeted scenes because the evaluation was using the machine.",
+     "Rule 1 with a drop on the route, with a relocalisation error of a stored map, and with a mapping process that hangs while a new wide thing appears: only thought through, not run.",
+     "Whether HOLDs every few seconds really occur on a G1 with an Orin NX (scan delays, motion_conflict while pushing against something, flicker of the adapter's shadow status). The simulation does not produce them by itself; needs the real robot.",
+     "The multi-process runtime and the real adapter: the 'executed' flag was only read in the code, not run.",
+     "People other than one or two walkers, and the last turn next to a person who really is in the way.",
+     "The repairs that are already on claude/g1-realtime-navigation (f17f14f, 777308d) were only read, not run; my scripts were run on f74d335 only. One observation from reading, not reproduced: in search.py _scan, a failure at a viewing place with 0.55 m or more of room raises the required room to 0.55 m for the rest of that search, which would bring the narrow-hallway problem back; raising it only when view.room is below 'comfortable' would avoid that."
+    ]
+   }
+  },
+  {
+   "key": "odo",
+   "result": {
+    "findings": [
+     {
+      "title": "The clock learns a lasting transport delay as a clock offset: the gate releases a robot whose sensor data are 0.25-0.36 s old",
+      "file": "realtime/synchronization/clock.py",
+      "line": 44,
+      "severity": "safety",
+      "what_happens": "At every hull swap (window 30 s) the old minimum is forgotten. If all messages of the MID-360 have been later by a constant amount for 30-60 s, the new hull takes that delay for clock offset. HostClock (realtime/g1_adapter/dds_source.py:65) sees a step > 0.05 s, starts a new estimator, and from then on all stamps are too young by the delay. The gate goes back from HOLD to ACTIVE by itself while the newest scan is really up to 0.36 s old (limit 0.30 s). SensorHub reports no problem. Before the merge the same input kept the robot in HOLD for ever. Lasting delays of only 60-90 ms cause one reset (about 1.6 s of standing still) and ages that are understated by that amount afterwards.",
+      "reproduction": "bash /tmp/claude-0/s/952302915169/scratchpad/wt_run.sh /home/user/wt/r_odo /tmp/claude-0/s/952302915169/scratchpad/review2/odo/repro_clock_delay.py 0.25   (45 s; add 'old' for clock.py of 99f93ec; repro_backlog.py in the same directory shows it for 120, 200, 250 and 300 ms)",
+      "output": "20.10 s hold imu_timeout; 61.98 s active, newest scan: 0.030 s old for the gate, 0.280 s in truth; clock learned anew 1 times, problems reported []; released commands after 21 s: 102, age of the newest scan at that time: gate believes at most 0.111 s, in truth up to 0.360 s (limit 0.30 s). With clock.py of 99f93ec: hold for ever, released commands 0.",
+      "likelihood": "Rare: every IMU message has to be more than 50 ms later than before for 30-60 s without a single fast one, e.g. a permanently full socket, DDS or link queue, or an overloaded adapter. Data: public recording of a real G1 with an artificial delay, not a real robot run.",
+      "smallest_fix": "Let the young hull take over (or HostClock move its offset upwards) only after the stamps themselves have shown a break (step back, or a break of the 5 ms raster between consecutive stamps). Otherwise keep the old minimum and report 'transport_delay' in SensorHub.problems(), or add the difference to the ages. Not implemented as a patch by me."
+     },
+     {
+      "title": "Normal walking of a real G1 latches the safety gate as 'tilt' (NOT from this merge, identical in 99f93ec)",
+      "file": "realtime/runtime/front.py",
+      "line": 264,
+      "severity": "task_fails",
+      "what_happens": "x.body_rate is the roll/pitch rate of one raw 200 Hz gyro sample. The heel strike of a normal step exceeds max_body_rate = 2.5 rad/s for at most 20 ms, and realtime/safety/supervisor.py:138 latches 'tilt' at once, although the tilt is 0.01-0.11 rad. An operator has to arm the robot again every time.",
+      "reproduction": "bash /tmp/claude-0/s/952302915169/scratchpad/wt_run.sh /home/user/wt/r_odo /tmp/claude-0/s/952302915169/scratchpad/review2/odo/repro_tilt_latch.py long_corridor 0 400   (also: short_corridor 0 315, run 0 90, spin 0 58; saved output: repro_tilt_latch.log)",
+      "output": "long_corridor 0-400 s: gate active for 353 s, walking speed p50/p95 0.44/0.88 m/s, latched 43 times, reasons: {'tilt': 43}; short_corridor 0-315 s: active for 309 s, latched 4 times; run 0-90 s: latched 1 times (52.16 s, 3.37 rad/s at 0.05 rad tilt); spin 0-58 s: latched 0 times",
+      "likelihood": "Very likely on the real robot: three of the four public recordings of a real G1 show it with undisturbed data; in the long corridor about once every 8 s.",
+      "smallest_fix": "In FrontEnd.guard use the norm of the mean rate vector over the last 0.05-0.1 s instead of one sample. Evaluated on the four recordings (exp13_rate_filter.py): the largest value is then 1.96 rad/s (0.05 s) or 1.45 rad/s (0.1 s) against the unchanged limit of 2.5 rad/s."
+     },
+     {
+      "title": "The fewer recognised places (398 -> 378, 259 -> 230 of 480) are a mistake in the new rule, not its price: walls that the winner knows do not count as explained",
+      "file": "realtime/mapping/consistency.py",
+      "line": 79,
+      "severity": "task_fails",
+      "what_happens": "ok_beside keeps a contradicting place as a rival unless the winner explains the new structure. 'Explained' requires that the cell of the point itself has a known state (state >= FREE). Points of a wall scatter a few cm behind its surface into cells that nobody has seen, so the winner does not explain its own walls: at the lost places of the unchanged set only 25 % of the contradicting structure counts as explained (median), although 89 % of it lies within 0.175 m of mapped structure. The rival stays and the answer is 'unknown'. A robot that stands at such a place is not recognised with new scans either (place 88 in maps 0 and 3: 0 of 8 searches; before the merge right with search 2 and 4), so goals given in coordinates of the stored map stay refused until it is moved. Simulation.",
+      "reproduction": "bash /tmp/claude-0/s/952302915169/scratchpad/wt_run.sh /home/user/wt/r_odo /tmp/claude-0/s/952302915169/scratchpad/review2/odo/exp18_fix_rivals.py /tmp/claude-0/s/952302915169/scratchpad/relo2   (40 s; same script with /tmp/claude-0/s/952302915169/scratchpad/review2/odo/fix instead of r_odo shows the fix; cause: exp17_why_rival.py <relo2>; standing robot: exp16_standing.py <relo2> 8 2.0)",
+      "output": "unchanged code: places 378/0/102 right/wrong/unknown (before the merge 398/0/82), places_changed 230/1/249 (before 258/6/216). With the fix: places 398/0/82, places_changed 251/1/228. Standing robot: 'places map 0 place 88 | before: recognised with search 4, right | after: NOT RECOGNISED in 8 searches'; 'places map 3 place 88 | before: recognised with search 2, right | after: NOT RECOGNISED in 8 searches'",
+      "likelihood": "Whenever a robot is switched on with a stored map: about 4 % of the places of an unchanged building and 6 % with people and a closed door (simulated buildings). It needs a second place that looks alike, which is usual in corridors.",
+      "smallest_fix": "In ConsistencyCheck.__call__, only for `points` (not for `fits`/`common`): close = self.esdf < c.clear + 0.5 * self.cell; points[inside] = (seen & close)[k[:, 1], k[:, 0]].astype(np.int8) - odd[k[:, 1], k[:, 0]]. Patch: /tmp/claude-0/s/952302915169/scratchpad/review2/odo/f6_fix.patch. `points` has no other user than ok_beside. With it 5 of the 6 old wrong answers stay removed, as in the merge, and 7 related tests of test_runtime.py pass, among them test_people_next_to_the_robot_do_not_make_the_wrong_place_certain."
+     },
+     {
+      "title": "The fault 'commands do not reach the robot' lets zero commands through: a dead adapter brakes the robot in the simulation",
+      "file": "realtime/simulation/closed_loop.py",
+      "line": 365,
+      "severity": "wrong_result",
+      "what_happens": "`elif not active:` sends zeros to the robot even while command_loss acts. In all adapter_restart cases the gate goes to HOLD after 0.1 s (no IMU data) and its zeros reach the robot through the adapter that is supposed to be dead. The robot stops after 0.14 s instead of 0.43 s, so the matrix does not test the watchdog on the robot side that it names ('It stops by itself 0.40 s after the last command'): a robot without any watchdog passes adapter_restart as well.",
+      "reproduction": "bash /tmp/claude-0/s/952302915169/scratchpad/wt_run.sh /home/user/wt/r_odo /tmp/claude-0/s/952302915169/scratchpad/review2/odo/repro_dead_adapter_brakes.py crossing   (about 2 min, simulation; saved output: repro_dead_adapter_brakes.log)",
+      "output": "as merged: stopped after 0.14 s, walked 0.07 m | matrix: as expected; robot WITHOUT its watchdog (60 s instead of 0.4): stopped after 0.14 s | matrix: as expected; nothing passes a dead adapter: stopped after 0.43 s, walked 0.1 m | matrix: as expected; nothing passes, robot without its watchdog: stopped after 1.55 s | matrix: ['stopped after 1.55 s instead of 0.50 s']",
+      "likelihood": "Certain in every adapter_restart run of the matrix. It concerns what the simulation proves, not the software on the robot.",
+      "smallest_fix": "if not self.fault(\"command_loss\"): self.at(t + self.run_cfg.latency.draw(\"command\", self.rng), self._execute, s.command.copy() if active else np.zeros(3), t). With this behaviour adapter_restart is still 'as expected' in the reproduced run."
+     },
+     {
+      "title": "fault_matrix expects no operator after a restart of the adapter within 0.8 s; the software and ARCHITECTURE.md do",
+      "file": "realtime/benchmarks/fault_matrix.py",
+      "line": 82,
+      "severity": "wrong_result",
+      "what_happens": "Case('adapter_restart', 0.8) has operator=False and demands that commands pass again within 1 s. In the software a new adapter process has a new MotionGate that is latched with 'start' until the supervisor has left ACTIVE by more than HOLD, and a new HostClock that forwards nothing for 1 s. The control side goes HOLD -> ACTIVE by itself, the robot does not move, and after about 1.8 s the gate latches 'not_following_commands'. ARCHITECTURE.md line 266 says the same: latched after the restart. The simulation has neither the gate nor the warm-up of the adapter, therefore the matrix reports a recovery that the real system does not have.",
+      "reproduction": "bash /tmp/claude-0/s/952302915169/scratchpad/wt_run.sh /home/user/wt/r_odo /tmp/claude-0/s/952302915169/scratchpad/review2/odo/repro_adapter_restart.py   (a few seconds; real SafetySupervisor, HostClock and MotionGate in virtual time)",
+      "output": "12.30 s control: active [] adapter: ['start_latched'] robot stands; 14.12 s control: latched ['not_following_commands'] adapter: ['supervisor_not_active'] robot stands; fault_matrix: adapter_restart:0.8 operator=False, commands pass again within 1.0 s after the end of the fault; Real classes: an operator is needed.",
+      "likelihood": "Certain at every restart of the adapter process that takes less than about 1 s. The real behaviour is the safe one; the wrong thing is the claim of the matrix.",
+      "smallest_fix": "operator=True for the 0.8 s case. Better: a fault of its own in closed_loop.py that puts a new MotionGate between supervisor and robot at its end and withholds IMU data and scans for the 1 s warm-up of HostClock."
+     },
+     {
+      "title": "Several IMU holes in a row add up like a random walk, so the search after an IMU outage with one lost scan looks too near and the pose stays wrong for good",
+      "file": "realtime/cpp/src/lio.cpp",
+      "line": 206,
+      "severity": "wrong_result",
+      "what_happens": "While the IMU stream is away and one scan is lost, the new rule (lines 671 and 704, adrift_) refuses every scan until the IMU is back, and each 0.1 s scan period is crossed by a bridge of its own. Each bridge adds its own small variance: after 1.9 s the heading has a sigma of about 0.35 rad instead of the 0.62 rad of one bridge over the same time, the position 0.22 m instead of 0.59 m. search() reaches only 2.5 sigma, misses the true pose, and the odometry goes on at a wrong place with ok = true. On recorded data this is not worse than before the merge (2 instead of 4 of 237), but a fast turn that ends during the outage was handled before (error 0.00 m) and is not any more.",
+      "reproduction": "bash /tmp/claude-0/s/952302915169/scratchpad/wt_run.sh /home/user/wt/r_odo /tmp/claude-0/s/952302915169/scratchpad/review2/odo/exp7_adrift_stop.py   (30 s, synthetic; recording: exp2_imu_hole_scan_lost.py run 1.9 1.0, about 90 s)",
+      "output": "synthetic, 1.0 rad/s, no IMU for 1.9 s, turn stops after 0.2 s: '0 lost: not used 18, end 0.66 m 32.8 deg WRONG | 1 lost: not used 17, end 0.72 m 37.9 deg WRONG | 4 lost: not used 14, end 0.32 m 15.2 deg WRONG'. Recording of a real G1: 'run hole 1.9 s, second scan lost: 79 runs, not recovered after 3 s: 2' (1.55 m at 8.3 s, 5.1 deg at 66.3 s). With the fix: 0.00 m and 0 of 237.",
+      "likelihood": "Unlikely: IMU and points of the MID-360 share one device and link, so it needs an outage of 1.5-2 s of the IMU topic alone. No failure for 1.0 and 1.5 s (0 of 474 on the recording), and none at turns up to 0.7 rad/s, which is what the gate allows.",
+      "smallest_fix": "As long as no scan is registered, give consecutive bridges together the variance of one bridge over the whole time: a counter astray_ of the bridged seconds, reset when r.ok, and add (a+b*(astray_+dt))^2 - (a+b*astray_)^2 for heading and way. Built and tested in a scratch copy: /tmp/claude-0/s/952302915169/scratchpad/review2/odo/f5_fix.patch; a single hole is treated exactly as now, test_lio.py passes (18 tests)."
+     },
+     {
+      "title": "depth_loss is accepted in runs without a depth camera and is in no case of the fault matrix",
+      "file": "realtime/simulation/closed_loop.py",
+      "line": 148,
+      "severity": "minor",
+      "what_happens": "`without` has no entry for depth_loss. RunConfig().depth is False by default, so a run with --fault depth_loss and without --depth passes as if the fault had been survived, although commit 5d628d9 says that a fault that cannot do anything is refused. CASES in realtime/benchmarks/fault_matrix.py does not contain depth_loss, although commit ec3d31f says 'every kind of fault': the loss of the only sensor that sees the floor in front of the feet has never been part of the matrix.",
+      "reproduction": "bash /tmp/claude-0/s/952302915169/scratchpad/wt_run.sh /home/user/wt/r_odo /tmp/claude-0/s/952302915169/scratchpad/review2/odo/repro_depth_loss.py   (5 s)",
+      "output": "kinds of faults that no case of the matrix contains: ['depth_loss']; defaults of a run: camera '' depth False; depth_loss accepted <- this run has no depth camera, the fault cannot do anything; camera_loss refused: nothing in this run can suffer from camera_loss",
+      "likelihood": "Certain when somebody uses that fault; it concerns only the simulation and its claims.",
+      "smallest_fix": "Add \"depth_loss\": self.depth to `without`, and Case(\"depth_loss\", 2.0, needs=\"depth\"), Case(\"depth_loss\", 10.0, needs=\"depth\") with RunConfig(depth=True) for them. Not implemented by me."
+     }
+    ],
+    "checked_and_fine": [
+     "Rule 1, normal delivery, odometry alone (exp1_delivery.py, recording run.bag 0-40 s, 383 scans, arrival disturbed artificially): IMU in bursts of 20-100 ms, 20-60 ms late, 1/5/20 % lost, 5 % swapped, 5 % duplicated stamps, blocks of 5-20 samples lost: no scan refused, end error at most 6 mm / 0.21 deg. Only bursts of 150 ms and more together with 10-30 % lost scans make adrift_ refuse 17-36 scans, and it always recovers. Scan pause / span in the recordings is 0.995-1.010 (limit 1.5).",
+     "Rule 1 through the real FrontEnd (exp20_front_delivery.py, run.bag 0-25 s): IMU up to 70 ms later than the scans and bursts up to 100 ms: 233 of 242 scans used, as without disturbance. From 80 ms later on only 4 of 242 are used and the odometry restarts every 2 s; bursts of 120-200 ms leave a third to a half. Exactly the same numbers with 99f93ec, so this limit (30 ms waiting + 50 ms holding) is not from the merge.",
+     "Rule 1, holes on recordings of a real G1 (exp2): 1.0 and 1.5 s 0 of 474 not recovered; spin.bag 0 of 72.",
+     "Rule 2 (exp15): on normal data the pose at now and 80 ms ahead is identical with 99f93ec. After holes of 60-800 ms (exp9) tilt, position and speed are much better than before (200 ms: tilt error max 0.22 instead of 0.44 rad, position p95 0.09 instead of 0.34 m). Only the heading of a turning robot lags by (hole - 50 ms) x rate until the next scan, and the gate is in HOLD by then.",
+     "Rule 3 (exp3, exp5): drift of 0, 50, 150 and 300 ppm in both directions: no stamp goes back, error close to the shortest transport. 10 h at 30 Hz and 2 h at 200 Hz: hull at most 25 points, error at most 0.19 ms, 4-8 microseconds per update, no reset.",
+     "Rule 3 (exp4): a 30 Hz camera clock set back by 0.1/0.13 s is followed after 40 s (never before the merge), 0.3 s and more after 5 samples; pauses of 5, 40 and 100 s behave as before. No stamp of HostClock went back in these runs; the bare estimator does it twice when the delay of a camera grows by 100 ms for a whole window, which only drops waiting images.",
+     "Rule 4: the new rule keeps the same winner and only adds rivals, so it cannot accept what the old one refused. My replay gives the numbers of the commit (398/0/82 -> 378/0/102; changed set 258/6/216 -> 230/1/249, one place differs from the commit).",
+     "Rule 4, cost (exp14, loaded machine): 0.5 s for one building, 1.3 s p50 / 2.0 s max for nine buildings (144 keyframes, 125 x 112 m), one check 42 ms p50, in a thread of its own.",
+     "backend.add_scan without moving points: the index refers to the LiDAR points only (local_map.cpp:336); depth points are not mixed in.",
+     "Rule 5, takeover: in the simulation the robot stands during it. With a person who really drives it (2.4 m in 5 s, 7.9 m in 20 s) the system also goes on after arming and arrives, map error 0.2 and 1.3 cm (exp19_takeover_drives.py, simulation).",
+     "Rule 5, by reading and from the authors' log explore2.jsonl: lidar_loss, lidar_thin, imu_loss, state_loss, legs_stuck, plan_loss, control_restart, lost_map, map_restart, model_loss, detector_loss, takeover and estop do what they say within the cases of the matrix; the robot walks when each fault begins and goes on walking where it must not be stopped.",
+     "Refused scans (adrift_ or distorted) reach neither the local map nor the mapping process (front.py on_scan returns before both)."
+    ],
+    "not_checked": [
+     "Real DDS traffic, the multi-process runtime under load, and timing on an Orin NX: everything ran in one process on this machine.",
+     "The fixes for the clock, the adapter case, the zero commands and depth_loss are proposals and not patches; the tilt filter was only evaluated offline on the four recordings. The patches f5_fix.patch and f6_fix.patch were tested on the data and tests named in the findings, not with the whole test suite or the closed-loop simulation.",
+     "slow_perception only delays the scans and loses none, while a computer that really takes 0.3 s longer would use about every fourth scan. Seen by reading; whether the result of the case would differ was not tried.",
+     "camera_clock with small steps back (below 0.5 s, e.g. -0.3 s at a low frame rate) is not in the matrix and was not run in the closed loop; the docstring of clock.py describes the behaviour.",
+     "Combinations of faults: people stand still in the rendered scene during lidar_loss, and remote and emergency stop still arrive during state_loss. Neither matters for the cases in the matrix.",
+     "Moved furniture and the robot's own body against a stored map: covered only by the changed set of the benchmark (people and a closed door), not by an experiment of its own.",
+     "The camera monitor, the calibration and the navigation changes of the merge (areas of the other reviewers), and anything committed after f74d335."
+    ]
+   }
+  },
+  {
+   "key": "cam",
+   "result": {
+    "findings": [
+     {
+      "title": "In a blank corridor the camera monitor raises a false alarm for an exact calibration, and with \"adopt\" replaces it by a wrong one",
+      "file": "realtime/runtime/camera_monitor.py",
+      "line": 110,
+      "severity": "wrong_result",
+      "what_happens": "on_scan rejects a packet only when p.trusted is false. That flag stays true until the position sigma has grown by 0.8 m within 5 s; p.sigma itself is never looked at. Where LiDAR does not see the motion along the way, the odometry leans on leg speed and IMU. Its error along the corridor then goes into the keyframe pairs, and the tracker explains it with a rotated camera. In simulation (scene corridor, EXACT camera calibration, unchanged FrontEnd and CameraMonitor) the estimate settles 0.35 to 0.74 deg off (medians) while its reported sigma is only 0.14 to 0.36 deg. The default mode \"watch\" then tells the operator that the mounting or clock differs. With --camera-monitor adopt the correct calibration was replaced by one that is 0.76 deg wrong at the next halt. A calibration that is 0.8 deg wrong was replaced by another one about 0.76 deg wrong. Counts for the exact calibration: false alarm in 4 of 7 runs. Wrong adoption in 2 of the 3 runs with leg speed scaled by 0.91 and in 0 of the 4 runs with ideal legs. 0.76 deg shifts colours by about 7 cm at 5 m, and a wrong file is written when --camera is a file.",
+      "reproduction": "/tmp/claude-0/s/952302915169/scratchpad/review2/cam/corridor_adopt.py ; run: bash /tmp/claude-0/s/952302915169/scratchpad/wt_run.sh /home/user/wt/r_cam /tmp/claude-0/s/952302915169/scratchpad/review2/cam/corridor_adopt.py 0 --seconds 110 --legs 0.91 (about 2.5 min; seed 4 gives the same, seed 1 without --legs gives the false alarm only; outputs saved in corr2.txt beside it). --legs 0.91 scales the simulated leg speed to the median that BENCHMARKS.md line 50 gives for a real G1; I did not measure that ratio myself.",
+      "output": "[as it is, calibration right] 36.8: camera 0 (forward): mounting or clock differ from the calibration in use by 0.7 deg, 0.1 cm, -2 ms\n[as it is, calibration right] 79.2: camera 0 (forward): calibration changed by 0.76 deg, 0.4 cm, -1.5 ms\nscene corridor, seed 0, leg speed ratio 0.91, 110.0 s, 37.56 m, odometry 51.09 cm rms; sigma of the odometry grows from 0.190 to 1.657 m, untrusted scans 62 of 1044\nas it is, calibration right: estimate off by 0.7 deg (median), 0.84 (max) after settling; adopted ['0.76 deg, 0.4 cm, -1.5 ms']; in use at the end: off by 0.76 deg, 0.4 cm, -1.5 ms; state converged\nas it is, 0.8 deg wrong: adopted ['0.73 deg, 0.4 cm, -1.7 ms']; in use at the end: off by 0.77 deg\nfixed, calibration right (seeds 2, 3, 4): adopted []; in use at the end: off by 0.00 deg; state collecting",
+      "likelihood": "Low in ordinary buildings, high in truly blank corridors, tunnels or halls beyond LiDAR range. On the public recordings of a real G1 (HR2-KILO run, short_corridor, 218 s of long_corridor, about 236 m) the position sigma never grew by more than 0.84 cm within 2.3 s, so this did not occur there. The false alarm needs only the default mode; the wrong adoption needs the optional \"adopt\" and a halt.",
+      "smallest_fix": "In CameraMonitor.on_scan treat a packet like an untrusted one when p.sigma**2 has grown by more than (2 cm)**2 within the scans that are kept (about 2.3 s). Tried as class Fixed in the same script: no alarm and no adoption in the corridor (the monitor stays in \"collecting\"), and identical behaviour in the office (0.8 deg wrong is still adopted as 0.76 deg, 0.06 deg left, 167 keyframes with and without the fix). On the real G1 recordings the threshold would never have triggered."
+     },
+     {
+      "title": "An adopted calibration is forgotten when the supervisor restarts the mapping process, and at the next start, without a word",
+      "file": "realtime/runtime/app.py",
+      "line": 231,
+      "severity": "wrong_result",
+      "what_happens": "With --camera-monitor adopt the new calibration lives only in the memory of the mapping process and in the file cam_<date>.toml. Revival.__call__ restarts the process with its original arguments (--camera cam.toml plus --resume autosave). The map is resumed, but new images are again painted with the calibration that the monitor had already found to be wrong. The estimate has to settle again, then 30 s of \"moved\" and a halt are needed. In the run below the old calibration was still in use 90 s after the restart. The same happens at every later start with the same command line. The message of _adopt (camera_monitor.py:292) only says \"written to FILE\", not that the file is not used unless it is passed with --camera. The written file itself is valid and readable.",
+      "reproduction": "/tmp/claude-0/s/952302915169/scratchpad/review2/cam/adopt_live.py ; run: DURATION=170 bash /tmp/claude-0/s/952302915169/scratchpad/wt_run.sh /home/user/wt/r_cam /tmp/claude-0/s/952302915169/scratchpad/review2/cam/adopt_live.py /tmp/claude-0/s/952302915169/scratchpad/review2/cam/live adopt (3 min; real processes with the simulated robot, lens 0.69 deg and 12 ms away from the camera file, mapping killed once after the adoption; output saved in live.txt beside it)",
+      "output": "camera 0 (forward): calibration changed by 0.73 deg, 0.0 cm, +12.0 ms, written to .../live/cam_20261224_082232.toml\n(status before the kill: deviation 0.02 deg, 0.1 ms, adopted=1)\n[78.28] mapping process killed\n[78.82] mapping restarted\n[128.31] converged finding=moved deviation=0.75 deg 10.9 ms adopted=0\ncamera 0 (forward): mounting or clock differ from the calibration in use by 0.8 deg, 0.5 cm, +11 ms\n[172.16] converged finding=moved warning=True deviation=0.74 deg 11.4 ms adopted=0",
+      "likelihood": "Needs the optional mode \"adopt\". A crash of the mapping process in the same run is rare; the silent return to the old file at the next start happens every time after an adoption.",
+      "smallest_fix": "Let Revival replace each --camera X.toml by the newest readable X_<date>.toml written since this run began (or carry the calibration in use in the autosave). Extend the message with: used until the program ends, pass this file with --camera to keep it."
+     },
+     {
+      "title": "The robot's own hands or arms in the picture raise the false alarm \"the images do not fit the LiDAR points at all\"",
+      "file": "realtime/calibration/online.py",
+      "line": 262,
+      "severity": "minor",
+      "what_happens": "CameraTracker.lost compares the median of PairSums.mismatch, one robust spread over the whole picture, with 0.85. The robot's own hands or fore-arms cover points that LiDAR measured behind them and add strong edges, so the value passes the limit although the calibration is exact. In the default mode the operator is told of a \"large knock, clock step or dirty lens\". While \"lost\" lasts, the monitor cannot adopt a correction; with larger covered areas it stays in this state for most of the walk. The estimate itself stays right on the real pictures (0.09 to 0.18 deg), and nothing wrong was ever adopted.",
+      "reproduction": "/tmp/claude-0/s/952302915169/scratchpad/review2/cam/real_hands.py ; run: bash /tmp/claude-0/s/952302915169/scratchpad/wt_run.sh /home/user/wt/r_cam /tmp/claude-0/s/952302915169/scratchpad/review2/cam/real_hands.py /home/user/data/grandtour/2024-11-11-16-14-23 hdr_front 150 100 (3 min; public GrandTour recording with real pictures and MID-360 scans and the dataset calibration, only the dark hands are painted in; output saved in real_hands.txt). Same in simulation: arm.py 3 --camera factory --only \"hands 8 %\" and arm.py 3 --only \"grey arms 15 %\" (next5.txt, next3.txt).",
+      "output": "[arms 15 %] 29.9: camera 0 (hdr_front): the images do not fit the LiDAR points at all (large knock, clock step or dirty lens)\n[hands 8 % swinging] 74.2: camera 0 (hdr_front): the images do not fit the LiDAR points at all (large knock, clock step or dirty lens)\nclean: median mismatch p5/p50/p95 [0.42 0.59 0.7] (limit 0.85); reported as lost during 0 % of the keyframes\nhands 4 % swinging: lost during 0 %\nhands 8 % swinging: estimate off by 0.09 deg; lost during 13 % of the keyframes\narms 15 %: estimate off by 0.18 deg; median mismatch p5/p50/p95 [0.48 0.77 0.95]; lost during 77 % of the keyframes",
+      "likelihood": "Plausible whenever a G1 walks while it carries something in view of the camera, or when a head camera that looks down sees the swinging hands. Not verified with pictures of a real G1. 4 % of the picture was harmless on the real pictures but raised one alarm in the simulation; a low-contrast box over the lower quarter of the picture was harmless.",
+      "smallest_fix": "Give a camera an optional mask of the pixels that show the robot itself and leave out pairs whose points fall on it in either view (4 lines in pairs.py, tried in own_body_mask.patch beside the script). Same recording with the mask: 0 % lost for hands 8 % and arms 15 %, estimate off by 0.07 deg, and a camera that is 0.8 deg off is still reported at 30 s. A median over 12 tiles of the picture was tried and is not enough. Without a mask, at least name this possibility in the message."
+     }
+    ],
+    "checked_and_fine": [
+     "Real program, wall clock, simulated robot (app run --sim office): the plain run, adopt with autosave, save, depth and detector and three injected kills, --map with autosave and a kill, and a stopped mapping process all recovered. Maps were resumed and recognised, waiting_maps was 0, localisation in the old map was off by 0.7 cm, there were no collisions, app status answered with a small reply and /dev/shm was clean afterwards.",
+     "Interpreter lock, packets of 20000 points at 10 Hz on the shared 4-core x86 machine: scan_to_map p99 85.6 ms without and 89.8 ms with the monitor for 1280x720 at 15 Hz, 82.7 and 90.3 ms for 1920x1080 at 30 Hz. The longest wait of the mapping loop was 39 ms (1280x720). The monitor costs 0.12 to 0.15 of one x86 core and no scan was lost.",
+     "Threads (by reading, plus the runs): PoseHistory is replaced atomically, images and packets are private copies, status() copies its containers, no lock is held while working or printing, restart() and _adopt are guarded by the identity of the camera entry, new_session, join and resume keep the same monitor, close() joins within 2 s and the thread is a daemon.",
+     "Public GrandTour recording (ANYmal, MID-360, real cameras, 335 s): the dataset calibration of hdr_front and alphasense_front_center raises no alarm. Errors of 0.7 deg, of 12 ms, and of 2 deg with 5 cm and 50 ms are reported after 34 to 43 s and adopted at the first long halt, with 0.12 to 0.14 deg and 1.1 to 2.4 ms left.",
+     "Simulation, 110 s each: hall with walking people, office with the factory camera that looks at the floor, office with a rolling shutter of 30 ms that the camera file does not know. No false alarm (at most 0.04 deg and 1.1 ms off), and in the first two a 0.8 deg error was adopted correctly.",
+     "Two cameras in one mapping process (simulation): only the knocked one is reported and corrected (0.80 deg, +9.6 ms, 0.04 deg left), the other one stays untouched.",
+     "Black or dark pictures are reported as not fitting. A lens covered by an even grey surface raises no alarm. In none of these cases was a wrong calibration adopted.",
+     "Closed loop with overlapping faults (LiDAR loss, map_restart three times, lost_map, control_restart at the same time as a map restart, camera loss, camera clock step) with stored maps, depth camera and adopt: 38 m walked, four goals reached, old maps recognised three times, map error 0.4 cm, no collision. The 170 s ended 2.7 m before the last goal because of the pauses.",
+     "Hand-made merge: every line that the three branches added is in the merged version except lines that were rewritten on purpose, and no removed line came back. Order in Mapping.close, load(own=True), --resume taking precedence over --map, home frame and join were read and are consistent.",
+     "Search and detector: a search goes on after the mapping process has been killed, and the detector process ends and removes its shared memory. That a restart of the control process cancels the search is by design (the operator has to ask again).",
+     "The file written by adopt is readable at the next start (parsed, equal to the true lens within the estimate, [source] section kept).",
+     "Consumers after a change in the middle of a run (by reading): the colour map, the semantic view and waiting images take the camera model per image, the recorder stores raw pictures, and the depth camera keeps its own pose and is levelled by NearField."
+    ],
+    "not_checked": [
+     "Timing and CPU load on an Orin NX; all numbers are from a shared x86 machine that was overloaded during most runs.",
+     "A real G1, its real camera, and pictures in which its own hands are visible.",
+     "Playback of a recording in which the robot really walks, with an adoption during the playback: recording and playback ran through, but on the overloaded machine the robot hardly moved, so there was nothing to calibrate.",
+     "Scenes without any texture on walls and floor.",
+     "The corridor finding with the unchanged command line of closed_loop: the one run (seed 1, ideal legs) stayed below the limit with 0.37 deg. The proof uses a script around the unchanged classes.",
+     "Forward jumps of a camera clock by seconds make the monitor blind for that time; I found no real driver path that produces them, so this is not reported.",
+     "Viewer in a browser together with an adoption; only the start of the viewer was seen."
+    ]
+   }
+  }
+ ]
+}

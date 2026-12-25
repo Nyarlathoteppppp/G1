@@ -1,0 +1,4 @@
+[[robot]]
+name = "mock"
+hostname = "vm"
+mode_machine = 5

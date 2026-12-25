@@ -1,0 +1,14 @@
+ninja: Entering directory `build'
+[0/2] Re-checking globbed directories...
+[1/12] Building CXX object CMakeFiles/_core.dir/src/bind_color_map.cpp.o
+[2/12] Building CXX object CMakeFiles/_core.dir/src/bind_local_map.cpp.o
+[3/12] Building CXX object CMakeFiles/_core.dir/src/bind_planner.cpp.o
+[4/12] Building CXX object CMakeFiles/_core.dir/src/bind_pose_graph.cpp.o
+[5/12] Building CXX object CMakeFiles/_core.dir/src/bind_scene.cpp.o
+[6/12] Building CXX object CMakeFiles/_core.dir/src/bindings.cpp.o
+[7/12] Building CXX object CMakeFiles/_core.dir/src/color_map.cpp.o
+[8/12] Building CXX object CMakeFiles/_core.dir/src/lio.cpp.o
+[9/12] Building CXX object CMakeFiles/_core.dir/src/local_map.cpp.o
+[10/12] Building CXX object CMakeFiles/_core.dir/src/planner.cpp.o
+[11/12] Building CXX object CMakeFiles/_core.dir/src/pose_graph.cpp.o
+[12/12] Linking CXX shared module _core.cpython-312-x86_64-linux-gnu.so

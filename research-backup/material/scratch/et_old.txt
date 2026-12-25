@@ -1,0 +1,6 @@
+hpad/snap/s1 {} visible 1449 found 0.963 false tracks/scan 0.023 false dynamic points 0.007 ms 0.05/0.16
+  age<0.5  n   24 along -0.078±0.033 across -0.002±0.036 | pos err p50 0.085 p95 0.138 | vel err p50 0.77 p95 1.99 | claimed sigma_v 0.61 | radius 0.20
+  0.5-1.0  n   22 along -0.135±0.059 across +0.024±0.054 | pos err p50 0.120 p95 0.295 | vel err p50 0.07 p95 0.87 | claimed sigma_v 0.62 | radius 0.21
+  1-2      n   65 along -0.114±0.025 across -0.004±0.015 | pos err p50 0.114 p95 0.156 | vel err p50 0.05 p95 0.27 | claimed sigma_v 0.61 | radius 0.20
+  >2       n 1285 along -0.117±0.038 across -0.001±0.032 | pos err p50 0.116 p95 0.167 | vel err p50 0.07 p95 0.42 | claimed sigma_v 0.61 | radius 0.20
+  time until velocity is right within 0.4 m/s: n 8 p50 0.30 p95 1.39 max 1.60

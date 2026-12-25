@@ -1,0 +1,8 @@
+.............................................                            [100%]
+============================= slowest 5 durations ==============================
+16.44s setup    realtime/tests/test_path_model.py::test_it_is_asked_with_pose_and_route_of_the_moment_of_the_picture
+2.58s call     realtime/tests/test_remote_model.py::test_a_link_that_falls_silent_costs_one_answer_and_no_model
+2.52s call     realtime/tests/test_path_model.py::test_only_the_simulation_follows_a_model_without_being_asked
+2.36s call     realtime/tests/test_remote_model.py::test_the_detector_can_be_on_another_machine_and_forgets_a_picture_that_is_lost
+2.01s call     realtime/tests/test_remote_model.py::test_closing_does_not_wait_for_a_name_server
+45 passed in 47.27s

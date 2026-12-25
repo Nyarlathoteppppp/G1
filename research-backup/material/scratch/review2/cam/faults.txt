@@ -1,0 +1,23 @@
+camera 0 (forward): mounting or clock differ from the calibration in use by 1.0 deg, 1.7 cm, -12 ms
+camera 0 (forward): the images do not fit the LiDAR points at all (large knock, clock step or dirty lens)
+camera 0 (forward): the images do not fit the LiDAR points at all (large knock, clock step or dirty lens)
+{"cameras": {"0": {"name": "forward", "state": "tracking", "deviation": {"deg": 0.9, "cm": 3.0, "ms": -0.0}, "sigma": {"deg": 0.11, "cm": 1.0, "ms": 2.1}, "finding": "moved", "for_s": 4.8, "warning": false, "reasons": [], "age_s": 1.4, "changes_s_ago": [35.0], "keyframes": 76, "replaced": 0, "cpu_s": 3.9, "adopted": [], "problem": null}}, "scene": "office", "seed": 7, "success": false, "mode": "goto", "safety": "active", "time_s": 170.0, "path_m": 38.3, "goal_distance_m": 2.694, "collisions": [], "fallen": false, "min_clearance_m": 0.273, "min_pedestrian_gap_m": null, "mean_speed": 0.229, "observation_age_ms_p50_p95": [190, 190], "odometry": {"rmse_cm": 0.48, "sigma_final_cm": 0.3, "max_cm": 1.91, "final_cm": 0.49, "rot_rmse_deg": 0.124, "disputed_scans": 29, "conflict_scans": 0}, "map_error_cm": 0.4, "core": {"scans": 480, "keyframes": 43, "color_voxels": 256535, "colored": 159701, "mode": "goto", "safety": "active", "blind_directions": 0, "drift_sigma": 0.002, "goal_sigma": 0.024, "near_field": {"state": "aligned", "tilt_deg": 1.04, "lift_mm": 7.7, "compared": 1084, "rms_mm": 3.9}, "map_mb": 32.15}, "timeline": [[5.71, "goto"], [53.61, "arrived"], [61.61, "goto"], [61.71, "idle"], [62.71, "goto"], [112.01, "arrived"], [115.21, "goto"], [137.61, "arrived"], [140.81, "goto"]], "safety_events": [[6.16, "init -> ready"], [6.18, "armed"], [6.18, "ready -> active"], [22.22, "active -> hold (lidar_timeout)"], [23.74, "hold -> active"], [55.0, "control half started anew"], [62.06, "init -> ready"], [62.66, "armed"], [62.66, "ready -> active"]], "wall_s": 390.8}
+stage                           n      p50      p95      p99      max  ms
+lio                          1676     2.12     6.32     7.03    14.90
+safety                       8436     1.83     6.09     7.77    18.38
+near_field                   1567     1.13     4.65     5.32     9.22
+local_map                    1567    19.80    37.50    44.26    76.20
+map_insert                   1520     4.06     8.85    13.13    27.17
+global_plan                   758     0.02    30.18    39.85    47.17
+camera_monitor                242    56.20   112.20   158.54   997.75
+local_plan                   1577     6.42    13.41    17.29    88.62
+color_fusion                  304     5.71    11.06    14.01    20.84
+loop_detect                    43     0.01    21.09    36.85    47.74
+recognise                       2   340.70   406.70   412.56   414.03
+join                            1    46.90    46.90    46.90    46.90
+loop_optimize                  14     1.28     3.22     5.24     5.75
+image_dropped                   5
+image_without_pose              3
+odometry_disputed              29
+recognised                      3
+finished

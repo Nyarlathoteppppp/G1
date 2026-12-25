@@ -1,0 +1,133 @@
+{
+ "status": {
+  "index": 353,
+  "mode": "arrived",
+  "safety": "hold",
+  "reasons": [
+   "robot_state_lost",
+   "lidar_timeout",
+   "imu_timeout"
+  ],
+  "drift_sigma": 0.001,
+  "goal_sigma": 0.001,
+  "near_field": {
+   "state": "aligned",
+   "tilt_deg": 1.54,
+   "lift_mm": 1.5,
+   "compared": 352,
+   "rms_mm": 3.7
+  },
+  "fsm_id": 500,
+  "adapter": null,
+  "events": [
+   [
+    1163.928,
+    "init -> ready"
+   ],
+   [
+    1166.424,
+    "armed"
+   ],
+   [
+    1166.424,
+    "ready -> active"
+   ],
+   [
+    1174.545,
+    "active -> hold (lidar_timeout)"
+   ],
+   [
+    1175.065,
+    "hold -> active"
+   ],
+   [
+    1196.846,
+    "active -> hold (lidar_timeout)"
+   ],
+   [
+    1197.485,
+    "hold -> active"
+   ],
+   [
+    1198.344,
+    "active -> hold (lidar_timeout)"
+   ]
+  ],
+  "lost": {
+   "scan": 0
+  }
+ },
+ "stages_ms": {
+  "guard_jitter": {
+   "n": 2059,
+   "p50": 0.139,
+   "p95": 3.689,
+   "p99": 4.915,
+   "max": 15.777
+  },
+  "safety": {
+   "n": 2059,
+   "p50": 1.326,
+   "p95": 4.126,
+   "p99": 7.918,
+   "max": 17.356
+  },
+  "scan_transport": {
+   "n": 409,
+   "p50": 29.889,
+   "p95": 75.91,
+   "p99": 120.047,
+   "max": 161.011
+  },
+  "wait_for_imu": {
+   "n": 409,
+   "p50": 0.021,
+   "p95": 0.03,
+   "p99": 0.061,
+   "max": 0.697
+  },
+  "lio": {
+   "n": 409,
+   "p50": 2.406,
+   "p95": 8.803,
+   "p99": 13.469,
+   "max": 26.925
+  },
+  "scan_to_local_map": {
+   "n": 409,
+   "p50": 63.944,
+   "p95": 162.766,
+   "p99": 228.876,
+   "max": 321.213
+  },
+  "near_field": {
+   "n": 353,
+   "p50": 1.136,
+   "p95": 7.568,
+   "p99": 13.251,
+   "max": 22.233
+  },
+  "local_map": {
+   "n": 353,
+   "p50": 26.528,
+   "p95": 59.243,
+   "p99": 108.749,
+   "max": 131.869
+  },
+  "local_plan": {
+   "n": 461,
+   "p50": 5.115,
+   "p95": 18.948,
+   "p99": 33.433,
+   "max": 48.681
+  },
+  "observation_age": {
+   "n": 1538,
+   "p50": 129.788,
+   "p95": 191.852,
+   "p99": 256.171,
+   "max": 291.049
+  }
+ },
+ "events": {}
+}

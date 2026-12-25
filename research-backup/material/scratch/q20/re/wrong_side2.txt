@@ -1,0 +1,6 @@
+
+thing 0.05 m in front of the upper face (y = 2.06), robot at [-0.25  0.02]: approaching, standing place [-0.9   2.69] -> right side
+thing 0.09 m in front of the upper face (y = 2.06), robot at [-0.25  0.02]: approaching, standing place [-0.9   2.73] -> right side
+thing 0.14 m in front of the upper face (y = 2.06), robot at [-0.25  0.02]: approaching, standing place [-0.9   2.78] -> right side
+.
+1 passed in 30.91s

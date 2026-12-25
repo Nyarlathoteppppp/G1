@@ -1,0 +1,9 @@
+{"scene": "conflict", "seed": 5000, "meetings": [0.275, 0.285, 0.599, 0.761, 0.813, 0.705, 0.636, 0.627, 0.168, 2.615], "mode": "arrived", "time_s": 81.9, "path_m": 27.52, "contacts": [], "gap_m": 0.168, "events": []}
+{"scene": "conflict", "seed": 5001, "meetings": [0.518, 0.458, 0.531, 0.8, 0.563, 0.319, 0.573, 0.309], "mode": "arrived", "time_s": 71.2, "path_m": 25.44, "contacts": [], "gap_m": 0.309, "events": []}
+{"scene": "conflict", "seed": 5002, "meetings": [0.574, 0.624, 0.384, 0.009, 0.544, 0.632, 0.681, 0.707], "mode": "arrived", "time_s": 68.6, "path_m": 24.27, "contacts": [], "gap_m": 0.009, "events": []}
+{"scene": "conflict", "seed": 5003, "meetings": [0.554, 0.268, 0.581, 0.604, 0.587, 0.394, 0.461, 0.639, 3.031], "mode": "arrived", "time_s": 72.2, "path_m": 23.54, "contacts": [], "gap_m": 0.268, "events": []}
+{"scene": "conflict", "seed": 5004, "meetings": [0.623, 0.201, 0.425, 0.657, 0.346, 0.372, 0.291, 0.512, 0.458, 0.76], "mode": "arrived", "time_s": 86.1, "path_m": 28.27, "contacts": [], "gap_m": 0.201, "events": []}
+{"scene": "conflict", "seed": 5005, "meetings": [0.6, 0.338, 0.285, 0.629, 0.607, 0.747, 0.732, 0.599, 0.469, 0.711, 1.899], "mode": "goto", "time_s": 90.0, "path_m": 33.46, "contacts": [], "gap_m": 0.285, "events": []}
+{"scene": "conflict", "seed": 5006, "meetings": [0.345, 0.643, 0.378, 0.447, 0.376, 0.604, 1.389, 0.603, 0.381], "mode": "arrived", "time_s": 79.9, "path_m": 26.22, "contacts": [], "gap_m": 0.345, "events": []}
+{"scene": "conflict", "seed": 5007, "meetings": [0.477, 0.637, 0.689, 0.299, 0.644, 0.309, 0.677, 0.586, 0.255, 2.27], "mode": "arrived", "time_s": 80.6, "path_m": 25.88, "contacts": [], "gap_m": 0.255, "events": []}
+{"scene": "conflict", "seed": 5008, "meetings": [0.625, 0.455, 0.328, 0.662, 0.469, 0.524, 0.618], "mode": "arrived", "time_s": 63.4, "path_m": 24.99, "contacts": [], "gap_m": 0.328, "events": []}

@@ -1,0 +1,18 @@
+viewer: http://127.0.0.1:8799/
+[  25.02] injected kill into mapping
+[  25.38] mapping ended with code -9
+[  25.89] mapping restarted
+viewer: http://127.0.0.1:8799/
+[  60.05] injected kill into control
+[  60.13] control ended with code -9
+[  60.64] control restarted
+{"scene": "office", "success": false, "mode": "failed", "time_s": 66.3, "search": {"phrase": "extinguisher", "state": "cancelled", "candidate": null, "score": null, "ruled_out": 0, "things": 0, "log": [[3.33, "exploring"], [3.95, "looking at 6.3 m of surface from (2.73, -0.32), 0.93 m/s, 39% seen"], [20.16, "cancelled"]]}, "goal_distance_m": 10.47, "collisions": [], "fallen": false, "min_clearance_m": 0.724, "min_pedestrian_gap_m": null, "odometry_rmse_cm": 0.63, "odometry_max_cm": 0.92, "control_sessions": 2, "events": [[0.01, "idle / init lidar_timeout,imu_timeout,controller_not_walking,robot_state_lost,localisation"], [6.47, "asked for extinguisher"], [9.33, "armed by the operator"], [9.33, "idle / active"], [10.03, "explore / active"], [10.59, "goto / active"], [12.51, "goto / hold"], [13.16, "goto / active"], [13.5, "goto / hold lidar_timeout"], [14.05, "goto / active"], [17.23, "goto / hold lidar_timeout final turn"], [31.4, "goto / active  mapping process is silent"], [31.79, "idle / active"], [35.1, "explore / active"], [35.57, "goto / active"], [38.53, "goto / hold"], [40.45, "goto / active"], [44.09, "goto / hold  final turn"], [44.66, "goto / active  final turn"], [45.68, "goto / hold  final turn"], [47.45, "goto / active  final turn"], [48.02, "goto / hold  final turn"], [49.03, "goto / active  final turn"], [49.12, "goto / hold lidar_timeout final turn"], [52.85, "goto / latched lidar_timeout,imu_timeout,robot_state_lost"], [58.65, "idle / init lidar_timeout,imu_timeout,localisation,robot_state_lost"]]}
+stage                           n      p50      p95      p99      max  ms
+sim_lag                      3135    28.96  3043.09  4154.69  4643.19
+sim_scan_delay                552   147.70  3222.63  4452.20  4805.81
+command_transport             788    14.57    18.65    20.10    33.76
+sim_dropped_depth              21
+sim_dropped_scan               73
+sim_dropped_image               2
+[  71.10] robot ended with code 0
+finished

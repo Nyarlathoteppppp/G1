@@ -1,0 +1,51 @@
+{
+ "status": {
+  "scans": 445,
+  "keyframes": 12,
+  "voxels": 187487,
+  "colored": 0,
+  "map_mb": 21.0,
+  "localised": true,
+  "position": [
+   11.028,
+   2.478,
+   -0.669
+  ],
+  "mode": "arrived",
+  "safety": "hold",
+  "route": 10,
+  "lost_scans": 0,
+  "backlog": 0
+ },
+ "stages_ms": {
+  "map_insert": {
+   "n": 445,
+   "p50": 4.598,
+   "p95": 7.459,
+   "p99": 13.884,
+   "max": 18.504
+  },
+  "scan_to_map": {
+   "n": 445,
+   "p50": 60.232,
+   "p95": 76.795,
+   "p99": 81.718,
+   "max": 101.618
+  },
+  "global_plan": {
+   "n": 372,
+   "p50": 0.045,
+   "p95": 23.358,
+   "p99": 26.624,
+   "max": 32.109
+  },
+  "loop_detect": {
+   "n": 12,
+   "p50": 0.008,
+   "p95": 0.046,
+   "p99": 0.068,
+   "max": 0.073
+  }
+ },
+ "events": {}
+}

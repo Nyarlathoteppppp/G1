@@ -1,0 +1,4 @@
+ninja: Entering directory `/home/user/build/wt_merge'
+[0/2] Re-checking globbed directories...
+[1/2] Building CXX object CMakeFiles/_core.dir/src/lio.cpp.o
+[2/2] Linking CXX shared module _core.cpython-312-x86_64-linux-gnu.so

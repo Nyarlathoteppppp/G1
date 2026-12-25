@@ -1,0 +1,5 @@
+{"scene": "conflict", "seed": 4100, "meetings": [0.441, 0.54, 0.408, 0.153, 0.456, 0.607, 0.459], "mode": "arrived", "time_s": 62.4, "path_m": 23.61, "contacts": [], "gap_m": 0.153, "events": []}
+{"scene": "conflict", "seed": 4101, "meetings": [0.454, 0.632, 0.511, 0.505, 0.556, 0.374, 0.555], "mode": "arrived", "time_s": 61.7, "path_m": 22.11, "contacts": [], "gap_m": 0.374, "events": []}
+{"scene": "conflict", "seed": 4102, "meetings": [0.427, 0.41, 0.274, 0.379, 0.473, 0.612, 0.53, 0.635], "mode": "arrived", "time_s": 71.4, "path_m": 26.78, "contacts": [], "gap_m": 0.274, "events": []}
+{"scene": "conflict", "seed": 4103, "meetings": [0.39, 0.521, 0.624, 0.378, 0.323, 0.511, 1.998], "mode": "arrived", "time_s": 57.3, "path_m": 21.99, "contacts": [], "gap_m": 0.323, "events": []}
+{"scene": "conflict", "seed": 4104, "meetings": [0.544, 0.527, 0.358, 0.401, 0.421, 0.545, 0.411, 0.543], "mode": "arrived", "time_s": 71.5, "path_m": 23.44, "contacts": [], "gap_m": 0.358, "events": []}

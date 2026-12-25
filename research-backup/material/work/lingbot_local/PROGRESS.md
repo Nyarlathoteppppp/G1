@@ -1,0 +1,27 @@
+# lingbot_local 进度
+- 权重: work/lingbot_local/weights (HF robbyant/lingbot-navi 分段下载, 667MB 视觉塔 BF16 + 34.3MB 头)；下载脚本 tools/dl_hf.py
+- venv: /home/user/venvs/lingbot_local (torch 2.9.1+cpu, transformers 5.9.0, onnxruntime 1.32)
+- 技术报告文本: report.txt；检查点元数据: meta.json
+- 正在做: lingbot_local.py
+- 已写: realtime/vision/{lingbot_local,worker,export_onnx}.py, realtime/tests/test_lingbot_local.py (rt venv: 16 passed 1 skipped, 5 s)
+- 一致性: tools/parity.py（后台跑过一次）。下一步: benchmarks/lingbot_local.py (latency / grandtour / sim 子命令), 笔记
+- 机器负载高(>10), 计时同时记录 CPU 时间
+- parity (14 步真实图, BF16, 640x480): 像素张量差 0；轨迹最大 3.03 mm、动作概率 1.2e-6、到达 2.9e-7；动作全同；图像选择/帧龄全同。正在查 3 mm 来源（BF16 舍入 vs 逻辑）
+- ONNX FP32 导出成功 onnx/，对 torch BF16：特征相对 RMS 5.6%，轨迹 max 7.5 mm rms 3.5 mm，动作一致
+- INT8 量化进程因内存不足被杀，需在空闲时重跑 tools/q.py
+- openloop 后台: openloop.log/openloop.npz, 特征缓存 feat/
+- 3 mm 来源已查明: BF16 下 patch embedding 用矩阵乘代替 Conv3d, 末位舍入不同 -> 特征变 3% -> 路点变 3-7 mm。改用原卷积后 parity2.log 8 步(1-4 图)最大 9.8e-7 m；FP32 下两种写法差 0.0007 mm
+- sim_shadow 后台跑: sim_shadow.log/npz ；待办: sim apply, 延迟表(latency 子命令, 各后端), int8, fp16 导出, 笔记
+- openloop 特征已缓存(feat/, OV bf16)，结果 openloop.log；sim shadow 结果: 68 次预测全 forward，偏离路线均值 0.15 m；office seed0 640x480 相机：无模型基线也卡在门口(9.9,0.85)并碰墙(sim_none.log)
+- tools/queue.sh 正在串行跑延迟表 -> latency.jsonl
+- 笔记骨架已写 docs/realtime/notes/lingbot-local-bridge.md，带 @@占位@@ 待填(CONCLUSIONS FOV PARITY LATENCY ONNX OPENLOOP SIM OPEN)；FOV: tools/fov.py 原厂 level .186 pitched .470; forward87/15° level .693 pitched .891; 110° .900/1.0
+- openloop 完成: openloop.log/.npz, 统计 tools/stats.py（全黑图对照；真实图把轨迹拉回，路线被堵时 56% vs 76% 仍被堵, 配对 18:2）
+- tools/chain.sh 正在跑: age_scale 0.2 -> openloop_age.log，然后 queue.sh -> latency.jsonl。之后: sim --apply(不带 --shadow), wk.py 实测 worker, fp16 导出核对, 填笔记
+- 笔记已填 FOV PARITY OPENLOOP；待填 CONCLUSIONS LATENCY ONNX SIM OPEN (parts/*.md + tools/fill.py)
+- latency.jsonl(1线程, 有负载)完成 4 个后端；第二轮 tools/quiet.sh -> latency2.jsonl
+- tools/sims.sh 在跑: sim_none_{0,1}.log sim_apply_{0,1}.log sim_shadow_0.log；tools/fp16.py 待跑(FP16 溢出检查)
+- FP16(torch, 3 张真实图): 无溢出, 最大激活 4845(MLP 输出), 残差 256.8(平方会超 FP16 上限 -> LayerNorm 分解后需 FP32), 特征相对差 1.0-1.5%, 路点 5.4mm；sim_apply_0: 34.0s 到达 vs 无模型 35.1s
+- oracle.log: 0.7s 延迟 286/302 周期可用, 1.2s 只有 88/297(其余过期) => 串行推理延迟需 <= max_age/2≈0.8s；sims.sh 用代码快照 snap/ 重跑 sim2_*；latency3.jsonl 续跑
+- 18:05 机器空闲, tools/idle.sh -> latency_idle.jsonl（空载延迟，优先采用）；之后跑 tools/final.sh；sim2 三种子完成；最后 rows.py + fill.py 填笔记
+- 18:29 笔记占位符已填完；空载重测 torch:bf16 4/2、onnx:int8 4/2 -> latency_idle2.jsonl，之后重生成第5节并交付
+- 重测被其他任务打断，放弃，沿用 latency_idle.jsonl（已标注有负载）。已删 int8/fp16 onnx 与 snap（可用 export_onnx 重新生成）。只差最终交付

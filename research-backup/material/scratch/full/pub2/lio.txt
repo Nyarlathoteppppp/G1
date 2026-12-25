@@ -1,0 +1,8 @@
+...................                                                      [100%]
+============================= slowest 5 durations ==============================
+5.65s call     realtime/tests/test_lio.py::test_niches_that_no_normal_shows_still_tell_the_position
+4.54s call     realtime/tests/test_lio.py::test_the_profile_test_finds_nothing_where_there_is_nothing[hall]
+2.95s call     realtime/tests/test_lio.py::test_the_profile_test_finds_nothing_where_there_is_nothing[blank]
+2.75s call     realtime/tests/test_lio.py::test_one_person_who_walks_along_does_not_hold_the_robot_back
+2.48s call     realtime/tests/test_lio.py::test_a_group_that_walks_along_is_reported_as_a_conflict
+19 passed in 34.82s

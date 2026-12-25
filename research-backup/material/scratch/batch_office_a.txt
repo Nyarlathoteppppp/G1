@@ -1,0 +1,122 @@
+{"scene": "office", "seed": 2, "start": [5.05, -2.25, 1.968], "success": true, "mode": "arrived", "time_s": 32.8, "path_m": 8.81, "goal_distance_m": 0.258, "collisions": [], "fallen": false, "min_clearance_m": 0.338, "min_pedestrian_gap_m": null, "odometry_max_cm": 2.76, "standing_s": 4.5}
+{"scene": "office", "seed": 0, "start": [4.95, 2.45, -1.446], "success": false, "mode": "arrived", "time_s": 63.8, "path_m": 17.98, "goal_distance_m": 0.291, "collisions": [[30.163, "wall"], [31.75, "wall"], [34.115, "wall"]], "fallen": false, "min_clearance_m": 0.187, "min_pedestrian_gap_m": null, "odometry_max_cm": 3.0, "standing_s": 14.7}
+{"scene": "office", "seed": 1, "start": [5.75, 1.85, -2.884], "success": false, "mode": "goto", "time_s": 75.0, "path_m": 15.7, "goal_distance_m": 4.511, "collisions": [[26.192, "wall"], [28.567, "wall"], [29.317, "wall"], [31.707, "wall"], [35.77, "wall"], [37.343, "wall"]], "fallen": false, "min_clearance_m": 0.187, "min_pedestrian_gap_m": null, "odometry_max_cm": 1.84, "standing_s": 32.3}
+{"scene": "office", "seed": 3, "start": [10.95, -2.75, 2.593], "success": false, "mode": "goto", "time_s": 75.0, "path_m": 6.81, "goal_distance_m": 4.468, "collisions": [[22.925, "wall"], [25.325, "wall"], [27.648, "wall"], [30.955, "wall"], [32.543, "wall"], [34.938, "wall"]], "fallen": false, "min_clearance_m": 0.184, "min_pedestrian_gap_m": null, "odometry_max_cm": 0.92, "standing_s": 62.4}
+{"scene": "office", "seed": 4, "start": [0.05, 2.85, 0.274], "success": true, "mode": "arrived", "time_s": 67.1, "path_m": 19.45, "goal_distance_m": 0.286, "collisions": [], "fallen": false, "min_clearance_m": 0.355, "min_pedestrian_gap_m": null, "odometry_max_cm": 2.87, "standing_s": 7.2}
+{"scene": "office", "seed": 5, "start": [-0.75, 2.75, 1.985], "success": true, "mode": "arrived", "time_s": 68.8, "path_m": 19.52, "goal_distance_m": 0.259, "collisions": [], "fallen": false, "min_clearance_m": 0.349, "min_pedestrian_gap_m": null, "odometry_max_cm": 3.24, "standing_s": 6.5}
+{"scene": "office", "seed": 6, "start": [4.55, 1.95, 2.246], "success": false, "mode": "goto", "time_s": 75.0, "path_m": 6.1, "goal_distance_m": 7.417, "collisions": [[32.468, "wall"], [33.998, "wall"], [36.41, "wall"], [38.877, "wall"], [39.84, "wall"], [40.403, "wall"]], "fallen": false, "min_clearance_m": 0.347, "min_pedestrian_gap_m": null, "odometry_max_cm": 0.73, "standing_s": 56.8}
+{"scene": "office", "seed": 9, "start": [6.55, -1.85, 0.261], "success": true, "mode": "arrived", "time_s": 27.3, "path_m": 7.13, "goal_distance_m": 0.28, "collisions": [], "fallen": false, "min_clearance_m": 0.345, "min_pedestrian_gap_m": null, "odometry_max_cm": 2.62, "standing_s": 3.8}
+{"scene": "office", "seed": 7, "start": [10.35, -2.85, -2.931], "success": false, "mode": "goto", "time_s": 75.0, "path_m": 6.72, "goal_distance_m": 4.772, "collisions": [[25.34, "wall"], [26.942, "wall"], [29.3, "wall"], [32.605, "wall"], [33.325, "wall"], [35.723, "wall"]], "fallen": false, "min_clearance_m": 0.186, "min_pedestrian_gap_m": null, "odometry_max_cm": 0.69, "standing_s": 59.5}
+{"scene": "office", "seed": 10, "start": [6.15, -2.25, -0.486], "success": false, "mode": "arrived", "time_s": 39.3, "path_m": 8.61, "goal_distance_m": 0.282, "collisions": [[16.602, "wall"], [17.27, "wall"]], "fallen": false, "min_clearance_m": 0.327, "min_pedestrian_gap_m": null, "odometry_max_cm": 2.57, "standing_s": 11.7}
+{"scene": "office", "seed": 8, "start": [1.25, 2.45, 2.282], "success": false, "mode": "goto", "time_s": 75.0, "path_m": 18.31, "goal_distance_m": 1.79, "collisions": [[72.54, "wall"], [74.998, "wall"]], "fallen": false, "min_clearance_m": 0.201, "min_pedestrian_gap_m": null, "odometry_max_cm": 2.28, "standing_s": 12.5}
+{"scene": "office", "seed": 11, "start": [10.85, -2.65, -2.361], "success": true, "mode": "arrived", "time_s": 42.6, "path_m": 11.41, "goal_distance_m": 0.264, "collisions": [], "fallen": false, "min_clearance_m": 0.342, "min_pedestrian_gap_m": null, "odometry_max_cm": 3.58, "standing_s": 7.3}
+{"scene": "office", "seed": 13, "start": [4.45, 1.95, 0.725], "success": false, "mode": "goto", "time_s": 75.0, "path_m": 9.55, "goal_distance_m": 9.992, "collisions": [[18.865, "wall"], [33.328, "wall"], [35.758, "wall"], [36.56, "wall"], [37.3, "wall"], [39.785, "wall"]], "fallen": false, "min_clearance_m": 0.188, "min_pedestrian_gap_m": null, "odometry_max_cm": 0.79, "standing_s": 50.2}
+{"scene": "office", "seed": 12, "start": [11.65, -2.85, 0.925], "success": false, "mode": "goto", "time_s": 75.0, "path_m": 7.69, "goal_distance_m": 4.409, "collisions": [[25.387, "wall"], [26.108, "wall"], [28.465, "wall"], [31.707, "wall"], [34.935, "wall"], [36.59, "wall"]], "fallen": false, "min_clearance_m": 0.188, "min_pedestrian_gap_m": null, "odometry_max_cm": 1.0, "standing_s": 59.4}
+{"scene": "office", "seed": 14, "start": [5.35, -0.05, 3.124], "success": true, "mode": "arrived", "time_s": 45.9, "path_m": 9.07, "goal_distance_m": 0.285, "collisions": [], "fallen": false, "min_clearance_m": 0.36, "min_pedestrian_gap_m": null, "odometry_max_cm": 1.35, "standing_s": 15.1}
+{"scene": "office", "seed": 15, "start": [-0.35, 2.35, 1.166], "success": true, "mode": "arrived", "time_s": 67.6, "path_m": 19.52, "goal_distance_m": 0.282, "collisions": [], "fallen": false, "min_clearance_m": 0.347, "min_pedestrian_gap_m": null, "odometry_max_cm": 2.81, "standing_s": 6.6}
+{"scene": "office", "seed": 16, "start": [4.85, 2.85, 0.945], "success": false, "mode": "goto", "time_s": 75.0, "path_m": 6.41, "goal_distance_m": 8.787, "collisions": [[24.477, "wall"], [28.56, "wall"], [34.11, "wall"], [37.255, "wall"], [39.763, "wall"], [42.888, "wall"]], "fallen": false, "min_clearance_m": 0.186, "min_pedestrian_gap_m": null, "odometry_max_cm": 0.5, "standing_s": 56.3}
+{"scene": "office", "seed": 17, "start": [-0.05, 2.45, -0.698], "success": true, "mode": "arrived", "time_s": 71.0, "path_m": 19.69, "goal_distance_m": 0.263, "collisions": [], "fallen": false, "min_clearance_m": 0.311, "min_pedestrian_gap_m": null, "odometry_max_cm": 4.49, "standing_s": 8.1}
+Process SpawnPoolWorker-5:
+Traceback (most recent call last):
+  File "/usr/lib/python3.12/multiprocessing/pool.py", line 131, in worker
+    put((job, i, result))
+  File "/usr/lib/python3.12/multiprocessing/queues.py", line 399, in put
+    self._writer.send_bytes(obj)
+  File "/usr/lib/python3.12/multiprocessing/connection.py", line 200, in send_bytes
+    self._send_bytes(m[offset:offset + size])
+  File "/usr/lib/python3.12/multiprocessing/connection.py", line 427, in _send_bytes
+    self._send(header + buf)
+  File "/usr/lib/python3.12/multiprocessing/connection.py", line 384, in _send
+    n = write(self._handle, buf)
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+BrokenPipeError: [Errno 32] Broken pipe
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/usr/lib/python3.12/multiprocessing/process.py", line 314, in _bootstrap
+    self.run()
+  File "/usr/lib/python3.12/multiprocessing/process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+  File "/usr/lib/python3.12/multiprocessing/pool.py", line 136, in worker
+    put((job, i, (False, wrapped)))
+  File "/usr/lib/python3.12/multiprocessing/queues.py", line 399, in put
+    self._writer.send_bytes(obj)
+  File "/usr/lib/python3.12/multiprocessing/connection.py", line 200, in send_bytes
+    self._send_bytes(m[offset:offset + size])
+  File "/usr/lib/python3.12/multiprocessing/connection.py", line 427, in _send_bytes
+    self._send(header + buf)
+  File "/usr/lib/python3.12/multiprocessing/connection.py", line 384, in _send
+    n = write(self._handle, buf)
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+BrokenPipeError: [Errno 32] Broken pipe
+Process SpawnPoolWorker-6:
+Traceback (most recent call last):
+  File "/usr/lib/python3.12/multiprocessing/pool.py", line 131, in worker
+    put((job, i, result))
+  File "/usr/lib/python3.12/multiprocessing/queues.py", line 399, in put
+    self._writer.send_bytes(obj)
+  File "/usr/lib/python3.12/multiprocessing/connection.py", line 200, in send_bytes
+    self._send_bytes(m[offset:offset + size])
+  File "/usr/lib/python3.12/multiprocessing/connection.py", line 427, in _send_bytes
+    self._send(header + buf)
+  File "/usr/lib/python3.12/multiprocessing/connection.py", line 384, in _send
+    n = write(self._handle, buf)
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+BrokenPipeError: [Errno 32] Broken pipe
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/usr/lib/python3.12/multiprocessing/process.py", line 314, in _bootstrap
+    self.run()
+  File "/usr/lib/python3.12/multiprocessing/process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+  File "/usr/lib/python3.12/multiprocessing/pool.py", line 136, in worker
+    put((job, i, (False, wrapped)))
+  File "/usr/lib/python3.12/multiprocessing/queues.py", line 399, in put
+    self._writer.send_bytes(obj)
+  File "/usr/lib/python3.12/multiprocessing/connection.py", line 200, in send_bytes
+    self._send_bytes(m[offset:offset + size])
+  File "/usr/lib/python3.12/multiprocessing/connection.py", line 427, in _send_bytes
+    self._send(header + buf)
+  File "/usr/lib/python3.12/multiprocessing/connection.py", line 384, in _send
+    n = write(self._handle, buf)
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+BrokenPipeError: [Errno 32] Broken pipe
+Process SpawnPoolWorker-4:
+Traceback (most recent call last):
+  File "/usr/lib/python3.12/multiprocessing/pool.py", line 131, in worker
+    put((job, i, result))
+  File "/usr/lib/python3.12/multiprocessing/queues.py", line 399, in put
+    self._writer.send_bytes(obj)
+  File "/usr/lib/python3.12/multiprocessing/connection.py", line 200, in send_bytes
+    self._send_bytes(m[offset:offset + size])
+  File "/usr/lib/python3.12/multiprocessing/connection.py", line 427, in _send_bytes
+    self._send(header + buf)
+  File "/usr/lib/python3.12/multiprocessing/connection.py", line 384, in _send
+    n = write(self._handle, buf)
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+BrokenPipeError: [Errno 32] Broken pipe
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/usr/lib/python3.12/multiprocessing/process.py", line 314, in _bootstrap
+    self.run()
+  File "/usr/lib/python3.12/multiprocessing/process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+  File "/usr/lib/python3.12/multiprocessing/pool.py", line 136, in worker
+    put((job, i, (False, wrapped)))
+  File "/usr/lib/python3.12/multiprocessing/queues.py", line 399, in put
+    self._writer.send_bytes(obj)
+  File "/usr/lib/python3.12/multiprocessing/connection.py", line 200, in send_bytes
+    self._send_bytes(m[offset:offset + size])
+  File "/usr/lib/python3.12/multiprocessing/connection.py", line 427, in _send_bytes
+    self._send(header + buf)
+  File "/usr/lib/python3.12/multiprocessing/connection.py", line 384, in _send
+    n = write(self._handle, buf)
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+BrokenPipeError: [Errno 32] Broken pipe
+/usr/lib/python3.12/multiprocessing/resource_tracker.py:254: UserWarning: resource_tracker: There appear to be 6 leaked semaphore objects to clean up at shutdown
+  warnings.warn('resource_tracker: There appear to be %d '

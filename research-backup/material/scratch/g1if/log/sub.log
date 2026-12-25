@@ -1,0 +1,1087 @@
+1798035618.664124 [3]     python: config: Domain/General/MulticastRecvNetworkInterfaceAddresses/#text: preferred {}
+1798035618.664147 [3]     python: config: Domain/General/Interfaces/NetworkInterface[@autodetermine]: false {}
+1798035618.664149 [3]     python: config: Domain/General/Interfaces/NetworkInterface[@name]: lo {0}
+1798035618.664150 [3]     python: config: Domain/General/Interfaces/NetworkInterface[@address]:  {}
+1798035618.664152 [3]     python: config: Domain/General/Interfaces/NetworkInterface[@priority]: default {}
+1798035618.664154 [3]     python: config: Domain/General/Interfaces/NetworkInterface[@prefer_multicast]: false {}
+1798035618.664156 [3]     python: config: Domain/General/Interfaces/NetworkInterface[@presence_required]: true {}
+1798035618.664157 [3]     python: config: Domain/General/Interfaces/NetworkInterface[@multicast]: default {}
+1798035618.664159 [3]     python: config: Domain/General/Interfaces/NetworkInterface[@allow_multicast]: default {}
+1798035618.664161 [3]     python: config: Domain/General/Interfaces/NetworkInterface/AddrsetCosts/uc/#text: default {}
+1798035618.664162 [3]     python: config: Domain/General/Interfaces/NetworkInterface/AddrsetCosts/mc/#text: default {}
+1798035618.664164 [3]     python: config: Domain/General/Interfaces/NetworkInterface/AddrsetCosts/ssm/#text: default {}
+1798035618.664166 [3]     python: config: Domain/General/Interfaces/NetworkInterface/AddrsetCosts/delivered/#text: default {}
+1798035618.664168 [3]     python: config: Domain/General/Interfaces/NetworkInterface/AddrsetCosts/discarded/#text: default {}
+1798035618.664169 [3]     python: config: Domain/General/Interfaces/NetworkInterface/AddrsetCosts/redundant_psmx/#text: default {}
+1798035618.664171 [3]     python: config: Domain/General/AddrsetCosts/uc/#text: 2 {}
+1798035618.664173 [3]     python: config: Domain/General/AddrsetCosts/mc/#text: 3 {}
+1798035618.664174 [3]     python: config: Domain/General/AddrsetCosts/ssm/#text: 2 {}
+1798035618.664176 [3]     python: config: Domain/General/AddrsetCosts/delivered/#text: -1 {}
+1798035618.664177 [3]     python: config: Domain/General/AddrsetCosts/discarded/#text: 1 {}
+1798035618.664179 [3]     python: config: Domain/General/AddrsetCosts/redundant_psmx/#text: 0 {}
+1798035618.664180 [3]     python: config: Domain/General/ExternalNetworkAddress/#text: auto {}
+1798035618.664182 [3]     python: config: Domain/General/ExternalNetworkMask/#text: 0.0.0.0 {}
+1798035618.664183 [3]     python: config: Domain/General/AllowMulticast/#text: default {}
+1798035618.664184 [3]     python: config: Domain/General/MulticastTimeToLive/#text: 32 {}
+1798035618.664186 [3]     python: config: Domain/General/DontRoute/#text: false {}
+1798035618.664188 [3]     python: config: Domain/General/Transport/#text: udp {}
+1798035618.664189 [3]     python: config: Domain/General/EnableMulticastLoopback/#text: true {}
+1798035618.664191 [3]     python: config: Domain/General/MaxMessageSize/#text: 14720 B {}
+1798035618.664192 [3]     python: config: Domain/General/MaxRexmitMessageSize/#text: 1456 B {}
+1798035618.664194 [3]     python: config: Domain/General/FragmentSize/#text: 1344 B {}
+1798035618.664196 [3]     python: config: Domain/General/RedundantNetworking/#text: false {}
+1798035618.664197 [3]     python: config: Domain/General/EntityAutoNaming/#text: empty {}
+1798035618.664199 [3]     python: config: Domain/General/EntityAutoNaming[@seed]: 349064390 2763223771 3253731958 3677064460 3294953432 3691461923 2561678434 3245586221 {}
+1798035618.664201 [3]     python: config: Domain/Sizing/ReceiveBufferSize/#text: 1 MiB {}
+1798035618.664204 [3]     python: config: Domain/Sizing/ReceiveBufferChunkSize/#text: 128 KiB {}
+1798035618.664206 [3]     python: config: Domain/Compatibility/StandardsConformance/#text: lax {}
+1798035618.664208 [3]     python: config: Domain/Compatibility/ExplicitlyPublishQosSetToDefault/#text: tce {}
+1798035618.664210 [3]     python: config: Domain/Compatibility/ManySocketsMode/#text: single {}
+1798035618.664211 [3]     python: config: Domain/Compatibility/AssumeRtiHasPmdEndpoints/#text: false {}
+1798035618.664217 [3]     python: config: Domain/Compatibility/ProtocolVersion/#text: 2.5 {}
+1798035618.664219 [3]     python: config: Domain/Compatibility/AllowInvalidTryConstruct/#text: false {}
+1798035618.664220 [3]     python: config: Domain/Compatibility/AllowInvalidExtensibility/#text: false {}
+1798035618.664222 [3]     python: config: Domain/Compatibility/AllowMismatchingTypeId/#text: false {}
+1798035618.664223 [3]     python: config: Domain/Compatibility/AllowRecursiveTypes/#text: true {}
+1798035618.664224 [3]     python: config: Domain/Compatibility/IgnoreTypeInformation/#text:  {}
+1798035618.664226 [3]     python: config: Domain/Discovery/Tag/#text:  {}
+1798035618.664227 [3]     python: config: Domain/Discovery/ExternalDomainId/#text: 3 {}
+1798035618.664229 [3]     python: config: Domain/Discovery/DSGracePeriod/#text: 30 s {}
+1798035618.664231 [3]     python: config: Domain/Discovery/Peers/Peer[@Address]: 127.0.0.1 {0}
+1798035618.664232 [3]     python: config: Domain/Discovery/Peers/Peer[@PruneDelay]: default {}
+1798035618.664234 [3]     python: config: Domain/Discovery/Peers[@AddLocalhost]: default {}
+1798035618.664236 [3]     python: config: Domain/Discovery/ParticipantIndex/#text: auto {0}
+1798035618.664237 [3]     python: config: Domain/Discovery/MaxAutoParticipantIndex/#text: 20 {0}
+1798035618.664238 [3]     python: config: Domain/Discovery/SPDPMulticastAddress/#text: 239.255.0.1 {}
+1798035618.664240 [3]     python: config: Domain/Discovery/SPDPInterval/#text: default {}
+1798035618.664241 [3]     python: config: Domain/Discovery/DefaultMulticastAddress/#text: auto {}
+1798035618.664242 [3]     python: config: Domain/Discovery/InitialLocatorPruneDelay/#text: 30 s {}
+1798035618.664244 [3]     python: config: Domain/Discovery/DiscoveredLocatorPruneDelay/#text: 1 min {}
+1798035618.664246 [3]     python: config: Domain/Discovery/Ports/Base/#text: 7400 {}
+1798035618.664248 [3]     python: config: Domain/Discovery/Ports/DomainGain/#text: 250 {}
+1798035618.664249 [3]     python: config: Domain/Discovery/Ports/ParticipantGain/#text: 2 {}
+1798035618.664250 [3]     python: config: Domain/Discovery/Ports/MulticastMetaOffset/#text: 0 {}
+1798035618.664252 [3]     python: config: Domain/Discovery/Ports/UnicastMetaOffset/#text: 10 {}
+1798035618.664253 [3]     python: config: Domain/Discovery/Ports/MulticastDataOffset/#text: 1 {}
+1798035618.664255 [3]     python: config: Domain/Discovery/Ports/UnicastDataOffset/#text: 11 {}
+1798035618.664256 [3]     python: config: Domain/Discovery/EnableTopicDiscoveryEndpoints/#text: false {}
+1798035618.664258 [3]     python: config: Domain/Discovery/LeaseDuration/#text: 10 s {}
+1798035618.664259 [3]     python: config: Domain/Discovery/InterfaceFiltering/#text: normal {}
+1798035618.664264 [3]     python: config: Domain/Tracing/Category/#text: trace {0}
+1798035618.664265 [3]     python: config: Domain/Tracing/OutputFile/#text: /tmp/claude-0/s/952302915169/scratchpad/g1if/log/sub.log {0}
+1798035618.664267 [3]     python: config: Domain/Tracing/AppendToFile/#text: false {}
+1798035618.664268 [3]     python: config: Domain/Tracing/PacketCaptureFile/#text:  {}
+1798035618.664270 [3]     python: config: Domain/Internal/DeliveryQueueMaxSamples/#text: 256 {}
+1798035618.664271 [3]     python: config: Domain/Internal/PrimaryReorderMaxSamples/#text: 128 {}
+1798035618.664273 [3]     python: config: Domain/Internal/SecondaryReorderMaxSamples/#text: 128 {}
+1798035618.664274 [3]     python: config: Domain/Internal/DefragUnreliableMaxSamples/#text: 4 {}
+1798035618.664275 [3]     python: config: Domain/Internal/DefragReliableMaxSamples/#text: 16 {}
+1798035618.664277 [3]     python: config: Domain/Internal/BuiltinEndpointSet/#text: writers {}
+1798035618.664278 [3]     python: config: Domain/Internal/MeasureHbToAckLatency/#text: false {}
+1798035618.664279 [3]     python: config: Domain/Internal/SynchronousDeliveryPriorityThreshold/#text: 0 {}
+1798035618.664281 [3]     python: config: Domain/Internal/SynchronousDeliveryLatencyBound/#text: inf {}
+1798035618.664282 [3]     python: config: Domain/Internal/MaxParticipants/#text: 0 {}
+1798035618.664287 [3]     python: config: Domain/Internal/AccelerateRexmitBlockSize/#text: 0 {}
+1798035618.664288 [3]     python: config: Domain/Internal/RetransmitMerging/#text: never {}
+1798035618.664289 [3]     python: config: Domain/Internal/RetransmitMergingPeriod/#text: 5 ms {}
+1798035618.664291 [3]     python: config: Domain/Internal/HeartbeatInterval/#text: 100 ms {}
+1798035618.664292 [3]     python: config: Domain/Internal/HeartbeatInterval[@min]: 5 ms {}
+1798035618.664294 [3]     python: config: Domain/Internal/HeartbeatInterval[@minsched]: 20 ms {}
+1798035618.664295 [3]     python: config: Domain/Internal/HeartbeatInterval[@max]: 8 s {}
+1798035618.664297 [3]     python: config: Domain/Internal/MaxQueuedRexmitBytes/#text: 512 KiB {}
+1798035618.664299 [3]     python: config: Domain/Internal/MaxQueuedRexmitMessages/#text: 200 {}
+1798035618.664300 [3]     python: config: Domain/Internal/WriterLingerDuration/#text: 1 s {}
+1798035618.664302 [3]     python: config: Domain/Internal/SocketReceiveBufferSize[@min]: default {}
+1798035618.664303 [3]     python: config: Domain/Internal/SocketReceiveBufferSize[@max]: default {}
+1798035618.664305 [3]     python: config: Domain/Internal/SocketSendBufferSize[@min]: 64 KiB {}
+1798035618.664306 [3]     python: config: Domain/Internal/SocketSendBufferSize[@max]: default {}
+1798035618.664307 [3]     python: config: Domain/Internal/NackDelay/#text: 100 ms {}
+1798035618.664309 [3]     python: config: Domain/Internal/AckDelay/#text: 10 ms {}
+1798035618.664311 [3]     python: config: Domain/Internal/AutoReschedNackDelay/#text: 3 s {}
+1798035618.664312 [3]     python: config: Domain/Internal/PreEmptiveAckDelay/#text: 10 ms {}
+1798035618.664314 [3]     python: config: Domain/Internal/SquashParticipants/#text: false {}
+1798035618.664315 [3]     python: config: Domain/Internal/SPDPResponseMaxDelay/#text: 0 s {}
+1798035618.664316 [3]     python: config: Domain/Internal/LateAckMode/#text: false {}
+1798035618.664318 [3]     python: config: Domain/Internal/RetryOnRejectBestEffort/#text: false {}
+1798035618.664319 [3]     python: config: Domain/Internal/GenerateKeyhash/#text: false {}
+1798035618.664320 [3]     python: config: Domain/Internal/MaxSampleSize/#text: 2147483647 B {}
+1798035618.664322 [3]     python: config: Domain/Internal/LivelinessMonitoring/#text: false {}
+1798035618.664323 [3]     python: config: Domain/Internal/LivelinessMonitoring[@StackTraces]: true {}
+1798035618.664325 [3]     python: config: Domain/Internal/LivelinessMonitoring[@Interval]: 1 s {}
+1798035618.664327 [3]     python: config: Domain/Internal/MonitorPort/#text: -1 {}
+1798035618.664328 [3]     python: config: Domain/Internal/PrioritizeRetransmit/#text: true {}
+1798035618.664329 [3]     python: config: Domain/Internal/UseMulticastIfMreqn/#text: 0 {}
+1798035618.664331 [3]     python: config: Domain/Internal/RediscoveryBlacklistDuration/#text: 0 s {}
+1798035618.664332 [3]     python: config: Domain/Internal/RediscoveryBlacklistDuration[@enforce]: false {}
+1798035618.664333 [3]     python: config: Domain/Internal/MultipleReceiveThreads/#text: default {}
+1798035618.664335 [3]     python: config: Domain/Internal/MultipleReceiveThreads[@maxretries]: 4294967295 {}
+1798035618.664337 [3]     python: config: Domain/Internal/Test/XmitLossiness/#text: 0 {}
+1798035618.664339 [3]     python: config: Domain/Internal/Watermarks/WhcLow/#text: 1 KiB {}
+1798035618.664341 [3]     python: config: Domain/Internal/Watermarks/WhcHigh/#text: 500 KiB {}
+1798035618.664342 [3]     python: config: Domain/Internal/Watermarks/WhcHighInit/#text: 30 KiB {}
+1798035618.664343 [3]     python: config: Domain/Internal/Watermarks/WhcAdaptive/#text: true {}
+1798035618.664345 [3]     python: config: Domain/Internal/BurstSize/MaxRexmit/#text: 1 MiB {}
+1798035618.664346 [3]     python: config: Domain/Internal/BurstSize/MaxInitTransmit/#text: 4294967295 {}
+1798035618.664348 [3]     python: config: Domain/Internal/BurstSize/MaxFragsRexmitSample/#text: 1 {}
+1798035618.664349 [3]     python: config: Domain/Internal/ExtendedPacketInfo/#text: default {}
+1798035618.664353 [3]     python: config: Domain/Internal/EnableExpensiveChecks/#text:  [ignored] {}
+1798035618.664355 [3]     python: config: Domain[@Id]: 3 {0}
+1798035618.664375 [3]     python: started at 1798035618.06664361 -- 2026-12-23 14:20:18+00:00
+1798035618.664377 [3]     python: Version: CycloneDDS 11.1.0 3fd8dd5 
+1798035618.664379 [3]     python: udp initialized
+1798035618.664641 [3]     python: interfaces: lo udp/127.0.0.1@1(q1) eth0 udp/192.0.2.2@4(q9)
+1798035618.664647 [3]     python: lo: presumed robust multicast support, use for everything
+1798035618.664649 [3]     python: selected interfaces: lo (index 1 priority 2 mc {spdp,asm,ssm})
+1798035618.664650 [3]     python: addrset costs:
+1798035618.664651 [3]     python:   lo: uc 2 mc 3 ssm 2 delivered -1 discarded 1 redundant_psmx 0
+1798035618.664661 [3]     python: ownip: udp/127.0.0.1
+1798035618.664720 [3]     python: extmask: invalid/0 (not applicable)
+1798035618.664722 [3]     python: SPDP MC: udp/239.255.0.1
+1798035618.664723 [3]     python: default MC: udp/239.255.0.1
+1798035618.664724 [3]     python: SSM support included
+1798035618.664836 [3]     python: rtps_init: trying to find a free participant index
+1798035618.664847 [3]     python: socket receive buffer size set to 2097152 bytes
+1798035618.664854 [3]     python: socket receive buffer size set to 2097152 bytes
+1798035618.664859 [3]     python: ddsi_udp_create_conn unicast conn 0xdf649f0 socket 4 bound to ANY:8162
+1798035618.664863 [3]     python: socket receive buffer size set to 2097152 bytes
+1798035618.664865 [3]     python: ddsi_udp_create_conn unicast conn 0xdf3fd40 socket 5 bound to ANY:8163
+1798035618.664867 [3]     python: rtps_init: uc ports: disc 8162 data 8163
+1798035618.664868 [3]     python: rtps_init: domainid 3 participantid 1
+1798035618.664870 [3]     python: Unicast Ports: discovery 8162 data 8163
+1798035618.664875 [3]     python: socket receive buffer size set to 2097152 bytes
+1798035618.664880 [3]     python: ddsi_udp_create_conn multicast conn 0xdf29630 socket 6 bound to ANY:8150
+1798035618.664885 [3]     python: socket receive buffer size set to 2097152 bytes
+1798035618.664888 [3]     python: ddsi_udp_create_conn multicast conn 0xdf01fd0 socket 7 bound to ANY:8151
+1798035618.664889 [3]     python: Multicast Ports: discovery 8150 data 8151 
+1798035618.664891 [3]     python: interface lo: transmit ports meta 8162 data 8163
+1798035618.664897 [3]     python: join conn 0xdf29630 for (udp/239.255.0.1, *) interface udp/127.0.0.1
+1798035618.664901 [3]     python: join conn 0xdf01fd0 for (udp/239.255.0.1, *) interface udp/127.0.0.1
+1798035618.664913 [3]     python: add_peer_address: add udp/127.0.0.1:8160 ... :8200 (prune delay 30000000000)
+1798035618.664915 [3]     python: interface lo has spdp multicast enabled, adding udp/239.255.0.1:8150@1 (never expiring)
+1798035618.664917 [3]     python: spdp: new live loc udp/239.255.0.1:8150@1 (refc = 1, tprune = 0)
+1798035618.664930 [3]     python: ddsi_new_local_orphan_writer(DCPSParticipant/org::eclipse::cyclonedds::builtin::DCPSParticipant)
+1798035618.664948 [3]     python: WRITER 0:0:0:100c2 QOS={user_data=0<>,topic_name="DCPSParticipant",type_name="org::eclipse::cyclonedds::builtin::DCPSParticipant",topic_data=0<>,group_data=0<>,durability=1,durability_service=0:0:1:-1:-1:-1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,lifespan=9223372036854775807,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,ownership_strength=0,presentation=1:0:0,partition={"__BUILT-IN PARTITION__"},transport_priority=0,data_representation=1(0),adlink_writer_data_lifecycle=1}
+1798035618.664955 [3]     python: match_writer_with_readers(wr 0:0:0:100c2) scanning all rds of topic DCPSParticipant
+1798035618.664957 [3]     python: ddsi_new_local_orphan_writer(DCPSTopic/org::eclipse::cyclonedds::builtin::DCPSTopic)
+1798035618.664966 [3]     python: WRITER 0:0:0:2c2 QOS={user_data=0<>,topic_name="DCPSTopic",type_name="org::eclipse::cyclonedds::builtin::DCPSTopic",topic_data=0<>,group_data=0<>,durability=1,durability_service=0:0:1:-1:-1:-1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,lifespan=9223372036854775807,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,ownership_strength=0,presentation=1:0:0,partition={"__BUILT-IN PARTITION__"},transport_priority=0,data_representation=1(0),adlink_writer_data_lifecycle=1}
+1798035618.664972 [3]     python: match_writer_with_readers(wr 0:0:0:2c2) scanning all rds of topic DCPSTopic
+1798035618.664973 [3]     python: ddsi_new_local_orphan_writer(DCPSPublication/org::eclipse::cyclonedds::builtin::DCPSPublication)
+1798035618.664981 [3]     python: WRITER 0:0:0:3c2 QOS={user_data=0<>,topic_name="DCPSPublication",type_name="org::eclipse::cyclonedds::builtin::DCPSPublication",topic_data=0<>,group_data=0<>,durability=1,durability_service=0:0:1:-1:-1:-1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,lifespan=9223372036854775807,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,ownership_strength=0,presentation=1:0:0,partition={"__BUILT-IN PARTITION__"},transport_priority=0,data_representation=1(0),adlink_writer_data_lifecycle=1}
+1798035618.664983 [3]     python: match_writer_with_readers(wr 0:0:0:3c2) scanning all rds of topic DCPSPublication
+1798035618.664985 [3]     python: ddsi_new_local_orphan_writer(DCPSSubscription/org::eclipse::cyclonedds::builtin::DCPSSubscription)
+1798035618.664993 [3]     python: WRITER 0:0:0:4c2 QOS={user_data=0<>,topic_name="DCPSSubscription",type_name="org::eclipse::cyclonedds::builtin::DCPSSubscription",topic_data=0<>,group_data=0<>,durability=1,durability_service=0:0:1:-1:-1:-1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,lifespan=9223372036854775807,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,ownership_strength=0,presentation=1:0:0,partition={"__BUILT-IN PARTITION__"},transport_priority=0,data_representation=1(0),adlink_writer_data_lifecycle=1}
+1798035618.664995 [3]     python: match_writer_with_readers(wr 0:0:0:4c2) scanning all rds of topic DCPSSubscription
+1798035618.664999 [3]     python: create_thread: gc: class 0 priority 0 stack 0
+1798035618.665116 [3]     python: create_thread: dq.builtins: class 0 priority 0 stack 0
+1798035618.665146 [3]     python: create_thread: dq.user: class 0 priority 0 stack 0
+1798035618.665202 [3]         gc: started new thread 11555: gc
+1798035618.665231 [3]    dq.user: started new thread 11557: dq.user
+1798035618.665240 [3]         gc: thread_cputime 0.000000000
+1798035618.665246 [3]    dq.user: thread_cputime 0.000000000
+1798035618.665249 [3]     python: create_thread: tev: class 0 priority 0 stack 0
+1798035618.665293 [3]     python: create_thread: recv: class 0 priority 0 stack 0
+1798035618.665391 [3]     python: ddsi_new_participant(1107e06:946f62a9:d7d38c5a:1c1, 0)
+1798035618.665401 [3]     python: PARTICIPANT 1107e06:946f62a9:d7d38c5a:1c1 QOS={user_data=0<>,liveliness=0:10000000000,property_list={1:"__ProcessName":"python",1:"__Pid":"11548",1:"__Hostname":"vm"}:{},adlink_entity_factory=0}
+1798035618.665409 [3]     python: new_writer(guid 1107e06:946f62a9:d7d38c5a:100c2, (null).DCPSParticipant/ParticipantBuiltinTopicData)
+1798035618.665412 [3]     python: ddsi_ref_participant(1107e06:946f62a9:d7d38c5a:1c1 @ 0xdf65af0 <- 1107e06:946f62a9:d7d38c5a:100c2 @ 0xde63ee4) user 1 builtin 1
+1798035618.665424 [3]     python: WRITER 1107e06:946f62a9:d7d38c5a:100c2 QOS={user_data=0<>,topic_name="DCPSParticipant",type_name="ParticipantBuiltinTopicData",topic_data=0<>,group_data=0<>,durability=1,durability_service=0:0:1:-1:-1:-1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=0:100000000,lifespan=9223372036854775807,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,ownership_strength=0,presentation=0:0:0,partition={},time_based_filter=0,transport_priority=0,type_consistency_enforcement=1:11000,data_representation=1(0),adlink_reader_lifespan=0:9223372036854775807,adlink_writer_data_lifecycle=1,adlink_reader_data_lifecycle=9223372036854775807:9223372036854775807}
+1798035618.665434 [3]     python: match_writer_with_proxy_readers(wr 1107e06:946f62a9:d7d38c5a:100c2) scanning proxy participants tgt=0
+1798035618.665437 [3]     python: new_writer(guid 1107e06:946f62a9:d7d38c5a:4c2, (null).DCPSSubscription/SubscriptionBuiltinTopicData)
+1798035618.665440 [3]     python: ddsi_ref_participant(1107e06:946f62a9:d7d38c5a:1c1 @ 0xdf65af0 <- 1107e06:946f62a9:d7d38c5a:4c2 @ 0xde63734) user 1 builtin 2
+1798035618.665448 [3]     python: WRITER 1107e06:946f62a9:d7d38c5a:4c2 QOS={user_data=0<>,topic_name="DCPSSubscription",type_name="SubscriptionBuiltinTopicData",topic_data=0<>,group_data=0<>,durability=1,durability_service=0:0:1:-1:-1:-1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,lifespan=9223372036854775807,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,ownership_strength=0,presentation=0:0:0,partition={},transport_priority=0,data_representation=1(0),adlink_writer_data_lifecycle=1}
+1798035618.665450 [3]     python: match_writer_with_proxy_readers(wr 1107e06:946f62a9:d7d38c5a:4c2) scanning proxy participants tgt=4c7
+1798035618.665453 [3]     python: new_writer(guid 1107e06:946f62a9:d7d38c5a:3c2, (null).DCPSPublication/PublicationBuiltinTopicData)
+1798035618.665455 [3]     python: ddsi_ref_participant(1107e06:946f62a9:d7d38c5a:1c1 @ 0xdf65af0 <- 1107e06:946f62a9:d7d38c5a:3c2 @ 0xde639c4) user 1 builtin 3
+1798035618.665463 [3]     python: WRITER 1107e06:946f62a9:d7d38c5a:3c2 QOS={user_data=0<>,topic_name="DCPSPublication",type_name="PublicationBuiltinTopicData",topic_data=0<>,group_data=0<>,durability=1,durability_service=0:0:1:-1:-1:-1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,lifespan=9223372036854775807,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,ownership_strength=0,presentation=0:0:0,partition={},transport_priority=0,data_representation=1(0),adlink_writer_data_lifecycle=1}
+1798035618.665464 [3]     python: match_writer_with_proxy_readers(wr 1107e06:946f62a9:d7d38c5a:3c2) scanning proxy participants tgt=3c7
+1798035618.665467 [3]     python: new_writer(guid 1107e06:946f62a9:d7d38c5a:200c2, (null).DCPSParticipantMessage/ParticipantMessageData)
+1798035618.665469 [3]     python: ddsi_ref_participant(1107e06:946f62a9:d7d38c5a:1c1 @ 0xdf65af0 <- 1107e06:946f62a9:d7d38c5a:200c2 @ 0xdf43944) user 1 builtin 4
+1798035618.665476 [3]     python: WRITER 1107e06:946f62a9:d7d38c5a:200c2 QOS={user_data=0<>,topic_name="DCPSParticipantMessage",type_name="ParticipantMessageData",topic_data=0<>,group_data=0<>,durability=1,durability_service=0:0:1:-1:-1:-1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,lifespan=9223372036854775807,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,ownership_strength=0,presentation=0:0:0,partition={},transport_priority=0,data_representation=1(0),adlink_writer_data_lifecycle=1}
+1798035618.665478 [3]     python: match_writer_with_proxy_readers(wr 1107e06:946f62a9:d7d38c5a:200c2) scanning proxy participants tgt=200c7
+1798035618.665480 [3]     python: new_writer(guid 1107e06:946f62a9:d7d38c5a:300c3, (null).DCPSTypeLookupRequest/DDS::Builtin::TypeLookup_Request)
+1798035618.665482 [3]     python: ddsi_ref_participant(1107e06:946f62a9:d7d38c5a:1c1 @ 0xdf65af0 <- 1107e06:946f62a9:d7d38c5a:300c3 @ 0xdf68354) user 1 builtin 5
+1798035618.665489 [3]     python: WRITER 1107e06:946f62a9:d7d38c5a:300c3 QOS={user_data=0<>,topic_name="DCPSTypeLookupRequest",type_name="DDS::Builtin::TypeLookup_Request",topic_data=0<>,group_data=0<>,durability=0,durability_service=0:0:1:-1:-1:-1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,lifespan=9223372036854775807,destination_order=0,history=1:1,resource_limits=-1:-1:-1,ownership=0,ownership_strength=0,presentation=0:0:0,partition={},transport_priority=0,data_representation=1(0),adlink_writer_data_lifecycle=1}
+1798035618.665493 [3]     python: match_writer_with_proxy_readers(wr 1107e06:946f62a9:d7d38c5a:300c3) scanning proxy participants tgt=300c4
+1798035618.665496 [3]     python: new_writer(guid 1107e06:946f62a9:d7d38c5a:301c3, (null).DCPSTypeLookupReply/DDS::Builtin::TypeLookup_Reply)
+1798035618.665498 [3]     python: ddsi_ref_participant(1107e06:946f62a9:d7d38c5a:1c1 @ 0xdf65af0 <- 1107e06:946f62a9:d7d38c5a:301c3 @ 0xdf3d8c4) user 1 builtin 6
+1798035618.665504 [3]     python: WRITER 1107e06:946f62a9:d7d38c5a:301c3 QOS={user_data=0<>,topic_name="DCPSTypeLookupReply",type_name="DDS::Builtin::TypeLookup_Reply",topic_data=0<>,group_data=0<>,durability=0,durability_service=0:0:1:-1:-1:-1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,lifespan=9223372036854775807,destination_order=0,history=1:1,resource_limits=-1:-1:-1,ownership=0,ownership_strength=0,presentation=0:0:0,partition={},transport_priority=0,data_representation=1(0),adlink_writer_data_lifecycle=1}
+1798035618.665507 [3]     python: match_writer_with_proxy_readers(wr 1107e06:946f62a9:d7d38c5a:301c3) scanning proxy participants tgt=301c4
+1798035618.665509 [3]     python: new_reader(guid 1107e06:946f62a9:d7d38c5a:100c7, (null).DCPSParticipant/ParticipantBuiltinTopicData)
+1798035618.665511 [3]     python: ddsi_ref_participant(1107e06:946f62a9:d7d38c5a:1c1 @ 0xdf65af0 <- 1107e06:946f62a9:d7d38c5a:100c7 @ 0xdee44d4) user 1 builtin 7
+1798035618.665519 [3]     python: READER 1107e06:946f62a9:d7d38c5a:100c7 QOS={user_data=0<>,topic_name="DCPSParticipant",type_name="ParticipantBuiltinTopicData",topic_data=0<>,group_data=0<>,durability=1,durability_service=0:0:1:-1:-1:-1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=0:100000000,lifespan=9223372036854775807,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,ownership_strength=0,presentation=0:0:0,partition={},time_based_filter=0,transport_priority=0,type_consistency_enforcement=1:11000,data_representation=1(0),adlink_reader_lifespan=0:9223372036854775807,adlink_writer_data_lifecycle=1,adlink_reader_data_lifecycle=9223372036854775807:9223372036854775807}
+1798035618.665521 [3]     python: match_reader_with_proxy_writers(rd 1107e06:946f62a9:d7d38c5a:100c7) scanning proxy participants tgt=0
+1798035618.665522 [3]     python: new_reader(guid 1107e06:946f62a9:d7d38c5a:4c7, (null).DCPSSubscription/SubscriptionBuiltinTopicData)
+1798035618.665525 [3]     python: ddsi_ref_participant(1107e06:946f62a9:d7d38c5a:1c1 @ 0xdf65af0 <- 1107e06:946f62a9:d7d38c5a:4c7 @ 0xdef3674) user 1 builtin 8
+1798035618.665532 [3]     python: READER 1107e06:946f62a9:d7d38c5a:4c7 QOS={user_data=0<>,topic_name="DCPSSubscription",type_name="SubscriptionBuiltinTopicData",topic_data=0<>,group_data=0<>,durability=1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,presentation=0:0:0,partition={},time_based_filter=0,type_consistency_enforcement=1:11000,data_representation=1(0),adlink_reader_lifespan=0:9223372036854775807,adlink_reader_data_lifecycle=9223372036854775807:9223372036854775807}
+1798035618.665534 [3]     python: match_reader_with_proxy_writers(rd 1107e06:946f62a9:d7d38c5a:4c7) scanning proxy participants tgt=4c2
+1798035618.665535 [3]     python: new_reader(guid 1107e06:946f62a9:d7d38c5a:3c7, (null).DCPSPublication/PublicationBuiltinTopicData)
+1798035618.665537 [3]     python: ddsi_ref_participant(1107e06:946f62a9:d7d38c5a:1c1 @ 0xdf65af0 <- 1107e06:946f62a9:d7d38c5a:3c7 @ 0xdee9d54) user 1 builtin 9
+1798035618.665544 [3]     python: READER 1107e06:946f62a9:d7d38c5a:3c7 QOS={user_data=0<>,topic_name="DCPSPublication",type_name="PublicationBuiltinTopicData",topic_data=0<>,group_data=0<>,durability=1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,presentation=0:0:0,partition={},time_based_filter=0,type_consistency_enforcement=1:11000,data_representation=1(0),adlink_reader_lifespan=0:9223372036854775807,adlink_reader_data_lifecycle=9223372036854775807:9223372036854775807}
+1798035618.665548 [3]     python: match_reader_with_proxy_writers(rd 1107e06:946f62a9:d7d38c5a:3c7) scanning proxy participants tgt=3c2
+1798035618.665550 [3]     python: new_reader(guid 1107e06:946f62a9:d7d38c5a:200c7, (null).DCPSParticipantMessage/ParticipantMessageData)
+1798035618.665551 [3]     python: ddsi_ref_participant(1107e06:946f62a9:d7d38c5a:1c1 @ 0xdf65af0 <- 1107e06:946f62a9:d7d38c5a:200c7 @ 0xdec49f4) user 1 builtin 10
+1798035618.665558 [3]     python: READER 1107e06:946f62a9:d7d38c5a:200c7 QOS={user_data=0<>,topic_name="DCPSParticipantMessage",type_name="ParticipantMessageData",topic_data=0<>,group_data=0<>,durability=1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,presentation=0:0:0,partition={},time_based_filter=0,type_consistency_enforcement=1:11000,data_representation=1(0),adlink_reader_lifespan=0:9223372036854775807,adlink_reader_data_lifecycle=9223372036854775807:9223372036854775807}
+1798035618.665560 [3]     python: match_reader_with_proxy_writers(rd 1107e06:946f62a9:d7d38c5a:200c7) scanning proxy participants tgt=200c2
+1798035618.665561 [3]     python: new_reader(guid 1107e06:946f62a9:d7d38c5a:300c4, (null).DCPSTypeLookupRequest/DDS::Builtin::TypeLookup_Request)
+1798035618.665563 [3]     python: ddsi_ref_participant(1107e06:946f62a9:d7d38c5a:1c1 @ 0xdf65af0 <- 1107e06:946f62a9:d7d38c5a:300c4 @ 0xde6c614) user 1 builtin 11
+1798035618.665569 [3]     python: READER 1107e06:946f62a9:d7d38c5a:300c4 QOS={user_data=0<>,topic_name="DCPSTypeLookupRequest",type_name="DDS::Builtin::TypeLookup_Request",topic_data=0<>,group_data=0<>,durability=0,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,destination_order=0,history=1:1,resource_limits=-1:-1:-1,ownership=0,presentation=0:0:0,partition={},time_based_filter=0,type_consistency_enforcement=1:11000,data_representation=1(0),adlink_reader_lifespan=0:9223372036854775807,adlink_reader_data_lifecycle=9223372036854775807:9223372036854775807}
+1798035618.665572 [3]     python: match_reader_with_proxy_writers(rd 1107e06:946f62a9:d7d38c5a:300c4) scanning proxy participants tgt=300c3
+1798035618.665573 [3]     python: new_reader(guid 1107e06:946f62a9:d7d38c5a:301c4, (null).DCPSTypeLookupReply/DDS::Builtin::TypeLookup_Reply)
+1798035618.665575 [3]     python: ddsi_ref_participant(1107e06:946f62a9:d7d38c5a:1c1 @ 0xdf65af0 <- 1107e06:946f62a9:d7d38c5a:301c4 @ 0xde8ad64) user 1 builtin 12
+1798035618.665582 [3]     python: READER 1107e06:946f62a9:d7d38c5a:301c4 QOS={user_data=0<>,topic_name="DCPSTypeLookupReply",type_name="DDS::Builtin::TypeLookup_Reply",topic_data=0<>,group_data=0<>,durability=0,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,destination_order=0,history=1:1,resource_limits=-1:-1:-1,ownership=0,presentation=0:0:0,partition={},time_based_filter=0,type_consistency_enforcement=1:11000,data_representation=1(0),adlink_reader_lifespan=0:9223372036854775807,adlink_reader_data_lifecycle=9223372036854775807:9223372036854775807}
+1798035618.665584 [3]     python: match_reader_with_proxy_writers(rd 1107e06:946f62a9:d7d38c5a:301c4) scanning proxy participants tgt=301c3
+1798035618.665589 [3]     python:  => EVERYONE
+1798035618.665595 [3]     python: ddsi_spdp_write(1107e06:946f62a9:d7d38c5a:1c1) - internals: vm/11.1.0/Linux/Linux
+1798035618.667501 [3]        tev: started new thread 11558: tev
+1798035618.667512 [3]        tev: thread_cputime 0.000000000
+1798035618.667528 [3]        tev: write_sample 1107e06:946f62a9:d7d38c5a:200c2 #1: ST0 DCPSParticipantMessage/ParticipantMessageData:{1107e06:946f62a9:d7d38c5a:1}:1<0>
+1798035618.667537 [3]        tev: resched pmd(1107e06:946f62a9:d7d38c5a:1c1): 8s
+1798035618.667551 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a540016a0 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 408
+1798035618.667580 [3]        tev: ddsi_xpack_send 408: 0x7f4a5400139c:20 0x7f4a54001768:52 0xdf3dedc:336 [ udp/127.0.0.1:8160@1 ]
+1798035618.667582 [3]        tev: traffic-xmit (1) 408
+1798035618.667584 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a54002820 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 408
+1798035618.667589 [3]        tev: ddsi_xpack_send 408: 0x7f4a5400139c:20 0x7f4a540028e8:52 0xdf3dedc:336 [ udp/127.0.0.1:8162@1 ]
+1798035618.667590 [3]        tev: traffic-xmit (1) 408
+1798035618.667592 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a540016a0 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 408
+1798035618.667605 [3]        tev: ddsi_xpack_send 408: 0x7f4a5400139c:20 0x7f4a54001768:52 0xdf3dedc:336 [ udp/127.0.0.1:8164@1 ]
+1798035618.667606 [3]        tev: traffic-xmit (1) 408
+1798035618.667608 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a54002820 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 408
+1798035618.667613 [3]        tev: ddsi_xpack_send 408: 0x7f4a5400139c:20 0x7f4a540028e8:52 0xdf3dedc:336 [ udp/127.0.0.1:8166@1 ]
+1798035618.667614 [3]        tev: traffic-xmit (1) 408
+1798035618.667616 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a540016a0 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 408
+1798035618.667620 [3]        tev: ddsi_xpack_send 408: 0x7f4a5400139c:20 0x7f4a54001768:52 0xdf3dedc:336 [ udp/127.0.0.1:8168@1 ]
+1798035618.667621 [3]        tev: traffic-xmit (1) 408
+1798035618.667623 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a54002820 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 408
+1798035618.667627 [3]        tev: ddsi_xpack_send 408: 0x7f4a5400139c:20 0x7f4a540028e8:52 0xdf3dedc:336 [ udp/127.0.0.1:8170@1 ]
+1798035618.667628 [3]        tev: traffic-xmit (1) 408
+1798035618.667630 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a540016a0 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 408
+1798035618.667634 [3]        tev: ddsi_xpack_send 408: 0x7f4a5400139c:20 0x7f4a54001768:52 0xdf3dedc:336 [ udp/127.0.0.1:8172@1 ]
+1798035618.667635 [3]        tev: traffic-xmit (1) 408
+1798035618.667637 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a54002820 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 408
+1798035618.667641 [3]        tev: ddsi_xpack_send 408: 0x7f4a5400139c:20 0x7f4a540028e8:52 0xdf3dedc:336 [ udp/127.0.0.1:8174@1 ]
+1798035618.667642 [3]        tev: traffic-xmit (1) 408
+1798035618.667644 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a540016a0 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 408
+1798035618.667648 [3]        tev: ddsi_xpack_send 408: 0x7f4a5400139c:20 0x7f4a54001768:52 0xdf3dedc:336 [ udp/127.0.0.1:8176@1 ]
+1798035618.667649 [3]        tev: traffic-xmit (1) 408
+1798035618.667650 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a54002820 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 408
+1798035618.667655 [3]        tev: ddsi_xpack_send 408: 0x7f4a5400139c:20 0x7f4a540028e8:52 0xdf3dedc:336 [ udp/127.0.0.1:8178@1 ]
+1798035618.667656 [3]        tev: traffic-xmit (1) 408
+1798035618.667657 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a540016a0 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 408
+1798035618.667662 [3]        tev: ddsi_xpack_send 408: 0x7f4a5400139c:20 0x7f4a54001768:52 0xdf3dedc:336 [ udp/127.0.0.1:8180@1 ]
+1798035618.667701 [3]        tev: traffic-xmit (1) 408
+1798035618.667705 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a54002820 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 408
+1798035618.667721 [3]        tev: ddsi_xpack_send 408: 0x7f4a5400139c:20 0x7f4a540028e8:52 0xdf3dedc:336 [ udp/127.0.0.1:8182@1 ]
+1798035618.667726 [3]        tev: traffic-xmit (1) 408
+1798035618.667727 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a540016a0 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 408
+1798035618.667731 [3]        tev: ddsi_xpack_send 408: 0x7f4a5400139c:20 0x7f4a54001768:52 0xdf3dedc:336 [ udp/127.0.0.1:8184@1 ]
+1798035618.667732 [3]        tev: traffic-xmit (1) 408
+1798035618.667737 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a54002820 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 408
+1798035618.667745 [3]        tev: ddsi_xpack_send 408: 0x7f4a5400139c:20 0x7f4a540028e8:52 0xdf3dedc:336 [ udp/127.0.0.1:8186@1 ]
+1798035618.667746 [3]        tev: traffic-xmit (1) 408
+1798035618.667747 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a540016a0 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 408
+1798035618.667751 [3]        tev: ddsi_xpack_send 408: 0x7f4a5400139c:20 0x7f4a54001768:52 0xdf3dedc:336 [ udp/127.0.0.1:8188@1 ]
+1798035618.667752 [3]        tev: traffic-xmit (1) 408
+1798035618.667754 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a54002820 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 408
+1798035618.667758 [3]        tev: ddsi_xpack_send 408: 0x7f4a5400139c:20 0x7f4a540028e8:52 0xdf3dedc:336 [ udp/127.0.0.1:8190@1 ]
+1798035618.667759 [3]        tev: traffic-xmit (1) 408
+1798035618.667761 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a540016a0 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 408
+1798035618.667765 [3]        tev: ddsi_xpack_send 408: 0x7f4a5400139c:20 0x7f4a54001768:52 0xdf3dedc:336 [ udp/127.0.0.1:8192@1 ]
+1798035618.667766 [3]        tev: traffic-xmit (1) 408
+1798035618.667768 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a54002820 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 408
+1798035618.667772 [3]        tev: ddsi_xpack_send 408: 0x7f4a5400139c:20 0x7f4a540028e8:52 0xdf3dedc:336 [ udp/127.0.0.1:8194@1 ]
+1798035618.667773 [3]        tev: traffic-xmit (1) 408
+1798035618.667774 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a540016a0 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 408
+1798035618.667778 [3]        tev: ddsi_xpack_send 408: 0x7f4a5400139c:20 0x7f4a54001768:52 0xdf3dedc:336 [ udp/127.0.0.1:8196@1 ]
+1798035618.667779 [3]        tev: traffic-xmit (1) 408
+1798035618.667781 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a54002820 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 408
+1798035618.667785 [3]        tev: ddsi_xpack_send 408: 0x7f4a5400139c:20 0x7f4a540028e8:52 0xdf3dedc:336 [ udp/127.0.0.1:8198@1 ]
+1798035618.667786 [3]        tev: traffic-xmit (1) 408
+1798035618.667788 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a540016a0 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 408
+1798035618.667792 [3]        tev: ddsi_xpack_send 408: 0x7f4a5400139c:20 0x7f4a54001768:52 0xdf3dedc:336 [ udp/127.0.0.1:8200@1 ]
+1798035618.667793 [3]        tev: traffic-xmit (1) 408
+1798035618.667795 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a54002820 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 408
+1798035618.667798 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdd0fb00 0(data(0:0:0:0:#0/1)): niov 3 sz 408 => now niov 5 sz 780
+1798035618.667806 [3]        tev: ddsi_xpack_send 780: 0x7f4a5400139c:20 0x7f4a540028e8:52 0xdf3dedc:336 0xdce5ac8:36 0xdf3dedc:336 [ udp/239.255.0.1:8150@1 ]
+1798035618.667807 [3]        tev: traffic-xmit (1) 780
+1798035618.667809 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdc54f60 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 408
+1798035618.667813 [3]        tev: ddsi_xpack_send 408: 0x7f4a5400139c:20 0xdccdde8:52 0xdf3dedc:336 [ udp/127.0.0.1:8160@1 ]
+1798035618.667814 [3]        tev: traffic-xmit (1) 408
+1798035618.667815 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdc99270 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 408
+1798035618.667819 [3]        tev: ddsi_xpack_send 408: 0x7f4a5400139c:20 0xdc84238:52 0xdf3dedc:336 [ udp/127.0.0.1:8162@1 ]
+1798035618.667820 [3]        tev: traffic-xmit (1) 408
+1798035618.667822 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdc29a70 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 408
+1798035618.667828 [3]        tev: ddsi_xpack_send 408: 0x7f4a5400139c:20 0xdf48408:52 0xdf3dedc:336 [ udp/127.0.0.1:8164@1 ]
+1798035618.667829 [3]        tev: traffic-xmit (1) 408
+1798035618.667830 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf60ff0 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 408
+1798035618.667837 [3]        tev: ddsi_xpack_send 408: 0x7f4a5400139c:20 0xdf610b8:52 0xdf3dedc:336 [ udp/127.0.0.1:8166@1 ]
+1798035618.667838 [3]        tev: traffic-xmit (1) 408
+1798035618.667840 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf6ee80 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 408
+1798035618.667844 [3]        tev: ddsi_xpack_send 408: 0x7f4a5400139c:20 0xdf6ef48:52 0xdf3dedc:336 [ udp/127.0.0.1:8168@1 ]
+1798035618.667845 [3]        tev: traffic-xmit (1) 408
+1798035618.667846 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf3d060 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 408
+1798035618.667850 [3]        tev: ddsi_xpack_send 408: 0x7f4a5400139c:20 0xdf3d128:52 0xdf3dedc:336 [ udp/127.0.0.1:8170@1 ]
+1798035618.667851 [3]        tev: traffic-xmit (1) 408
+1798035618.667853 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf3d210 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 408
+1798035618.667857 [3]        tev: ddsi_xpack_send 408: 0x7f4a5400139c:20 0xdf3faa8:52 0xdf3dedc:336 [ udp/127.0.0.1:8172@1 ]
+1798035618.667858 [3]        tev: traffic-xmit (1) 408
+1798035618.667860 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf3fb90 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 408
+1798035618.667863 [3]        tev: ddsi_xpack_send 408: 0x7f4a5400139c:20 0xdf3fc58:52 0xdf3dedc:336 [ udp/127.0.0.1:8174@1 ]
+1798035618.667864 [3]        tev: traffic-xmit (1) 408
+1798035618.667866 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf799a0 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 408
+1798035618.667869 [3]        tev: ddsi_xpack_send 408: 0x7f4a5400139c:20 0xdf79a68:52 0xdf3dedc:336 [ udp/127.0.0.1:8176@1 ]
+1798035618.667870 [3]        tev: traffic-xmit (1) 408
+1798035618.667871 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf79b50 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 408
+1798035618.667875 [3]        tev: ddsi_xpack_send 408: 0x7f4a5400139c:20 0xdf7b698:52 0xdf3dedc:336 [ udp/127.0.0.1:8178@1 ]
+1798035618.667876 [3]        tev: traffic-xmit (1) 408
+1798035618.667877 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf7b780 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 408
+1798035618.667881 [3]        tev: ddsi_xpack_send 408: 0x7f4a5400139c:20 0xdf7b848:52 0xdf3dedc:336 [ udp/127.0.0.1:8180@1 ]
+1798035618.667882 [3]        tev: traffic-xmit (1) 408
+1798035618.667884 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf03270 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 408
+1798035618.667887 [3]        tev: ddsi_xpack_send 408: 0x7f4a5400139c:20 0xdf03338:52 0xdf3dedc:336 [ udp/127.0.0.1:8182@1 ]
+1798035618.667888 [3]        tev: traffic-xmit (1) 408
+1798035618.667890 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf033d0 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 408
+1798035618.667893 [3]        tev: ddsi_xpack_send 408: 0x7f4a5400139c:20 0xdf03498:52 0xdf3dedc:336 [ udp/127.0.0.1:8184@1 ]
+1798035618.667894 [3]        tev: traffic-xmit (1) 408
+1798035618.667895 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf03580 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 408
+1798035618.667899 [3]        tev: ddsi_xpack_send 408: 0x7f4a5400139c:20 0xdf03648:52 0xdf3dedc:336 [ udp/127.0.0.1:8186@1 ]
+1798035618.667900 [3]        tev: traffic-xmit (1) 408
+1798035618.667901 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf3b030 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 408
+1798035618.667905 [3]        tev: ddsi_xpack_send 408: 0x7f4a5400139c:20 0xdf3b0f8:52 0xdf3dedc:336 [ udp/127.0.0.1:8188@1 ]
+1798035618.667906 [3]        tev: traffic-xmit (1) 408
+1798035618.667908 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf3b1e0 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 408
+1798035618.667911 [3]        tev: ddsi_xpack_send 408: 0x7f4a5400139c:20 0xdf3b2a8:52 0xdf3dedc:336 [ udp/127.0.0.1:8190@1 ]
+1798035618.667912 [3]        tev: traffic-xmit (1) 408
+1798035618.667914 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf3b390 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 408
+1798035618.667917 [3]        tev: ddsi_xpack_send 408: 0x7f4a5400139c:20 0xdf3b458:52 0xdf3dedc:336 [ udp/127.0.0.1:8192@1 ]
+1798035618.667921 [3]        tev: traffic-xmit (1) 408
+1798035618.667922 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf3b540 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 408
+1798035618.667926 [3]        tev: ddsi_xpack_send 408: 0x7f4a5400139c:20 0xdf84348:52 0xdf3dedc:336 [ udp/127.0.0.1:8194@1 ]
+1798035618.667927 [3]        tev: traffic-xmit (1) 408
+1798035618.667928 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf843e0 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 408
+1798035618.667932 [3]        tev: ddsi_xpack_send 408: 0x7f4a5400139c:20 0xdf844a8:52 0xdf3dedc:336 [ udp/127.0.0.1:8196@1 ]
+1798035618.667933 [3]        tev: traffic-xmit (1) 408
+1798035618.667935 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf84540 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 408
+1798035618.667939 [3]        tev: ddsi_xpack_send 408: 0x7f4a5400139c:20 0xdf84608:52 0xdf3dedc:336 [ udp/127.0.0.1:8198@1 ]
+1798035618.667940 [3]        tev: traffic-xmit (1) 408
+1798035618.667941 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf846a0 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 408
+1798035618.667945 [3]        tev: ddsi_xpack_send 408: 0x7f4a5400139c:20 0xdf84768:52 0xdf3dedc:336 [ udp/127.0.0.1:8200@1 ]
+1798035618.667946 [3]        tev: traffic-xmit (1) 408
+1798035618.667989 [3]       recv: started new thread 11559: recv
+1798035618.668001 [3]       recv: thread_cputime 0.000000000
+1798035618.668012 [3]       recv: HDR(1107e06:946f62a9:d7d38c5a vendor 1.16) len 408 from udp/127.0.0.1:8162 to udp/127.0.0.1:8162@1
+1798035618.668015 [3]       recv: INFODST(0:0:0)
+1798035618.668018 [3]       recv: INFOTS(1798035618.665607542)
+1798035618.668023 [3]       recv: DATA(1107e06:946f62a9:d7d38c5a:100c2 -> 0:0:0:0 #1)
+1798035618.668029 [3]       recv: HDR(1107e06:946f62a9:d7d38c5a vendor 1.16) len 780 from udp/127.0.0.1:8162 to udp/239.255.0.1:8150@1
+1798035618.668030 [3]       recv: INFODST(0:0:0)
+1798035618.668031 [3]       recv: INFOTS(1798035618.665607542)
+1798035618.668033 [3]       recv: DATA(1107e06:946f62a9:d7d38c5a:100c2 -> 0:0:0:0 #1)
+1798035618.668034 [3]       recv: INFOTS(1798035618.665607542)
+1798035618.668035 [3]       recv: DATA(1107e06:946f62a9:d7d38c5a:100c2 -> 0:0:0:0 #1)
+1798035618.668038 [3]       recv: HDR(1107e06:946f62a9:d7d38c5a vendor 1.16) len 408 from udp/127.0.0.1:8162 to udp/127.0.0.1:8162@1
+1798035618.668039 [3]       recv: INFODST(0:0:0)
+1798035618.668041 [3]       recv: INFOTS(1798035618.665607542)
+1798035618.668042 [3]       recv: DATA(1107e06:946f62a9:d7d38c5a:100c2 -> 0:0:0:0 #1)
+1798035618.668492 [3] dq.builtin: started new thread 11556: dq.builtins
+1798035618.668512 [3] dq.builtin: thread_cputime 0.000000000
+1798035618.668541 [3] dq.builtin: data(builtin, vendor 1.16): 0:0:0:0 #1: ST0 /ParticipantBuiltinTopicData:{liveliness=0:10000000000,property_list={1:"__ProcessName":"python",1:"__Pid":"11548",1:"__Hostname":"vm"}:{},protocol_version=2:5,vendorid=1:16,participant_guid={1107e06:946f62a9:d7d38c5a:1c1},builtin_endpoint_set=64575,domain_id=3,default_unicast_locator={udp/127.0.0.1:8163},default_multicast_locator={udp/239.255.0.1:8151},metatraffic_unicast_locator={udp/127.0.0.1:8162},metatraffic_multicast_locator={udp/239.255.0.1:8150},adlink_participant_version_info=0:64:0:0:0:"vm/11.1.0/Linux/Linux",cyclone_receive_buffer_size=2097152}
+1798035618.668546 [3] dq.builtin: SPDP ST0 1107e06:946f62a9:d7d38c5a:1c1 (loopback)
+1798035618.668554 [3] dq.builtin: data(builtin, vendor 1.16): 0:0:0:0 #1: ST0 /ParticipantBuiltinTopicData:{liveliness=0:10000000000,property_list={1:"__ProcessName":"python",1:"__Pid":"11548",1:"__Hostname":"vm"}:{},protocol_version=2:5,vendorid=1:16,participant_guid={1107e06:946f62a9:d7d38c5a:1c1},builtin_endpoint_set=64575,domain_id=3,default_unicast_locator={udp/127.0.0.1:8163},default_multicast_locator={udp/239.255.0.1:8151},metatraffic_unicast_locator={udp/127.0.0.1:8162},metatraffic_multicast_locator={udp/239.255.0.1:8150},adlink_participant_version_info=0:64:0:0:0:"vm/11.1.0/Linux/Linux",cyclone_receive_buffer_size=2097152}
+1798035618.668564 [3] dq.builtin: SPDP ST0 1107e06:946f62a9:d7d38c5a:1c1 (loopback)
+1798035618.668571 [3] dq.builtin: data(builtin, vendor 1.16): 0:0:0:0 #1: ST0 /ParticipantBuiltinTopicData:{liveliness=0:10000000000,property_list={1:"__ProcessName":"python",1:"__Pid":"11548",1:"__Hostname":"vm"}:{},protocol_version=2:5,vendorid=1:16,participant_guid={1107e06:946f62a9:d7d38c5a:1c1},builtin_endpoint_set=64575,domain_id=3,default_unicast_locator={udp/127.0.0.1:8163},default_multicast_locator={udp/239.255.0.1:8151},metatraffic_unicast_locator={udp/127.0.0.1:8162},metatraffic_multicast_locator={udp/239.255.0.1:8150},adlink_participant_version_info=0:64:0:0:0:"vm/11.1.0/Linux/Linux",cyclone_receive_buffer_size=2097152}
+1798035618.668573 [3] dq.builtin: SPDP ST0 1107e06:946f62a9:d7d38c5a:1c1 (loopback)
+1798035618.668580 [3] dq.builtin: data(builtin, vendor 1.16): 0:0:0:0 #1: ST0 /ParticipantBuiltinTopicData:{liveliness=0:10000000000,property_list={1:"__ProcessName":"python",1:"__Pid":"11548",1:"__Hostname":"vm"}:{},protocol_version=2:5,vendorid=1:16,participant_guid={1107e06:946f62a9:d7d38c5a:1c1},builtin_endpoint_set=64575,domain_id=3,default_unicast_locator={udp/127.0.0.1:8163},default_multicast_locator={udp/239.255.0.1:8151},metatraffic_unicast_locator={udp/127.0.0.1:8162},metatraffic_multicast_locator={udp/239.255.0.1:8150},adlink_participant_version_info=0:64:0:0:0:"vm/11.1.0/Linux/Linux",cyclone_receive_buffer_size=2097152}
+1798035618.668582 [3] dq.builtin: SPDP ST0 1107e06:946f62a9:d7d38c5a:1c1 (loopback)
+1798035618.669290 [3]       recv: HDR(110de9a:cdb8abbf:292df87 vendor 1.16) len 352 from udp/127.0.0.1:55634 to udp/127.0.0.1:8162@1
+1798035618.669296 [3]       recv: INFODST(1107e06:946f62a9:d7d38c5a)
+1798035618.669298 [3]       recv: INFOTS(1798035618.557325572)
+1798035618.669327 [3]       recv: DATA(110de9a:cdb8abbf:292df87:100c2 -> 1107e06:946f62a9:d7d38c5a:100c7 #1)
+1798035618.669377 [3] dq.builtin: data(builtin, vendor 1.16): 0:0:0:0 #1: ST0 /ParticipantBuiltinTopicData:{liveliness=0:10000000000,property_list={1:"__ProcessName":"python",1:"__Pid":"11547",1:"__Hostname":"vm"}:{},protocol_version=2:1,vendorid=1:16,participant_guid={110de9a:cdb8abbf:292df87:1c1},builtin_endpoint_set=64575,domain_id=3,default_unicast_locator={udp/127.0.0.1:8161},metatraffic_unicast_locator={udp/127.0.0.1:8160},adlink_participant_version_info=0:44:0:0:0:"vm/0.11.0/Linux/Linux",cyclone_receive_buffer_size=2097152}
+1798035618.669405 [3] dq.builtin: SPDP ST0 110de9a:cdb8abbf:292df87:1c1 bes fc3f NEW (0x00000000-0x0000002c-0x00000000-0x00000000-0x00000000 vm/0.11.0/Linux/Linux) (data udp/127.0.0.1:8161@1 meta udp/127.0.0.1:8160@1) QOS={liveliness=0:10000000000,property_list={1:"__ProcessName":"python",1:"__Pid":"11547",1:"__Hostname":"vm"}:{}}
+1798035618.669411 [3] dq.builtin: ddsi_lease_new(tdur 10000000000 guid 110de9a:cdb8abbf:292df87:1c1) @ 0x7f4a4c001ce0
+1798035618.669412 [3] dq.builtin: ddsi_lease_new(tdur 10000000000 guid 110de9a:cdb8abbf:292df87:1c1) @ 0x7f4a4c001d60
+1798035618.669427 [3] dq.builtin: match_proxy_reader_with_writers(prd 110de9a:cdb8abbf:292df87:100c7) scanning participants tgt=0
+1798035618.669432 [3] dq.builtin: match_proxy_writer_with_readers(pwr 110de9a:cdb8abbf:292df87:3c2) scanning participants tgt=3c7
+1798035618.669435 [3] dq.builtin:   reader 1107e06:946f62a9:d7d38c5a:3c7 init_acknack_count = 1
+1798035618.669437 [3] dq.builtin:   ddsi_reader_add_connection(pwr 110de9a:cdb8abbf:292df87:3c2 rd 1107e06:946f62a9:d7d38c5a:3c7)
+1798035618.669447 [3] dq.builtin:   ddsi_proxy_writer_add_connection(pwr 110de9a:cdb8abbf:292df87:3c2 rd 1107e06:946f62a9:d7d38c5a:3c7) - out-of-sync
+1798035618.669450 [3] dq.builtin: match_proxy_reader_with_writers(prd 110de9a:cdb8abbf:292df87:3c7) scanning participants tgt=3c2
+1798035618.669453 [3] dq.builtin:   ddsi_proxy_reader_add_connection(wr 1107e06:946f62a9:d7d38c5a:3c2 prd 110de9a:cdb8abbf:292df87:3c7)
+1798035618.669455 [3] dq.builtin:   ddsi_writer_add_connection(wr 1107e06:946f62a9:d7d38c5a:3c2 prd 110de9a:cdb8abbf:292df87:3c7) - ack seq 0
+1798035618.669459 [3] dq.builtin: setcover: all_addrs udp/127.0.0.1:8160@1
+1798035618.669466 [3] dq.builtin: reduced nlocs=1
+1798035618.669469 [3] dq.builtin: nloopback = 1, nlocs = 1, redundant_networking = 0
+1798035618.669473 [3] dq.builtin: rdidx 0 lidx udp/127.0.0.1:8160@1 0 -> 4
+1798035618.669475 [3] dq.builtin:   READERS:                                                        a
+1798035618.669477 [3] dq.builtin:   loc  0 = udp/127.0.0.1:8160@1                             -1 { +ul }
+1798035618.669478 [3] dq.builtin:   best = 0
+1798035618.669480 [3] dq.builtin:   simple udp/127.0.0.1:8160@1
+1798035618.669482 [3] dq.builtin: ddsi_rebuild_writer_addrset(1107e06:946f62a9:d7d38c5a:3c2): udp/127.0.0.1:8160@1 (burst size 4294901760 rexmit 1048576)
+1798035618.669488 [3] dq.builtin: match_proxy_writer_with_readers(pwr 110de9a:cdb8abbf:292df87:4c2) scanning participants tgt=4c7
+1798035618.669489 [3] dq.builtin:   reader 1107e06:946f62a9:d7d38c5a:4c7 init_acknack_count = 1
+1798035618.669491 [3] dq.builtin:   ddsi_reader_add_connection(pwr 110de9a:cdb8abbf:292df87:4c2 rd 1107e06:946f62a9:d7d38c5a:4c7)
+1798035618.669492 [3] dq.builtin:   ddsi_proxy_writer_add_connection(pwr 110de9a:cdb8abbf:292df87:4c2 rd 1107e06:946f62a9:d7d38c5a:4c7) - out-of-sync
+1798035618.669494 [3] dq.builtin: match_proxy_reader_with_writers(prd 110de9a:cdb8abbf:292df87:4c7) scanning participants tgt=4c2
+1798035618.669496 [3] dq.builtin:   ddsi_proxy_reader_add_connection(wr 1107e06:946f62a9:d7d38c5a:4c2 prd 110de9a:cdb8abbf:292df87:4c7)
+1798035618.669497 [3] dq.builtin:   ddsi_writer_add_connection(wr 1107e06:946f62a9:d7d38c5a:4c2 prd 110de9a:cdb8abbf:292df87:4c7) - ack seq 0
+1798035618.669499 [3] dq.builtin: setcover: all_addrs udp/127.0.0.1:8160@1
+1798035618.669500 [3] dq.builtin: reduced nlocs=1
+1798035618.669501 [3] dq.builtin: nloopback = 1, nlocs = 1, redundant_networking = 0
+1798035618.669502 [3] dq.builtin: rdidx 0 lidx udp/127.0.0.1:8160@1 0 -> 4
+1798035618.669503 [3] dq.builtin:   READERS:                                                        a
+1798035618.669505 [3] dq.builtin:   loc  0 = udp/127.0.0.1:8160@1                             -1 { +ul }
+1798035618.669506 [3] dq.builtin:   best = 0
+1798035618.669507 [3] dq.builtin:   simple udp/127.0.0.1:8160@1
+1798035618.669509 [3] dq.builtin: ddsi_rebuild_writer_addrset(1107e06:946f62a9:d7d38c5a:4c2): udp/127.0.0.1:8160@1 (burst size 4294901760 rexmit 1048576)
+1798035618.669512 [3] dq.builtin: match_proxy_writer_with_readers(pwr 110de9a:cdb8abbf:292df87:200c2) scanning participants tgt=200c7
+1798035618.669513 [3] dq.builtin:   reader 1107e06:946f62a9:d7d38c5a:200c7 init_acknack_count = 1
+1798035618.669514 [3] dq.builtin:   ddsi_reader_add_connection(pwr 110de9a:cdb8abbf:292df87:200c2 rd 1107e06:946f62a9:d7d38c5a:200c7)
+1798035618.669524 [3] dq.builtin:   ddsi_proxy_writer_add_connection(pwr 110de9a:cdb8abbf:292df87:200c2 rd 1107e06:946f62a9:d7d38c5a:200c7) - out-of-sync
+1798035618.669526 [3] dq.builtin: match_proxy_reader_with_writers(prd 110de9a:cdb8abbf:292df87:200c7) scanning participants tgt=200c2
+1798035618.669528 [3] dq.builtin:   ddsi_proxy_reader_add_connection(wr 1107e06:946f62a9:d7d38c5a:200c2 prd 110de9a:cdb8abbf:292df87:200c7)
+1798035618.669529 [3] dq.builtin:   ddsi_writer_add_connection(wr 1107e06:946f62a9:d7d38c5a:200c2 prd 110de9a:cdb8abbf:292df87:200c7) - ack seq 1
+1798035618.669531 [3] dq.builtin: setcover: all_addrs udp/127.0.0.1:8160@1
+1798035618.669532 [3] dq.builtin: reduced nlocs=1
+1798035618.669533 [3] dq.builtin: nloopback = 1, nlocs = 1, redundant_networking = 0
+1798035618.669534 [3] dq.builtin: rdidx 0 lidx udp/127.0.0.1:8160@1 0 -> 4
+1798035618.669535 [3] dq.builtin:   READERS:                                                        a
+1798035618.669536 [3] dq.builtin:   loc  0 = udp/127.0.0.1:8160@1                             -1 { +ul }
+1798035618.669537 [3] dq.builtin:   best = 0
+1798035618.669538 [3] dq.builtin:   simple udp/127.0.0.1:8160@1
+1798035618.669540 [3] dq.builtin: ddsi_rebuild_writer_addrset(1107e06:946f62a9:d7d38c5a:200c2): udp/127.0.0.1:8160@1 (burst size 4294901760 rexmit 1048576)
+1798035618.669547 [3] dq.builtin: match_proxy_writer_with_readers(pwr 110de9a:cdb8abbf:292df87:300c3) scanning participants tgt=300c4
+1798035618.669548 [3] dq.builtin:   reader 1107e06:946f62a9:d7d38c5a:300c4 init_acknack_count = 1
+1798035618.669549 [3] dq.builtin:   ddsi_reader_add_connection(pwr 110de9a:cdb8abbf:292df87:300c3 rd 1107e06:946f62a9:d7d38c5a:300c4)
+1798035618.669551 [3] dq.builtin:   ddsi_proxy_writer_add_connection(pwr 110de9a:cdb8abbf:292df87:300c3 rd 1107e06:946f62a9:d7d38c5a:300c4) - out-of-sync
+1798035618.669553 [3] dq.builtin: match_proxy_reader_with_writers(prd 110de9a:cdb8abbf:292df87:300c4) scanning participants tgt=300c3
+1798035618.669554 [3] dq.builtin:   ddsi_proxy_reader_add_connection(wr 1107e06:946f62a9:d7d38c5a:300c3 prd 110de9a:cdb8abbf:292df87:300c4)
+1798035618.669556 [3] dq.builtin:   ddsi_writer_add_connection(wr 1107e06:946f62a9:d7d38c5a:300c3 prd 110de9a:cdb8abbf:292df87:300c4) - ack seq 0
+1798035618.669557 [3] dq.builtin: setcover: all_addrs udp/127.0.0.1:8160@1
+1798035618.669558 [3] dq.builtin: reduced nlocs=1
+1798035618.669559 [3] dq.builtin: nloopback = 1, nlocs = 1, redundant_networking = 0
+1798035618.669560 [3] dq.builtin: rdidx 0 lidx udp/127.0.0.1:8160@1 0 -> 4
+1798035618.669562 [3] dq.builtin:   READERS:                                                        a
+1798035618.669563 [3] dq.builtin:   loc  0 = udp/127.0.0.1:8160@1                             -1 { +ul }
+1798035618.669564 [3] dq.builtin:   best = 0
+1798035618.669565 [3] dq.builtin:   simple udp/127.0.0.1:8160@1
+1798035618.669567 [3] dq.builtin: ddsi_rebuild_writer_addrset(1107e06:946f62a9:d7d38c5a:300c3): udp/127.0.0.1:8160@1 (burst size 4294901760 rexmit 1048576)
+1798035618.669569 [3] dq.builtin: match_proxy_writer_with_readers(pwr 110de9a:cdb8abbf:292df87:301c3) scanning participants tgt=301c4
+1798035618.669570 [3] dq.builtin:   reader 1107e06:946f62a9:d7d38c5a:301c4 init_acknack_count = 1
+1798035618.669572 [3] dq.builtin:   ddsi_reader_add_connection(pwr 110de9a:cdb8abbf:292df87:301c3 rd 1107e06:946f62a9:d7d38c5a:301c4)
+1798035618.669573 [3] dq.builtin:   ddsi_proxy_writer_add_connection(pwr 110de9a:cdb8abbf:292df87:301c3 rd 1107e06:946f62a9:d7d38c5a:301c4) - out-of-sync
+1798035618.669575 [3] dq.builtin: match_proxy_reader_with_writers(prd 110de9a:cdb8abbf:292df87:301c4) scanning participants tgt=301c3
+1798035618.669576 [3] dq.builtin:   ddsi_proxy_reader_add_connection(wr 1107e06:946f62a9:d7d38c5a:301c3 prd 110de9a:cdb8abbf:292df87:301c4)
+1798035618.669578 [3] dq.builtin:   ddsi_writer_add_connection(wr 1107e06:946f62a9:d7d38c5a:301c3 prd 110de9a:cdb8abbf:292df87:301c4) - ack seq 0
+1798035618.669579 [3] dq.builtin: setcover: all_addrs udp/127.0.0.1:8160@1
+1798035618.669580 [3] dq.builtin: reduced nlocs=1
+1798035618.669581 [3] dq.builtin: nloopback = 1, nlocs = 1, redundant_networking = 0
+1798035618.669582 [3] dq.builtin: rdidx 0 lidx udp/127.0.0.1:8160@1 0 -> 4
+1798035618.669583 [3] dq.builtin:   READERS:                                                        a
+1798035618.669585 [3] dq.builtin:   loc  0 = udp/127.0.0.1:8160@1                             -1 { +ul }
+1798035618.669586 [3] dq.builtin:   best = 0
+1798035618.669587 [3] dq.builtin:   simple udp/127.0.0.1:8160@1
+1798035618.669588 [3] dq.builtin: ddsi_rebuild_writer_addrset(1107e06:946f62a9:d7d38c5a:301c3): udp/127.0.0.1:8160@1 (burst size 4294901760 rexmit 1048576)
+1798035618.669593 [3] dq.builtin:  => EVERYONE
+1798035618.669596 [3] dq.builtin: ddsi_lease_register(l 0x7f4a4c001d60 guid 110de9a:cdb8abbf:292df87:1c1)
+1798035618.669620 [3] dq.builtin: spdp: ref aging loc udp/127.0.0.1:8160@1, now live (refc = 1, tprune = 1526728543289)
+1798035618.669622 [3] dq.builtin: directed SPDP packet -> not responding
+1798035618.669636 [3]         gc: gc 0x7f4a4c005e80: deleting
+1798035618.669651 [3]        tev: queue length 0 avg since last line 115.374996
+1798035618.670252 [3]       recv: HDR(110de9a:cdb8abbf:292df87 vendor 1.16) len 196 from udp/127.0.0.1:55634 to udp/127.0.0.1:8162@1
+1798035618.670256 [3]       recv: INFODST(1107e06:946f62a9:d7d38c5a)
+1798035618.670269 [3]       recv: HEARTBEAT(#1:1..1  L(:1c1 1506.733889)110de9a:cdb8abbf:292df87:3c2 -> 1107e06:946f62a9:d7d38c5a:0: end-of-tl-seq(rd 1107e06:946f62a9:d7d38c5a:3c7 #1) 1107e06:946f62a9:d7d38c5a:3c7@0)
+1798035618.670276 [3]       recv: HEARTBEAT(#1:1..0 110de9a:cdb8abbf:292df87:4c2 -> 1107e06:946f62a9:d7d38c5a:0: end-of-tl-seq(rd 1107e06:946f62a9:d7d38c5a:4c7 #0) msr_in_sync(1107e06:946f62a9:d7d38c5a:4c7 out-of-sync to tlcatchup) 1107e06:946f62a9:d7d38c5a:4c7@0(sync))
+1798035618.670280 [3]       recv: HEARTBEAT(#1:1..1 110de9a:cdb8abbf:292df87:200c2 -> 1107e06:946f62a9:d7d38c5a:0: end-of-tl-seq(rd 1107e06:946f62a9:d7d38c5a:200c7 #1) 1107e06:946f62a9:d7d38c5a:200c7@0)
+1798035618.670283 [3]       recv: HEARTBEAT(#1:1..0 110de9a:cdb8abbf:292df87:300c3 -> 1107e06:946f62a9:d7d38c5a:0: end-of-tl-seq(rd 1107e06:946f62a9:d7d38c5a:300c4 #0) msr_in_sync(1107e06:946f62a9:d7d38c5a:300c4 out-of-sync to tlcatchup) 1107e06:946f62a9:d7d38c5a:300c4@0(sync))
+1798035618.670286 [3]       recv: HEARTBEAT(#1:1..0 110de9a:cdb8abbf:292df87:301c3 -> 1107e06:946f62a9:d7d38c5a:0: end-of-tl-seq(rd 1107e06:946f62a9:d7d38c5a:301c4 #0) msr_in_sync(1107e06:946f62a9:d7d38c5a:301c4 out-of-sync to tlcatchup) 1107e06:946f62a9:d7d38c5a:301c4@0(sync))
+1798035618.670295 [3]        tev: acknack 1107e06:946f62a9:d7d38c5a:3c7 -> 110de9a:cdb8abbf:292df87:3c2: F#1:1/1:1
+1798035618.670296 [3]        tev: send acknack(rd 1107e06:946f62a9:d7d38c5a:3c7 -> pwr 110de9a:cdb8abbf:292df87:3c2)
+1798035618.670299 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf846a0 0(control): niov 0 sz 0 => now niov 2 sz 68
+1798035618.670301 [3]        tev: acknack 1107e06:946f62a9:d7d38c5a:4c7 -> 110de9a:cdb8abbf:292df87:4c2: F#1:1/0:
+1798035618.670302 [3]        tev: send acknack(rd 1107e06:946f62a9:d7d38c5a:4c7 -> pwr 110de9a:cdb8abbf:292df87:4c2)
+1798035618.670303 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf84540 0(control): niov 2 sz 68 => now niov 3 sz 96
+1798035618.670306 [3]        tev: acknack 1107e06:946f62a9:d7d38c5a:200c7 -> 110de9a:cdb8abbf:292df87:200c2: F#1:1/1:1
+1798035618.670307 [3]        tev: send acknack(rd 1107e06:946f62a9:d7d38c5a:200c7 -> pwr 110de9a:cdb8abbf:292df87:200c2)
+1798035618.670308 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf843e0 0(control): niov 3 sz 96 => now niov 4 sz 128
+1798035618.670310 [3]        tev: acknack 1107e06:946f62a9:d7d38c5a:300c4 -> 110de9a:cdb8abbf:292df87:300c3: F#1:1/0:
+1798035618.670311 [3]        tev: send acknack(rd 1107e06:946f62a9:d7d38c5a:300c4 -> pwr 110de9a:cdb8abbf:292df87:300c3)
+1798035618.670312 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf3b540 0(control): niov 4 sz 128 => now niov 5 sz 156
+1798035618.670314 [3]        tev: acknack 1107e06:946f62a9:d7d38c5a:301c4 -> 110de9a:cdb8abbf:292df87:301c3: F#1:1/0:
+1798035618.670315 [3]        tev: send acknack(rd 1107e06:946f62a9:d7d38c5a:301c4 -> pwr 110de9a:cdb8abbf:292df87:301c3)
+1798035618.670317 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf3b390 0(control): niov 5 sz 156 => now niov 6 sz 184
+1798035618.670324 [3]        tev: ddsi_xpack_send 184: 0x7f4a5400139c:20 0xdf84768:48 0xdf84618:28 0xdf844b8:32 0xdf84358:28 0xdf3b468:28 [ udp/127.0.0.1:8160@1 ]
+1798035618.670325 [3]        tev: traffic-xmit (1) 184
+1798035618.670414 [3]       recv: HDR(110de9a:cdb8abbf:292df87 vendor 1.16) len 528 from udp/127.0.0.1:55634 to udp/127.0.0.1:8162@1
+1798035618.670416 [3]       recv: INFODST(1107e06:946f62a9:d7d38c5a)
+1798035618.670418 [3]       recv: INFOTS(1798035618.642749525)
+1798035618.670440 [3]       recv: DATA(110de9a:cdb8abbf:292df87:3c2 -> 1107e06:946f62a9:d7d38c5a:3c7 #1 L(:1c1 1506.734051) msr_in_sync(1107e06:946f62a9:d7d38c5a:3c7 out-of-sync to tlcatchup))
+1798035618.670442 [3]       recv: INFOTS(1798035618.569691861)
+1798035618.670445 [3]       recv: DATA(110de9a:cdb8abbf:292df87:200c2 -> 1107e06:946f62a9:d7d38c5a:200c7 #1 msr_in_sync(1107e06:946f62a9:d7d38c5a:200c7 out-of-sync to tlcatchup))
+1798035618.670450 [3]       recv: HEARTBEAT(#2:1..1 110de9a:cdb8abbf:292df87:3c2 -> 1107e06:946f62a9:d7d38c5a:3c7: 1107e06:946f62a9:d7d38c5a:3c7@1(sync))
+1798035618.670452 [3]       recv: HEARTBEAT(#2:1..1 110de9a:cdb8abbf:292df87:200c2 -> 1107e06:946f62a9:d7d38c5a:200c7: 1107e06:946f62a9:d7d38c5a:200c7@1(sync))
+1798035618.670459 [3]        tev: acknack 1107e06:946f62a9:d7d38c5a:3c7 -> 110de9a:cdb8abbf:292df87:3c2: F#2:2/0:
+1798035618.670461 [3]        tev: send acknack(rd 1107e06:946f62a9:d7d38c5a:3c7 -> pwr 110de9a:cdb8abbf:292df87:3c2)
+1798035618.670463 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf846a0 0(control): niov 0 sz 0 => now niov 2 sz 64
+1798035618.670465 [3]        tev: acknack 1107e06:946f62a9:d7d38c5a:200c7 -> 110de9a:cdb8abbf:292df87:200c2: F#2:2/0:
+1798035618.670466 [3]        tev: send acknack(rd 1107e06:946f62a9:d7d38c5a:200c7 -> pwr 110de9a:cdb8abbf:292df87:200c2)
+1798035618.670467 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf84540 0(control): niov 2 sz 64 => now niov 3 sz 92
+1798035618.670472 [3]        tev: ddsi_xpack_send 92: 0x7f4a5400139c:20 0xdf84768:44 0xdf84618:28 [ udp/127.0.0.1:8160@1 ]
+1798035618.670474 [3]        tev: traffic-xmit (1) 92
+1798035618.670521 [3] dq.builtin: data(builtin, vendor 1.16): 110de9a:cdb8abbf:292df87:3c2 #1: ST0 DCPSPublication/PublicationBuiltinTopicData:{topic_name="rt/lowstate",type_name="unitree_hg::msg::dds_::LowState_",data_representation=2(0,2),type_information=[MINIMAL 2f38296b52aa0230b92d378b1e39]/[COMPLETE 2be9706c9587e8d8afd8bfc6de7b],protocol_version=2:1,vendorid=1:16,endpoint_guid={110de9a:cdb8abbf:292df87:203},adlink_entity_factory=1}
+1798035618.670553 [3] dq.builtin: SEDP ST0 110de9a:cdb8abbf:292df87:203 reliable volatile writer unnamed: (default).rt/lowstate/unitree_hg::msg::dds_::LowState_ NEW ssm=0) QOS={user_data=0<>,topic_name="rt/lowstate",type_name="unitree_hg::msg::dds_::LowState_",topic_data=0<>,group_data=0<>,durability=0,durability_service=0:0:1:-1:-1:-1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,lifespan=9223372036854775807,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,ownership_strength=0,presentation=0:0:0,partition={},transport_priority=0,data_representation=2(0,2),type_information=[MINIMAL 2f38296b52aa0230b92d378b1e39]/[COMPLETE 2be9706c9587e8d8afd8bfc6de7b],adlink_entity_factory=1,adlink_writer_data_lifecycle=1}
+1798035618.670556 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:3c2 unicasting to prd 110de9a:cdb8abbf:292df87:3c7 (rel-prd 1 seq-eq-max 0 seq 0 maxseq 0)
+1798035618.670562 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:3c2) sent, resched in 0.1 s (min-ack 0!, avail-seq 0, xmit 0)
+1798035618.670564 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf846a0 0(control): niov 0 sz 0 => now niov 2 sz 68
+1798035618.670566 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:4c2 unicasting to prd 110de9a:cdb8abbf:292df87:4c7 (rel-prd 1 seq-eq-max 0 seq 0 maxseq 0)
+1798035618.670568 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:4c2) sent, resched in 0.1 s (min-ack 0!, avail-seq 0, xmit 0)
+1798035618.670572 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf84540 0(control): niov 2 sz 68 => now niov 3 sz 100
+1798035618.670574 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:200c2 unicasting to prd 110de9a:cdb8abbf:292df87:200c7 (rel-prd 1 seq-eq-max 0 seq 1 maxseq 1)
+1798035618.670576 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:200c2) sent, resched in 0.1 s (min-ack 1!, avail-seq 1, xmit 1)
+1798035618.670578 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf843e0 0(control): niov 3 sz 100 => now niov 4 sz 132
+1798035618.670580 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:300c3 unicasting to prd 110de9a:cdb8abbf:292df87:300c4 (rel-prd 1 seq-eq-max 0 seq 0 maxseq 0)
+1798035618.670582 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:300c3) sent, resched in 0.1 s (min-ack 0!, avail-seq 0, xmit 0)
+1798035618.670584 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf3b540 0(control): niov 4 sz 132 => now niov 5 sz 164
+1798035618.670588 [3] dq.builtin:  => EVERYONE
+1798035618.670593 [3] dq.builtin: match_proxy_writer_with_readers(pwr 110de9a:cdb8abbf:292df87:203) scanning all rds of topic rt/lowstate
+1798035618.670607 [3] dq.builtin: data(builtin, vendor 1.16): 110de9a:cdb8abbf:292df87:200c2 #1: ST0 DCPSParticipantMessage/ParticipantMessageData:{110de9a:cdb8abbf:292df87:1}:1<0>
+1798035618.670609 [3] dq.builtin:  PMD ST0 pp 110de9a:cdb8abbf:292df87 kind 1 data 1
+1798035618.670654 [3]       recv: HDR(110de9a:cdb8abbf:292df87 vendor 1.16) len 152 from udp/127.0.0.1:55634 to udp/127.0.0.1:8162@1
+1798035618.670657 [3]       recv: INFODST(1107e06:946f62a9:d7d38c5a)
+1798035618.670720 [3]       recv: ACKNACK(F#1:1/0: L(:1c1 1506.734291) 110de9a:cdb8abbf:292df87:3c7 -> 1107e06:946f62a9:d7d38c5a:3c2 setting-has-replied-to-hb happy-now)
+1798035618.670724 [3]       recv: ACKNACK(F#1:1/0: 110de9a:cdb8abbf:292df87:4c7 -> 1107e06:946f62a9:d7d38c5a:4c2 setting-has-replied-to-hb happy-now)
+1798035618.670733 [3]       recv: ACKNACK(F#1:1/1:1 110de9a:cdb8abbf:292df87:200c7 -> 1107e06:946f62a9:d7d38c5a:200c2 complying RX1 rexmit#1 maxseq:1<1<=1defer_heartbeat_to_peer: 1107e06:946f62a9:d7d38c5a:200c2 -> 110de9a:cdb8abbf:292df87:200c7 - queue for transmit
+1798035618.670734 [3]       recv: )
+1798035618.670736 [3]       recv: ACKNACK(F#1:1/0: 110de9a:cdb8abbf:292df87:300c4 -> 1107e06:946f62a9:d7d38c5a:300c3 setting-has-replied-to-hb happy-now)
+1798035618.670737 [3]       recv: send_deferred_heartbeat: 323e8305f2b2405f -> c5029133ee84e3d6 - queue for transmit
+1798035618.670740 [3]        tev: ddsi_xpack_send 164: 0x7f4a5400139c:20 0xdf84768:48 0xdf84618:32 0xdf844b8:32 0xdf84358:32 [ udp/127.0.0.1:8160@1 ]
+1798035618.670741 [3]        tev: traffic-xmit (1) 164
+1798035618.670745 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:301c3 unicasting to prd 110de9a:cdb8abbf:292df87:301c4 (rel-prd 1 seq-eq-max 0 seq 0 maxseq 0)
+1798035618.670747 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:301c3) sent, resched in 0.1 s (min-ack 0!, avail-seq 0, xmit 0)
+1798035618.670749 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf846a0 0(control): niov 0 sz 0 => now niov 2 sz 68
+1798035618.670752 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a48001410 0(rexmit(1107e06:946f62a9:d7d38c5a:200c2:#1/1)): niov 2 sz 68 => now niov 4 sz 132
+1798035618.670754 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a480015c0 0(control): niov 4 sz 132 => now niov 5 sz 164
+1798035618.670760 [3]        tev: ddsi_xpack_send 164: 0x7f4a5400139c:20 0xdf84768:48 0x7f4a480014e8:36 0x7f4a540014b4:28 0x7f4a48001698:32 [ udp/127.0.0.1:8160@1 ]
+1798035618.670761 [3]        tev: traffic-xmit (1) 164
+1798035618.670828 [3]       recv: HDR(110de9a:cdb8abbf:292df87 vendor 1.16) len 92 from udp/127.0.0.1:55634 to udp/127.0.0.1:8162@1
+1798035618.670829 [3]       recv: INFODST(1107e06:946f62a9:d7d38c5a)
+1798035618.670832 [3]       recv: ACKNACK(F#1:1/0: L(:1c1 1506.734464) 110de9a:cdb8abbf:292df87:301c4 -> 1107e06:946f62a9:d7d38c5a:301c3 setting-has-replied-to-hb happy-now)
+1798035618.670834 [3]       recv: ACKNACK(F#2:2/0: 110de9a:cdb8abbf:292df87:200c7 -> 1107e06:946f62a9:d7d38c5a:200c2 setting-has-replied-to-hb happy-now)
+1798035618.696441 [3]     python: dds_create_topic_impl (pp 0xdf77510 1107e06:946f62a9:d7d38c5a:1c1 sertype 0xdf008a0 reg?no refc 1 rt/lowstate/unitree_hg::msg::dds_::LowState_)
+1798035618.696451 [3]     python: lookup_and_check_ktopic_may_unlock_pp: no such ktopic
+1798035618.696452 [3]     python: create_and_lock_ktopic: ktp 0xdeffac0
+1798035618.696454 [3]     python: dds_create_topic_impl: register new sertype 0xdf008a0
+1798035618.696617 [3]     python: ddsi_ref_participant(1107e06:946f62a9:d7d38c5a:1c1 @ 0xdf65af0 <- 1107e06:946f62a9:d7d38c5a:14d @ 0xdc7aeb4) user 2 builtin 12
+1798035618.696630 [3]     python: TOPIC 1107e06:946f62a9:d7d38c5a:14d QOS={topic_name="rt/lowstate",type_name="unitree_hg::msg::dds_::LowState_",topic_data=0<>,durability=0,durability_service=0:0:1:-1:-1:-1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=0:100000000,lifespan=9223372036854775807,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,presentation=0:0:0,transport_priority=0,data_representation=2(0,2),type_information=[MINIMAL 2d915113389330c54645b3d311cf]/[COMPLETE 860cfa7cbdcd87fbdb066de53c1d]}
+1798035618.696651 [3]     python:  topic-definition 0x0xdf7b940: key 0xe1d239ae9232f2f60359aac0c8bcc590 QOS={topic_name="rt/lowstate",type_name="unitree_hg::msg::dds_::LowState_",topic_data=0<>,durability=0,durability_service=0:0:1:-1:-1:-1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=0:100000000,lifespan=9223372036854775807,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,presentation=0:0:0,transport_priority=0,data_representation=2(0,2),type_information=[MINIMAL 2d915113389330c54645b3d311cf]/[COMPLETE 860cfa7cbdcd87fbdb066de53c1d]}
+1798035618.696655 [3]     python:  => EVERYONE
+1798035618.696697 [3]         gc: gc 0xdf79390: not yet, shortsleep
+1798035618.696707 [3]     python: dds_create_topic_impl: new topic 75032771
+1798035618.696954 [3]     python: new_reader(guid 1107e06:946f62a9:d7d38c5a:204, (default).rt/lowstate/unitree_hg::msg::dds_::LowState_)
+1798035618.696957 [3]     python: ddsi_ref_participant(1107e06:946f62a9:d7d38c5a:1c1 @ 0xdf65af0 <- 1107e06:946f62a9:d7d38c5a:204 @ 0xde31b44) user 3 builtin 12
+1798035618.697026 [3]     python: READER 1107e06:946f62a9:d7d38c5a:204 QOS={user_data=0<>,topic_name="rt/lowstate",type_name="unitree_hg::msg::dds_::LowState_",topic_data=0<>,group_data=0<>,durability=0,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=0:100000000,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,presentation=0:0:0,partition={},time_based_filter=0,type_consistency_enforcement=1:11000,data_representation=2(0,2),type_information=[MINIMAL 2d915113389330c54645b3d311cf]/[COMPLETE 860cfa7cbdcd87fbdb066de53c1d],adlink_entity_factory=1,adlink_reader_lifespan=0:9223372036854775807,adlink_reader_data_lifecycle=9223372036854775807:9223372036854775807}
+1798035618.697037 [3]     python:  => EVERYONE
+1798035618.697041 [3]     python: match_reader_with_proxy_writers(rd 1107e06:946f62a9:d7d38c5a:204) scanning all pwrs of topic rt/lowstate
+1798035618.697047 [3]     python: unresolved wr type unitree_hg::msg::dds_::LowState_ min [MINIMAL 2f38296b52aa0230b92d378b1e39]compl [COMPLETE 2be9706c9587e8d8afd8bfc6de7b]
+1798035618.697056 [3]     python: tl-req wr 1107e06:946f62a9:d7d38c5a:300c3 typeid [MINIMAL 2f38296b52aa0230b92d378b1e39]
+1798035618.697067 [3]     python: write_sample 1107e06:946f62a9:d7d38c5a:300c3 #1: ST0 DCPSTypeLookupRequest/DDS::Builtin::TypeLookup_Request:{{{{{1,16,126,6,148,111,98,169,215,211,140,90},{{0,3,0},195}},{0,1}},"dds.builtin.TOS.0110de9acdb8abbf0292df87000001c1"},{<50>25318099:{pl:42,lc:5,m:206790757,{{241:{"/8)kR",170,2,48,185,45,55,139,30,57},241:{124,197,132,237,148,11,143,48,24,241,141,224,237,36}}}}}}
+1798035618.697084 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf9abc0 0(data(1107e06:946f62a9:d7d38c5a:300c3:#1/1)): niov 0 sz 0 => now niov 3 sz 196
+1798035618.697315 [3]       recv: HDR(110de9a:cdb8abbf:292df87 vendor 1.16) len 628 from udp/127.0.0.1:55634 to udp/127.0.0.1:8162@1
+1798035618.697318 [3]       recv: INFOTS(1798035618.697242323)
+1798035618.697325 [3]       recv: DATA(110de9a:cdb8abbf:292df87:301c3 -> 0:0:0:0 #1 L(:1c1 1506.760951))
+1798035618.697351 [3]        tev: ddsi_xpack_send 196: 0x7f4a5400139c:20 0xdf9ac98:36 0xdfa5b8c:140 [ udp/127.0.0.1:8160@1 ]
+1798035618.697352 [3]        tev: traffic-xmit (1) 196
+1798035618.697357 [3]     python: match_reader_with_writers(rd 1107e06:946f62a9:d7d38c5a:204) scanning all wrs of topic rt/lowstate
+1798035618.697386 [3]     python: write_sample 1107e06:946f62a9:d7d38c5a:4c2 #1: ST0 DCPSSubscription/SubscriptionBuiltinTopicData:{topic_name="rt/lowstate",type_name="unitree_hg::msg::dds_::LowState_",type_consistency_enforcement=1:11000,data_representation=2(0,2),type_information=[MINIMAL 2d915113389330c54645b3d311cf]/[COMPLETE 860cfa7cbdcd87fbdb066de53c1d],protocol_version=2:5,vendorid=1:16,endpoint_guid={1107e06:946f62a9:d7d38c5a:204},adlink_entity_factory=1}
+1798035618.697398 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf87360 0(data(1107e06:946f62a9:d7d38c5a:4c2:#1/1)): niov 0 sz 0 => now niov 3 sz 396
+1798035618.697467 [3] dq.builtin: data(builtin, vendor 1.16): 110de9a:cdb8abbf:292df87:301c3 #1: ST0 DCPSTypeLookupReply/DDS::Builtin::TypeLookup_Reply:{{{{{154,222,16,1,191,171,184,205,135,223,146,2},{{195,1,3},0}},{0,1}},0},{<536>25318099:<528>0:{pl:520,lc:5,m:41962193,{{{{241:{"/8)kR",170,2,48,185,45,55,139,30,57}},{<239>241:81:{1,{<1>{0:},},{{<22>{0,1,{144:{{243,1},{2},{7:}}}},{{42,247,47,16}}},{<11>{1,1,{2:}},{{182,159,54,81}}},{<11>{2,1,{2:}},{{237,184,196,10}}},{<11>{3,1,{7:}},{{229,229,192,117}}},{<25>{4,1,{241:{252,"hqve",18,6,85,132,115,223,68,34,128}}},{{158,95,55,19}}},{<36>{5,1,{144:{{241,1},{35},{241:{124,197,132,237,148,11,143,48,24,241,141,224,237,36}}}}},{{178,30,83,220}}},{<22>{6,1,{144:{{243,1},{40},{2:}}}},{{168,47,24,201}}},{<22>{7,1,{144:{{243,1},{4},{7:}}}},{{156,59,98,148}}},{<11>{8,1,{7:}},{{245,173,89,197}}}}}}},{{241:{124,197,132,237,148,11,143,48,24,241,141,224,237,36}},{<214>241:81:{1,{<1>{0:},},{{<11>{0,1,{2:}},{{21,214,23,18}}},{<11>{1,1,{9:}},{{118,148,244,166}}},{<11>{2,1,{9:}},{{71,188,220,215}}},{<11>{3,1,{9:}},{{233,22,137,9}}},{<11>{4,1,{9:}},{{138,247,174,223}}},{<22>{5,1,{144:{{243,1},{2},{3:}}}},{{238,244,56,247}}},{<11>{6,1,{9:}},{{10,207,139,225}}},{<22>{7,1,{144:{{243,1},{2},{7:}}}},{{165,254,38,213}}},{<11>{8,1,{7:}},{{209,65,26,237}}},{<22>{9,1,{144:{{243,1},{4},{7:}}}},{{156,59,98,148}}}}}}}}},lc:5,m:193881463,{{}}}}}
+1798035618.697493 [3] dq.builtin: tl-reply-add-types wr 9ade1001:bfabb8cd:87df9202:c3010300 seqnr 1 ntypeids 2
+1798035618.697538 [3]       recv: HDR(110de9a:cdb8abbf:292df87 vendor 1.16) len 196 from udp/127.0.0.1:55634 to udp/127.0.0.1:8162@1
+1798035618.697541 [3]       recv: INFOTS(1798035618.697514295)
+1798035618.697543 [3]       recv: DATA(110de9a:cdb8abbf:292df87:300c3 -> 0:0:0:0 #1 L(:1c1 1506.761175))
+1798035618.697546 [3]        tev: ddsi_xpack_send 396: 0x7f4a5400139c:20 0xdf9ccd8:36 0xdd1429c:340 [ udp/127.0.0.1:8160@1 ]
+1798035618.697547 [3]        tev: traffic-xmit (1) 396
+1798035618.697548 [3] dq.builtin:  type [MINIMAL 2f38296b52aa0230b92d378b1e39] resolved minimal type [MINIMAL 2f38296b52aa0230b92d378b1e39]
+1798035618.697580 [3] dq.builtin:  type [MINIMAL 7cc584ed940b8f3018f18de0ed24] resolved minimal type [MINIMAL 7cc584ed940b8f3018f18de0ed24]
+1798035618.697594 [3] dq.builtin:  trigger matching 110de9a:cdb8abbf:292df87:203
+1798035618.697596 [3] dq.builtin: ddsi_update_proxy_endpoint_matching (proxy ep 110de9a:cdb8abbf:292df87:203)
+1798035618.697603 [3] dq.builtin: match proxy ep 110de9a:cdb8abbf:292df87:203 with 1107e06:946f62a9:d7d38c5a:204
+1798035618.697635 [3] dq.builtin: assignability check failed: rd type [MINIMAL 2d915113389330c54645b3d311cf] wr type [MINIMAL 2f38296b52aa0230b92d378b1e39], t1=[UINT8 0000000000000000000000000000] (UINT8) t2=[BYTE 0000000000000000000000000000] (BYTE) id 0: incompatible type: reader member id=1/namehash=b69f3651, writer member id=1/namehash=b69f3651, path reader .[id=1 namehash=b69f3651] <= writer .[id=1 namehash=b69f3651]
+1798035618.697639 [3] dq.builtin:  trigger matching 110de9a:cdb8abbf:292df87:203
+1798035618.697640 [3] dq.builtin: ddsi_update_proxy_endpoint_matching (proxy ep 110de9a:cdb8abbf:292df87:203)
+1798035618.697643 [3] dq.builtin: match proxy ep 110de9a:cdb8abbf:292df87:203 with 1107e06:946f62a9:d7d38c5a:204
+1798035618.697650 [3] dq.builtin: assignability check failed: rd type [MINIMAL 2d915113389330c54645b3d311cf] wr type [MINIMAL 2f38296b52aa0230b92d378b1e39], t1=[UINT8 0000000000000000000000000000] (UINT8) t2=[BYTE 0000000000000000000000000000] (BYTE) id 0: incompatible type: reader member id=1/namehash=b69f3651, writer member id=1/namehash=b69f3651, path reader .[id=1 namehash=b69f3651] <= writer .[id=1 namehash=b69f3651]
+1798035618.697725 [3] dq.builtin: data(builtin, vendor 1.16): 110de9a:cdb8abbf:292df87:300c3 #1: ST0 DCPSTypeLookupRequest/DDS::Builtin::TypeLookup_Request:{{{{{154,222,16,1,191,171,184,205,135,223,146,2},{{195,0,3},0}},{0,1}},"dds.builtin.TOS.01107e06946f62a9d7d38c5a000001c1"},{<50>25318099:{pl:42,lc:5,m:206790757,{{241:{45,145,81,19,56,147,48,197,70,69,179,211,17,207},241:{243,44,250,192,80,23,9,64,232,227,195,228,134,23}}}}}}
+1798035618.697788 [3]         gc: gc 0xdf79390: deleting
+1798035618.697805 [3] dq.builtin:  handle-tl-req wr 9ade1001:bfabb8cd:87df9202:c3000300 seqnr 1 ntypeids 2 id [MINIMAL 2d915113389330c54645b3d311cf] id [MINIMAL f32cfac050170940e8e3c3e48617] tl-reply wr 1107e06:946f62a9:d7d38c5a:301c3
+1798035618.697850 [3] dq.builtin: write_sample 1107e06:946f62a9:d7d38c5a:301c3 #1: ST0 DCPSTypeLookupReply/DDS::Builtin::TypeLookup_Reply:{{{{{154,222,16,1,191,171,184,205,135,223,146,2},{{195,0,3},0}},{0,1}},0},{<536>25318099:<528>0:{pl:520,lc:5,m:41962193,{{{{241:{45,145,81,19,56,147,48,197,70,69,179,211,17,207}},{<239>241:81:{1,{<1>{0:},},{{<22>{0,1,{144:{{243,1},{2},{7:}}}},{{42,247,47,16}}},{<11>{1,1,{13:}},{{182,159,54,81}}},{<11>{2,1,{13:}},{{237,184,196,10}}},{<11>{3,1,{7:}},{{229,229,192,117}}},{<25>{4,1,{241:{252,"hqve",18,6,85,132,115,223,68,34,128}}},{{158,95,55,19}}},{<36>{5,1,{144:{{241,1},{35},{241:{243,44,250,192,80,23,9,64,232,227,195,228,134,23}}}}},{{178,30,83,220}}},{<22>{6,1,{144:{{243,1},{40},{13:}}}},{{168,47,24,201}}},{<22>{7,1,{144:{{243,1},{4},{7:}}}},{{156,59,98,148}}},{<11>{8,1,{7:}},{{245,173,89,197}}}}}}},{{241:{243,44,250,192,80,23,9,64,232,227,195,228,134,23}},{<214>241:81:{1,{<1>{0:},},{{<11>{0,1,{13:}},{{21,214,23,18}}},{<11>{1,1,{9:}},{{118,148,244,166}}},{<11>{2,1,{9:}},{{71,188,220,215}}},{<11>{3,1,{9:}},{{233,22,137,9}}},{<11>{4,1,{9:}},{{138,247,174,223}}},{<22>{5,1,{144:{{243,1},{2},{3:}}}},{{238,244,56,
+1798035618.700434 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a4c00de20 0(data(1107e06:946f62a9:d7d38c5a:301c3:#1/1)): niov 0 sz 0 => now niov 3 sz 628
+1798035618.701873 [3]        tev: ddsi_xpack_send 628: 0x7f4a5400139c:20 0x7f4a4c00def8:36 0x7f4a4c00cdcc:572 [ udp/127.0.0.1:8160@1 ]
+1798035618.701879 [3]        tev: traffic-xmit (1) 628
+1798035618.770759 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:3c2) suppressed, resched in inf s (min-ack 0, avail-seq 0, xmit 0)
+1798035618.770792 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:200c2) suppressed, resched in inf s (min-ack 1, avail-seq 1, xmit 1)
+1798035618.770800 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:4c2 multicasting (rel-prd 1 seq-eq-max 0 seq 1 maxseq 0)
+1798035618.770809 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:4c2) sent, resched in 0.1 s (min-ack 0, avail-seq 1, xmit 1)
+1798035618.770813 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a4c00de20 0(control): niov 0 sz 0 => now niov 2 sz 52
+1798035618.770817 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:300c3 multicasting (rel-prd 1 seq-eq-max 0 seq 1 maxseq 0)
+1798035618.770819 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:300c3) sent, resched in 0.1 s (min-ack 0, avail-seq 1, xmit 1)
+1798035618.770824 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf87360 0(control): niov 2 sz 52 => now niov 3 sz 84
+1798035618.770826 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:301c3 multicasting (rel-prd 1 seq-eq-max 0 seq 1 maxseq 0)
+1798035618.770828 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:301c3) sent, resched in 0.1 s (min-ack 0, avail-seq 1, xmit 1)
+1798035618.770830 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf9abc0 0(control): niov 3 sz 84 => now niov 4 sz 116
+1798035618.770898 [3]        tev: ddsi_xpack_send 116: 0x7f4a5400139c:20 0x7f4a4c00def8:32 0xdf9ccd8:32 0xdf9ac98:32 [ udp/127.0.0.1:8160@1 ]
+1798035618.770900 [3]        tev: traffic-xmit (1) 116
+1798035618.870875 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:4c2 multicasting (rel-prd 1 seq-eq-max 0 seq 1 maxseq 0)
+1798035618.870908 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:4c2) sent, resched in 0.1 s (min-ack 0, avail-seq 1, xmit 1)
+1798035618.870911 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a4c00de20 0(control): niov 0 sz 0 => now niov 2 sz 52
+1798035618.870914 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:300c3 multicasting (rel-prd 1 seq-eq-max 0 seq 1 maxseq 0)
+1798035618.870931 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:300c3) sent, resched in 0.1 s (min-ack 0, avail-seq 1, xmit 1)
+1798035618.870934 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf87360 0(control): niov 2 sz 52 => now niov 3 sz 84
+1798035618.870937 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:301c3 multicasting (rel-prd 1 seq-eq-max 0 seq 1 maxseq 0)
+1798035618.870938 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:301c3) sent, resched in 0.1 s (min-ack 0, avail-seq 1, xmit 1)
+1798035618.870939 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf9abc0 0(control): niov 3 sz 84 => now niov 4 sz 116
+1798035618.870995 [3]        tev: ddsi_xpack_send 116: 0x7f4a5400139c:20 0x7f4a4c00def8:32 0xdf9ccd8:32 0xdf9ac98:32 [ udp/127.0.0.1:8160@1 ]
+1798035618.870996 [3]        tev: traffic-xmit (1) 116
+1798035618.970985 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:4c2 multicasting (rel-prd 1 seq-eq-max 0 seq 1 maxseq 0)
+1798035618.971018 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:4c2) sent, resched in 0.1 s (min-ack 0, avail-seq 1, xmit 1)
+1798035618.971021 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a4c00de20 0(control): niov 0 sz 0 => now niov 2 sz 52
+1798035618.971025 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:300c3 multicasting (rel-prd 1 seq-eq-max 0 seq 1 maxseq 0)
+1798035618.971027 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:300c3) sent, resched in 0.1 s (min-ack 0, avail-seq 1, xmit 1)
+1798035618.971030 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf87360 0(control): niov 2 sz 52 => now niov 3 sz 84
+1798035618.971033 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:301c3 multicasting (rel-prd 1 seq-eq-max 0 seq 1 maxseq 0)
+1798035618.971034 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:301c3) sent, resched in 0.1 s (min-ack 0, avail-seq 1, xmit 1)
+1798035618.971035 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf9abc0 0(control): niov 3 sz 84 => now niov 4 sz 116
+1798035618.971090 [3]        tev: ddsi_xpack_send 116: 0x7f4a5400139c:20 0x7f4a4c00def8:32 0xdf9ccd8:32 0xdf9ac98:32 [ udp/127.0.0.1:8160@1 ]
+1798035618.971091 [3]        tev: traffic-xmit (1) 116
+1798035619.071095 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:4c2 multicasting (rel-prd 1 seq-eq-max 0 seq 1 maxseq 0)
+1798035619.071130 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:4c2) sent, resched in 0.1 s (min-ack 0, avail-seq 1, xmit 1)
+1798035619.071133 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a4c00de20 0(control): niov 0 sz 0 => now niov 2 sz 52
+1798035619.071136 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:300c3 multicasting (rel-prd 1 seq-eq-max 0 seq 1 maxseq 0)
+1798035619.071138 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:300c3) sent, resched in 0.1 s (min-ack 0, avail-seq 1, xmit 1)
+1798035619.071142 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf87360 0(control): niov 2 sz 52 => now niov 3 sz 84
+1798035619.071144 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:301c3 multicasting (rel-prd 1 seq-eq-max 0 seq 1 maxseq 0)
+1798035619.071145 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:301c3) sent, resched in 0.1 s (min-ack 0, avail-seq 1, xmit 1)
+1798035619.071147 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf9abc0 0(control): niov 3 sz 84 => now niov 4 sz 116
+1798035619.071202 [3]        tev: ddsi_xpack_send 116: 0x7f4a5400139c:20 0x7f4a4c00def8:32 0xdf9ccd8:32 0xdf9ac98:32 [ udp/127.0.0.1:8160@1 ]
+1798035619.071203 [3]        tev: traffic-xmit (1) 116
+1798035619.171210 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:4c2 multicasting (rel-prd 1 seq-eq-max 0 seq 1 maxseq 0)
+1798035619.171248 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:4c2) sent, resched in 0.1 s (min-ack 0, avail-seq 1, xmit 1)
+1798035619.171252 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a4c00de20 0(control): niov 0 sz 0 => now niov 2 sz 52
+1798035619.171270 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:300c3 multicasting (rel-prd 1 seq-eq-max 0 seq 1 maxseq 0)
+1798035619.171272 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:300c3) sent, resched in 0.1 s (min-ack 0, avail-seq 1, xmit 1)
+1798035619.171276 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf87360 0(control): niov 2 sz 52 => now niov 3 sz 84
+1798035619.171278 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:301c3 multicasting (rel-prd 1 seq-eq-max 0 seq 1 maxseq 0)
+1798035619.171279 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:301c3) sent, resched in 0.1 s (min-ack 0, avail-seq 1, xmit 1)
+1798035619.171281 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf9abc0 0(control): niov 3 sz 84 => now niov 4 sz 116
+1798035619.171339 [3]        tev: ddsi_xpack_send 116: 0x7f4a5400139c:20 0x7f4a4c00def8:32 0xdf9ccd8:32 0xdf9ac98:32 [ udp/127.0.0.1:8160@1 ]
+1798035619.171340 [3]        tev: traffic-xmit (1) 116
+1798035619.271315 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:4c2 multicasting (rel-prd 1 seq-eq-max 0 seq 1 maxseq 0)
+1798035619.271346 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:4c2) sent, resched in 0.1 s (min-ack 0, avail-seq 1, xmit 1)
+1798035619.271349 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a4c00de20 0(control): niov 0 sz 0 => now niov 2 sz 52
+1798035619.271352 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:300c3 multicasting (rel-prd 1 seq-eq-max 0 seq 1 maxseq 0)
+1798035619.271354 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:300c3) sent, resched in 0.1 s (min-ack 0, avail-seq 1, xmit 1)
+1798035619.271357 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf87360 0(control): niov 2 sz 52 => now niov 3 sz 84
+1798035619.271360 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:301c3 multicasting (rel-prd 1 seq-eq-max 0 seq 1 maxseq 0)
+1798035619.271361 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:301c3) sent, resched in 0.1 s (min-ack 0, avail-seq 1, xmit 1)
+1798035619.271362 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf9abc0 0(control): niov 3 sz 84 => now niov 4 sz 116
+1798035619.271418 [3]        tev: ddsi_xpack_send 116: 0x7f4a5400139c:20 0x7f4a4c00def8:32 0xdf9ccd8:32 0xdf9ac98:32 [ udp/127.0.0.1:8160@1 ]
+1798035619.271419 [3]        tev: traffic-xmit (1) 116
+1798035619.371431 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:4c2 multicasting (rel-prd 1 seq-eq-max 0 seq 1 maxseq 0)
+1798035619.371462 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:4c2) sent, resched in 0.2 s (min-ack 0, avail-seq 1, xmit 1)
+1798035619.371465 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a4c00de20 0(control): niov 0 sz 0 => now niov 2 sz 52
+1798035619.371468 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:300c3 multicasting (rel-prd 1 seq-eq-max 0 seq 1 maxseq 0)
+1798035619.371470 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:300c3) sent, resched in 0.2 s (min-ack 0, avail-seq 1, xmit 1)
+1798035619.371473 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf87360 0(control): niov 2 sz 52 => now niov 3 sz 84
+1798035619.371476 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:301c3 multicasting (rel-prd 1 seq-eq-max 0 seq 1 maxseq 0)
+1798035619.371477 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:301c3) sent, resched in 0.2 s (min-ack 0, avail-seq 1, xmit 1)
+1798035619.371478 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf9abc0 0(control): niov 3 sz 84 => now niov 4 sz 116
+1798035619.371538 [3]        tev: ddsi_xpack_send 116: 0x7f4a5400139c:20 0x7f4a4c00def8:32 0xdf9ccd8:32 0xdf9ac98:32 [ udp/127.0.0.1:8160@1 ]
+1798035619.371539 [3]        tev: traffic-xmit (1) 116
+1798035619.571553 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:4c2 multicasting (rel-prd 1 seq-eq-max 0 seq 1 maxseq 0)
+1798035619.571584 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:4c2) sent, resched in 0.2 s (min-ack 0, avail-seq 1, xmit 1)
+1798035619.571588 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a4c00de20 0(control): niov 0 sz 0 => now niov 2 sz 52
+1798035619.571604 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:300c3 multicasting (rel-prd 1 seq-eq-max 0 seq 1 maxseq 0)
+1798035619.571606 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:300c3) sent, resched in 0.2 s (min-ack 0, avail-seq 1, xmit 1)
+1798035619.571609 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf87360 0(control): niov 2 sz 52 => now niov 3 sz 84
+1798035619.571612 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:301c3 multicasting (rel-prd 1 seq-eq-max 0 seq 1 maxseq 0)
+1798035619.571613 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:301c3) sent, resched in 0.2 s (min-ack 0, avail-seq 1, xmit 1)
+1798035619.571615 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf9abc0 0(control): niov 3 sz 84 => now niov 4 sz 116
+1798035619.571728 [3]        tev: ddsi_xpack_send 116: 0x7f4a5400139c:20 0x7f4a4c00def8:32 0xdf9ccd8:32 0xdf9ac98:32 [ udp/127.0.0.1:8160@1 ]
+1798035619.571730 [3]        tev: traffic-xmit (1) 116
+1798035619.771623 [3]        tev: thread_cputime 0.000000000
+1798035619.771696 [3]        tev: queue length 0 avg since last line 0.080084
+1798035619.771714 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:4c2 multicasting (rel-prd 1 seq-eq-max 0 seq 1 maxseq 0)
+1798035619.771719 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:4c2) sent, resched in 0.4 s (min-ack 0, avail-seq 1, xmit 1)
+1798035619.771723 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a4c00de20 0(control): niov 0 sz 0 => now niov 2 sz 52
+1798035619.771726 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:300c3 multicasting (rel-prd 1 seq-eq-max 0 seq 1 maxseq 0)
+1798035619.771728 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:300c3) sent, resched in 0.4 s (min-ack 0, avail-seq 1, xmit 1)
+1798035619.771731 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf87360 0(control): niov 2 sz 52 => now niov 3 sz 84
+1798035619.771734 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:301c3 multicasting (rel-prd 1 seq-eq-max 0 seq 1 maxseq 0)
+1798035619.771736 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:301c3) sent, resched in 0.4 s (min-ack 0, avail-seq 1, xmit 1)
+1798035619.771737 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf9abc0 0(control): niov 3 sz 84 => now niov 4 sz 116
+1798035619.771813 [3]        tev: ddsi_xpack_send 116: 0x7f4a5400139c:20 0x7f4a4c00def8:32 0xdf9ccd8:32 0xdf9ac98:32 [ udp/127.0.0.1:8160@1 ]
+1798035619.771813 [3]        tev: traffic-xmit (1) 116
+1798035620.171801 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:4c2 multicasting (rel-prd 1 seq-eq-max 0 seq 1 maxseq 0)
+1798035620.171865 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:4c2) sent, resched in 0.4 s (min-ack 0, avail-seq 1, xmit 1)
+1798035620.171871 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a4c00de20 0(control): niov 0 sz 0 => now niov 2 sz 52
+1798035620.171877 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:300c3 multicasting (rel-prd 1 seq-eq-max 0 seq 1 maxseq 0)
+1798035620.171880 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:300c3) sent, resched in 0.4 s (min-ack 0, avail-seq 1, xmit 1)
+1798035620.171887 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf87360 0(control): niov 2 sz 52 => now niov 3 sz 84
+1798035620.171892 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:301c3 multicasting (rel-prd 1 seq-eq-max 0 seq 1 maxseq 0)
+1798035620.171894 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:301c3) sent, resched in 0.4 s (min-ack 0, avail-seq 1, xmit 1)
+1798035620.171896 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf9abc0 0(control): niov 3 sz 84 => now niov 4 sz 116
+1798035620.171988 [3]        tev: ddsi_xpack_send 116: 0x7f4a5400139c:20 0x7f4a4c00def8:32 0xdf9ccd8:32 0xdf9ac98:32 [ udp/127.0.0.1:8160@1 ]
+1798035620.171990 [3]        tev: traffic-xmit (1) 116
+1798035620.571910 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:4c2 multicasting (rel-prd 1 seq-eq-max 0 seq 1 maxseq 0)
+1798035620.571948 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:4c2) sent, resched in 0.8 s (min-ack 0, avail-seq 1, xmit 1)
+1798035620.571966 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a4c00de20 0(control): niov 0 sz 0 => now niov 2 sz 52
+1798035620.571971 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:300c3 multicasting (rel-prd 1 seq-eq-max 0 seq 1 maxseq 0)
+1798035620.571973 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:300c3) sent, resched in 0.8 s (min-ack 0, avail-seq 1, xmit 1)
+1798035620.571979 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf87360 0(control): niov 2 sz 52 => now niov 3 sz 84
+1798035620.571982 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:301c3 multicasting (rel-prd 1 seq-eq-max 0 seq 1 maxseq 0)
+1798035620.571984 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:301c3) sent, resched in 0.8 s (min-ack 0, avail-seq 1, xmit 1)
+1798035620.571985 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf9abc0 0(control): niov 3 sz 84 => now niov 4 sz 116
+1798035620.572057 [3]        tev: ddsi_xpack_send 116: 0x7f4a5400139c:20 0x7f4a4c00def8:32 0xdf9ccd8:32 0xdf9ac98:32 [ udp/127.0.0.1:8160@1 ]
+1798035620.572058 [3]        tev: traffic-xmit (1) 116
+1798035621.372037 [3]        tev: thread_cputime 0.000000000
+1798035621.372095 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:4c2 multicasting (rel-prd 1 seq-eq-max 0 seq 1 maxseq 0)
+1798035621.372113 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:4c2) sent, resched in 0.8 s (min-ack 0, avail-seq 1, xmit 1)
+1798035621.372118 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a4c00de20 0(control): niov 0 sz 0 => now niov 2 sz 52
+1798035621.372121 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:300c3 multicasting (rel-prd 1 seq-eq-max 0 seq 1 maxseq 0)
+1798035621.372124 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:300c3) sent, resched in 0.8 s (min-ack 0, avail-seq 1, xmit 1)
+1798035621.372129 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf87360 0(control): niov 2 sz 52 => now niov 3 sz 84
+1798035621.372132 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:301c3 multicasting (rel-prd 1 seq-eq-max 0 seq 1 maxseq 0)
+1798035621.372134 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:301c3) sent, resched in 0.8 s (min-ack 0, avail-seq 1, xmit 1)
+1798035621.372135 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf9abc0 0(control): niov 3 sz 84 => now niov 4 sz 116
+1798035621.372219 [3]        tev: ddsi_xpack_send 116: 0x7f4a5400139c:20 0x7f4a4c00def8:32 0xdf9ccd8:32 0xdf9ac98:32 [ udp/127.0.0.1:8160@1 ]
+1798035621.372220 [3]        tev: traffic-xmit (1) 116
+1798035622.172175 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:4c2 multicasting (rel-prd 1 seq-eq-max 0 seq 1 maxseq 0)
+1798035622.172223 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:4c2) sent, resched in 1.6 s (min-ack 0, avail-seq 1, xmit 1)
+1798035622.172232 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a4c00de20 0(control): niov 0 sz 0 => now niov 2 sz 52
+1798035622.172237 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:300c3 multicasting (rel-prd 1 seq-eq-max 0 seq 1 maxseq 0)
+1798035622.172239 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:300c3) sent, resched in 1.6 s (min-ack 0, avail-seq 1, xmit 1)
+1798035622.172243 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf87360 0(control): niov 2 sz 52 => now niov 3 sz 84
+1798035622.172247 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:301c3 multicasting (rel-prd 1 seq-eq-max 0 seq 1 maxseq 0)
+1798035622.172248 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:301c3) sent, resched in 1.6 s (min-ack 0, avail-seq 1, xmit 1)
+1798035622.172250 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf9abc0 0(control): niov 3 sz 84 => now niov 4 sz 116
+1798035622.172318 [3]        tev: ddsi_xpack_send 116: 0x7f4a5400139c:20 0x7f4a4c00def8:32 0xdf9ccd8:32 0xdf9ac98:32 [ udp/127.0.0.1:8160@1 ]
+1798035622.172320 [3]        tev: traffic-xmit (1) 116
+1798035623.772291 [3]        tev: thread_cputime 0.000000000
+1798035623.772341 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:4c2 multicasting (rel-prd 1 seq-eq-max 0 seq 1 maxseq 0)
+1798035623.772382 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:4c2) sent, resched in 1.6 s (min-ack 0, avail-seq 1, xmit 1)
+1798035623.772387 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a4c00de20 0(control): niov 0 sz 0 => now niov 2 sz 52
+1798035623.772391 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:300c3 multicasting (rel-prd 1 seq-eq-max 0 seq 1 maxseq 0)
+1798035623.772393 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:300c3) sent, resched in 1.6 s (min-ack 0, avail-seq 1, xmit 1)
+1798035623.772396 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf87360 0(control): niov 2 sz 52 => now niov 3 sz 84
+1798035623.772400 [3]        tev: writer_hbcontrol: wr 1107e06:946f62a9:d7d38c5a:301c3 multicasting (rel-prd 1 seq-eq-max 0 seq 1 maxseq 0)
+1798035623.772401 [3]        tev: heartbeat(wr 1107e06:946f62a9:d7d38c5a:301c3) sent, resched in 1.6 s (min-ack 0, avail-seq 1, xmit 1)
+1798035623.772403 [3]        tev: xpack_addmsg 0x7f4a54001390 0xdf9abc0 0(control): niov 3 sz 84 => now niov 4 sz 116
+1798035623.772484 [3]        tev: ddsi_xpack_send 116: 0x7f4a5400139c:20 0x7f4a4c00def8:32 0xdf9ccd8:32 0xdf9ac98:32 [ udp/127.0.0.1:8160@1 ]
+1798035623.772491 [3]        tev: traffic-xmit (1) 116
+1798035624.704880 [3]     python: dds_create_topic_impl (pp 0xdf77510 1107e06:946f62a9:d7d38c5a:1c1 sertype 0xdf64950 reg?yes refc 2 DCPSParticipant/org::eclipse::cyclonedds::builtin::DCPSParticipant)
+1798035624.704911 [3]     python: lookup_and_check_ktopic_may_unlock_pp: no such ktopic
+1798035624.704913 [3]     python: create_and_lock_ktopic: ktp 0xdfa6f30
+1798035624.704918 [3]     python: dds_create_topic_impl: reuse sertype 0xdf64950
+1798035624.704921 [3]     python: dds_create_topic_impl: new topic 1845754187
+1798035624.704940 [3]     python: new_reader(guid 1107e06:946f62a9:d7d38c5a:307, __BUILT-IN PARTITION__.DCPSParticipant/org::eclipse::cyclonedds::builtin::DCPSParticipant)
+1798035624.704946 [3]     python: ddsi_ref_participant(1107e06:946f62a9:d7d38c5a:1c1 @ 0xdf65af0 <- 1107e06:946f62a9:d7d38c5a:307 @ 0xdf9bb14) user 4 builtin 12
+1798035624.704961 [3]     python: READER 1107e06:946f62a9:d7d38c5a:307 QOS={user_data=0<>,topic_name="DCPSParticipant",type_name="org::eclipse::cyclonedds::builtin::DCPSParticipant",topic_data=0<>,group_data=0<>,durability=1,deadline=9223372036854775807,latency_budget=0,liveliness=0:9223372036854775807,reliability=1:100000000,destination_order=0,history=0:1,resource_limits=-1:-1:-1,ownership=0,presentation=1:0:0,partition={"__BUILT-IN PARTITION__"},time_based_filter=0,type_consistency_enforcement=1:11000,data_representation=1(0),adlink_entity_factory=1,adlink_reader_lifespan=0:9223372036854775807,adlink_reader_data_lifecycle=9223372036854775807:9223372036854775807}
+1798035624.704982 [3]     python:  => EVERYONE
+1798035624.704986 [3]     python: match_reader_with_proxy_writers(rd 1107e06:946f62a9:d7d38c5a:307) scanning all pwrs of topic DCPSParticipant
+1798035624.704989 [3]     python: match_reader_with_writers(rd 1107e06:946f62a9:d7d38c5a:307) scanning all wrs of topic DCPSParticipant
+1798035624.704994 [3]     python:   ddsi_reader_add_local_connection(wr 0:0:0:100c2 rd 1107e06:946f62a9:d7d38c5a:307)
+1798035624.705018 [3]     python:   ddsi_writer_add_local_connection(wr 0:0:0:100c2 rd 1107e06:946f62a9:d7d38c5a:307)
+1798035624.708445 [3]         gc: gc 0xdfa75e0: deleting
+1798035624.708472 [3]         gc: thread_cputime 0.000000000
+1798035624.730272 [3]     python: delete_reader_guid(guid 1107e06:946f62a9:d7d38c5a:204) ...
+1798035624.730302 [3]     python:  => EVERYONE
+1798035624.730369 [3]         gc: gc 0xdc0c090: deleting
+1798035624.730383 [3]         gc: gc_delete_reader(0xdc0c090, 1107e06:946f62a9:d7d38c5a:204)
+1798035624.730427 [3]         gc: write_sample 1107e06:946f62a9:d7d38c5a:4c2 #2: ST3 DCPSSubscription/SubscriptionBuiltinTopicData:{endpoint_guid={1107e06:946f62a9:d7d38c5a:204}}
+1798035624.730464 [3]         gc: ddsi_unref_participant(1107e06:946f62a9:d7d38c5a:1c1 @ 0xdf65af0 <- 1107e06:946f62a9:d7d38c5a:204 @ 0xde31b44) user 3 builtin 12
+1798035624.730483 [3]         gc: gc 0xdc0c090: deleting
+1798035624.730484 [3]         gc: gc 0xdfa75e0: deleting
+1798035624.730500 [3]        tev: queue length 1 avg since last line 0.000000
+1798035624.730505 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a58001390 0(data(1107e06:946f62a9:d7d38c5a:4c2:#2/1)): niov 0 sz 0 => now niov 3 sz 96
+1798035624.730614 [3]        tev: ddsi_xpack_send 96: 0x7f4a5400139c:20 0x7f4a58001468:48 0xdf9cb7c:28 [ udp/127.0.0.1:8160@1 ]
+1798035624.730616 [3]        tev: traffic-xmit (1) 96
+1798035624.730639 [3]     python: delete_reader_guid(guid 1107e06:946f62a9:d7d38c5a:307) ...
+1798035624.730643 [3]     python:  => EVERYONE
+1798035624.730653 [3]         gc: gc 0xdc03100: deleting
+1798035624.730655 [3]         gc: gc_delete_reader(0xdc03100, 1107e06:946f62a9:d7d38c5a:307)
+1798035624.730707 [3]     python: ddsi_delete_topic (guid 1107e06:946f62a9:d7d38c5a:14d) ...
+1798035624.730718 [3]     python: ddsi_delete_participant (1107e06:946f62a9:d7d38c5a:1c1)
+1798035624.730721 [3]     python:  => EVERYONE
+1798035624.730726 [3]     python: ddsi_trigger_recv_threads: 0 many 0xdf2fcf0
+1798035624.730754 [3]         gc: ddsi_unref_participant(1107e06:946f62a9:d7d38c5a:1c1 @ 0xdf65af0 <- 1107e06:946f62a9:d7d38c5a:307 @ 0xdf9bb14) user 2 builtin 12
+1798035624.730757 [3]         gc: gc 0xdc03330: deleting
+1798035624.730759 [3]         gc: gc_delete_topic (0xdc03330, 1107e06:946f62a9:d7d38c5a:14d)
+1798035624.730765 [3]         gc: delete_topic_definition_locked (0xdf7b940) - deleting
+1798035624.730766 [3]         gc: ddsi_unref_participant(1107e06:946f62a9:d7d38c5a:1c1 @ 0xdf65af0 <- 1107e06:946f62a9:d7d38c5a:14d @ 0xdc7aeb4) user 1 builtin 12
+1798035624.730767 [3]         gc: gc 0xdf9c1a0: deleting
+1798035624.730768 [3]         gc: gc_delete_participant (0xdf9c1a0, 1107e06:946f62a9:d7d38c5a:1c1)
+1798035624.730770 [3]         gc: ddsi_unref_participant(1107e06:946f62a9:d7d38c5a:1c1 @ 0xdf65af0 <- 0:0:0:0 @ (nil)) user 0 builtin 12
+1798035624.730773 [3]       recv: done
+1798035624.730797 [3]         gc: ddsi_delete_writer_nolinger(guid 1107e06:946f62a9:d7d38c5a:100c2) ...
+1798035624.730800 [3]         gc: ddsi_delete_writer_nolinger(guid 1107e06:946f62a9:d7d38c5a:100c2) ...
+1798035624.730802 [3]         gc: writer_set_state(1107e06:946f62a9:d7d38c5a:100c2) state transition 0 -> 3
+1798035624.730804 [3]         gc: ddsi_delete_writer_nolinger(guid 1107e06:946f62a9:d7d38c5a:3c2) ...
+1798035624.730805 [3]         gc: ddsi_delete_writer_nolinger(guid 1107e06:946f62a9:d7d38c5a:3c2) ...
+1798035624.730807 [3]         gc: writer_set_state(1107e06:946f62a9:d7d38c5a:3c2) state transition 0 -> 3
+1798035624.730808 [3]         gc: ddsi_delete_writer_nolinger(guid 1107e06:946f62a9:d7d38c5a:4c2) ...
+1798035624.730809 [3]         gc: ddsi_delete_writer_nolinger(guid 1107e06:946f62a9:d7d38c5a:4c2) ...
+1798035624.730810 [3]         gc: writer_set_state(1107e06:946f62a9:d7d38c5a:4c2) state transition 0 -> 3
+1798035624.730812 [3]         gc: ddsi_delete_writer_nolinger(guid 1107e06:946f62a9:d7d38c5a:200c2) ...
+1798035624.730813 [3]         gc: ddsi_delete_writer_nolinger(guid 1107e06:946f62a9:d7d38c5a:200c2) ...
+1798035624.730814 [3]         gc: writer_set_state(1107e06:946f62a9:d7d38c5a:200c2) state transition 0 -> 3
+1798035624.730816 [3]         gc: delete_reader_guid(guid 1107e06:946f62a9:d7d38c5a:100c7) ...
+1798035624.730817 [3]         gc: ddsi_delete_writer_nolinger(guid 1107e06:946f62a9:d7d38c5a:2c2) - unknown guid
+1798035624.730818 [3]         gc: delete_reader_guid(guid 1107e06:946f62a9:d7d38c5a:2c7) - unknown guid
+1798035624.730820 [3]         gc: delete_reader_guid(guid 1107e06:946f62a9:d7d38c5a:3c7) ...
+1798035624.730830 [3]         gc: delete_reader_guid(guid 1107e06:946f62a9:d7d38c5a:4c7) ...
+1798035624.730832 [3]         gc: delete_reader_guid(guid 1107e06:946f62a9:d7d38c5a:200c7) ...
+1798035624.730833 [3]         gc: ddsi_delete_writer_nolinger(guid 1107e06:946f62a9:d7d38c5a:300c3) ...
+1798035624.730834 [3]         gc: ddsi_delete_writer_nolinger(guid 1107e06:946f62a9:d7d38c5a:300c3) ...
+1798035624.730840 [3]         gc: writer_set_state(1107e06:946f62a9:d7d38c5a:300c3) state transition 0 -> 3
+1798035624.730841 [3]         gc: ddsi_delete_writer_nolinger(guid 1107e06:946f62a9:d7d38c5a:301c3) ...
+1798035624.730843 [3]         gc: ddsi_delete_writer_nolinger(guid 1107e06:946f62a9:d7d38c5a:301c3) ...
+1798035624.730844 [3]         gc: writer_set_state(1107e06:946f62a9:d7d38c5a:301c3) state transition 0 -> 3
+1798035624.730846 [3]         gc: delete_reader_guid(guid 1107e06:946f62a9:d7d38c5a:300c4) ...
+1798035624.730847 [3]         gc: delete_reader_guid(guid 1107e06:946f62a9:d7d38c5a:301c4) ...
+1798035624.730848 [3]         gc: ddsi_delete_writer_nolinger(guid 1107e06:946f62a9:d7d38c5a:ff0003c2) - unknown guid
+1798035624.730849 [3]         gc: delete_reader_guid(guid 1107e06:946f62a9:d7d38c5a:ff0003c7) - unknown guid
+1798035624.730850 [3]         gc: ddsi_delete_writer_nolinger(guid 1107e06:946f62a9:d7d38c5a:ff0004c2) - unknown guid
+1798035624.730851 [3]         gc: delete_reader_guid(guid 1107e06:946f62a9:d7d38c5a:ff0004c7) - unknown guid
+1798035624.730852 [3]         gc: ddsi_delete_writer_nolinger(guid 1107e06:946f62a9:d7d38c5a:ff0200c2) - unknown guid
+1798035624.730853 [3]         gc: delete_reader_guid(guid 1107e06:946f62a9:d7d38c5a:ff0200c7) - unknown guid
+1798035624.730854 [3]         gc: ddsi_delete_writer_nolinger(guid 1107e06:946f62a9:d7d38c5a:201c3) - unknown guid
+1798035624.730855 [3]         gc: delete_reader_guid(guid 1107e06:946f62a9:d7d38c5a:201c4) - unknown guid
+1798035624.730856 [3]         gc: ddsi_delete_writer_nolinger(guid 1107e06:946f62a9:d7d38c5a:ff0101c2) - unknown guid
+1798035624.730859 [3]         gc: delete_reader_guid(guid 1107e06:946f62a9:d7d38c5a:ff0101c7) - unknown guid
+1798035624.730860 [3]         gc: ddsi_delete_writer_nolinger(guid 1107e06:946f62a9:d7d38c5a:ff0202c3) - unknown guid
+1798035624.730861 [3]         gc: delete_reader_guid(guid 1107e06:946f62a9:d7d38c5a:ff0202c4) - unknown guid
+1798035624.730862 [3]         gc: gc 0xdc03100: deleting
+1798035624.730863 [3]         gc: gc 0xdfa75e0: deleting
+1798035624.730864 [3]         gc: gc 0xdc0c090: deleting
+1798035624.730866 [3]         gc: gcreq_delete_topic_definition(0xdc0c090)
+1798035624.730868 [3]         gc:  => EVERYONE
+1798035624.730911 [3]         gc: gc 0xdf9c1a0: deleting
+1798035624.730912 [3]         gc: gc_delete_writer(0xdf9c1a0, 1107e06:946f62a9:d7d38c5a:100c2)
+1798035624.730918 [3]         gc: ddsi_unref_participant(1107e06:946f62a9:d7d38c5a:1c1 @ 0xdf65af0 <- 1107e06:946f62a9:d7d38c5a:100c2 @ 0xde63ee4) user 0 builtin 11
+1798035624.730919 [3]         gc: gc 0xdf79390: deleting
+1798035624.730920 [3]         gc: gc_delete_writer(0xdf79390, 1107e06:946f62a9:d7d38c5a:3c2)
+1798035624.730925 [3]         gc: ddsi_unref_participant(1107e06:946f62a9:d7d38c5a:1c1 @ 0xdf65af0 <- 1107e06:946f62a9:d7d38c5a:3c2 @ 0xde639c4) user 0 builtin 10
+1798035624.730927 [3]         gc: gc 0x7f4a4c005e80: deleting
+1798035624.730927 [3]         gc: gc_delete_writer(0x7f4a4c005e80, 1107e06:946f62a9:d7d38c5a:4c2)
+1798035624.730932 [3]         gc: ddsi_unref_participant(1107e06:946f62a9:d7d38c5a:1c1 @ 0xdf65af0 <- 1107e06:946f62a9:d7d38c5a:4c2 @ 0xde63734) user 0 builtin 9
+1798035624.730933 [3]         gc: gc 0x7f4a58003aa0: deleting
+1798035624.730934 [3]         gc: gc_delete_writer(0x7f4a58003aa0, 1107e06:946f62a9:d7d38c5a:200c2)
+1798035624.730941 [3]         gc: ddsi_unref_participant(1107e06:946f62a9:d7d38c5a:1c1 @ 0xdf65af0 <- 1107e06:946f62a9:d7d38c5a:200c2 @ 0xdf43944) user 0 builtin 8
+1798035624.730942 [3]         gc: gc 0x7f4a58003cd0: deleting
+1798035624.730943 [3]         gc: gc_delete_reader(0x7f4a58003cd0, 1107e06:946f62a9:d7d38c5a:100c7)
+1798035624.730945 [3]         gc: ddsi_unref_participant(1107e06:946f62a9:d7d38c5a:1c1 @ 0xdf65af0 <- 1107e06:946f62a9:d7d38c5a:100c7 @ 0xdee44d4) user 0 builtin 7
+1798035624.730946 [3]         gc: gc 0x7f4a58003f00: deleting
+1798035624.730947 [3]         gc: gc_delete_reader(0x7f4a58003f00, 1107e06:946f62a9:d7d38c5a:3c7)
+1798035624.730955 [3]         gc: ddsi_update_reader_init_acknack_count (1107e06:946f62a9:d7d38c5a:3c7, 3): reader no longer exists
+1798035624.730957 [3]         gc: ddsi_unref_participant(1107e06:946f62a9:d7d38c5a:1c1 @ 0xdf65af0 <- 1107e06:946f62a9:d7d38c5a:3c7 @ 0xdee9d54) user 0 builtin 6
+1798035624.730959 [3]         gc: gc 0x7f4a58004130: deleting
+1798035624.730960 [3]         gc: gc_delete_reader(0x7f4a58004130, 1107e06:946f62a9:d7d38c5a:4c7)
+1798035624.730962 [3]         gc: ddsi_update_reader_init_acknack_count (1107e06:946f62a9:d7d38c5a:4c7, 2): reader no longer exists
+1798035624.730964 [3]         gc: ddsi_unref_participant(1107e06:946f62a9:d7d38c5a:1c1 @ 0xdf65af0 <- 1107e06:946f62a9:d7d38c5a:4c7 @ 0xdef3674) user 0 builtin 5
+1798035624.730964 [3]         gc: gc 0x7f4a58004360: deleting
+1798035624.730965 [3]         gc: gc_delete_reader(0x7f4a58004360, 1107e06:946f62a9:d7d38c5a:200c7)
+1798035624.730967 [3]         gc: ddsi_update_reader_init_acknack_count (1107e06:946f62a9:d7d38c5a:200c7, 3): reader no longer exists
+1798035624.730970 [3]         gc: ddsi_unref_participant(1107e06:946f62a9:d7d38c5a:1c1 @ 0xdf65af0 <- 1107e06:946f62a9:d7d38c5a:200c7 @ 0xdec49f4) user 0 builtin 4
+1798035624.730970 [3]         gc: gc 0x7f4a58004590: deleting
+1798035624.730971 [3]         gc: gc_delete_writer(0x7f4a58004590, 1107e06:946f62a9:d7d38c5a:300c3)
+1798035624.730978 [3]         gc: ddsi_unref_participant(1107e06:946f62a9:d7d38c5a:1c1 @ 0xdf65af0 <- 1107e06:946f62a9:d7d38c5a:300c3 @ 0xdf68354) user 0 builtin 3
+1798035624.730979 [3]         gc: gc 0x7f4a580047c0: deleting
+1798035624.730980 [3]         gc: gc_delete_writer(0x7f4a580047c0, 1107e06:946f62a9:d7d38c5a:301c3)
+1798035624.730988 [3]         gc: ddsi_unref_participant(1107e06:946f62a9:d7d38c5a:1c1 @ 0xdf65af0 <- 1107e06:946f62a9:d7d38c5a:301c3 @ 0xdf3d8c4) user 0 builtin 2
+1798035624.730989 [3]         gc: gc 0x7f4a580049f0: deleting
+1798035624.730990 [3]         gc: gc_delete_reader(0x7f4a580049f0, 1107e06:946f62a9:d7d38c5a:300c4)
+1798035624.730991 [3]         gc: ddsi_update_reader_init_acknack_count (1107e06:946f62a9:d7d38c5a:300c4, 2): reader no longer exists
+1798035624.730993 [3]         gc: ddsi_unref_participant(1107e06:946f62a9:d7d38c5a:1c1 @ 0xdf65af0 <- 1107e06:946f62a9:d7d38c5a:300c4 @ 0xde6c614) user 0 builtin 1
+1798035624.730994 [3]         gc: gc 0x7f4a58004c20: deleting
+1798035624.730995 [3]         gc: gc_delete_reader(0x7f4a58004c20, 1107e06:946f62a9:d7d38c5a:301c4)
+1798035624.730997 [3]         gc: ddsi_update_reader_init_acknack_count (1107e06:946f62a9:d7d38c5a:301c4, 2): reader no longer exists
+1798035624.730999 [3]         gc: ddsi_unref_participant(1107e06:946f62a9:d7d38c5a:1c1 @ 0xdf65af0 <- 1107e06:946f62a9:d7d38c5a:301c4 @ 0xde8ad64) user 0 builtin 0
+1798035624.731003 [3]         gc: ddsi_remove_deleted_participant_guid(1107e06:946f62a9:d7d38c5a:1c1)
+1798035624.731004 [3]         gc: gc 0xdfa75e0: deleting
+1798035624.731005 [3]         gc: gc 0xdf9e660: deleting
+1798035624.731006 [3]         gc: gc 0x7f4a58003cd0: deleting
+1798035624.731007 [3]         gc: gc 0x7f4a580049f0: deleting
+1798035624.731016 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a580015d0 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 112
+1798035624.731026 [3]        tev: ddsi_xpack_send 112: 0x7f4a5400139c:20 0x7f4a58001698:64 0xdf9c5fc:28 [ udp/127.0.0.1:8160@1 ]
+1798035624.731028 [3]        tev: traffic-xmit (1) 112
+1798035624.731029 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a58001730 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 112
+1798035624.731055 [3]        tev: ddsi_xpack_send 112: 0x7f4a5400139c:20 0x7f4a580017f8:64 0xdf9c5fc:28 [ udp/239.255.0.1:8150@1 ]
+1798035624.731057 [3]        tev: traffic-xmit (1) 112
+1798035624.731058 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a580018e0 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 112
+1798035624.731062 [3]        tev: ddsi_xpack_send 112: 0x7f4a5400139c:20 0x7f4a580019a8:64 0xdf9c5fc:28 [ udp/127.0.0.1:8162@1 ]
+1798035624.731063 [3]        tev: traffic-xmit (1) 112
+1798035624.731065 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a58001a90 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 112
+1798035624.731073 [3]        tev: ddsi_xpack_send 112: 0x7f4a5400139c:20 0x7f4a58001b58:64 0xdf9c5fc:28 [ udp/127.0.0.1:8164@1 ]
+1798035624.731074 [3]        tev: traffic-xmit (1) 112
+1798035624.731075 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a58001c40 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 112
+1798035624.731079 [3]        tev: ddsi_xpack_send 112: 0x7f4a5400139c:20 0x7f4a58001d08:64 0xdf9c5fc:28 [ udp/127.0.0.1:8166@1 ]
+1798035624.731080 [3]        tev: traffic-xmit (1) 112
+1798035624.731082 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a58001df0 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 112
+1798035624.731085 [3]        tev: ddsi_xpack_send 112: 0x7f4a5400139c:20 0x7f4a58001eb8:64 0xdf9c5fc:28 [ udp/127.0.0.1:8168@1 ]
+1798035624.731086 [3]        tev: traffic-xmit (1) 112
+1798035624.731088 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a58001fa0 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 112
+1798035624.731091 [3]        tev: ddsi_xpack_send 112: 0x7f4a5400139c:20 0x7f4a58002068:64 0xdf9c5fc:28 [ udp/127.0.0.1:8170@1 ]
+1798035624.731092 [3]        tev: traffic-xmit (1) 112
+1798035624.731094 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a58002150 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 112
+1798035624.731097 [3]        tev: ddsi_xpack_send 112: 0x7f4a5400139c:20 0x7f4a58002218:64 0xdf9c5fc:28 [ udp/127.0.0.1:8172@1 ]
+1798035624.731098 [3]        tev: traffic-xmit (1) 112
+1798035624.731100 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a58002300 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 112
+1798035624.731103 [3]        tev: ddsi_xpack_send 112: 0x7f4a5400139c:20 0x7f4a580023c8:64 0xdf9c5fc:28 [ udp/127.0.0.1:8174@1 ]
+1798035624.731104 [3]        tev: traffic-xmit (1) 112
+1798035624.731106 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a580024b0 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 112
+1798035624.731109 [3]        tev: ddsi_xpack_send 112: 0x7f4a5400139c:20 0x7f4a58002578:64 0xdf9c5fc:28 [ udp/127.0.0.1:8176@1 ]
+1798035624.731110 [3]        tev: traffic-xmit (1) 112
+1798035624.731111 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a58002660 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 112
+1798035624.731115 [3]        tev: ddsi_xpack_send 112: 0x7f4a5400139c:20 0x7f4a58002728:64 0xdf9c5fc:28 [ udp/127.0.0.1:8178@1 ]
+1798035624.731116 [3]        tev: traffic-xmit (1) 112
+1798035624.731118 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a58002810 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 112
+1798035624.731121 [3]        tev: ddsi_xpack_send 112: 0x7f4a5400139c:20 0x7f4a580028d8:64 0xdf9c5fc:28 [ udp/127.0.0.1:8180@1 ]
+1798035624.731122 [3]        tev: traffic-xmit (1) 112
+1798035624.731124 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a580029c0 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 112
+1798035624.731127 [3]        tev: ddsi_xpack_send 112: 0x7f4a5400139c:20 0x7f4a58002a88:64 0xdf9c5fc:28 [ udp/127.0.0.1:8182@1 ]
+1798035624.731128 [3]        tev: traffic-xmit (1) 112
+1798035624.731129 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a58002b70 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 112
+1798035624.731133 [3]        tev: ddsi_xpack_send 112: 0x7f4a5400139c:20 0x7f4a58002c38:64 0xdf9c5fc:28 [ udp/127.0.0.1:8184@1 ]
+1798035624.731134 [3]        tev: traffic-xmit (1) 112
+1798035624.731135 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a58002d20 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 112
+1798035624.731139 [3]        tev: ddsi_xpack_send 112: 0x7f4a5400139c:20 0x7f4a58002de8:64 0xdf9c5fc:28 [ udp/127.0.0.1:8186@1 ]
+1798035624.731140 [3]        tev: traffic-xmit (1) 112
+1798035624.731141 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a58002ed0 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 112
+1798035624.731145 [3]        tev: ddsi_xpack_send 112: 0x7f4a5400139c:20 0x7f4a58002f98:64 0xdf9c5fc:28 [ udp/127.0.0.1:8188@1 ]
+1798035624.731146 [3]        tev: traffic-xmit (1) 112
+1798035624.731149 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a58003080 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 112
+1798035624.731153 [3]        tev: ddsi_xpack_send 112: 0x7f4a5400139c:20 0x7f4a58003148:64 0xdf9c5fc:28 [ udp/127.0.0.1:8190@1 ]
+1798035624.731154 [3]        tev: traffic-xmit (1) 112
+1798035624.731156 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a58003230 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 112
+1798035624.731159 [3]        tev: ddsi_xpack_send 112: 0x7f4a5400139c:20 0x7f4a580032f8:64 0xdf9c5fc:28 [ udp/127.0.0.1:8192@1 ]
+1798035624.731160 [3]        tev: traffic-xmit (1) 112
+1798035624.731162 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a580033e0 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 112
+1798035624.731165 [3]        tev: ddsi_xpack_send 112: 0x7f4a5400139c:20 0x7f4a580034a8:64 0xdf9c5fc:28 [ udp/127.0.0.1:8194@1 ]
+1798035624.731166 [3]        tev: traffic-xmit (1) 112
+1798035624.731168 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a58003590 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 112
+1798035624.731172 [3]        tev: ddsi_xpack_send 112: 0x7f4a5400139c:20 0x7f4a58003658:64 0xdf9c5fc:28 [ udp/127.0.0.1:8196@1 ]
+1798035624.731173 [3]        tev: traffic-xmit (1) 112
+1798035624.731174 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a58003740 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 112
+1798035624.731178 [3]        tev: ddsi_xpack_send 112: 0x7f4a5400139c:20 0x7f4a58003808:64 0xdf9c5fc:28 [ udp/127.0.0.1:8198@1 ]
+1798035624.731179 [3]        tev: traffic-xmit (1) 112
+1798035624.731180 [3]        tev: xpack_addmsg 0x7f4a54001390 0x7f4a580038f0 0(data(0:0:0:0:#0/1)): niov 0 sz 0 => now niov 3 sz 112
+1798035624.731184 [3]        tev: ddsi_xpack_send 112: 0x7f4a5400139c:20 0x7f4a580039b8:64 0xdf9c5fc:28 [ udp/127.0.0.1:8200@1 ]
+1798035624.731185 [3]        tev: traffic-xmit (1) 112
+1798035624.731339 [3]     python: ddsi_delete_proxy_participant_by_guid(110de9a:cdb8abbf:292df87:1c1) - deleting
+1798035624.731342 [3]     python:  => EVERYONE
+1798035624.731345 [3]     python: delete_proxy_participant(110de9a:cdb8abbf:292df87:1c1) - deleting endpoints
+1798035624.731348 [3]     python: ddsi_delete_proxy_writer (110de9a:cdb8abbf:292df87:203) - deleting
+1798035624.731349 [3]     python:  => EVERYONE
+1798035624.731351 [3] dq.builtin: thread_cputime 0.000000000
+1798035624.731358 [3]     python: ddsi_delete_proxy_reader (110de9a:cdb8abbf:292df87:301c4) - deleting
+1798035624.731362 [3]         gc: gc 0xdf9e660: not yet, shortsleep
+1798035624.731421 [3]     python: ddsi_delete_proxy_writer (110de9a:cdb8abbf:292df87:301c3) - deleting
+1798035624.731424 [3]     python: ddsi_delete_proxy_reader (110de9a:cdb8abbf:292df87:300c4) - deleting
+1798035624.731426 [3]     python: ddsi_delete_proxy_writer (110de9a:cdb8abbf:292df87:300c3) - deleting
+1798035624.731428 [3]     python: ddsi_delete_proxy_reader (110de9a:cdb8abbf:292df87:200c7) - deleting
+1798035624.731429 [3]     python: ddsi_delete_proxy_writer (110de9a:cdb8abbf:292df87:200c2) - deleting
+1798035624.731431 [3]     python: ddsi_delete_proxy_reader (110de9a:cdb8abbf:292df87:4c7) - deleting
+1798035624.731433 [3]     python: ddsi_delete_proxy_writer (110de9a:cdb8abbf:292df87:4c2) - deleting
+1798035624.731434 [3]     python: ddsi_delete_proxy_reader (110de9a:cdb8abbf:292df87:3c7) - deleting
+1798035624.731436 [3]     python: ddsi_delete_proxy_writer (110de9a:cdb8abbf:292df87:3c2) - deleting
+1798035624.731438 [3]     python: ddsi_delete_proxy_reader (110de9a:cdb8abbf:292df87:100c7) - deleting
+1798035624.731443 [3]     python: spdp: drop live loc udp/127.0.0.1:8160@1: now aging (tprune = 1562795076422)
+1798035624.732494 [3]         gc: gc 0xdf9e660: deleting
+1798035624.732505 [3]         gc: gc_delete_proxy_writer_dqueue(0xdf9e660, 110de9a:cdb8abbf:292df87:203)
+1798035624.732513 [3]         gc: gc 0xdf79390: deleting
+1798035624.732515 [3]         gc: gc_delete_proxy_reader (0xdf79390, 110de9a:cdb8abbf:292df87:301c4)
+1798035624.732518 [3]         gc: ddsi_unref_proxy_participant(110de9a:cdb8abbf:292df87:1c1): refc=12
+1798035624.732529 [3]         gc: gc 0xdc0c090: deleting
+1798035624.732530 [3]         gc: gc_delete_proxy_writer_dqueue(0xdc0c090, 110de9a:cdb8abbf:292df87:301c3)
+1798035624.732536 [3]         gc: gc 0xdfa32a0: deleting
+1798035624.732537 [3]         gc: gc_delete_proxy_reader (0xdfa32a0, 110de9a:cdb8abbf:292df87:300c4)
+1798035624.732539 [3]         gc: ddsi_unref_proxy_participant(110de9a:cdb8abbf:292df87:1c1): refc=11
+1798035624.732541 [3]         gc: gc 0xdfa3900: deleting
+1798035624.732542 [3]         gc: gc_delete_proxy_writer_dqueue(0xdfa3900, 110de9a:cdb8abbf:292df87:300c3)
+1798035624.732543 [3]         gc: gc 0xdf9c1a0: deleting
+1798035624.732544 [3]         gc: gc_delete_proxy_reader (0xdf9c1a0, 110de9a:cdb8abbf:292df87:200c7)
+1798035624.732546 [3]         gc: ddsi_unref_proxy_participant(110de9a:cdb8abbf:292df87:1c1): refc=10
+1798035624.732547 [3]         gc: gc 0xdf3b630: deleting
+1798035624.732548 [3]         gc: gc_delete_proxy_writer_dqueue(0xdf3b630, 110de9a:cdb8abbf:292df87:200c2)
+1798035624.732549 [3]         gc: gc 0xdf3b860: deleting
+1798035624.732551 [3]         gc: gc_delete_proxy_reader (0xdf3b860, 110de9a:cdb8abbf:292df87:4c7)
+1798035624.732552 [3]         gc: ddsi_unref_proxy_participant(110de9a:cdb8abbf:292df87:1c1): refc=9
+1798035624.732554 [3]         gc: gc 0xdf99950: deleting
+1798035624.732555 [3]         gc: gc_delete_proxy_writer_dqueue(0xdf99950, 110de9a:cdb8abbf:292df87:4c2)
+1798035624.732556 [3]         gc: gc 0xdf99b80: deleting
+1798035624.732557 [3]         gc: gc_delete_proxy_reader (0xdf99b80, 110de9a:cdb8abbf:292df87:3c7)
+1798035624.732558 [3]         gc: ddsi_unref_proxy_participant(110de9a:cdb8abbf:292df87:1c1): refc=8
+1798035624.732559 [3]         gc: gc 0xdf99db0: deleting
+1798035624.732560 [3]         gc: gc_delete_proxy_writer_dqueue(0xdf99db0, 110de9a:cdb8abbf:292df87:3c2)
+1798035624.732561 [3]         gc: gc 0xdbca0c0: deleting
+1798035624.732562 [3]         gc: gc_delete_proxy_reader (0xdbca0c0, 110de9a:cdb8abbf:292df87:100c7)
+1798035624.732564 [3]         gc: ddsi_unref_proxy_participant(110de9a:cdb8abbf:292df87:1c1): refc=7
+1798035624.732565 [3]         gc: gc 0xdbca2f0: deleting
+1798035624.732566 [3]         gc: gc_delete_proxy_participant(0xdbca2f0, 110de9a:cdb8abbf:292df87:1c1)
+1798035624.732567 [3]         gc: ddsi_unref_proxy_participant(110de9a:cdb8abbf:292df87:1c1): refc=6
+1798035624.732576 [3]    dq.user: gc_delete_proxy_writer_dqueue_bubble(0xdf9e660, 110de9a:cdb8abbf:292df87:203)
+1798035624.732583 [3]    dq.user: thread_cputime 0.000000000
+1798035624.732592 [3] dq.builtin: gc_delete_proxy_writer_dqueue_bubble(0xdc0c090, 110de9a:cdb8abbf:292df87:301c3)
+1798035624.732594 [3] dq.builtin: gc_delete_proxy_writer_dqueue_bubble(0xdfa3900, 110de9a:cdb8abbf:292df87:300c3)
+1798035624.732595 [3] dq.builtin: gc_delete_proxy_writer_dqueue_bubble(0xdf3b630, 110de9a:cdb8abbf:292df87:200c2)
+1798035624.732596 [3] dq.builtin: gc_delete_proxy_writer_dqueue_bubble(0xdf99950, 110de9a:cdb8abbf:292df87:4c2)
+1798035624.732597 [3] dq.builtin: gc_delete_proxy_writer_dqueue_bubble(0xdf99db0, 110de9a:cdb8abbf:292df87:3c2)
+1798035624.732602 [3]         gc: gc 0xdf9e660: deleting
+1798035624.732603 [3]         gc: gc_delete_proxy_writer (0xdf9e660, 110de9a:cdb8abbf:292df87:203)
+1798035624.732644 [3]         gc: ddsi_unref_proxy_participant(110de9a:cdb8abbf:292df87:1c1): refc=5
+1798035624.732650 [3]         gc: gc 0xdc0c090: deleting
+1798035624.732651 [3]         gc: gc_delete_proxy_writer (0xdc0c090, 110de9a:cdb8abbf:292df87:301c3)
+1798035624.732652 [3]         gc: ddsi_unref_proxy_participant(110de9a:cdb8abbf:292df87:1c1): refc=4
+1798035624.732654 [3]         gc: gc 0xdfa3900: deleting
+1798035624.732655 [3]         gc: gc_delete_proxy_writer (0xdfa3900, 110de9a:cdb8abbf:292df87:300c3)
+1798035624.732656 [3]         gc: ddsi_unref_proxy_participant(110de9a:cdb8abbf:292df87:1c1): refc=3
+1798035624.732657 [3]         gc: gc 0xdf3b630: deleting
+1798035624.732658 [3]         gc: gc_delete_proxy_writer (0xdf3b630, 110de9a:cdb8abbf:292df87:200c2)
+1798035624.732660 [3]         gc: ddsi_unref_proxy_participant(110de9a:cdb8abbf:292df87:1c1): refc=2
+1798035624.732685 [3]         gc: gc 0xdf99950: deleting
+1798035624.732688 [3]         gc: gc_delete_proxy_writer (0xdf99950, 110de9a:cdb8abbf:292df87:4c2)
+1798035624.732690 [3]         gc: ddsi_unref_proxy_participant(110de9a:cdb8abbf:292df87:1c1): refc=1
+1798035624.732694 [3]         gc: gc 0xdf99db0: deleting
+1798035624.732695 [3]         gc: gc_delete_proxy_writer (0xdf99db0, 110de9a:cdb8abbf:292df87:3c2)
+1798035624.732701 [3]         gc: ddsi_unref_proxy_participant(110de9a:cdb8abbf:292df87:1c1): refc=0, freeing
+1798035624.732704 [3]         gc: ddsi_lease_unregister(l 0x7f4a4c001d60 guid 110de9a:cdb8abbf:292df87:1c1)
+1798035624.732705 [3]         gc: ddsi_lease_free(l 0x7f4a4c001d60 guid 110de9a:cdb8abbf:292df87:1c1)
+1798035624.732706 [3]         gc: ddsi_lease_free(l 0x7f4a4c001ce0 guid 110de9a:cdb8abbf:292df87:1c1)
+1798035624.732710 [3]         gc: ddsi_remove_deleted_participant_guid(110de9a:cdb8abbf:292df87:1c1)
+1798035624.732712 [3]         gc: gc 0xdfa75e0: deleting
+1798035624.732713 [3]         gc: gc 0xdc0c090: deleting
+1798035624.732718 [3]         gc: gc 0xdf9f1c0: deleting
+1798035624.732724 [3]     python: ddsi_delete_writer_nolinger(guid 0:0:0:100c2) ...
+1798035624.732729 [3]     python: writer_set_state(0:0:0:100c2) state transition 0 -> 3
+1798035624.732733 [3]     python: ddsi_delete_writer_nolinger(guid 0:0:0:2c2) ...
+1798035624.732734 [3]     python: writer_set_state(0:0:0:2c2) state transition 0 -> 3
+1798035624.732736 [3]     python: ddsi_delete_writer_nolinger(guid 0:0:0:3c2) ...
+1798035624.732737 [3]     python: writer_set_state(0:0:0:3c2) state transition 0 -> 3
+1798035624.732738 [3]     python: ddsi_delete_writer_nolinger(guid 0:0:0:4c2) ...
+1798035624.732739 [3]     python: writer_set_state(0:0:0:4c2) state transition 0 -> 3
+1798035624.732747 [3]         gc: gc 0xdfa08e0: deleting
+1798035624.732748 [3]         gc: gc_delete_writer(0xdfa08e0, 0:0:0:100c2)
+1798035624.732754 [3]         gc: gc 0xdfa0520: deleting
+1798035624.732755 [3]         gc: gc_delete_writer(0xdfa0520, 0:0:0:2c2)
+1798035624.732758 [3]         gc: gc 0xdf9f690: deleting
+1798035624.732759 [3]         gc: gc_delete_writer(0xdf9f690, 0:0:0:3c2)
+1798035624.732762 [3]         gc: gc 0xdf9a3e0: deleting
+1798035624.732763 [3]         gc: gc_delete_writer(0xdf9a3e0, 0:0:0:4c2)
+1798035624.732772 [3]         gc: gc 0xdf9e660: deleting
+1798035624.732920 [3]     python: leave conn 0xdf29630 for (udp/239.255.0.1, *) interface udp/127.0.0.1
+1798035624.732937 [3]     python: leave conn 0xdf01fd0 for (udp/239.255.0.1, *) interface udp/127.0.0.1
+1798035624.732948 [3]     python: ddsi_udp_release_conn multicast socket 6 port 8150
+1798035624.732972 [3]     python: ddsi_udp_release_conn multicast socket 7 port 8151
+1798035624.732978 [3]     python: ddsi_udp_release_conn unicast socket 4 port 8162
+1798035624.732983 [3]     python: ddsi_udp_release_conn unicast socket 5 port 8163
+1798035624.732988 [3]     python: udp finalized
+1798035624.733061 [3]     python: Finis.

@@ -1,0 +1,1 @@
+bash /tmp/claude-0/s/952302915169/scratchpad/wt_run.sh /home/user/wt/faults /tmp/claude-0/s/952302915169/scratchpad/wt_faults/rec.py /tmp/claude-0/s/952302915169/scratchpad/wt_faults/holes lidar_loss+imu_loss+state_loss+command_loss 1.0,1.5,1.9 office,crossing 5 10

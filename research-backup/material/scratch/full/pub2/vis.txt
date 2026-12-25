@@ -1,0 +1,9 @@
+...............................s.....s...........ss..................... [ 97%]
+..                                                                       [100%]
+============================= slowest 5 durations ==============================
+5.66s call     realtime/tests/test_visualization.py::test_complete_stack_in_simulation
+4.00s call     realtime/tests/test_calibration.py::test_refine_recovers_injected_error
+3.97s call     realtime/tests/test_calibration.py::test_tracker_converges_and_detects_a_moved_camera
+2.11s call     realtime/tests/test_calibration.py::test_tracker_withdraws_converged_when_images_stop_supporting_it
+1.38s call     realtime/tests/test_visualization.py::test_slow_client_blocks_nobody_and_catches_up
+70 passed, 4 skipped in 30.16s

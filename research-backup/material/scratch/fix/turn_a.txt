@@ -1,0 +1,9 @@
+hall 0.85 m, 0.00 beside the middle, room 0.400: 4/6 arrived, time 7 s, longest 8 s, with contact 0
+hall 0.85 m, 0.05 beside the middle, room 0.400: 3/6 arrived, time 8 s, longest 23 s, with contact 0
+hall 0.85 m, 0.10 beside the middle, room 0.300: 4/6 arrived, time 24 s, longest 31 s, with contact 0
+hall 0.90 m, 0.00 beside the middle, room 0.450: 6/6 arrived, time 6 s, longest 10 s, with contact 0
+hall 0.90 m, 0.05 beside the middle, room 0.450: 6/6 arrived, time 8 s, longest 33 s, with contact 0
+hall 0.90 m, 0.10 beside the middle, room 0.350: 6/6 arrived, time 11 s, longest 46 s, with contact 0
+hall 0.95 m, 0.00 beside the middle, room 0.450: 6/6 arrived, time 6 s, longest 10 s, with contact 0
+hall 0.95 m, 0.05 beside the middle, room 0.450: 6/6 arrived, time 8 s, longest 33 s, with contact 0
+hall 0.95 m, 0.10 beside the middle, room 0.350: 6/6 arrived, time 11 s, longest 46 s, with contact 0

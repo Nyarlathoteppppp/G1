@@ -1,0 +1,28 @@
+== big
+voxels 6033354 blocks 110224
+fill {"wall_ms": {"n": 967, "p50": 5.78, "p95": 10.55, "p99": 13.86, "max": 78.47}, "cpu_ms": {"n": 967, "p50": 2.79, "p95": 3.37, "p99": 3.51, "max": 14.94}, "load": [13.8, 16.4, 12.6], "updates": 967, "store": 62.1}
+steady: scan of 20000 points in 16x16 m {"wall_ms": {"n": 200, "p50": 11.22, "p95": 18.54, "p99": 22.28, "max": 30.95}, "cpu_ms": {"n": 200, "p50": 3.79, "p95": 4.92, "p99": 5.34, "max": 5.51}, "load": [16.6, 16.9, 12.9], "skipped": 1}
+first after loop [48.12905700009651] [22.869870000000958]
+loop closure {"wall_ms": {"n": 1670, "p50": 5.99, "p95": 11.02, "p99": 13.87, "max": 150.63}, "cpu_ms": {"n": 1670, "p50": 2.78, "p95": 3.33, "p99": 3.6, "max": 83.63}, "load": [18.0, 17.2, 13.0], "sim_seconds_to_converge": 166.9}
+== replay sim office --camera forward --max-time 60 --port 8811 --hold 1
+http://127.0.0.1:8811/
+{"scene": "office", "success": false, "mode": "goto", "time_s": 60.0, "path_m": 12.88, "wall_s": 84.0, "lag_s": 24.05}
+{"live_view_ms": {"n": 636, "p50": 5.163, "p95": 12.84, "p99": 16.058, "max": 29.77}, "events": {"image_replaced": 26}, "sent_bytes": {"HELLO": 121, "STATUS": 35766, "POSE": 27792, "SCENE": 348248, "LOCAL_GRID": 2234713, "TRAJECTORY": 20748, "GLOBAL_GRID": 21461, "BLOCKS": 15020008, "DELETE": 128}, "blocks": 1850, "points": 142055, "colored": 54459, "skipped": 5652, "pending": 0, "clients": 1, "store_mb": 1.45, "loadavg": [18.35, 17.46, 13.5]}
+Traceback (most recent call last):
+  File "/home/user/work/visualization/bench.py", line 66, in <module>
+replay {"wall_ms": {"n": 636, "p50": 5.32, "p95": 13.03, "p99": 16.17, "max": 29.82}, "cpu_ms": {"n": 636, "p50": 1.59, "p95": 2.91, "p99": 3.26, "max": 3.56}, "load": [18.3, 17.5, 13.5]}
+== replay grandtour /home/user/data/grandtour/2024-11-11-16-14-23 --camera hdr_front --max-time 60 --port 8812 --hold 1
+http://127.0.0.1:8812/
+{"scans": 546, "lag_s": 35.29, "keyframes": 25, "color_voxels": 389474, "colored": 113446, "mode": "idle", "safety": "init", "map_mb": 57.98}
+{"live_view_ms": {"n": 701, "p50": 8.203, "p95": 18.355, "p99": 24.928, "max": 31.917}, "events": {}, "sent_bytes": {"HELLO": 184, "STATUS": 28394, "POSE": 31008, "SCENE": 27552, "LOCAL_GRID": 4191741, "TRAJECTORY": 109000, "GLOBAL_GRID": 181928, "BLOCKS": 6522912, "DELETE": 160}, "blocks": 7188, "points": 251821, "colored": 113446, "skipped": 3440, "pending": 0, "clients": 1, "store_mb": 2.63, "loadavg": [18.01, 17.92, 14.09]}
+Traceback (most recent call last):
+  File "/home/user/work/visualization/bench.py", line 66, in <module>
+    elif what=="client":client(int(sys.argv[2]),threading.Event())
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/work/visualization/bench.py", line 16, in client
+    try:m=ws.recv(timeout=.2)
+          ^^^^^^^^^^^^^^^^^^^
+  File "/home/user/venvs/rt/lib/python3.12/site-packages/websockets/sync/connection.py", line 354, in recv
+    raise self.close_exc
+websockets.exceptions.ConnectionClosedOK: received 1001 (going away); then sent 1001 (going away)
+replay {"wall_ms": {"n": 701, "p50": 8.32, "p95": 18.45, "p99": 24.97, "max": 31.96}, "cpu_ms": {"n": 701, "p50": 2.54, "p95": 3.25, "p99": 3.48, "max": 4.91}, "load": [17.4, 17.8, 14.1]}

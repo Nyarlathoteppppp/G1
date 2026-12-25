@@ -1,0 +1,133 @@
+{
+ "status": {
+  "index": 574,
+  "mode": "arrived",
+  "safety": "hold",
+  "reasons": [
+   "robot_state_lost",
+   "lidar_timeout",
+   "imu_timeout"
+  ],
+  "drift_sigma": 0.001,
+  "goal_sigma": 0.0,
+  "fsm_id": 500,
+  "adapter": {
+   "shadow": false,
+   "reasons": [],
+   "sent": 736,
+   "last_code": 0,
+   "rpc_ms_p95": 2.6
+  },
+  "events": [
+   [
+    21790.713,
+    "armed"
+   ],
+   [
+    21794.433,
+    "active -> hold (robot_state_lost)"
+   ],
+   [
+    21795.173,
+    "hold -> active"
+   ],
+   [
+    21800.333,
+    "active -> hold (imu_timeout)"
+   ],
+   [
+    21804.294,
+    "latched localisation"
+   ],
+   [
+    21804.294,
+    "hold -> latched (localisation)"
+   ],
+   [
+    21809.474,
+    "armed"
+   ],
+   [
+    21809.474,
+    "latched -> active"
+   ],
+   [
+    21810.574,
+    "armed"
+   ],
+   [
+    21827.654,
+    "active -> hold (imu_timeout)"
+   ]
+  ],
+  "lost": {}
+ },
+ "stages_ms": {
+  "guard_jitter": {
+   "n": 3776,
+   "p50": 0.133,
+   "p95": 0.248,
+   "p99": 0.712,
+   "max": 21.686
+  },
+  "safety": {
+   "n": 3776,
+   "p50": 1.317,
+   "p95": 2.467,
+   "p99": 4.906,
+   "max": 12.99
+  },
+  "scan_transport": {
+   "n": 687,
+   "p50": 26.779,
+   "p95": 33.616,
+   "p99": 37.815,
+   "max": 41.592
+  },
+  "wait_for_imu": {
+   "n": 687,
+   "p50": 0.026,
+   "p95": 0.06,
+   "p99": 0.096,
+   "max": 0.401
+  },
+  "lio": {
+   "n": 687,
+   "p50": 2.259,
+   "p95": 3.127,
+   "p99": 5.191,
+   "max": 8.805
+  },
+  "scan_to_local_map": {
+   "n": 687,
+   "p50": 46.208,
+   "p95": 60.071,
+   "p99": 67.066,
+   "max": 73.285
+  },
+  "local_map": {
+   "n": 574,
+   "p50": 14.451,
+   "p95": 22.16,
+   "p99": 25.431,
+   "max": 33.877
+  },
+  "local_plan": {
+   "n": 643,
+   "p50": 10.935,
+   "p95": 14.949,
+   "p99": 16.749,
+   "max": 19.853
+  },
+  "observation_age": {
+   "n": 2440,
+   "p50": 88.042,
+   "p95": 146.349,
+   "p99": 148.053,
+   "max": 207.973
+  }
+ },
+ "events": {
+  "odometry_restarted": 1
+ }
+}

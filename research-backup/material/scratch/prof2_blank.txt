@@ -1,0 +1,4 @@
+blank profile_step=0.05 end err 0.390 max 0.392 match ms p50 1.48 p95 2.95
+  dir 0 n 240 min rise p1/5/50/95/99 [-2.16 -1.81 -0.54  0.81  1.41] min spread [-2.5  -2.06 -1.06 -0.25  0.06] accepted 0.0 shift p5/50/95 - sigma -
+blank profile_step=0.05,map.level_choice=1 end err 0.323 max 0.328 match ms p50 1.85 p95 4.32
+  dir 0 n 240 min rise p1/5/50/95/99 [-2.15 -1.66 -0.46  0.75  1.22] min spread [-2.58 -2.1  -1.06 -0.17  0.14] accepted 0.0 shift p5/50/95 - sigma -

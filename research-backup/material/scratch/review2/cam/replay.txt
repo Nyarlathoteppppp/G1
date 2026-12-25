@@ -1,0 +1,99 @@
+camera 1 (d435i_factory): mounting or clock differ from the calibration in use by 0.8 deg, 0.3 cm, +10 ms
+wrong camera 1; 100.0 s, 21.8 m, colored 116687 of 228380, wall 142 s, collisions []
+camera 0 forward: adopted [], in use at the end: off by 0.00 deg, 0.0 cm, +0.0 ms; state converged, keyframes 153, replaced 2, problem None
+camera 1 d435i_factory: adopted [], in use at the end: off by 0.80 deg, 0.0 cm, -10.0 ms; state converged, keyframes 153, replaced 2, problem None
+camera 0 (forward): mounting or clock differ from the calibration in use by 0.8 deg, 0.7 cm, +10 ms
+wrong camera 0; 100.0 s, 21.91 m, colored 115992 of 225104, wall 158 s, collisions []
+camera 0 forward: adopted [], in use at the end: off by 0.80 deg, 0.0 cm, -10.0 ms; state converged, keyframes 151, replaced 2, problem None
+camera 1 d435i_factory: adopted [], in use at the end: off by 0.00 deg, 0.0 cm, +0.0 ms; state converged, keyframes 152, replaced 2, problem None
+{"scene": "office", "success": false, "mode": "timeout", "time_s": 90.0, "goal_distance_m": 11.55, "collisions": [], "fallen": false, "min_clearance_m": 0.935, "min_pedestrian_gap_m": null, "odometry_rmse_cm": 0.4, "odometry_max_cm": 0.67, "control_sessions": 1, "events": [[0.01, "idle / init lidar_timeout,imu_timeout,controller_not_walking,localisation,robot_state_lost"], [6.06, "goal sent"], [6.65, "idle / ready"], [6.68, "armed by the operator"], [6.69, "idle / active"], [6.94, "idle / hold lidar_timeout"], [7.04, "goto / hold lidar_timeout"], [21.45, "goto / latched robot_state_lost,lidar_timeout,imu_timeout"]]}
+stage                           n      p50      p95      p99      max  ms
+sim_lag                      4500   168.25  1913.71  2202.32  2245.95
+sim_scan_delay                740   270.36  1925.29  2463.64  2800.74
+command_transport               8     3.68     7.13     7.28     7.32
+sim_dropped_scan              159
+sim_dropped_image               4
+[  91.44] robot ended with code 0
+recorded 246.3 MB: {'command': 2850, 'report': 821, 'guidance': 246, 'robot': 3604, 'imu': 17939, 'scan': 739, 'image_0': 443}
+{
+ "command": {
+  "messages": 2850,
+  "rate_hz": 31.32,
+  "longest_gap_ms": 328.1,
+  "raw_mb": 0.1,
+  "delay_ms_p50_p95_max": [
+   4.96,
+   18.49,
+   108.32
+  ]
+ },
+ "report": {
+  "messages": 821,
+  "rate_hz": 9.02,
+  "longest_gap_ms": 328.1,
+  "raw_mb": 0.5
+ },
+ "guidance": {
+  "messages": 246,
+  "rate_hz": 2.71,
+  "longest_gap_ms": 1894.7,
+  "raw_mb": 0.9
+ },
+ "robot": {
+  "messages": 3604,
+  "rate_hz": 40.17,
+  "longest_gap_ms": 328.1,
+  "raw_mb": 0.4,
+  "delay_ms_p50_p95_max": [
+   9.09,
+   1713.43,
+   2257.86
+  ]
+ },
+ "imu": {
+  "messages": 17939,
+  "rate_hz": 200.0,
+  "longest_gap_ms": 327.2,
+  "raw_mb": 1.0,
+  "delay_ms_p50_p95_max": [
+   208.25,
+   1941.4,
+   2282.93
+  ],
+  "sample_rate_hz": 200.0,
+  "largest_sample_gap_ms": 5.0,
+  "stamps_go_back": 0
+ },
+ "scan": {
+  "messages": 739,
+  "rate_hz": 8.23,
+  "longest_gap_ms": 560.1,
+  "raw_mb": 231.7,
+  "delay_ms_p50_p95_max": [
+   323.97,
+   1969.52,
+   2823.44
+  ],
+  "scan_ms_p50": 100.0,
+  "points_p5_p50": [
+   19566,
+   19599
+  ]
+ },
+ "image_0": {
+  "messages": 443,
+  "rate_hz": 4.93,
+  "longest_gap_ms": 448.4,
+  "raw_mb": 102.1,
+  "delay_ms_p50_p95_max": [
+   372.61,
+   2210.43,
+   2600.61
+  ]
+ }
+}
+### replay with the right file
+[  90.81] player ended with code 0
+### replay with the wrong file
+[  90.78] player ended with code 0
+finished

@@ -1,0 +1,424 @@
+{"t": 1391.3361, "command": [0.5, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1391.3721, "command": [0.4995, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1391.4278, "command": [0.499, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1391.4841, "command": [0.4985, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1391.5201, "command": [0.498, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1391.5761, "command": [0.4975, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1391.6241, "command": [0.497, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1391.6761, "command": [0.4965, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1391.7281, "command": [0.496, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1391.7733, "command": [0.4955, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1391.8271, "command": [0.495, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1391.8743, "command": [0.4945, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1391.9361, "command": [0.494, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1391.9791, "command": [0.4935, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1392.0264, "command": [0.493, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1392.0768, "command": [0.4925, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1392.1401, "command": [0.492, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1392.1815, "command": [0.4915, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1392.2302, "command": [0.491, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1392.2881, "command": [0.4905, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1392.3349, "command": [0.49, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1392.3801, "command": [0.4895, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1392.4481, "command": [0.489, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1392.4908, "command": [0.4885, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1392.5408, "command": [0.488, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1392.5851, "command": [0.4875, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1392.641, "command": [0.487, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1392.6846, "command": [0.4865, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1392.7445, "command": [0.486, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1392.7908, "command": [0.4855, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1392.8446, "command": [0.485, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1392.8908, "command": [0.4845, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1392.9408, "command": [0.484, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1392.9909, "command": [0.4835, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1393.0409, "command": [0.483, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1393.0909, "command": [0.4825, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1393.1517, "command": [0.482, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1393.2015, "command": [0.4815, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1393.2445, "command": [0.481, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1393.3011, "command": [0.4805, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1393.3512, "command": [0.48, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1393.4047, "command": [0.4795, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1393.4513, "command": [0.479, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1393.5012, "command": [0.4785, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1393.5514, "command": [0.478, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1393.6012, "command": [0.4775, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1393.6512, "command": [0.477, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1393.7012, "command": [0.4765, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "fsm_unknown", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1393.7513, "command": [0.476, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1393.8041, "command": [0.4755, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1393.8513, "command": [0.475, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1393.9041, "command": [0.4745, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1393.9513, "command": [0.474, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1394.0013, "command": [0.4735, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1394.0513, "command": [0.473, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1394.1041, "command": [0.4725, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1394.1613, "command": [0.472, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active", "robot_state_stale", "wrong_robot_variant", "remote_offline"], "state": "ready"}
+{"t": 1394.2113, "command": [0.4715, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active"], "state": "ready"}
+{"t": 1394.2641, "command": [0.471, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active"], "state": "ready"}
+{"t": 1394.3113, "command": [0.4705, 0.0, 0.0], "live": false, "reasons": ["supervisor_not_active"], "state": "ready"}
+{"t": 1394.3627, "command": [0.47, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1394.4113, "command": [0.46950000000000003, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1394.4601, "command": [0.469, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1394.5425, "command": [0.4685, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1394.5839, "command": [0.46799999999999997, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1394.6284, "command": [0.4675, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1394.6758, "command": [0.46699999999999997, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1394.7296, "command": [0.4665, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1394.7804, "command": [0.46599999999999997, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1394.8346, "command": [0.4655, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1394.8824, "command": [0.46499999999999997, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1394.9465, "command": [0.4645, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1394.9884, "command": [0.46399999999999997, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1395.0342, "command": [0.4635, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1395.0848, "command": [0.463, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1395.1352, "command": [0.4625, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1395.2046, "command": [0.462, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1395.2386, "command": [0.4615, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1395.302, "command": [0.461, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1395.3449, "command": [0.4605, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1395.3967, "command": [0.46, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1395.4449, "command": [0.4595, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1395.4991, "command": [0.459, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1395.5522, "command": [0.4585, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1395.6095, "command": [0.458, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1395.6592, "command": [0.4575, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1395.7045, "command": [0.457, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1395.7641, "command": [0.4565, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1395.8205, "command": [0.456, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1395.8776, "command": [0.4555, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1395.9161, "command": [0.455, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1395.9718, "command": [0.4545, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1396.0168, "command": [0.454, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1396.067, "command": [0.4535, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1396.1361, "command": [0.453, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1396.1889, "command": [0.4525, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1396.2347, "command": [0.452, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1396.2971, "command": [0.4515, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1396.3379, "command": [0.451, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1396.3927, "command": [0.4505, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1396.4372, "command": [0.45, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1396.4878, "command": [0.4495, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1396.539, "command": [0.449, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1396.6082, "command": [0.4485, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1396.6656, "command": [0.448, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1396.7181, "command": [0.4475, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1396.7721, "command": [0.447, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1396.818, "command": [0.4465, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1396.8681, "command": [0.446, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1396.9179, "command": [0.4455, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1396.9701, "command": [0.445, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1397.0289, "command": [0.4445, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1397.0779, "command": [0.444, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1397.128, "command": [0.4435, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1397.1778, "command": [0.443, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1397.2312, "command": [0.4425, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1397.2779, "command": [0.442, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1397.3279, "command": [0.4415, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1397.3886, "command": [0.441, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1397.4288, "command": [0.4405, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1397.4888, "command": [0.44, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1397.5315, "command": [0.4395, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1397.5921, "command": [0.439, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1397.6392, "command": [0.4385, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1397.6987, "command": [0.438, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1397.7488, "command": [0.4375, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1397.7988, "command": [0.437, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1397.8488, "command": [0.4365, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1397.9121, "command": [0.436, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1397.9619, "command": [0.4355, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1398.0089, "command": [0.435, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1398.0601, "command": [0.4345, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1398.1121, "command": [0.434, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1398.1591, "command": [0.4335, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1398.2122, "command": [0.433, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1398.2642, "command": [0.4325, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1398.3192, "command": [0.432, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1398.3841, "command": [0.4315, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1398.4208, "command": [0.431, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1398.4842, "command": [0.4305, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1398.527, "command": [0.43, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1398.5771, "command": [0.4295, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1398.6344, "command": [0.429, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1398.6848, "command": [0.4285, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1398.7342, "command": [0.428, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1398.7843, "command": [0.4275, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1398.8343, "command": [0.427, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1398.8881, "command": [0.4265, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1398.9344, "command": [0.426, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1398.9926, "command": [0.4255, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1399.0524, "command": [0.425, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1399.0961, "command": [0.4245, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1399.1522, "command": [0.424, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1399.2004, "command": [0.4235, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1399.2441, "command": [0.423, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1399.3041, "command": [0.4225, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1399.3531, "command": [0.422, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1399.4011, "command": [0.4215, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1399.4599, "command": [0.421, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1399.4985, "command": [0.4205, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1399.5687, "command": [0.42, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1399.6018, "command": [0.4195, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1399.6488, "command": [0.419, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1399.6988, "command": [0.4185, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1399.7488, "command": [0.418, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1399.7996, "command": [0.4175, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1399.8496, "command": [0.417, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1399.9108, "command": [0.4165, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1399.9597, "command": [0.416, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1400.0047, "command": [0.4155, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1400.0527, "command": [0.415, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1400.1096, "command": [0.4145, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1400.1605, "command": [0.414, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1400.221, "command": [0.4135, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1400.2638, "command": [0.413, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1400.3138, "command": [0.4125, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1400.3843, "command": [0.41200000000000003, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1400.4099, "command": [0.4115, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1400.4761, "command": [0.41100000000000003, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1400.5162, "command": [0.4105, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1400.5662, "command": [0.41000000000000003, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1400.6162, "command": [0.4095, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1400.6802, "command": [0.40900000000000003, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1400.7262, "command": [0.4085, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1400.7802, "command": [0.40800000000000003, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1400.8401, "command": [0.4075, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1400.8865, "command": [0.40700000000000003, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1400.9462, "command": [0.4065, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1401.0004, "command": [0.406, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1401.0462, "command": [0.40549999999999997, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1401.0962, "command": [0.405, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1401.1521, "command": [0.40449999999999997, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1401.2164, "command": [0.404, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1401.2601, "command": [0.40349999999999997, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1401.3085, "command": [0.403, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1401.3566, "command": [0.40249999999999997, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1401.4065, "command": [0.402, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1401.4578, "command": [0.40149999999999997, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1401.5161, "command": [0.401, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1401.5565, "command": [0.40049999999999997, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1401.6069, "command": [0.4, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1401.6669, "command": [0.39949999999999997, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1401.7268, "command": [0.399, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1401.7811, "command": [0.39849999999999997, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1401.8268, "command": [0.398, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1401.9001, "command": [0.39749999999999996, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1401.9483, "command": [0.397, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1401.9988, "command": [0.39649999999999996, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1402.0598, "command": [0.396, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1402.1199, "command": [0.3955, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1402.1648, "command": [0.395, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1402.224, "command": [0.3945, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1402.2714, "command": [0.394, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1402.3312, "command": [0.3935, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1402.3762, "command": [0.393, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1402.436, "command": [0.3925, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1402.4769, "command": [0.392, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1402.534, "command": [0.3915, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1402.6081, "command": [0.391, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1402.6482, "command": [0.3905, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1402.7002, "command": [0.39, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1402.7522, "command": [0.3895, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1402.8082, "command": [0.389, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1402.8595, "command": [0.3885, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1402.9123, "command": [0.388, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1402.9681, "command": [0.3875, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1403.0162, "command": [0.387, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1403.0681, "command": [0.3865, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1403.1282, "command": [0.386, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1403.1922, "command": [0.3855, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1403.2383, "command": [0.385, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1403.2922, "command": [0.3845, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1403.3572, "command": [0.384, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1403.4001, "command": [0.3835, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1403.4593, "command": [0.383, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1403.5166, "command": [0.3825, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1403.5691, "command": [0.382, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1403.6094, "command": [0.3815, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1403.6651, "command": [0.381, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1403.7156, "command": [0.3805, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1403.7606, "command": [0.38, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1403.8104, "command": [0.3795, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1403.8738, "command": [0.379, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1403.9417, "command": [0.3785, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1403.9839, "command": [0.378, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1404.0362, "command": [0.3775, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1404.0842, "command": [0.377, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1404.1361, "command": [0.3765, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1404.1952, "command": [0.376, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1404.2423, "command": [0.3755, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1404.2942, "command": [0.375, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1404.3481, "command": [0.3745, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1404.3961, "command": [0.374, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1404.4448, "command": [0.3735, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1404.4921, "command": [0.373, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1404.5442, "command": [0.3725, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1404.5939, "command": [0.372, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1404.6452, "command": [0.3715, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1404.6974, "command": [0.371, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1404.7445, "command": [0.3705, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1404.8081, "command": [0.37, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1404.8473, "command": [0.3695, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1404.9121, "command": [0.369, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1404.9654, "command": [0.3685, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1405.0081, "command": [0.368, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1405.0658, "command": [0.3675, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1405.1281, "command": [0.367, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1405.1704, "command": [0.3665, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1405.2183, "command": [0.366, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1405.2805, "command": [0.3655, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1405.3241, "command": [0.365, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1405.3761, "command": [0.3645, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1405.4218, "command": [0.364, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1405.4843, "command": [0.3635, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1405.5281, "command": [0.363, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1405.5761, "command": [0.3625, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1405.6389, "command": [0.362, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1405.68, "command": [0.3615, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1405.7294, "command": [0.361, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1405.7806, "command": [0.3605, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1405.8438, "command": [0.36, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1405.8954, "command": [0.3595, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1405.9389, "command": [0.359, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1405.9889, "command": [0.3585, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1406.0389, "command": [0.358, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1406.0979, "command": [0.3575, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1406.1453, "command": [0.357, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1406.1952, "command": [0.3565, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1406.2454, "command": [0.356, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1406.2955, "command": [0.35550000000000004, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1406.3561, "command": [0.355, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1406.4042, "command": [0.35450000000000004, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1406.4592, "command": [0.354, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1406.5142, "command": [0.35350000000000004, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1406.5574, "command": [0.353, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1406.6096, "command": [0.35250000000000004, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1406.6682, "command": [0.352, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1406.7184, "command": [0.35150000000000003, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1406.7807, "command": [0.351, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1406.8347, "command": [0.35050000000000003, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1406.8785, "command": [0.35, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1406.9313, "command": [0.34950000000000003, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1406.9838, "command": [0.349, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1407.0396, "command": [0.34850000000000003, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1407.0899, "command": [0.348, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1407.1437, "command": [0.34750000000000003, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1407.1968, "command": [0.347, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1407.2561, "command": [0.34650000000000003, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1407.3039, "command": [0.346, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1407.3641, "command": [0.34550000000000003, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1407.4184, "command": [0.345, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1407.4638, "command": [0.34450000000000003, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1407.5082, "command": [0.344, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1407.5641, "command": [0.3435, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1407.6116, "command": [0.34299999999999997, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1407.6723, "command": [0.3425, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1407.7256, "command": [0.34199999999999997, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1407.7765, "command": [0.3415, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1407.828, "command": [0.34099999999999997, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1407.8824, "command": [0.3405, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1407.9334, "command": [0.33999999999999997, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1407.9881, "command": [0.3395, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1408.0381, "command": [0.33899999999999997, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1408.0902, "command": [0.3385, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1408.1384, "command": [0.33799999999999997, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1408.1884, "command": [0.3375, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1408.2484, "command": [0.33699999999999997, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1408.2986, "command": [0.3365, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1408.3484, "command": [0.33599999999999997, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1408.3984, "command": [0.3355, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1408.4484, "command": [0.33499999999999996, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1408.5042, "command": [0.3345, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1408.5631, "command": [0.33399999999999996, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1408.6085, "command": [0.3335, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1408.6754, "command": [0.33299999999999996, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1408.7184, "command": [0.3325, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1408.7721, "command": [0.33199999999999996, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1408.8201, "command": [0.3315, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1408.8684, "command": [0.33099999999999996, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1408.9184, "command": [0.3305, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1408.9774, "command": [0.32999999999999996, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1409.0291, "command": [0.3295, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1409.0961, "command": [0.32899999999999996, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1409.1384, "command": [0.3285, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1409.1885, "command": [0.32799999999999996, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1409.2384, "command": [0.3275, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1409.2884, "command": [0.32699999999999996, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1409.3466, "command": [0.3265, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1409.3905, "command": [0.32599999999999996, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1409.4441, "command": [0.3255, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1409.5052, "command": [0.32499999999999996, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1409.5506, "command": [0.3245, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1409.6041, "command": [0.324, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1409.6724, "command": [0.3235, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1409.7227, "command": [0.323, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1409.7826, "command": [0.3225, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1409.8332, "command": [0.322, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1409.8855, "command": [0.3215, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1409.9369, "command": [0.321, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1409.9932, "command": [0.3205, 0.0, 0.0], "live": false, "reasons": ["lidar_imu_clock_mismatch"], "state": "active"}
+{"t": 1410.0521, "command": [0.32, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1410.097, "command": [0.3195, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1410.1471, "command": [0.319, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1410.1991, "command": [0.3185, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1410.2444, "command": [0.318, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1410.3044, "command": [0.3175, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1410.3588, "command": [0.317, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1410.4089, "command": [0.3165, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1410.4721, "command": [0.316, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1410.5033, "command": [0.3155, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1410.5542, "command": [0.315, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1410.6043, "command": [0.3145, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1410.6625, "command": [0.314, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1410.7224, "command": [0.3135, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1410.7624, "command": [0.313, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1410.8274, "command": [0.3125, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1410.8847, "command": [0.312, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1410.9281, "command": [0.3115, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1410.9841, "command": [0.311, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1411.0342, "command": [0.3105, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1411.0922, "command": [0.31, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1411.1422, "command": [0.3095, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1411.2001, "command": [0.309, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1411.2429, "command": [0.3085, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1411.2898, "command": [0.308, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1411.3479, "command": [0.3075, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1411.4321, "command": [0.307, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1411.4527, "command": [0.3065, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1411.5028, "command": [0.306, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1411.5528, "command": [0.3055, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1411.6028, "command": [0.305, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1411.6545, "command": [0.3045, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1411.7147, "command": [0.304, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1411.7675, "command": [0.3035, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1411.8147, "command": [0.303, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1411.8762, "command": [0.3025, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1411.9363, "command": [0.302, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1411.9675, "command": [0.3015, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1412.0264, "command": [0.301, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1412.0686, "command": [0.3005, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1412.1201, "command": [0.5, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1412.1785, "command": [0.4995, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1412.2289, "command": [0.499, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1412.2748, "command": [0.4985, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1412.3342, "command": [0.498, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1412.3842, "command": [0.4975, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1412.4342, "command": [0.497, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1412.4921, "command": [0.4965, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1412.5341, "command": [0.496, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1412.5851, "command": [0.4955, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1412.6342, "command": [0.495, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1412.6884, "command": [0.4945, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1412.7442, "command": [0.494, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1412.7965, "command": [0.4935, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1412.8444, "command": [0.493, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1412.8985, "command": [0.4925, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1412.9485, "command": [0.492, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1413.0053, "command": [0.4915, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1413.0511, "command": [0.491, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1413.1121, "command": [0.4905, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1413.1585, "command": [0.49, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1413.2136, "command": [0.4895, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1413.2585, "command": [0.489, 0.0, 0.0], "live": true, "reasons": [], "state": "active"}
+{"t": 1413.3131, "command": [0.4885, 0.0, 0.0], "live": false, "reasons": ["robot_state_stale"], "state": "active"}

@@ -1,0 +1,4 @@
+as merged                                      stopped after 0.14 s, walked 0.07 m, contacts 0 | matrix: as expected
+robot WITHOUT its watchdog (60 s instead of 0.4) stopped after 0.14 s, walked 0.07 m, contacts 0 | matrix: as expected
+nothing passes a dead adapter                  stopped after 0.43 s, walked 0.1 m, contacts 0 | matrix: as expected
+nothing passes, robot without its watchdog      stopped after 1.55 s, walked 0.22 m, contacts 0 | matrix: ['stopped after 1.55 s instead of 0.50 s']

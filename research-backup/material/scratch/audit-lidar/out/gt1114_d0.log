@@ -1,0 +1,90 @@
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+{
+  "truncated_tail": {},
+  "cloud": {
+    "count": 3270,
+    "duration_s": 326.900162048,
+    "median_dt_ms": 99.84000000000037,
+    "max_dt_ms": 100.32819200000631,
+    "gaps_over_1_5_median": 0
+  },
+  "imu": {
+    "count": 65423,
+    "duration_s": 327.11286374400004,
+    "median_dt_ms": 5.00313599998492,
+    "max_dt_ms": 6.038015999997981,
+    "gaps_over_1_5_median": 0
+  },
+  "header0_ns": 1731338132000308224,
+  "raw_points": 39240699,
+  "stationary_imu_count": 700,
+  "imu_start_rel_s": -0.014665728000000001,
+  "imu_stop_rel_s": 327.098198016,
+  "stationary_gyro_bias_rad_s": [
+    -0.003561635809019208,
+    0.0004260725840660078,
+    -0.010315523546721253
+  ],
+  "stationary_acc_mean_g": [
+    -0.4213795471355744,
+    0.07405466669459422,
+    -9.756604182018215
+  ],
+  "stationary_gyro_std_rad_s": [
+    0.007606021020550396,
+    0.0020519565679332505,
+    0.003338468583450584
+  ],
+  "stationary_acc_std_g": [
+    0.05695663029992986,
+    0.09325899015219397,
+    0.027403084360077847
+  ]
+}
+forward 0 / 3270 elapsed_s 0.0
+forward 500 / 3270 elapsed_s 3.7
+forward 1000 / 3270 elapsed_s 8.3
+forward 1500 / 3270 elapsed_s 13.5
+forward 2000 / 3270 elapsed_s 19.3
+forward 2500 / 3270 elapsed_s 25.5
+forward 3000 / 3270 elapsed_s 32.5
+reverse 0 / 3270 elapsed_s 0.0
+reverse 500 / 3270 elapsed_s 5.0
+reverse 1000 / 3270 elapsed_s 10.1
+reverse 1500 / 3270 elapsed_s 17.1
+reverse 2000 / 3270 elapsed_s 23.9
+reverse 2500 / 3270 elapsed_s 30.7
+reverse 3000 / 3270 elapsed_s 37.5
+accumulate 0 / 3270 elapsed_s 0.0
+accumulate 500 / 3270 elapsed_s 5.3
+accumulate 1000 / 3270 elapsed_s 8.7
+accumulate 1500 / 3270 elapsed_s 13.1
+accumulate 2000 / 3270 elapsed_s 18.6
+accumulate 2500 / 3270 elapsed_s 22.2
+accumulate 3000 / 3270 elapsed_s 26.0
+{
+  "validated_map_rows": 2015940,
+  "validated_poses": 3270,
+  "support_range": {
+    "min": 4.0,
+    "p50": 10.0,
+    "p90": 29.0,
+    "p95": 40.0,
+    "max": 199.0
+  },
+  "initial_lidar_xyz_m": [
+    0.0,
+    -1.734723475976807e-18,
+    0.8814043099501669
+  ],
+  "initial_lidar_axis_x": [
+    0.9989836250324285,
+    -2.3683231553894747e-18,
+    -0.04507457062544619
+  ]
+}
+地图输出 /tmp/claude-0/s/952302915169/scratchpad/audit-lidar/out/gt1114_d0 耗时 123.71 秒
+
+real	2m5.612s
+user	1m59.596s
+sys	0m2.201s

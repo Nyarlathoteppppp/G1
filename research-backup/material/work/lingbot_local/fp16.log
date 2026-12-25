@@ -1,0 +1,4 @@
+largest activations {'residual': 256.8, 'qkv': 13.2, 'fc1': 671.5, 'fc2': 4845.1}
+finite True relative rms [0.01534, 0.00975, 0.01412]
+waypoint diff mm 5.424
+logits, arrival diff 0.011167287826538086 0.01726245880126953

@@ -1,0 +1,22 @@
+diff --git a/realtime/calibration/pairs.py b/realtime/calibration/pairs.py
+index 4791124..5d1e08b 100644
+--- a/realtime/calibration/pairs.py
++++ b/realtime/calibration/pairs.py
+@@ -111,6 +111,7 @@ class PairCalibrator:
+         self.f = 0.5 * (cam.K[0, 0] + cam.K[1, 1])
+         self.keyframes: list[Keyframe] = []
+         self._linked = 0
++        self.body: np.ndarray | None = None      # pixels that show the robot itself
+ 
+     def add(self, image: np.ndarray, t: float, cloud: np.ndarray) -> int:
+         if image.shape[:2] != (self.cam.height, self.cam.width):
+@@ -267,6 +268,9 @@ class PairCalibrator:
+         ga, ha, xa, ia = self._sample(a, ua, la)
+         gb, hb, xb, ib = self._sample(b, ub, lb)
+         ok = ia & ib & (pb[:, 2] < zb + c.occlusion_margin + c.occlusion_slope * pb[:, 2])
++        if self.body is not None:
++            for u in (ua, ub):                           # the robot's own arms are not what LiDAR has measured there
++                ok &= ~self.body[u[:, 1].astype(int), u[:, 0].astype(int)]
+         if ok.sum() < c.min_common:
+             return None
+         r, unrelated = (xb - xa)[ok], float(np.hypot(spread(xa[ok]), spread(xb[ok])))

@@ -1,0 +1,1 @@
+base {"runs": 200, "arrived": 200, "contact_runs": 7, "contacts": 8, "robot_walked_into": 1, "before_it_could_move": 0, "time_s_p50_p95": [31.9, 37.5], "path_m_p50": 11.8}

@@ -1,0 +1,116 @@
+{
+ "status": {
+  "cameras": {
+   "0": {
+    "name": "forward",
+    "state": "converged",
+    "deviation": {
+     "deg": 0.04,
+     "cm": 0.2,
+     "ms": -1.1
+    },
+    "sigma": {
+     "deg": 0.1,
+     "cm": 0.8,
+     "ms": 2.1
+    },
+    "finding": null,
+    "for_s": null,
+    "warning": false,
+    "reasons": [],
+    "age_s": 1.4,
+    "changes_s_ago": [],
+    "keyframes": 49,
+    "replaced": 0,
+    "cpu_s": 2.9,
+    "adopted": [],
+    "problem": null
+   }
+  },
+  "scans": 307,
+  "keyframes": 24,
+  "voxels": 207246,
+  "colored": 80605,
+  "map_mb": 24.3,
+  "localised": true,
+  "position": [
+   10.98,
+   2.718,
+   -0.662
+  ],
+  "mode": "arrived",
+  "safety": "hold",
+  "waiting_maps": 0,
+  "autosave": {
+   "age": 4.7,
+   "error": ""
+  },
+  "route": 10,
+  "lost_scans": 0,
+  "backlog": 0
+ },
+ "stages_ms": {
+  "map_insert": {
+   "n": 307,
+   "p50": 9.833,
+   "p95": 40.28,
+   "p99": 60.141,
+   "max": 105.153
+  },
+  "scan_to_map": {
+   "n": 307,
+   "p50": 81.16,
+   "p95": 179.978,
+   "p99": 231.426,
+   "max": 314.695
+  },
+  "color_fusion": {
+   "n": 62,
+   "p50": 11.915,
+   "p95": 61.606,
+   "p99": 98.821,
+   "max": 124.844
+  },
+  "global_plan": {
+   "n": 149,
+   "p50": 0.04,
+   "p95": 103.932,
+   "p99": 145.528,
+   "max": 165.37
+  },
+  "camera_monitor": {
+   "n": 50,
+   "p50": 176.5,
+   "p95": 409.03,
+   "p99": 510.858,
+   "max": 517.243
+  },
+  "loop_detect": {
+   "n": 8,
+   "p50": 24.363,
+   "p95": 86.856,
+   "p99": 94.589,
+   "max": 96.523
+  },
+  "loop_optimize": {
+   "n": 4,
+   "p50": 0.726,
+   "p95": 2.044,
+   "p99": 2.221,
+   "max": 2.265
+  },
+  "store_copy": {
+   "n": 3,
+   "p50": 26.823,
+   "p95": 78.234,
+   "p99": 82.804,
+   "max": 83.946
+  }
+ },
+ "events": {
+  "recognised": 1,
+  "resumed": 1,
+  "image_without_pose": 1,
+  "stored": 3
+ }
+}

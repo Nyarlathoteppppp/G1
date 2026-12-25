@@ -1,0 +1,15 @@
+[  18.05] injected kill into mapping
+[  18.10] mapping ended with code -9
+[  18.61] mapping restarted
+[  30.03] injected kill into control
+[  30.08] control ended with code -9
+[  30.58] control restarted
+[  40.03] injected kill into mapping
+[  40.08] mapping ended with code -9
+[  41.10] mapping restarted
+{"scene": "office", "success": false, "mode": "timeout", "time_s": 70.0, "goal_distance_m": 0.355, "collisions": [], "fallen": false, "min_clearance_m": 0.367, "min_pedestrian_gap_m": null, "odometry_rmse_cm": 0.61, "odometry_max_cm": 2.59, "control_sessions": 2, "events": [[0.01, "idle / init lidar_timeout,imu_timeout,controller_not_walking,robot_state_lost,localisation"], [5.71, "goal sent"], [5.93, "goto / init"], [6.22, "goto / ready"], [6.32, "armed by the operator"], [6.33, "goto / active"], [29.18, "idle / init localisation"], [35.3, "idle / ready"], [37.79, "armed by the operator"], [37.8, "idle / active"], [45.92, "idle / hold lidar_timeout"], [46.44, "idle / active"], [48.33, "localised in the old map, off by 0.7 cm"], [48.33, "goal sent"], [48.52, "goto / active"], [68.22, "goto / hold lidar_timeout"], [68.86, "goto / active"], [69.72, "goto / hold lidar_timeout"]]}
+stage                           n      p50      p95      p99      max  ms
+sim_lag                      3500     2.63     8.17    14.42    32.05
+sim_scan_delay                698    28.94    59.13   115.30   161.33
+command_transport            2563     9.84    17.59    19.04    22.82
+[  71.98] robot ended with code 0

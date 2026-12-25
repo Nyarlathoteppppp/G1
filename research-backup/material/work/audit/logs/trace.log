@@ -1,0 +1,90 @@
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+== syn_corr rmax 12: max err 36.69 m
+  match<0.35: never (share 0.00)
+  localizability>0.10 m: 1 s sustained at x_true=42.2 m, error then 35.94 m (share 0.25)
+  H/B<3: 1 s sustained at x_true=6.8 m, error then 0.15 m (share 0.27)
+  H/B<5: 1 s sustained at x_true=6.8 m, error then 0.15 m (share 0.27)
+  1/sqrt(eig(H-B))>0.10: 1 s sustained at x_true=6.8 m, error then 0.15 m (share 0.27)
+
+  x_true [ 0.18512755  3.51028455  6.91748343 10.32628777 13.73844922 17.15692147
+ 20.56788517 23.97002964 27.38918418 30.80618216 34.21355326 37.62317174
+ 41.0351958  42.17664331]
+  err x  [-6.66319486e-03 -1.35249506e-03 -2.43537831e-01 -4.66282998e+00
+ -7.91616140e+00 -1.12915321e+01 -1.46984224e+01 -1.81484502e+01
+ -2.15477320e+01 -2.49123127e+01 -2.83422929e+01 -3.18041514e+01
+ -3.51861731e+01 -3.59740299e+01]
+  loc mm [  4.73719707   4.91117391 114.33683521  63.6427452  137.41693635
+  43.9413965   44.61868331  30.16453522 139.37709063  44.25862563
+  43.91448332  30.14292604 143.69392366 112.33554334]
+  H/B    [699.72594768 603.58241131   1.10844179   5.57182482   1.40705876
+  13.9070189   13.69911944  32.12673654   1.63478963  16.2714461
+  15.70290658  36.4596268    1.51233916   1.71413886]
+== syn_corr rmax 19: max err 18.90 m
+  match<0.35: never (share 0.00)
+  localizability>0.10 m: 1 s sustained at x_true=28.0 m, error then 8.91 m (share 0.27)
+  H/B<3: 1 s sustained at x_true=13.7 m, error then 0.05 m (share 0.52)
+  H/B<5: 1 s sustained at x_true=13.7 m, error then 0.05 m (share 0.52)
+  1/sqrt(eig(H-B))>0.10: 1 s sustained at x_true=15.0 m, error then 0.37 m (share 0.51)
+
+  x_true [ 0.18512755  3.51028455  6.91748343 10.32628777 13.73844922 17.15692147
+ 20.56788517 23.97002964 27.38918418 30.80618216 34.21355326 37.62317174
+ 41.0351958  42.17664331]
+  err x  [-6.54832133e-03 -1.41138727e-03  3.31921891e-03 -1.18185466e-03
+ -4.94690410e-02 -1.11173491e+00 -2.73747626e+00 -4.60546120e+00
+ -8.12823726e+00 -1.23657737e+01 -1.59496928e+01 -1.88628888e+01
+ -1.88624367e+01 -1.88658339e+01]
+  loc mm [  4.73637128   4.91012214   4.96306087   5.5775176   84.44864851
+  83.74317112  96.11238361 101.4258572  120.81997794 122.8925857
+ 131.00144304   7.49112257   7.14388016   6.6549834 ]
+  H/B    [678.09138127 502.20934764 489.88607586 349.08515872   1.42446717
+   1.47635134   1.11415681   1.21807162   1.03638855   1.14947829
+   0.95508971 322.00279106 285.10001259 248.88907565]
+== syn_corr rmax 40: max err 0.01 m
+  match<0.35: never (share 0.00)
+  localizability>0.10 m: never (share 0.00)
+  H/B<3: never (share 0.00)
+  H/B<5: never (share 0.00)
+  1/sqrt(eig(H-B))>0.10: never (share 0.00)
+
+== syn_corrdoor rmax 12: max err 0.57 m
+  match<0.35: never (share 0.00)
+  localizability>0.10 m: never (share 0.00)
+  H/B<3: never (share 0.00)
+  H/B<5: never (share 0.00)
+  1/sqrt(eig(H-B))>0.10: never (share 0.00)
+
+== syn_corrdoor rmax 19: max err 0.52 m
+  match<0.35: never (share 0.00)
+  localizability>0.10 m: never (share 0.00)
+  H/B<3: never (share 0.00)
+  H/B<5: never (share 0.00)
+  1/sqrt(eig(H-B))>0.10: never (share 0.00)
+
+== syn_corrdoor rmax 40: max err 0.05 m
+  match<0.35: never (share 0.00)
+  localizability>0.10 m: never (share 0.00)
+  H/B<3: never (share 0.00)
+  H/B<5: never (share 0.00)
+  1/sqrt(eig(H-B))>0.10: never (share 0.00)
+
+== syn_office20 rmax 12: max err 0.02 m
+  match<0.35: never (share 0.00)
+  localizability>0.10 m: never (share 0.00)
+  H/B<3: never (share 0.00)
+  H/B<5: never (share 0.00)
+  1/sqrt(eig(H-B))>0.10: never (share 0.00)
+
+== syn_office20 rmax 19: max err 0.02 m
+  match<0.35: never (share 0.00)
+  localizability>0.10 m: never (share 0.00)
+  H/B<3: never (share 0.00)
+  H/B<5: never (share 0.00)
+  1/sqrt(eig(H-B))>0.10: never (share 0.00)
+
+== syn_office20 rmax 40: max err 0.02 m
+  match<0.35: never (share 0.00)
+  localizability>0.10 m: never (share 0.00)
+  H/B<3: never (share 0.00)
+  H/B<5: never (share 0.00)
+  1/sqrt(eig(H-B))>0.10: never (share 0.00)
+

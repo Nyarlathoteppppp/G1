@@ -1,0 +1,8 @@
+.............................................                            [100%]
+============================= slowest 5 durations ==============================
+31.89s call     realtime/tests/test_runtime.py::test_stored_map_is_continued_by_another_session
+13.44s call     realtime/tests/test_runtime.py::test_people_next_to_the_robot_do_not_make_the_wrong_place_certain
+10.20s setup    realtime/tests/test_runtime.py::test_messages_survive_the_buffer
+8.95s call     realtime/tests/test_runtime.py::test_a_robot_that_was_blind_for_too_long_starts_a_new_odometry_frame
+4.01s call     realtime/tests/test_runtime.py::test_a_wrong_place_contradicts_the_map
+45 passed in 87.18s (0:01:27)

@@ -1,0 +1,1330 @@
+
+===== NOTE
+I'll start by reading the commits, the diff and the helper scripts.
+
+===== Inspect scratchpad helpers, disk space and load
+/tmp/claude-0/s/952302915169/scratchpad:
+total 211680
+drwx------ 89 root root    36864 Dec 24 18:19 .
+drwx------  3 root root     4096 Dec 23 13:55 ..
+drwxr-xr-x  2 root root     4096 Dec 24 04:03 __pycache__
+-rwxr-xr-x  1 root root  1360536 Dec 23 16:48 _core_before_localmap.so
+-rw-r--r--  1 root root     2151 Dec 23 14:52 ab_alpha.txt
+-rw-r--r--  1 root root     2145 Dec 23 14:56 ab_hdr.txt
+-rw-r--r--  1 root root      855 Dec 24 07:52 agent_tail.py
+-rw-r--r--  1 root root     1811 Dec 23 14:47 alpha_dbg.py
+-rw-r--r--  1 root root   370587 Dec 23 14:48 alpha_view.jpg
+-rw-r--r--  1 root root     1405 Dec 23 14:48 alpha_view.py
+-rw-r--r--  1 root root    17701 Dec 23 21:54 apt.log
+drwxr-xr-x  4 root root     4096 Dec 23 14:40 audit-fusion-nav
+drwxr-xr-x 17 root root     4096 Dec 23 15:23 audit-lidar
+drwxr-xr-x  2 root root     4096 Dec 23 22:15 auto2
+-rw-r--r--  1 root root     7462 Dec 23 18:47 b2_crossing.txt
+drwxr-xr-x  2 root root     4096 Dec 23 18:53 b2_l
+-rw-r--r--  1 root root     2516 Dec 23 18:53 b2_ledge.txt
+drwxr-xr-x  2 root root     4096 Dec 23 18:52 b2_o
+-rw-r--r--  1 root root     3704 Dec 23 18:52 b2_office.txt
+drwxr-xr-x  2 root root     4096 Dec 23 18:47 b2_x
+-rw-r--r--  1 root root     2606 Dec 23 14:56 backend_test.py
+-rw-r--r--  1 root root     2543 Dec 23 21:05 backend_test2.py
+-rw-r--r--  1 root root     1303 Dec 23 20:40 bags.list
+-rw-r--r--  1 root root      487 Dec 23 15:49 bagtest.py
+-rw-r--r--  1 root root    74496 Dec 23 16:59 base_crossing_0.npz
+-rw-r--r--  1 root root     1426 Dec 23 16:59 base_crossing_0.txt
+-rw-r--r--  1 root root    94914 Dec 23 16:59 base_office_0.npz
+-rw-r--r--  1 root root     1424 Dec 23 16:59 base_office_0.txt
+-rw-r--r--  1 root root      385 Dec 23 14:04 baseline_setup.log
+-rw-r--r--  1 root root     7961 Dec 23 14:05 baseline_test.log
+drwxr-xr-x  2 root root     4096 Dec 23 17:28 batch_a
+drwxr-xr-x  2 root root     4096 Dec 23 17:33 batch_b
+drwxr-xr-x  2 root root     4096 Dec 23 17:48 batch_c
+-rw-r--r--  1 root root     7403 Dec 23 17:59 batch_crossing.txt
+-rw-r--r--  1 root root     7094 Dec 23 18:24 batch_crossing_valid.txt
+drwxr-xr-x  2 root root     4096 Dec 23 18:00 batch_l
+-rw-r--r--  1 root root     2802 Dec 23 18:00 batch_ledge.txt
+-rw-r--r--  1 root root    11303 Dec 23 17:28 batch_office_a.txt
+-rw-r--r--  1 root root     9209 Dec 23 17:33 batch_office_b.txt
+-rw-r--r--  1 root root     7208 Dec 23 17:48 batch_office_c.txt
+drwxr-xr-x  2 root root     4096 Dec 23 17:59 batch_x
+-rw-r--r--  1 root root     1434 Dec 23 14:57 be1.txt
+-rw-r--r--  1 root root     1445 Dec 23 14:57 be2.txt
+-rw-r--r--  1 root root     1624 Dec 23 14:57 be3.txt
+-rw-r--r--  1 root root      559 Dec 23 20:42 bg_long.txt
+-rw-r--r--  1 root root      548 Dec 23 20:42 bg_long0.txt
+-rw-r--r--  1 root root      559 Dec 23 20:42 bg_long00.txt
+-rw-r--r--  1 root root      561 Dec 23 20:42 bg_long5.txt
+-rw-r--r--  1 root root      534 Dec 23 20:40 bg_run.txt
+-rw-r--r--  1 root root      552 Dec 23 20:41 bg_short.txt
+-rw-r--r--  1 root root      530 Dec 23 20:40 bg_spin.txt
+drwxr-xr-x  2 root root     4096 Dec 24 03:34 bigmap
+-rw-r--r--  1 root root    21846 Dec 23 18:18 bl.py
+-rw-r--r--  1 root root  3733234 Dec 23 20:44 bl_long_corridor.npz
+-rw-r--r--  1 root root   311466 Dec 23 20:42 bl_run.npz
+-rw-r--r--  1 root root  1084434 Dec 23 20:43 bl_short_corridor.npz
+-rw-r--r--  1 root root   201042 Dec 23 20:42 bl_spin.npz
+-rw-r--r--  1 root root     7120 Dec 23 20:23 blankreal.py
+-rw-r--r--  1 root root     8548 Dec 23 18:30 blind3.png
+-rw-r--r--  1 root root     3649 Dec 23 18:30 blind_s14_16.png
+-rw-r--r--  1 root root     3659 Dec 23 18:30 blind_s14_24.png
+-rw-r--r--  1 root root     3646 Dec 23 18:30 blind_s14_25.png
+-rw-r--r--  1 root root     1542 Dec 23 18:28 blind_view.py
+-rw-r--r--  1 root root    10049 Dec 24 02:37 blm.good
+-rw-r--r--  1 root root     1373 Dec 23 20:22 br_725.json
+-rw-r--r--  1 root root     2153 Dec 23 20:23 br_725_all_0.02.json
+-rw-r--r--  1 root root     2136 Dec 23 20:23 br_725_all_0.02.txt
+-rw-r--r--  1 root root     2160 Dec 23 20:23 br_725_all_0.03.json
+-rw-r--r--  1 root root     2143 Dec 23 20:23 br_725_all_0.03.txt
+-rw-r--r--  1 root root     2157 Dec 23 20:23 br_725_floor_0.04.json
+-rw-r--r--  1 root root     2140 Dec 23 20:23 br_725_floor_0.04.txt
+-rw-r--r--  1 root root     2150 Dec 23 20:23 br_725_wall_0.04.json
+-rw-r--r--  1 root root     2133 Dec 23 20:23 br_725_wall_0.04.txt
+-rw-r--r--  1 root root      444 Dec 23 17:28 bsum.py
+-rwxr-xr-x  1 root root      407 Dec 23 21:05 bt.sh
+-rw-r--r--  1 root root     4877 Dec 23 21:07 bt_new.txt
+-rw-r--r--  1 root root    75241 Dec 23 16:51 c3_crossing_0.npz
+-rw-r--r--  1 root root     1318 Dec 23 16:51 c3_crossing_0.txt
+-rw-r--r--  1 root root    71157 Dec 23 16:51 c3_crossing_1.npz
+-rw-r--r--  1 root root     1318 Dec 23 16:51 c3_crossing_1.txt
+-rw-r--r--  1 root root    79372 Dec 23 16:51 c3_crossing_2.npz
+-rw-r--r--  1 root root     1338 Dec 23 16:51 c3_crossing_2.txt
+-rw-r--r--  1 root root    62926 Dec 23 16:51 c3_ledge_0.npz
+-rw-r--r--  1 root root     1312 Dec 23 16:51 c3_ledge_0.txt
+-rw-r--r--  1 root root    95449 Dec 23 16:49 c3_office_0.npz
+-rw-r--r--  1 root root     1314 Dec 23 16:49 c3_office_0.txt
+-rw-r--r--  1 root root    95163 Dec 23 16:49 c3_office_1.npz
+-rw-r--r--  1 root root     1315 Dec 23 16:49 c3_office_1.txt
+-rw-r--r--  1 root root    94629 Dec 23 16:49 c3_office_2.npz
+-rw-r--r--  1 root root     1315 Dec 23 16:49 c3_office_2.txt
+-rw-r--r--  1 root root    95013 Dec 23 16:49 c3_office_3.npz
+-rw-r--r--  1 root root     1313 Dec 23 16:49 c3_office_3.txt
+-rw-r--r--  1 root root    76459 Dec 23 16:55 c4_crossing_0.npz
+-rw-r--r--  1 root root     1318 Dec 23 16:55 c4_crossing_0.txt
+-rw-r--r--  1 root root    77383 Dec 23 16:55 c4_crossing_1.npz
+-rw-r--r--  1 root root     1245 Dec 23 16:55 c4_crossing_1.txt
+-rw-r--r--  1 root root    74425 Dec 23 16:55 c4_crossing_2.npz
+-rw-r--r--  1 root root     1317 Dec 23 16:55 c4_crossing_2.txt
+#!/bin/bash
+# wt_run.sh WORKTREE module|file.py [args]: runs a module (or a script) against one working copy
+W=$1; M=$2; shift 2; export OMP_NUM_THREADS=1 PYTHONPATH=$W PYTHONSAFEPATH=1; cd /home/user/work
+case $M in *.py) exec /home/user/venvs/rt/bin/python $M "$@" ;; *) exec /home/user/venvs/rt/bin/python -m $M "$@" ;; esac
+#!/bin/bash
+# wt_test.sh WORKTREE [pytest args]: tests of one working copy
+W=$1; shift; cd $W; export OMP_NUM_THREADS=1 PYTHONPATH=$W PYTHONSAFEPATH=1 G1_DDS_PYTHON=/home/user/venvs/g1_adapter/bin/python LINGBOT_NAVI_SOURCE=/home/user/robbyant/lingbot-navi G1_DESCRIPTION=/home/user/ref/unitreerobotics/unitree_ros/robots/g1_description
+exec /home/user/venvs/rt/bin/python -m pytest -q -p no:cacheprovider "$@"
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/vda        252G   66G  3.8G  95% /
+/dev/vda        252G   66G  3.8G  95% /
+ 18:24:44 up  1:32,  0 user,  load average: 3.69, 3.44, 2.80
+USER       PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+root     25533 99.5  4.7 1234612 788588 ?      R    18:23   0:46 /home/user/venvs/rt/bin/python -P -c from multiprocessing.spawn import spawn_main; spawn_main(tracker_fd=6, pipe_handle=16) --multiprocessing-fork
+root     25531 99.3  5.8 1473596 966196 ?      R    18:23   0:46 /home/user/venvs/rt/bin/python -P -c from multiprocessing.spawn import spawn_main; spawn_main(tracker_fd=6, pipe_handle=12) --multiprocessing-fork
+root     25534 98.7  4.7 1237756 776600 ?      R    18:23   0:45 /home/user/venvs/rt/bin/python -P -c from multiprocessing.spawn import spawn_main; spawn_main(tracker_fd=6, pipe_handle=18) --multiprocessing-fork
+root     25532 97.9  4.6 1264304 767756 ?      R    18:23   0:45 /home/user/venvs/rt/bin/python -P -c from multiprocessing.spawn import spawn_main; spawn_main(tracker_fd=6, pipe_handle=14) --multiprocessing-fork
+root     25529  7.8  0.3 426332 62352 ?        Sl   18:23   0:03 /home/user/venvs/rt/bin/python -m realtime.benchmarks.closed_loop_batch crossing --runs 40 --first 1000 --jobs 4 --max-time 120
+root     18447  0.7  1.4 39647300 234404 ?     Sl   16:52   0:39 /opt/claude-code/bin/claude --preload /home/claude/.claude/remote/spare.sock
+root         1  0.2  0.0  67908 11100 ?        SLl  16:52   0:11 /process_api --firecracker-init --addr 0.0.0.0:2024 --max-ws-buffer-size 32768 --block-local-connections --log-vsock-port 5002 --control-vsock-port 5001 --listen-vsock-port 2024 --tcp-readiness-only
+root     25530  0.0  0.0  17216 12764 ?        S    18:23   0:00 /home/user/venvs/rt/bin/python -P -c from multiprocessing.resource_tracker import main;main(5)
+root     25415  0.0  0.0   4476  3380 ?        Ss   18:23   0:00 bash /tmp/claude-0/s/952302915169/scratchpad/ped/abq.sh crossing 1000 40 p00=p_turn:0 p02=p_turn:0.02
+root        15  0.0  0.0      0     0 ?        I    16:52   0:01 [rcu_preempt]
+root     18439  0.0  0.2 1742148 45544 ?       Sl   16:52   0:01 /usr/local/bin/environment-manager task-run --stdin --session cse_015KNrywxMy9Gs3c8vASxzhA --session-mode resume --upgrade-claude-code=False
+
+===== Create my own working copy of the frozen snapshot
+/tmp/claude-0/s/952302915169/scratchpad/review3:
+total 60
+drwxr-xr-x  6 root root  4096 Dec 24 18:24 .
+drwx------ 90 root root 36864 Dec 24 18:24 ..
+drwxr-xr-x  2 root root  4096 Dec 24 18:24 claims
+drwxr-xr-x  3 root root  4096 Dec 24 18:24 planner
+drwxr-xr-x  3 root root  4096 Dec 24 18:24 system
+drwxr-xr-x  3 root root  4096 Dec 24 18:24 tracker
+
+/tmp/claude-0/s/952302915169/scratchpad/review3/system/wt:
+total 80
+drwxr-xr-x  4 root root  4096 Dec 24 18:24 .
+drwxr-xr-x  3 root root  4096 Dec 24 18:24 ..
+-rw-r--r--  1 root root    41 Dec 24 18:24 COMMIT
+-rw-r--r--  1 root root 57982 Dec 24 18:24 DIFF
+drwxr-xr-x  3 root root  4096 Dec 24 18:24 fusion
+drwxr-xr-x 21 root root  4096 Dec 24 18:24 realtime
+
+/tmp/claude-0/s/952302915169/scratchpad/review3/system/wt/realtime:
+total 1680
+drwxr-xr-x 21 root root    4096 Dec 24 18:24 .
+drwxr-xr-x  4 root root    4096 Dec 24 18:24 ..
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 .pytest_cache
+-rw-r--r--  1 root root    7784 Dec 24 18:24 README.md
+-rw-r--r--  1 root root       0 Dec 24 18:24 __init__.py
+drwxr-xr-x  2 root root    4096 Dec 24 18:24 __pycache__
+-rwxr-xr-x  1 root root 1610392 Dec 24 18:24 _core.cpython-312-x86_64-linux-gnu.so
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 benchmarks
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 calibration
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 config
+drwxr-xr-x  4 root root    4096 Dec 24 18:24 cpp
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 g1_adapter
+-rw-r--r--  1 root root    2043 Dec 24 18:24 geometry.py
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 localization
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 mapping
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 navigation
+-rw-r--r--  1 root root     456 Dec 24 18:24 requirements.txt
+-rwxr-xr-x  1 root root    3240 Dec 24 18:24 run.sh
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 runtime
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 safety
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 semantic_memory
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 sensors
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 simulation
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 synchronization
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 tests
+lrwxrwxrwx  1 root root      34 Dec 24 18:24 third_party -> /home/user/G1/realtime/third_party
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 vision
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 visualization
+8.0M	/tmp/claude-0/s/952302915169/scratchpad/review3/system/wt
+__pycache__
+_core_c0.so
+abq.sh
+aside.py
+b0_crossing.jsonl
+b0_crossing.txt
+b0_crowd.jsonl
+bg.sh
+both.sh
+brief.py
+c_1009.pkl
+c_1009.txt
+c_1014.pkl
+c_1014.txt
+c_1029.pkl
+c_1029.txt
+c_1031.pkl
+c_1031.txt
+c_1033.pkl
+c_1033.txt
+c_1036.pkl
+c_1036.txt
+c_1038.pkl
+c_1038.txt
+cell.py
+cellwhy.py
+comeback.py
+cost.py
+counted.py
+counted2.py
+d_new.npz
+d_new2.npz
+d_new3.npz
+d_old.npz
+dump.py
+e_base_1000.jsonl
+edges.py
+emerges.py
+firstpass.py
+flips.py
+follow.py
+fringe.py
+fringe2.py
+full
+full.py
+full_1033.pkl
+full_1033.txt
+g1.txt
+g2_new.txt
+g2_old.txt
+gate.py
+geometry.py
+ghost_left.py
+ghost_where.py
+ghosts.py
+grazing.py
+grazing2.py
+grid
+grid.py
+gridshow.py
+headon.py
+headon2.py
+loop.sh
+mind.py
+mind2.py
+one.py
+outs.py
+pair.py
+pause_after_find.sh
+paused.txt
+plane.py
+planner_clean.cpp
+planner_gate1.cpp
+prof.py
+prof2.py
+queue.sh
+queue2.sh
+quick.py
+r2rows.py
+rate.py
+response.json
+response.py
+same.py
+scan8.py
+show.py
+split.py
+st.py
+stands.py
+stands_old.txt
+starts.py
+starts_again.py
+stopq.sh
+stops.py
+stopv.sh
+study1.sh
+study2.sh
+study3.sh
+study4.sh
+sum.py
+t1.txt
+t2.txt
+t2_1000.pkl
+t2_1000.txt
+t3.txt
+t_1009.txt
+t_1014.txt
+t_1033.txt
+table.sh
+test_people_turn.py
+timing.sh
+todo.py
+tp.txt
+trace.py
+trackerr.py
+ts.txt
+turngrid.py
+turnlist.py
+v
+v2
+v3
+v3_bench_bug
+v4
+v5
+v6
+v7
+v8
+variants.py
+walkthrough.py
+waver.py
+why.py
+why_slow.py
+
+===== Time the planar bench and read the sensor model
+/home/user/venvs/rt/bin/python: can't open file '/home/user/work/time1.py': [Errno 2] No such file or directory
+
+real	0m0.025s
+user	0m0.025s
+sys	0m0.000s
+"""MID-360, IMU and camera models for the simulator. Noise levels follow the public datasheets."""
+from __future__ import annotations
+
+from collections import deque
+
+import numpy as np
+
+from realtime import _core
+from realtime.calibration.state import CameraCalibration
+from realtime.config import g1
+from realtime.geometry import make, matrix_to_quat, rot
+from realtime.sensors.types import CameraModel, LidarScan
+
+
+class PoseHistory:
+    """True IMU poses at the physics rate, interpolated for single laser shots and image rows."""
+
+    def __init__(self, seconds: float = 0.6, dt: float = 0.0025):
+        self._t: deque = deque(maxlen=int(seconds / dt))
+        self._p: deque = deque(maxlen=int(seconds / dt))
+        self._q: deque = deque(maxlen=int(seconds / dt))
+
+    def add(self, t: float, R: np.ndarray, p: np.ndarray) -> None:
+        q = matrix_to_quat(R)
+        if self._q and np.dot(q, self._q[-1]) < 0:
+            q = -q
+        self._t.append(t), self._p.append(p), self._q.append(q)
+
+    def at(self, t: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        ts, ps, qs = np.array(self._t), np.array(self._p), np.array(self._q)
+        k = np.clip(np.searchsorted(ts, t, "right") - 1, 0, len(ts) - 2)
+        a = np.clip((t - ts[k]) / (ts[k + 1] - ts[k]), 0, 1)[:, None]
+        p = ps[k] * (1 - a) + ps[k + 1] * a
+        q = qs[k] * (1 - a) + qs[k + 1] * a
+        q /= np.linalg.norm(q, axis=1, keepdims=True)
+        x, y, z, w = q.T
+        R = np.stack([1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w), 2 * (x * y + z * w), 1 - 2 * (x * x + z * z),
+                      2 * (y * z - x * w), 2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)], 1).reshape(-1, 3, 3)
+        return R, p
+
+
+class Mid360:
+    """10 Hz, 200 000 points/s, 360 x 59 degrees, non-repetitive.
+
+    The exact scan pattern is not published as a formula; two incommensurate oscillations give a similar
+    density and the property that matters, namely that consecutive scans hit different spots.
+    """
+
+    def __init__(self, rng: np.random.Generator, rate: float = 10.0, points: int = 20000, range_sigma: float = 0.02,
+                 angle_sigma: float = np.radians(0.10), dropout: float = 0.02, max_range: float = 40.0):
+        self.rng, self.period, self.points = rng, 1.0 / rate, points
+        self.range_sigma, self.angle_sigma, self.dropout, self.max_range = range_sigma, angle_sigma, dropout, max_range
+
+    def directions(self, t: np.ndarray) -> np.ndarray:
+        k = np.arange(len(t)) % 4
+        az = 2 * np.pi * 21.317 * t + k * np.pi / 2
+        s = np.sin(2 * np.pi * 173.21 * t + k * 0.9) * 0.5 + 0.5
+        el = np.radians(-7 + 59 * (0.5 - 0.5 * np.cos(np.pi * s)) * 0.5 + 59 * 0.5 * s)
+        c = np.cos(el)
+        return np.column_stack([c * np.cos(az), c * np.sin(az), np.sin(el)])
+
+    def scan(self, scene, history: PoseHistory, t_end: float, self_cast=None) -> LidarScan:
+        t0 = t_end - self.period
+        rel = (np.arange(self.points) + 0.5) * self.period / self.points
+        d = self.directions(t0 + rel)
+        R_wi, p_wi = history.at(t0 + rel)
+        X = g1.T_IMU_LIDAR
+        origins = np.einsum("nij,j->ni", R_wi, X[:3, 3]) + p_wi
+        noisy = d + self.rng.normal(0, self.angle_sigma, d.shape)
+        noisy /= np.linalg.norm(noisy, axis=1, keepdims=True)
+        dirs = np.einsum("nij,nj->ni", R_wi, noisy @ X[:3, :3].T)
+        r, prim, normal = scene.cast(origins.astype(np.float32), dirs.astype(np.float32), self.max_range)
+        if self_cast is not None:
+            r = np.minimum(r, self_cast(origins, dirs))
+        r = r + self.rng.normal(0, self.range_sigma, len(r))
+        ok = np.isfinite(r) & (r > 0.1) & (self.rng.random(len(r)) > self.dropout)
+        return LidarScan(t0, t_end, (d[ok] * r[ok, None]).astype(np.float32), rel[ok].astype(np.float32))
+
+
+class ImuModel:
+"""Sensor data along a prescribed walking trajectory, without physics: fast input for odometry tests.
+
+The gait is a smooth imitation (bob, sway, yaw oscillation), not a recording. Use closed_loop.py for a robot
+that really walks.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+from scipy.spatial.transform import Rotation
+
+from realtime.config import g1
+from realtime.sensors.types import LidarScan
+
+from .sensors import ImuModel, Mid360
+from .world import World
+
+GRAVITY = 9.80665
+
+
+@dataclass
+class SyntheticRun:
+    imu: np.ndarray          # (N, 7) time, gyro, specific force
+    scans: list              # LidarScan
+    truth: list              # T_world_imu at the end of every scan
+    velocity: np.ndarray     # (N, 4) time and true velocity of the IMU in the IMU frame
+    scene: object = None     # with `track`, the true poses of the IMU: for further sensors on the same walk
+    track: object = None
+
+
+class _Track:
+    def __init__(self, t0: float, dt: float, R: np.ndarray, p: np.ndarray):
+        self.t0, self.dt, self.R, self.p = t0, dt, R, p
+
+    def at(self, t: np.ndarray):
+        i = np.clip((np.asarray(t) - self.t0) / self.dt, 0, len(self.p) - 2)
+        k = i.astype(int)
+        b = (i - k)[:, None]
+        return self.R[k], self.p[k] * (1 - b) + self.p[k + 1] * b
+
+
+def walk(world: World, seconds: float, speed: float = 0.8, start=(0.0, 0.0), stand: float = 3.0, step_rate: float = 1.8, seed: int = 0,
+         points: int = 20000, turn_rate: float = 0.0, bias: float = 0.04) -> SyntheticRun:
+    """Stands for `stand` seconds, then walks along x (or on a circle with `turn_rate`)."""
+    rng = np.random.default_rng(seed)
+    dt = 1e-3
+    t = np.arange(-1, int(seconds / dt)) * dt
+    u = np.maximum(0, t - stand)
+    s = speed * (u - 1 + np.exp(-u))
+    a = np.minimum(1, u) ** 2 * (3 - 2 * np.minimum(1, u))
+    heading = turn_rate / max(speed, 1e-6) * s
+    if turn_rate:
+        r = speed / turn_rate
+        x, y = r * np.sin(heading), r * (1 - np.cos(heading))
+    else:
+        x, y = s, np.zeros_like(s)
+    w = np.pi * step_rate * t
+    side = 0.02 * a * np.sin(w)
+    p = np.column_stack([start[0] + x - side * np.sin(heading), start[1] + y + side * np.cos(heading), 0.75 + 0.015 * a * np.sin(2 * w)])
+"""What crosses the border between the control process and the mapping process.
+
+The control process owns odometry, the local map, the local planner and the safety gate. The mapping process owns
+the coloured map, loop closure, the global grid, global planning and the viewer. The objects below are all they
+share. Inside one process (simulation, log replay) they are handed over as they are; between processes `pack` and
+`unpack` turn them into one buffer for a shared-memory channel, so both ways run the same code.
+
+    ScanPacket   control -> mapping   every registered scan, complete
+    Report       control -> mapping   newest only: what the robot is doing
+    Guidance     mapping -> control   newest only: where to go and how the map lies in the odometry frame
+    Prediction   mapping -> control   newest only: the way a learned planner would take, if there is one
+"""
+from __future__ import annotations
+
+import json
+import struct
+from dataclasses import dataclass, field
+from types import SimpleNamespace
+
+import numpy as np
+
+from realtime.geometry import quat_to_matrix
+from realtime.navigation.reanchor import StampedPath
+
+
+def pack(meta: dict, arrays: dict[str, np.ndarray]) -> np.ndarray:
+    """One uint8 buffer: length, JSON header, then the arrays on 8-byte boundaries."""
+    layout, at = {}, 0
+    items = {k: np.ascontiguousarray(v) for k, v in arrays.items()}
+    for k, a in items.items():
+        layout[k] = (a.dtype.str, a.shape, at)
+        at += (a.nbytes + 7) // 8 * 8
+    head = json.dumps({"meta": meta, "arrays": layout}).encode()
+    start = (4 + len(head) + 7) // 8 * 8
+    out = np.empty(start + at, np.uint8)
+    struct.pack_into("<I", out, 0, len(head))
+    out[4:4 + len(head)] = np.frombuffer(head, np.uint8)
+    for k, a in items.items():
+        if a.nbytes:
+            o = start + layout[k][2]
+            out[o:o + a.nbytes] = a.reshape(-1).view(np.uint8)
+    return out
+
+
+def unpack(buf: np.ndarray) -> tuple[dict, dict[str, np.ndarray]]:
+    """Inverse of `pack`. The arrays are views of `buf`."""
+    n = struct.unpack_from("<I", buf, 0)[0]
+    head = json.loads(bytes(buf[4:4 + n]))
+    start = (4 + n + 7) // 8 * 8
+    out = {}
+    for k, (dtype, shape, at) in head["arrays"].items():
+        d = np.dtype(dtype)
+        size = int(np.prod(shape)) * d.itemsize
+        out[k] = buf[start + at:start + at + size].view(d).reshape(shape)
+    return head["meta"], out
+
+
+@dataclass(frozen=True)
+class LocalView:
+    """Copy of the local map as it was after one scan. Planners never touch the live map, which the next scan is
+    already changing. `config` has at least `cell`."""
+    t: float
+    state: np.ndarray
+    ground: np.ndarray
+    esdf: np.ndarray | None              # not sent to the mapping process
+    grid_origin: np.ndarray
+    config: object
+    tracks: list
+    blind: np.ndarray = field(default_factory=lambda: np.zeros((0, 2), np.float32))      # where somebody may step out unseen; not sent either
+
+    @classmethod
+    def of(cls, t: float, m) -> "LocalView":
+        return cls(t, m.state, m.ground, m.esdf, np.array(m.grid_origin), m.config, m.tracks, m.blind_edges)
+
+
+@dataclass
+class ScanPacket:
+    t: float                             # end of the scan
+    session: float                       # start time of the odometry; another value means another odometry frame
+    index: int                           # counts registered scans
+
+===== Time the planar bench
+/tmp/claude-0/s/952302915169/scratchpad/review3/system/wt/realtime/__init__.py
+{"scene": "crossing", "seed": 3, "mode": "arrived", "time_s": 30.3, "path_m": 9.14, "contacts": [], "gap_m": 0.524, "events": []} 5.8 s
+{"scene": "conflict", "seed": 3, "meetings": [0.44, 0.666, 0.469, 0.628, 0.488, 0.633, 0.36], "mode": "goto", "time_s": 60.0, "path_m": 22.21, "contacts": [], "gap_m": 0.36, "events": []} 5.5 s
+
+real	0m13.549s
+user	0m11.431s
+sys	0m0.061s
+ 18:26:21 up  1:33,  0 user,  load average: 4.88, 3.87, 3.02
+
+===== Write
+File created successfully at: /tmp/claude-0/s/952302915169/scratchpad/review3/system/mid.py (file state is current in your context — no need to Read it back)
+
+===== Run a first check of my closed-loop bench
+hall alone                                     arrived  time  22.1 path  9.9 gap   inf stood  0.0 (longest  0.0) recov 0 
+13.1
+head on 1.0 m/s                                arrived  time  24.2 path 10.5 gap  0.52 stood  0.0 (longest  0.0) recov 0 
+14.8
+door alone                                     arrived  time  19.8 path  6.9 gap   inf stood  0.0 (longest  0.0) recov 0 
+10.6
+
+real	0m40.527s
+user	0m38.759s
+sys	0m0.240s
+
+===== Profile my bench
+         171395 function calls (169431 primitive calls) in 2.322 seconds
+
+   Ordered by: internal time
+   List reduced from 253 to 16 due to restriction <16>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+       99    0.399    0.004    0.399    0.004 {built-in method realtime._core.cost_to_go}
+       99    0.283    0.003    0.283    0.003 {built-in method realtime._core.plan_local}
+      118    0.248    0.002    0.248    0.002 {built-in method realtime._core.distance_transform}
+       99    0.177    0.002    0.182    0.002 /tmp/claude-0/s/952302915169/scratchpad/review3/system/wt/realtime/simulation/synthetic.py:36(at)
+      198    0.166    0.001    0.166    0.001 {built-in method numpy._core._multiarray_umath.c_einsum}
+       99    0.165    0.002    0.185    0.002 /tmp/claude-0/s/952302915169/scratchpad/review3/system/wt/realtime/simulation/sensors.py:54(directions)
+       19    0.153    0.008    0.153    0.008 {built-in method realtime._core.plan_path}
+     3922    0.080    0.000    0.080    0.000 {method 'reduce' of 'numpy.ufunc' objects}
+      467    0.043    0.000    0.082    0.000 /tmp/claude-0/s/952302915169/scratchpad/review3/system/wt/realtime/safety/supervisor.py:249(free_distance)
+       22    0.041    0.002    0.047    0.002 /tmp/claude-0/s/952302915169/scratchpad/review3/system/wt/realtime/mapping/global_grid.py:116(_stamp)
+     1892    0.037    0.000    0.037    0.000 {method 'astype' of 'numpy.ndarray' objects}
+      118    0.030    0.000    0.095    0.001 /tmp/claude-0/s/952302915169/scratchpad/review3/system/wt/realtime/mapping/global_grid.py:196(fill_pinholes)
+      236    0.029    0.000    0.062    0.000 /tmp/claude-0/s/952302915169/scratchpad/review3/system/wt/realtime/mapping/global_grid.py:203(count)
+     3260    0.028    0.000    0.077    0.000 /home/user/venvs/rt/lib/python3.12/site-packages/numpy/linalg/_linalg.py:2615(norm)
+      492    0.028    0.000    0.144    0.000 /tmp/claude-0/s/952302915169/scratchpad/review3/system/wt/realtime/safety/supervisor.py:136(step)
+      825    0.026    0.000    0.028    0.000 /home/user/venvs/rt/lib/python3.12/site-packages/numpy/lib/_shape_base_impl.py:607(column_stack)
+
+
+ 18:28:11 up  1:35,  0 user,  load average: 5.90, 4.52, 3.35
+
+===== Somebody comes through the doorway towards the robot
+Command did not complete within its 120s timeout and was moved to the background (ID: bf14hz3n2). Output is being written to: /tmp/claude-0/-home-user-G1/261c2a95-a4fa-54f8-a44b-cd31593c2854/tasks/bf14hz3n2.output. If it exits while you are still working you will be notified, but it is terminated when you give your final response and no notification can follow that — so do not end your turn to wait for it; if you need its result, wait for it before giving your final response. It is running now: do not start a second copy while it runs. No output had been read from it when it was moved. A program that buffers its output, or a pipe into one such as tail, can keep the output file empty until the command finishes. To check interim output, use Read on that file path.
+
+===== Wait for the doorway runs
+door_meet_4.0                                  arrived  time  24.7 path  8.0 gap  0.48 stood  0.5 (longest  0.3) recov 0 
+door_meet_6.0                                  arrived  time  23.4 path  7.8 gap  0.44 stood  0.1 (longest  0.1) recov 0 
+door_meet_7.0                                  goto     time  60.0 path 10.3 gap  0.40 stood 35.1 (longest 35.1) recov 4 
+door_meet_8.0                                  arrived  time  25.1 path  8.1 gap  0.54 stood  0.3 (longest  0.3) recov 0 
+door_meet_9.0                                  arrived  time  25.9 path  8.2 gap  0.42 stood  1.0 (longest  0.8) recov 0 
+door_meet_10.0                                 arrived  time  26.7 path  8.3 gap  0.44 stood  1.3 (longest  0.8) recov 0 
+door_meet_11.0                                 arrived  time  28.3 path  9.0 gap  0.36 stood  0.3 (longest  0.2) recov 0 
+door_meet_13.0                                 arrived  time  30.6 path  9.3 gap  0.39 stood  0.9 (longest  0.3) recov 0 
+138 s
+
+[exited with code 0]
+ 18:30:56 up  1:38,  0 user,  load average: 6.97, 5.62, 3.97
+
+===== Trace the run in which the robot stood at the door
+door_meet_7.0                                  recovery time  45.5 path  9.3 gap  0.40 stood 20.6 (longest 20.6) recov 3 
+[(0.2, 'goto'), (29.6, 'waiting'), (29.9, 'recovery'), (32.2, 'goto'), (35.0, 'waiting'), (35.2, 'goto'), (38.3, 'waiting'), (38.4, 'recovery'), (40.7, 'goto'), (41.7, 'waiting'), (43.4, 'recovery')] [1.4, 6.5]
+  3.8 at  1.16  0.01 -0.00 v  0.47  0.05 cmd  0.48  0.00  0.00 rel  0.48  0.01  0.00 lim 0.50 goto                                                     men ( 6.72, 0.00) | 
+  4.2 at  1.35  0.03  0.00 v  0.47 -0.05 cmd  0.49 -0.00 -0.05 rel  0.49 -0.07  0.05 lim 0.50 goto                                                     men ( 6.32, 0.00) | #1w(6.37,0.02 v -0.74,0.26 r 0.20 h3)
+  4.6 at  1.54  0.01 -0.03 v  0.45  0.05 cmd  0.30  0.00 -0.35 rel  0.42  0.01 -0.26 lim 0.46 goto                                                     men ( 5.92, 0.00) | #1w(5.98,0.01 v -0.92,0.04 r 0.21 h7)
+  5.0 at  1.67  0.01 -0.09 v  0.21 -0.11 cmd  0.11 -0.30 -0.35 rel -0.01 -0.22 -0.16 lim 0.42 goto                                                     men ( 5.52, 0.00) | #1w(5.57,0.01 v -1.01,0.01 r 0.22 h11)
+  5.4 at  1.72 -0.07 -0.20 v  0.15 -0.13 cmd  0.18 -0.30 -0.24 rel  0.18 -0.30 -0.25 lim 0.41 goto                                                     men ( 5.12, 0.00) | #1w(5.17,0.00 v -1.01,0.00 r 0.22 h15)
+  5.8 at  1.77 -0.14 -0.31 v  0.18 -0.26 cmd -0.00 -0.32 -0.08 rel  0.18 -0.30 -0.34 lim 0.37 goto                                                     men ( 4.72, 0.00) | #1w(4.77,0.00 v -1.00,-0.00 r 0.22 h19)
+  6.2 at  1.77 -0.26 -0.34 v -0.01 -0.18 cmd -0.30 -0.32  0.05 rel -0.15 -0.30 -0.04 lim 0.37 goto                                                     men ( 4.32, 0.00) | #1w(4.36,-0.00 v -1.01,-0.01 r 0.22 h23)
+  6.6 at  1.71 -0.31 -0.33 v -0.11 -0.28 cmd  0.37 -0.33 -0.60 rel  0.06 -0.30 -0.16 lim 0.39 goto                                                     men ( 3.92, 0.00) | #1w(3.96,-0.00 v -1.01,-0.01 r 0.21 h27)
+  7.0 at  1.67 -0.42 -0.51 v  0.11 -0.18 cmd  0.43 -0.33  0.21 rel  0.24 -0.30 -0.58 lim 0.40 goto                                                     men ( 3.52, 0.00) | #1w(3.56,-0.01 v -1.01,-0.02 r 0.21 h31)
+  7.4 at  1.71 -0.52 -0.51 v  0.28 -0.28 cmd  0.37 -0.34  0.36 rel  0.37 -0.30  0.35 lim 0.39 goto                                                     men ( 3.12, 0.00) | #1w(3.16,-0.01 v -1.00,-0.01 r 0.21 h35)
+  7.8 at  1.77 -0.68 -0.39 v  0.34 -0.18 cmd  0.37 -0.34  0.24 rel  0.37 -0.30  0.24 lim 0.37 goto                                                     men ( 2.72, 0.00) | #1w(2.76,-0.01 v -0.99,-0.02 r 0.21 h39)
+  8.2 at  1.87 -0.79 -0.23 v  0.32 -0.26 cmd  0.31 -0.13  0.56 rel  0.31 -0.13  0.57 lim 0.34 goto                                                     men ( 2.32, 0.00) | #1w(2.36,-0.03 v -1.00,-0.02 r 0.20 h43)
+  8.6 at  1.99 -0.89  0.01 v  0.31 -0.08 cmd  0.31 -0.12  0.43 rel  0.31 -0.12  0.55 lim 0.30 goto                                                     men ( 1.92, 0.00) | #1w(1.98,-0.03 v -0.96,-0.02 r 0.20 h47)
+  9.0 at  2.10 -0.90  0.19 v  0.26 -0.14 cmd  0.18 -0.04  0.22 rel  0.18 -0.05  0.22 lim 0.26 goto                                                     men ( 1.52, 0.00) | #1w(1.59,-0.03 v -0.96,0.00 r 0.20 h51)
+  9.4 at  2.20 -0.92  0.28 v  0.19  0.00 cmd  0.12 -0.04  0.15 rel  0.12 -0.04  0.24 lim 0.25 goto                                                     men ( 1.12, 0.00) | #1w(1.20,-0.02 v -0.98,0.01 r 0.20 h55)
+  9.8 at  2.27 -0.90  0.39 v  0.20 -0.09 cmd  0.25 -0.04  0.34 rel  0.25 -0.04  0.34 lim 0.25 goto                                                     men ( 0.72, 0.00) | #1w(0.80,-0.01 v -1.01,0.02 r 0.21 h59)
+ 10.2 at  2.36 -0.89  0.53 v  0.23  0.02 cmd  0.25 -0.03  0.23 rel  0.25 -0.03  0.33 lim 0.25 goto                                                     men ( 0.32, 0.00) | #1w(0.39,-0.00 v -1.01,0.01 r 0.21 h63)
+ 10.6 at  2.43 -0.83  0.64 v  0.24 -0.07 cmd  0.25  0.05  0.16 rel  0.25  0.05  0.15 lim 0.25 goto                                                     men (-0.08, 0.00) | #1w(0.00,0.00 v -0.98,0.02 r 0.21 h67)
+ 11.0 at  2.52 -0.78  0.71 v  0.24  0.07 cmd  0.25  0.28 -0.28 rel  0.25  0.06  0.16 lim 0.25 goto                                                     men (-0.48, 0.00) | #1w(-0.40,-0.00 v -1.01,-0.00 r 0.21 h71)
+ 11.4 at  2.56 -0.68  0.65 v  0.24  0.07 cmd  0.25  0.28 -0.25 rel  0.25  0.28 -0.26 lim 0.25 goto                                                     men (-0.88, 0.00) | #1w(-0.81,-0.00 v -1.01,0.00 r 0.21 h75)
+ 11.8 at  2.62 -0.59  0.54 v  0.25  0.24 cmd  0.25  0.29 -0.34 rel  0.25  0.29 -0.34 lim 0.25 goto                                                     men (-1.28, 0.00) | #1w(-1.20,0.00 v -0.99,0.01 r 0.22 h79)
+ 12.2 at  2.66 -0.45  0.39 v  0.25  0.17 cmd  0.25  0.08  0.08 rel  0.25  0.29 -0.33 lim 0.25 goto                                                     men (-1.68, 0.00) | #1w(-1.61,-0.00 v -1.00,-0.00 r 0.22 h83)
+ 12.6 at  2.73 -0.38  0.41 v  0.21  0.16 cmd  0.25  0.01 -0.00 rel  0.12  0.09  0.37 lim 0.25 goto                                                     men (-2.08, 0.00) | #1w(-2.00,0.00 v -1.00,0.00 r 0.22 h87)
+ 13.0 at  2.78 -0.30  0.44 v  0.22 -0.01 cmd  0.25  0.00  0.00 rel  0.25  0.00 -0.05 lim 0.25 goto                                                     men (-2.48, 0.00) | #1w(-2.40,-0.00 v -0.99,-0.01 r 0.22 h91)
+ 13.4 at  2.87 -0.27  0.41 v  0.24  0.10 cmd  0.25  0.09 -0.17 rel  0.25  0.09 -0.16 lim 0.25 goto                                                     men (-2.60, 0.00) | #1w(-2.68,-0.01 v -0.71,-0.01 r 0.22 h95)
+ 13.8 at  2.95 -0.19  0.36 v  0.28 -0.02 cmd  0.25  0.01  0.01 rel  0.32  0.00 -0.10 lim 0.25 goto                                                     men (-2.60, 0.00) | #1w(-2.66,0.00 v -0.17,0.02 r 0.22 h99)
+ 14.2 at  3.05 -0.17  0.36 v  0.22  0.07 cmd  0.25  0.01 -0.04 rel  0.19  0.06 -0.10 lim 0.25 goto                                                     men (-2.60, 0.00) | #1w(-2.61,0.00 v 0.02,0.00 r 0.22 h103)
+ 14.6 at  3.13 -0.11  0.32 v  0.24 -0.04 cmd  0.23  0.09 -0.17 rel  0.26  0.00 -0.10 lim 0.25 goto                                                     men (-2.60, 0.00) | #1-(-2.58,0.01 v 0.04,0.01 r 0.22 h107)
+ 15.0 at  3.21 -0.10  0.26 v  0.19  0.10 cmd  0.26  0.01 -0.09 rel  0.19  0.09 -0.25 lim 0.25 goto                                                     men (-2.60, 0.00) | #1-(-2.59,-0.01 v -0.00,-0.02 r 0.22 h111)
+ 15.4 at  3.29 -0.05  0.19 v  0.23 -0.03 cmd  0.26  0.01 -0.04 rel  0.26  0.00 -0.09 lim 0.25 goto                                                     men (-2.60, 0.00) | #1-(-2.59,-0.00 v -0.00,-0.01 r 0.22 h115)
+ 15.8 at  3.38 -0.04  0.19 v  0.22  0.06 cmd  0.26  0.01 -0.10 rel  0.23  0.01 -0.04 lim 0.25 goto                                                     men (-2.60, 0.00) | #1-(-2.55,0.02 v 0.10,0.06 r 0.21 h119)
+ 16.2 at  3.47 -0.01  0.17 v  0.24 -0.07 cmd  0.26  0.00 -0.10 rel  0.26 -0.08  0.00 lim 0.25 goto                                                     men (-2.60, 0.00) | #1-(-2.57,-0.01 v -0.02,-0.03 r 0.21 h123)
+ 16.6 at  3.57 -0.02  0.15 v  0.26  0.05 cmd  0.38  0.01 -0.10 rel  0.32  0.01 -0.04 lim 0.50 goto                                                     men (-2.60, 0.00) | #1-(-2.59,0.00 v -0.06,0.01 r 0.21 h127)
+ 17.0 at  3.68  0.02  0.11 v  0.31 -0.05 cmd  0.44  0.00 -0.04 rel  0.38  0.00 -0.10 lim 0.50 goto                                                     men (-2.60, 0.00) | #1-(-2.60,0.00 v -0.02,0.01 r 0.22 h131)
+ 17.4 at  3.83  0.01  0.08 v  0.43  0.05 cmd  0.51  0.01 -0.04 rel  0.51  0.01 -0.04 lim 0.50 goto                                                     men (-2.60, 0.00) | #1-(-2.55,-0.02 v 0.10,-0.01 r 0.21 h135) #2-(3.40,-2.73 v 0.00,0.00 r 0.22 h1)
+ 17.8 at  4.01  0.05  0.05 v  0.48 -0.05 cmd  0.51  0.00 -0.04 rel  0.51 -0.00 -0.04 lim 0.50 goto                                                     men (-2.60, 0.00) | #1-(-2.54,0.03 v 0.07,0.09 r 0.21 h139) #3-(3.56,-1.26 v 0.00,0.00 r 0.20 h1) #4-(3.56,1.58 v 0.00,0.00 r 0.20 h1)
+ 18.2 at  4.21  0.04  0.04 v  0.49  0.05 cmd  0.51  0.01 -0.04 rel  0.51  0.01 -0.04 lim 0.50 goto                                                     men (-2.60, 0.00) | #1-(-2.52,0.05 v 0.10,0.11 r 0.20 h140)
+ 18.6 at  4.41  0.07  0.02 v  0.50 -0.05 cmd  0.51  0.00 -0.04 rel  0.51 -0.00 -0.04 lim 0.50 goto                                                     men (-2.60, 0.00) | #1-(-2.52,0.05 v 0.10,0.11 r 0.20 h140)
+ 19.0 at  4.60  0.05  0.01 v  0.50  0.05 cmd  0.51  0.01 -0.05 rel  0.51  0.01  0.00 lim 0.50 goto                                                     men (-2.60, 0.00) | 
+ 19.4 at  4.80  0.07 -0.00 v  0.50 -0.05 cmd  0.51 -0.00  0.00 rel  0.51 -0.00 -0.04 lim 0.50 goto                                                     men (-2.60, 0.00) | 
+ 19.8 at  5.00  0.05 -0.00 v  0.50  0.05 cmd  0.51  0.00 -0.00 rel  0.51  0.01 -0.00 lim 0.50 goto                                                     men (-2.60, 0.00) | 
+ 20.2 at  5.20  0.07 -0.02 v  0.50 -0.05 cmd  0.51 -0.00  0.00 rel  0.51 -0.00 -0.04 lim 0.50 goto                                                     men (-2.60, 0.00) | 
+ 20.6 at  5.40  0.05 -0.02 v  0.50  0.05 cmd  0.51  0.00 -0.00 rel  0.51  0.01 -0.00 lim 0.50 goto                                                     men (-2.60, 0.00) | 
+ 21.0 at  5.60  0.07 -0.03 v  0.50 -0.05 cmd  0.51 -0.00  0.00 rel  0.51 -0.00  0.00 lim 0.50 goto                                                     men (-2.60, 0.00) | 
+ 21.4 at  5.80  0.04 -0.02 v  0.46  0.05 cmd  0.38  0.00 -0.00 rel  0.45  0.01 -0.00 lim 0.50 goto                                                     men (-2.60, 0.00) | 
+ 21.8 at  5.97  0.06 -0.03 v  0.39 -0.05 cmd  0.32 -0.00  0.00 rel  0.32 -0.00 -0.05 lim 0.50 goto                                                     men (-2.60, 0.00) | 
+ 22.2 at  6.11  0.03 -0.02 v  0.32  0.05 cmd  0.26  0.00 -0.00 rel  0.26  0.01  0.04 lim 0.50 goto                                                     men (-2.60, 0.00) | 
+ 22.6 at  6.22  0.05 -0.03 v  0.27 -0.05 cmd  0.24 -0.00  0.00 rel  0.25 -0.00 -0.05 lim 0.45 goto                                                     men (-2.60, 0.00) | 
+ 23.0 at  6.32  0.03 -0.02 v  0.22  0.05 cmd  0.17  0.00 -0.00 rel  0.18  0.01  0.04 lim 0.40 goto                                                     men (-2.60, 0.00) | 
+ 23.4 at  6.40  0.05 -0.04 v  0.18 -0.05 cmd  0.17 -0.00  0.05 rel  0.17 -0.00 -0.04 lim 0.35 goto                                                     men (-2.60, 0.00) | 
+ 23.8 at  6.47  0.02 -0.02 v  0.15  0.05 cmd  0.13  0.00 -0.05 rel  0.13  0.01  0.04 lim 0.31 goto                                                     men (-2.60, 0.00) | 
+ 24.2 at  6.52  0.04 -0.04 v  0.13 -0.05 cmd  0.13 -0.00  0.05 rel  0.13 -0.00 -0.04 lim 0.28 goto                                                     men (-2.60, 0.00) | 
+ 24.6 at  6.58  0.02 -0.02 v  0.13  0.05 cmd  0.13  0.00 -0.05 rel  0.13  0.00  0.10 lim 0.25 goto                                                     men (-2.60, 0.00) | 
+ 25.0 at  6.62  0.04 -0.04 v  0.10 -0.05 cmd  0.01 -0.00 -0.10 rel  0.01 -0.00 -0.10 lim 0.22 goto                                                     men (-2.60, 0.00) | 
+ 25.4 at  6.65  0.02 -0.08 v  0.03  0.05 cmd  0.01  0.00 -0.10 rel  0.01  0.00 -0.10 lim 0.22 goto                                                     men (-2.60, 0.00) | 
+ 25.8 at  6.66  0.04 -0.12 v  0.01 -0.05 cmd  0.00 -0.00 -0.10 rel  0.00 -0.00 -0.10 lim 0.22 goto                                                     men (-2.60, 0.00) | 
+ 26.2 at  6.66  0.02 -0.17 v  0.01  0.05 cmd  0.00  0.00 -0.10 rel  0.00  0.00 -0.10 lim 0.22 goto                                                     men (-2.60, 0.00) | 
+ 26.6 at  6.66  0.04 -0.21 v  0.00 -0.05 cmd  0.00 -0.00 -0.10 rel  0.00 -0.00 -0.10 lim 0.22 goto                                                     men (-2.60, 0.00) | 
+ 27.0 at  6.66  0.02 -0.25 v  0.00  0.05 cmd  0.00  0.00 -0.10 rel  0.00  0.00 -0.10 lim 0.22 goto                                                     men (-2.60, 0.00) | 
+ 27.4 at  6.67  0.04 -0.29 v  0.00 -0.05 cmd  0.00 -0.00 -0.10 rel  0.00 -0.00 -0.10 lim 0.22 goto                                                     men (-2.60, 0.00) | 
+ 27.8 at  6.66  0.02 -0.33 v  0.00  0.05 cmd  0.00  0.00 -0.10 rel  0.00  0.00 -0.10 lim 0.22 goto                                                     men (-2.60, 0.00) | 
+ 28.2 at  6.67  0.04 -0.37 v  0.00 -0.05 cmd  0.00 -0.00 -0.10 rel  0.00 -0.00 -0.10 lim 0.22 goto                                                     men (-2.60, 0.00) | 
+ 28.6 at  6.66  0.02 -0.41 v  0.00  0.05 cmd  0.00  0.00 -0.10 rel  0.00  0.00 -0.10 lim 0.22 goto                                                     men (-2.60, 0.00) | 
+ 29.0 at  6.67  0.04 -0.46 v  0.00 -0.05 cmd  0.00 -0.00 -0.10 rel  0.00 -0.00 -0.10 lim 0.22 goto                                                     men (-2.60, 0.00) | 
+ 29.4 at  6.66  0.02 -0.48 v  0.00  0.05 cmd  0.00  0.00  0.00 rel  0.00  0.00  0.00 lim 0.22 goto                                                     men (-2.60, 0.00) | 
+ 29.8 at  6.67  0.03 -0.48 v  0.00 -0.05 cmd  0.00  0.00  0.00 rel  0.00  0.00  0.00 lim 0.22 waiting  no progress                                     men (-2.60, 0.00) | 
+ 30.2 at  6.66  0.02 -0.42 v  0.00  0.05 cmd  0.00  0.01  0.47 rel  0.00  0.01  0.47 lim 0.00 recovery turning to update the map                       men (-2.60, 0.00) | 
+ 30.6 at  6.67  0.04 -0.22 v  0.00 -0.05 cmd  0.00 -0.00  0.33 rel  0.00 -0.00  0.45 lim 0.00 recovery turning to update the map                       men (-2.60, 0.00) | 
+ 31.0 at  6.67  0.02 -0.07 v  0.00  0.05 cmd  0.00  0.00  0.33 rel  0.00  0.01  0.33 lim 0.00 recovery turning to update the map                       men (-2.60, 0.00) | 
+ 31.4 at  6.67  0.04  0.07 v  0.00 -0.05 cmd  0.00 -0.00  0.24 rel  0.00 -0.00  0.24 lim 0.00 recovery turning to update the map                       men (-2.60, 0.00) | 
+ 31.8 at  6.67  0.02  0.17 v  0.00  0.05 cmd  0.00  0.00  0.24 rel  0.00  0.01  0.24 lim 0.00 recovery turning to update the map                       men (-2.60, 0.00) | 
+ 32.2 at  6.67  0.04  0.28 v  0.00 -0.05 cmd  0.00 -0.00  0.16 rel  0.00 -0.00  0.16 lim 0.22 goto                                                     men (-2.60, 0.00) | 
+ 32.6 at  6.68  0.02  0.35 v  0.00  0.05 cmd  0.00  0.00  0.16 rel  0.00  0.01  0.16 lim 0.22 goto                                                     men (-2.60, 0.00) | 
+ 33.0 at  6.67  0.04  0.42 v  0.00 -0.05 cmd  0.00 -0.00  0.17 rel  0.00 -0.00  0.17 lim 0.22 goto                                                     men (-2.60, 0.00) | 
+ 33.4 at  6.68  0.02  0.49 v  0.00  0.05 cmd  0.00  0.00  0.17 rel  0.00  0.01  0.17 lim 0.22 goto                                                     men (-2.60, 0.00) | 
+ 33.8 at  6.67  0.04  0.55 v  0.00 -0.05 cmd  0.00 -0.00  0.10 rel  0.00 -0.00  0.09 lim 0.22 goto                                                     men (-2.60, 0.00) | 
+ 34.2 at  6.68  0.02  0.59 v  0.00  0.05 cmd  0.00  0.00  0.10 rel  0.00  0.01  0.10 lim 0.22 goto                                                     men (-2.60, 0.00) | 
+ 34.6 at  6.67  0.04  0.61 v  0.00 -0.05 cmd  0.00  0.00  0.00 rel  0.00  0.00  0.00 lim 0.22 goto                                                     men (-2.60, 0.00) | 
+ 35.0 at  6.68  0.02  0.61 v  0.00  0.05 cmd  0.00  0.00  0.00 rel  0.00  0.00  0.00 lim 0.22 waiting                                                  men (-2.60, 0.00) | 
+ 35.4 at  6.67  0.04  0.59 v  0.00 -0.05 cmd  0.00 -0.00 -0.10 rel  0.00 -0.00 -0.10 lim 0.22 goto                                                     men (-2.60, 0.00) | 
+ 35.8 at  6.68  0.02  0.55 v  0.00  0.05 cmd  0.00  0.00 -0.10 rel  0.00  0.00 -0.10 lim 0.22 goto                                                     men (-2.60, 0.00) | 
+ 36.2 at  6.67  0.04  0.51 v  0.00 -0.05 cmd  0.00 -0.00 -0.10 rel  0.00 -0.00 -0.10 lim 0.22 goto                                                     men (-2.60, 0.00) | 
+ 36.6 at  6.68  0.02  0.46 v  0.00  0.05 cmd  0.00  0.00 -0.10 rel  0.00  0.00 -0.10 lim 0.22 goto                                                     men (-2.60, 0.00) | 
+ 37.0 at  6.67  0.04  0.42 v  0.00 -0.05 cmd  0.00 -0.00 -0.10 rel  0.00 -0.00 -0.10 lim 0.22 goto                                                     men (-2.60, 0.00) | 
+ 37.4 at  6.68  0.02  0.38 v  0.00  0.05 cmd  0.00  0.00 -0.10 rel  0.00  0.00 -0.10 lim 0.22 goto                                                     men (-2.60, 0.00) | 
+ 37.8 at  6.67  0.04  0.34 v  0.00 -0.05 cmd  0.00 -0.00 -0.10 rel  0.00 -0.00 -0.10 lim 0.22 goto                                                     men (-2.60, 0.00) | 
+ 38.2 at  6.68  0.02  0.30 v  0.00  0.05 cmd  0.00  0.00 -0.10 rel  0.00  0.00 -0.10 lim 0.22 goto                                                     men (-2.60, 0.00) | 
+ 38.6 at  6.67  0.04  0.23 v  0.00 -0.05 cmd  0.00 -0.00 -0.46 rel  0.00 -0.00 -0.46 lim 0.00 recovery turning to update the map                       men (-2.60, 0.00) | 
+ 39.0 at  6.67  0.02  0.04 v  0.00  0.05 cmd  0.00  0.00 -0.33 rel  0.00  0.00 -0.44 lim 0.00 recovery turning to update the map                       men (-2.60, 0.00) | 
+ 39.4 at  6.67  0.04 -0.11 v  0.00 -0.05 cmd  0.00 -0.00 -0.33 rel  0.00 -0.00 -0.33 lim 0.00 recovery turning to update the map                       men (-2.60, 0.00) | 
+ 39.8 at  6.67  0.02 -0.25 v  0.00  0.05 cmd  0.00  0.00 -0.24 rel  0.00  0.00 -0.23 lim 0.00 recovery turning to update the map                       men (-2.60, 0.00) | 
+ 40.2 at  6.68  0.04 -0.35 v  0.00 -0.05 cmd  0.00 -0.00 -0.24 rel  0.00 -0.00 -0.24 lim 0.00 recovery turning to update the map                       men (-2.60, 0.00) | 
+ 40.6 at  6.67  0.02 -0.46 v  0.00  0.05 cmd  0.00  0.00 -0.16 rel  0.00  0.00 -0.24 lim 0.00 recovery turning to update the map                       men (-2.60, 0.00) | 
+ 41.0 at  6.68  0.04 -0.53 v  0.00 -0.05 cmd  0.00 -0.00 -0.16 rel  0.00 -0.00 -0.16 lim 0.22 goto                                                     men (-2.60, 0.00) | 
+ 41.4 at  6.67  0.02 -0.58 v  0.00  0.05 cmd  0.00  0.00  0.00 rel  0.00  0.00  0.00 lim 0.22 goto                                                     men (-2.60, 0.00) | 
+ 41.8 at  6.68  0.04 -0.58 v  0.00 -0.05 cmd  0.00  0.00  0.00 rel  0.00  0.00  0.00 lim 0.22 waiting                                                  men (-2.60, 0.00) | 
+ 42.2 at  6.67  0.02 -0.58 v  0.00  0.05 cmd  0.00  0.00  0.00 rel  0.00  0.00  0.00 lim 0.22 waiting                                                  men (-2.60, 0.00) | 
+ 42.6 at  6.68  0.04 -0.58 v  0.00 -0.05 cmd  0.00  0.00  0.00 rel  0.00  0.00  0.00 lim 0.22 waiting                                                  men (-2.60, 0.00) | 
+ 43.0 at  6.67  0.02 -0.58 v  0.00  0.05 cmd  0.00  0.00  0.00 rel  0.00  0.00  0.00 lim 0.22 waiting                                                  men (-2.60, 0.00) | 
+ 43.4 at  6.68  0.04 -0.58 v  0.00 -0.05 cmd  0.00  0.00 -0.46 rel  0.00  0.00  0.00 lim 0.00 recovery turning to update the map                       men (-2.60, 0.00) | 
+ 43.8 at  6.67  0.02 -0.69 v  0.00  0.05 cmd  0.00  0.01 -0.44 rel  0.00  0.01 -0.45 lim 0.00 recovery turning to update the map                       men (-2.60, 0.00) | 
+ 44.2 at  6.68  0.04 -0.87 v  0.00 -0.05 cmd  0.00  0.00 -0.32 rel  0.00  0.00 -0.32 lim 0.00 recovery turning to update the map                       men (-2.60, 0.00) | 
+ 44.6 at  6.67  0.03 -1.01 v  0.00  0.05 cmd  0.00  0.01 -0.32 rel  0.00  0.01 -0.32 lim 0.00 recovery turning to update the map                       men (-2.60, 0.00) | 
+ 45.0 at  6.69  0.04 -1.14 v  0.00 -0.05 cmd  0.00  0.00 -0.23 rel  0.00 -0.00 -0.23 lim 0.00 recovery turning to update the map                       men (-2.60, 0.00) |
+
+===== Explain why the robot stops just short of the goal
+t 21.0 pose [ 5.643  0.06  -0.029] v [ 0.5  -0.05 -0.01] goal path end [6.775 0.025] chosen [0.5 0.  0. ]  creep [-0.01   0.001 -0.001]
+      vx    vy    wz  score  goal  head  clear  miss
+    [0.5 0.  0. ] [-1.093 -1.094  0.     0.     0.   ]
+    [0.5  0.   0.05] [-1.077 -1.082  0.     0.     0.   ]
+    [0.44 0.   0.  ] [-1.065 -1.075  0.     0.     0.   ]
+    [ 0.5   0.   -0.05] [-1.056 -1.059  0.     0.     0.   ]
+    [0. 0. 0.] [-0.107 -0.183  0.     0.     0.   ]
+    [0.12 0.   0.  ] [-0.357 -0.415  0.     0.     0.   ]
+    [0.18 0.   0.  ] [-0.496 -0.544  0.     0.     0.   ]
+    [0.31 0.   0.  ] [-0.782 -0.812  0.001  0.     0.   ]
+    [0.5 0.  0. ] [-1.093 -1.094  0.     0.     0.   ]
+t 22.2 pose [ 6.133  0.036 -0.02 ] v [0.32 0.05 0.05] goal path end [6.775 0.025] chosen [0.25 0.   0.  ]  creep [-0.009 -0.004  0.002]
+      vx    vy    wz  score  goal  head  clear  miss
+    [0.25 0.   0.  ] [-0.593 -0.609  0.     0.     0.   ]
+    [ 0.25  0.   -0.05] [-0.588 -0.608  0.     0.     0.   ]
+    [0.25 0.   0.05] [-0.577 -0.588  0.     0.     0.   ]
+    [ 0.25  0.   -0.1 ] [-0.557 -0.582  0.     0.     0.   ]
+    [0. 0. 0.] [-0.036 -0.089  0.001  0.     0.   ]
+    [0.12 0.   0.  ] [-0.309 -0.344  0.001  0.     0.   ]
+    [0.18 0.   0.  ] [-0.451 -0.478  0.004  0.     0.   ]
+    [0.31 0.   0.  ] [-0.533 -0.539  0.     0.     0.   ]
+    [0.5 0.  0. ] [ 0.836 -0.195  2.     0.     0.   ]
+t 23.4 pose [ 6.416  0.042 -0.047] v [ 0.18 -0.05 -0.06] goal path end [6.775 0.025] chosen [0.16 0.   0.05]  creep [-0.008  0.002 -0.003]
+      vx    vy    wz  score  goal  head  clear  miss
+    [0.16 0.   0.05] [-0.325 -0.338  0.     0.     0.   ]
+    [0.16 0.   0.  ] [-0.318 -0.327  0.     0.     0.   ]
+    [ 0.16  0.   -0.05] [-0.31  -0.315  0.     0.     0.   ]
+    [0.16 0.   0.1 ] [-0.304 -0.323  0.     0.     0.   ]
+    [0. 0. 0.] [-0.026 -0.059  0.002  0.     0.   ]
+    [0.12 0.   0.  ] [-0.292 -0.307  0.     0.     0.   ]
+    [0.2 0.  0. ] [-0.243 -0.251  0.     0.     0.   ]
+    [0.31 0.   0.  ] [ 1.008 -0.016  1.999  0.     0.   ]
+    [0.35 0.   0.  ] [1.09  0.06  1.999 0.    0.   ]
+t 24.6 pose [ 6.586  0.024 -0.008] v [0.13 0.05 0.11] goal path end [6.775 0.025] chosen [ 0.12  0.   -0.05]  creep [-0.006 -0.003  0.005]
+      vx    vy    wz  score  goal  head  clear  miss
+    [ 0.12  0.   -0.05] [-0.074 -0.089  0.     0.     0.   ]
+    [0.12 0.   0.  ] [-0.073 -0.084  0.     0.     0.   ]
+    [0.12 0.   0.05] [-0.072 -0.079  0.     0.     0.   ]
+    [0.12 0.   0.1 ] [-0.072 -0.073  0.     0.     0.   ]
+    [0. 0. 0.] [-0.001 -0.032  0.004  0.     0.   ]
+    [0.12 0.   0.  ] [-0.073 -0.084  0.     0.     0.   ]
+    [0.21 0.   0.  ] [1.114 0.092 1.999 0.    0.   ]
+    [0.25 0.   0.  ] [1.204 0.177 1.999 0.    0.   ]
+    [0.25 0.   0.  ] [1.204 0.177 1.999 0.    0.   ]
+t 26.2 pose [ 6.659  0.021 -0.174] v [ 0.01  0.05 -0.1 ] goal path end [6.775 0.025] chosen [ 0.   0.  -0.1]  creep [-0.004 -0.003 -0.009]
+      vx    vy    wz  score  goal  head  clear  miss
+    [ 0.   0.  -0.1] [-0.002 -0.003  0.     0.     0.   ]
+    [ 0.    0.   -0.05] [ 0.004 -0.003  0.     0.     0.   ]
+    [ 0.    0.   -0.18] [ 0.005 -0.003  0.     0.     0.   ]
+    [0. 0. 0.] [ 0.008 -0.002  0.     0.     0.   ]
+    [0. 0. 0.] [ 0.008 -0.002  0.     0.     0.   ]
+    [0.12 0.   0.  ] [1.049 0.025 1.996 0.    0.   ]
+    [0.2 0.  0. ] [1.232 0.193 1.999 0.    0.   ]
+    [0.22 0.   0.  ] [1.266 0.225 1.999 0.    0.   ]
+    [0.22 0.   0.  ] [1.266 0.225 1.999 0.    0.   ]
+door_meet_7.0                                  goto     time  27.0 path  8.2 gap  0.40 stood  2.1 (longest  2.1) recov 0
+
+===== Three people side by side, and somebody who circles around the robot
+abreast_d0.6_y0.0_v1.0                         arrived  time  24.9 path 11.0 gap -0.02 stood  0.1 (longest  0.0) recov 0 CONTACT t=10.58-10.74 who=0 robot->him -0.17 him->robot +0.62 depth -0.017 at [3.61, -0.96, -0.57] mode goto
+abreast_d0.6_y0.6_v1.0                         arrived  time  23.0 path 10.4 gap  0.41 stood  0.0 (longest  0.0) recov 0 
+abreast_d0.6_y1.2_v1.0                         arrived  time  22.9 path 10.1 gap  0.70 stood  0.0 (longest  0.0) recov 0 
+abreast_d0.8_y0.0_v1.0                         arrived  time  29.4 path 11.8 gap -0.36 stood  0.9 (longest  0.5) recov 0 CONTACT t=11.76-12.78 who=1 robot->him +0.00 him->robot +0.95 depth -0.357 at [2.14, -0.18, 0.15] mode goto
+abreast_d0.8_y0.6_v1.0                         arrived  time  25.4 path 10.8 gap  0.13 stood  0.1 (longest  0.0) recov 0 
+abreast_d0.8_y1.2_v1.0                         arrived  time  24.9 path 10.6 gap  0.83 stood  0.4 (longest  0.2) recov 0 
+circles_r1.2_v0.7                              arrived  time  24.2 path 10.0 gap  0.56 stood  0.0 (longest  0.0) recov 0 
+circles_r1.2_v1.1                              arrived  time  24.9 path  9.9 gap  0.56 stood  0.0 (longest  0.0) recov 0 
+circles_r1.6_v0.7                              arrived  time  22.5 path  9.9 gap  0.96 stood  0.0 (longest  0.0) recov 0 
+circles_r1.6_v1.1                              arrived  time  22.6 path  9.9 gap  0.96 stood  0.0 (longest  0.0) recov 0 
+circles_r2.2_v0.7                              arrived  time  22.3 path  9.9 gap  1.56 stood  0.0 (longest  0.0) recov 0 
+circles_r2.2_v1.1                              arrived  time  22.4 path  9.9 gap  1.56 stood  0.0 (longest  0.0) recov 0 
+STOP after circles_r2.2_v1.1
+217 s
+ 18:36:14 up  1:43,  0 user,  load average: 7.98, 7.02, 5.06
+
+===== Trace the meeting with three people abreast
+abreast_d0.8_y0.0_v1.0                         goto     time  13.7 path  4.4 gap -0.36 stood  0.9 (longest  0.5) recov 0 CONTACT t=11.76-12.78 who=1 robot->him +0.00 him->robot +0.95 depth -0.357 at [2.14, -0.18, 0.15] mode goto
+[(0.2, 'goto')] [3.2, 28.7]
+  4.1 at  1.30  0.00  0.03 v  0.47  0.03 cmd  0.49 -0.00 -0.18 rel  0.48 -0.00 -0.16 lim 0.50 goto                                                     men (10.42,-0.80) (10.42, 0.00) (10.42, 0.80) | 
+  4.4 at  1.44 -0.02 -0.02 v  0.47 -0.09 cmd  0.49  0.01 -0.09 rel  0.49  0.00 -0.17 lim 0.50 goto                                                     men (10.12,-0.80) (10.12, 0.00) (10.12, 0.80) | 
+  4.7 at  1.59 -0.02 -0.05 v  0.48  0.10 cmd  0.49  0.00 -0.10 rel  0.49  0.00 -0.04 lim 0.50 goto                                                     men ( 9.82,-0.80) ( 9.82, 0.00) ( 9.82, 0.80) | 
+  5.0 at  1.73 -0.01 -0.07 v  0.48 -0.05 cmd  0.49 -0.00  0.05 rel  0.49 -0.00 -0.10 lim 0.50 goto                                                     men ( 9.52,-0.80) ( 9.52, 0.00) ( 9.52, 0.80) | 
+  5.3 at  1.87 -0.05 -0.07 v  0.48 -0.03 cmd  0.49  0.01  0.05 rel  0.49  0.00  0.05 lim 0.50 goto                                                     men ( 9.22,-0.80) ( 9.22, 0.00) ( 9.22, 0.80) | 
+  5.6 at  2.02 -0.03 -0.06 v  0.48  0.09 cmd  0.49 -0.00 -0.00 rel  0.49  0.00 -0.00 lim 0.50 goto                                                     men ( 8.92,-0.80) ( 8.92, 0.00) ( 8.92, 0.80) | 
+  5.9 at  2.16 -0.05 -0.06 v  0.48 -0.10 cmd  0.50  0.00  0.10 rel  0.50 -0.00  0.16 lim 0.50 goto                                                     men ( 8.62,-0.80) ( 8.62, 0.00) ( 8.62, 0.80) | 
+  6.2 at  2.31 -0.07 -0.03 v  0.49  0.05 cmd  0.50  0.00  0.10 rel  0.50  0.01  0.04 lim 0.50 goto                                                     men ( 8.32,-0.80) ( 8.32, 0.00) ( 8.32, 0.80) | 
+  6.5 at  2.45 -0.04 -0.01 v  0.49  0.03 cmd  0.50 -0.00  0.04 rel  0.50 -0.00  0.04 lim 0.50 goto                                                     men ( 8.02,-0.80) ( 8.02, 0.00) ( 8.02, 0.80) | 
+  6.8 at  2.60 -0.06  0.03 v  0.49 -0.09 cmd  0.50  0.00  0.25 rel  0.50  0.00  0.26 lim 0.50 goto                                                     men ( 7.72,-0.80) ( 7.72, 0.00) ( 7.72, 0.80) | #1-(7.80,0.81 v -0.48,0.03 r 0.21 h2)
+  7.1 at  2.75 -0.05  0.07 v  0.49  0.10 cmd  0.44  0.30  0.59 rel  0.50  0.00 -0.17 lim 0.50 goto                                                     men ( 7.42,-0.80) ( 7.42, 0.00) ( 7.42, 0.80) | #1w(7.49,0.80 v -0.95,-0.04 r 0.21 h5) #2-(7.44,-0.74 v -0.83,0.36 r 0.21 h2) #3-(7.45,-0.03 v -0.48,0.12 r 0.20 h2)
+  7.4 at  2.87 -0.03  0.06 v  0.32 -0.04 cmd  0.00  0.00  0.00 rel  0.00  0.00  0.00 lim 0.50 goto                                                     men ( 7.12,-0.80) ( 7.12, 0.00) ( 7.12, 0.80) | #1w(7.18,0.79 v -0.99,-0.02 r 0.22 h8) #2w(7.18,-0.80 v -0.88,-0.08 r 0.22 h5) #3w(7.18,0.01 v -0.82,0.10 r 0.21 h5)
+  7.7 at  2.94 -0.05  0.07 v  0.12 -0.03 cmd -0.30  0.00  0.04 rel -0.06 -0.07  0.04 lim 0.50 goto                                                     men ( 6.82,-0.80) ( 6.82, 0.00) ( 6.82, 0.80) | #1w(6.87,0.80 v -1.01,-0.00 r 0.22 h11) #2w(6.87,-0.81 v -0.97,-0.04 r 0.22 h8) #3w(6.89,0.01 v -0.91,0.04 r 0.21 h8)
+  8.0 at  2.94 -0.03  0.08 v -0.06  0.06 cmd -0.30  0.07 -0.05 rel -0.30 -0.14 -0.05 lim 0.50 goto                                                     men ( 6.52,-0.80) ( 6.52, 0.00) ( 6.52, 0.80) | #1w(6.57,0.80 v -1.01,0.00 r 0.22 h14) #2w(6.55,-0.84 v -1.03,-0.07 r 0.21 h11) #3w(6.57,0.00 v -0.99,0.00 r 0.21 h11)
+  8.3 at  2.90 -0.04  0.09 v -0.19 -0.11 cmd -0.30  0.30  0.04 rel -0.30 -0.01 -0.05 lim 0.50 goto                                                     men ( 6.22,-0.80) ( 6.22, 0.00) ( 6.22, 0.80) | #1w(6.27,0.79 v -1.00,-0.00 r 0.22 h17) #2w(6.25,-0.80 v -1.00,0.03 r 0.21 h14) #3w(6.27,0.00 v -1.01,0.01 r 0.21 h14)
+  8.6 at  2.84 -0.06  0.09 v -0.24  0.09 cmd -0.31 -0.30 -0.00 rel -0.30  0.08 -0.05 lim 0.50 goto                                                     men ( 5.92,-0.80) ( 5.92, 0.00) ( 5.92, 0.80) | #1w(5.97,0.79 v -1.00,-0.01 r 0.22 h20) #2w(5.98,-0.79 v -0.95,0.03 r 0.21 h17) #3w(5.96,0.00 v -1.01,0.00 r 0.21 h17)
+  8.9 at  2.76 -0.04  0.09 v -0.26 -0.01 cmd -0.31 -0.31 -0.05 rel -0.30 -0.21  0.00 lim 0.50 goto                                                     men ( 5.62,-0.80) ( 5.62, 0.00) ( 5.62, 0.80) | #1w(5.66,0.79 v -1.02,-0.01 r 0.21 h23) #2w(5.67,-0.79 v -0.99,0.03 r 0.21 h20) #3w(5.67,0.00 v -1.00,-0.00 r 0.22 h20)
+  9.2 at  2.69 -0.10  0.09 v -0.26 -0.24 cmd -0.31 -0.00 -0.05 rel -0.30 -0.30  0.05 lim 0.50 goto                                                     men ( 5.32,-0.80) ( 5.32, 0.00) ( 5.32, 0.80) | #1w(5.36,0.80 v -1.00,0.01 r 0.22 h26) #2w(5.37,-0.79 v -1.01,0.00 r 0.21 h23) #3w(5.37,0.00 v -1.00,-0.00 r 0.21 h23)
+  9.5 at  2.61 -0.13  0.08 v -0.27  0.02 cmd -0.31 -0.31  0.00 rel -0.30 -0.07  0.05 lim 0.50 goto                                                     men ( 5.02,-0.80) ( 5.02, 0.00) ( 5.02, 0.80) | #1w(5.06,0.79 v -1.00,-0.00 r 0.21 h29) #2w(5.06,-0.80 v -1.01,-0.01 r 0.21 h26) #3w(5.07,0.00 v -1.00,-0.00 r 0.21 h26)
+  9.8 at  2.53 -0.15  0.08 v -0.27 -0.17 cmd -0.31 -0.02  0.00 rel -0.30 -0.29 -0.04 lim 0.50 goto                                                     men ( 4.72,-0.80) ( 4.72, 0.00) ( 4.72, 0.80) | #1w(4.77,0.79 v -0.99,-0.00 r 0.21 h32) #2w(4.77,-0.80 v -1.00,-0.01 r 0.21 h29) #3w(4.76,0.00 v -1.01,-0.00 r 0.21 h29)
+ 10.1 at  2.45 -0.21  0.08 v -0.27 -0.06 cmd -0.32  0.29  0.04 rel -0.30  0.13  0.05 lim 0.50 goto                                                     men ( 4.42,-0.80) ( 4.42, 0.00) ( 4.42, 0.80) | #1w(4.47,0.80 v -0.98,0.01 r 0.21 h35) #2w(4.47,-0.80 v -1.00,0.00 r 0.21 h32) #3w(4.46,-0.00 v -1.01,-0.01 r 0.21 h32)
+ 10.4 at  2.37 -0.19  0.09 v -0.27  0.11 cmd -0.32  0.28  0.05 rel -0.30 -0.01 -0.00 lim 0.50 goto                                                     men ( 4.12,-0.80) ( 4.12, 0.00) ( 4.12, 0.80) | #1w(4.16,0.79 v -1.01,0.00 r 0.21 h38) #2w(4.16,-0.79 v -1.00,0.01 r 0.21 h35) #3w(4.16,-0.01 v -1.01,-0.01 r 0.21 h35)
+ 10.7 at  2.29 -0.20  0.09 v -0.27 -0.08 cmd -0.32  0.29  0.04 rel -0.30  0.05  0.04 lim 0.50 goto                                                     men ( 3.82,-0.80) ( 3.82, 0.00) ( 3.82, 0.80) | #1w(3.86,0.79 v -1.01,-0.01 r 0.21 h41) #2w(3.86,-0.79 v -1.00,0.01 r 0.21 h38) #3w(3.86,-0.00 v -1.00,0.00 r 0.21 h38)
+ 11.0 at  2.21 -0.20  0.10 v -0.24  0.10 cmd -0.32 -0.00 -0.05 rel -0.17 -0.00 -0.05 lim 0.50 goto                                                     men ( 3.52,-0.80) ( 3.52, 0.00) ( 3.52, 0.80) | #1w(3.56,0.78 v -1.00,-0.02 r 0.21 h44) #2w(3.56,-0.79 v -1.01,0.01 r 0.21 h41) #3w(3.56,-0.00 v -1.00,0.00 r 0.21 h41)
+ 11.3 at  2.14 -0.18  0.09 v -0.18  0.05 cmd  0.48  0.07 -0.00 rel  0.05  0.05  0.11 lim 0.50 goto                                                     men ( 3.22,-0.80) ( 3.22, 0.00) ( 3.22, 0.80) | #1w(3.26,0.79 v -1.00,-0.00 r 0.21 h47) #2w(3.26,-0.79 v -1.01,0.01 r 0.21 h44) #3w(3.25,-0.00 v -1.01,0.00 r 0.21 h44)
+ 11.6 at  2.13 -0.19  0.12 v  0.05 -0.05 cmd  0.48  0.08  0.17 rel  0.30  0.05  0.17 lim 0.50 goto                                protective_slow      men ( 2.92,-0.80) ( 2.92, 0.00) ( 2.92, 0.80) | #1w(2.96,0.78 v -1.01,-0.01 r 0.21 h50) #2w(2.95,-0.78 v -1.01,0.01 r 0.21 h47) #3w(2.95,-0.01 v -1.01,-0.01 r 0.20 h47)
+ 11.9 at  2.15 -0.17  0.15 v  0.06  0.14 cmd  0.48  0.08  0.04 rel  0.00  0.08  0.04 lim 0.50 goto                                protective_slow      men ( 2.62,-0.80) ( 2.62, 0.00) ( 2.62, 0.80) | #1w(2.67,0.78 v -0.99,-0.00 r 0.21 h53) #2w(2.66,-0.78 v -1.00,0.02 r 0.20 h50) #3w(2.64,-0.01 v -1.03,-0.02 r 0.20 h50)
+ 12.2 at  2.15 -0.14  0.17 v  0.02 -0.03 cmd  0.48  0.08  0.04 rel  0.00  0.00  0.04 lim 0.50 goto                                protective_stop      men ( 2.32,-0.80) ( 2.32, 0.00) ( 2.32, 0.80) | #1w(2.27,0.80 v -1.78,0.12 r 0.21 h56) #2w(2.36,-0.76 v -0.99,0.03 r 0.20 h53) #3w(2.31,-0.03 v -1.06,-0.03 r 0.20 h53)
+ 12.5 at  2.16 -0.16  0.18 v  0.04  0.00 cmd  0.49  0.00  0.10 rel  0.14  0.08  0.04 lim 0.50 goto                                                     men ( 2.02,-0.80) ( 2.02, 0.00) ( 2.02, 0.80) | #1w(2.06,0.77 v -0.96,-0.03 r 0.20 h59) #2w(2.08,-0.75 v -0.96,0.04 r 0.20 h56) #3w(2.31,-0.03 v -1.06,-0.03 r 0.20 h53)
+ 12.8 at  2.19 -0.13  0.21 v  0.18  0.10 cmd  0.49 -0.08  0.17 rel  0.37 -0.00  0.10 lim 0.50 goto                                                     men ( 1.72,-0.80) ( 1.72, 0.00) ( 1.72, 0.80) | #1w(1.76,0.78 v -0.99,-0.00 r 0.21 h61) #2w(1.80,-0.76 v -0.95,-0.00 r 0.20 h59) #3w(1.85,-0.03 v -0.81,-0.01 r 0.20 h56)
+ 13.1 at  2.27 -0.12  0.21 v  0.35 -0.15 cmd  0.49 -0.08  0.11 rel  0.49 -0.22 -0.27 lim 0.50 goto                                                     men ( 1.42,-0.80) ( 1.42, 0.00) ( 1.42, 0.80) | #1w(1.49,0.77 v -0.94,-0.00 r 0.21 h64) #2w(1.50,-0.78 v -0.97,-0.03 r 0.20 h62) #3w(1.54,-0.01 v -0.95,0.04 r 0.20 h59)
+
+===== Which simple manoeuvre would have avoided the group
+Exit code 1
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/952302915169/scratchpad/review3/system/oracle.py", line 6, in <module>
+    D = np.array([(d.x, d.y, d.r) for d in _core.LocalPlannerConfig().footprint])
+                                           ^^^^^
+NameError: name '_core' is not defined
+
+===== Which simple manoeuvre would have avoided the group
+abreast_d0.8_y0.0_v1.0                         arrived  time  29.4 path 11.8 gap -0.36 stood  0.9 (longest  0.5) recov 0 CONTACT t=11.76-12.78 who=1 robot->him +0.00 him->robot +0.95 depth -0.357 at [2.14, -0.18, 0.15] mode goto
+   from t= 5.0 (tracks known []) best possible smallest gap  2.24 m with (0.5, -0.3, -0.6) for 2.4 s, then (0.5, -0.3, 0)
+   from t= 6.0 (tracks known []) best possible smallest gap  1.39 m with (0.5, -0.3, -0.6) for 2.4 s, then (0.5, -0.3, 0)
+   from t= 7.1 (tracks known ['1w', '2-', '3-']) best possible smallest gap  0.45 m with (0.5, 0.3, 0.6) for 2.4 s, then (0.5, 0.3, 0)
+   from t= 7.4 (tracks known ['1w', '2w', '3w']) best possible smallest gap  0.31 m with (0.5, 0.3, 0.6) for 2.4 s, then (0.5, 0.3, 0)
+   from t= 8.0 (tracks known ['1w', '2w', '3w']) best possible smallest gap  0.04 m with (0.5, 0.3, 0.6) for 2.4 s, then (0.5, 0.3, 0)
+   from t= 8.6 (tracks known ['1w', '2w', '3w']) best possible smallest gap -0.07 m with (0.5, 0.3, 0) for 1.8 s, then (0.5, 0, -0.6)
+   from t= 9.2 (tracks known ['1w', '2w', '3w']) best possible smallest gap -0.08 m with (0.5, -0.3, 0) for 1.2 s, then (0.5, 0, 0)
+   from t= 9.8 (tracks known ['1w', '2w', '3w']) best possible smallest gap -0.08 m with (0, -0.3, 0) for 0.6 s, then (-0.3, 0, 0)
+   from t=10.4 (tracks known ['1w', '2w', '3w']) best possible smallest gap -0.09 m with (-0.3, -0.3, 0) for 1.2 s, then (0.5, 0, 0)
+ 18:37:43 up  1:45,  0 user,  load average: 7.74, 7.15, 5.29
+
+===== Two people side by side, head-on in the hall
+2 abreast d=0.7 y=0.0 v=0.8 seed=0             goto     time  19.2 path  8.5 gap  0.42 stood  0.4 (longest  0.3) recov 0 
+2 abreast d=0.7 y=0.0 v=1.0 seed=0             goto     time  16.0 path  7.1 gap  0.41 stood  0.0 (longest  0.0) recov 0 
+2 abreast d=0.7 y=0.0 v=1.3 seed=0             goto     time  13.0 path  5.6 gap  0.08 stood  0.0 (longest  0.0) recov 0 
+2 abreast d=0.7 y=0.2 v=0.8 seed=0             goto     time  19.2 path  7.7 gap  0.50 stood  0.6 (longest  0.5) recov 0 
+2 abreast d=0.7 y=0.2 v=1.0 seed=0             goto     time  16.0 path  7.1 gap  0.15 stood  0.0 (longest  0.0) recov 0 
+2 abreast d=0.7 y=0.2 v=1.3 seed=0             goto     time   9.3 path  3.9 gap -0.04 stood  0.0 (longest  0.0) recov 0 CONTACT t=9.18-9.26 who=1 robot->him -0.19 him->robot +0.81 depth -0.043 at [3.15, 0.91, 0.53] mode goto
+2 abreast d=0.7 y=0.4 v=0.8 seed=0             goto     time  19.2 path  8.4 gap  0.60 stood  0.1 (longest  0.1) recov 0 
+2 abreast d=0.7 y=0.4 v=1.0 seed=0             goto     time  16.0 path  7.3 gap  0.49 stood  0.0 (longest  0.0) recov 0 
+2 abreast d=0.7 y=0.4 v=1.3 seed=0             goto     time  13.0 path  5.2 gap  0.16 stood  0.1 (longest  0.1) recov 0 
+2 abreast d=0.9 y=0.0 v=0.8 seed=0             goto     time  19.2 path  8.5 gap  0.61 stood  0.0 (longest  0.0) recov 0 
+2 abreast d=0.9 y=0.0 v=1.0 seed=0             goto     time  16.0 path  7.2 gap  0.34 stood  0.0 (longest  0.0) recov 0 
+2 abreast d=0.9 y=0.0 v=1.3 seed=0             goto     time   9.2 path  3.6 gap -0.06 stood  0.1 (longest  0.0) recov 0 CONTACT t=9.08-9.16 who=1 robot->him +0.01 him->robot +1.18 depth -0.057 at [3.09, 0.67, 0.6] mode goto
+2 abreast d=0.9 y=0.2 v=0.8 seed=0             goto     time  19.2 path  8.6 gap  0.51 stood  0.0 (longest  0.0) recov 0 
+2 abreast d=0.9 y=0.2 v=1.0 seed=0             goto     time  16.0 path  6.6 gap  0.19 stood  0.3 (longest  0.2) recov 0 
+2 abreast d=0.9 y=0.2 v=1.3 seed=0             goto     time   9.9 path  3.4 gap -0.02 stood  0.1 (longest  0.0) recov 0 CONTACT t=9.8-9.86 who=0 robot->him -0.09 him->robot +1.00 depth -0.024 at [2.2, -0.61, -0.19] mode goto
+2 abreast d=0.9 y=0.4 v=0.8 seed=0             goto     time  19.2 path  8.3 gap  0.52 stood  0.0 (longest  0.0) recov 0 
+2 abreast d=0.9 y=0.4 v=1.0 seed=0             goto     time  16.0 path  6.2 gap  0.14 stood  0.0 (longest  0.0) recov 0 
+2 abreast d=0.9 y=0.4 v=1.3 seed=0             goto     time  13.0 path  5.7 gap  0.40 stood  0.0 (longest  0.0) recov 0 
+18 runs 3 contacts 194 s
+
+===== Three people side by side, head-on, several offsets and speeds
+3 abreast d=0.75 y=0.0 v=0.8 seed=0            goto     time  19.2 path  7.9 gap  0.19 stood  0.6 (longest  0.5) recov 0 
+3 abreast d=0.75 y=0.0 v=0.8 seed=1            goto     time  19.2 path  8.2 gap  0.27 stood  0.0 (longest  0.0) recov 0 
+3 abreast d=0.75 y=0.0 v=1.0 seed=0            goto     time  11.5 path  4.1 gap -0.10 stood  0.2 (longest  0.1) recov 0 CONTACT t=11.38-11.46 who=2 robot->him +0.22 him->robot +0.94 depth -0.102 at [2.52, 0.54, 0.75] mode goto
+3 abreast d=0.75 y=0.0 v=1.0 seed=1            goto     time  16.0 path  6.9 gap  0.36 stood  0.0 (longest  0.0) recov 0 
+3 abreast d=0.75 y=0.0 v=1.3 seed=0            goto     time   9.5 path  3.9 gap -0.00 stood  0.0 (longest  0.0) recov 0 CONTACT t=9.44-9.46 who=0 robot->him -0.48 him->robot +0.21 depth -0.005 at [3.03, -1.21, -0.66] mode goto
+3 abreast d=0.75 y=0.0 v=1.3 seed=1            goto     time   9.3 path  3.6 gap -0.08 stood  0.2 (longest  0.1) recov 0 CONTACT t=9.2-9.26 who=2 robot->him +0.09 him->robot +1.30 depth -0.077 at [2.86, 0.8, 0.84] mode goto
+3 abreast d=0.75 y=0.3 v=0.8 seed=0            goto     time  11.3 path  4.6 gap -0.03 stood  0.2 (longest  0.1) recov 0 CONTACT t=11.22-11.26 who=0 robot->him +0.13 him->robot +0.79 depth -0.033 at [4.32, -0.53, -0.63] mode goto
+3 abreast d=0.75 y=0.3 v=0.8 seed=1            goto     time  11.4 path  5.1 gap -0.03 stood  0.0 (longest  0.0) recov 0 CONTACT t=11.3-11.36 who=0 robot->him -0.05 him->robot +0.58 depth -0.03 at [4.51, -0.77, -0.59] mode goto
+3 abreast d=0.75 y=0.3 v=1.0 seed=0            goto     time  10.1 path  4.3 gap -0.03 stood  0.0 (longest  0.0) recov 0 CONTACT t=10.02-10.06 who=0 robot->him +0.06 him->robot +0.90 depth -0.028 at [3.98, -0.68, -0.54] mode goto
+3 abreast d=0.75 y=0.3 v=1.0 seed=1            goto     time  10.4 path  4.3 gap -0.03 stood  0.0 (longest  0.0) recov 0 CONTACT t=10.32-10.36 who=0 robot->him -0.10 him->robot +0.79 depth -0.03 at [3.79, -0.74, -0.61] mode goto
+3 abreast d=0.75 y=0.3 v=1.3 seed=0            goto     time   8.8 path  3.6 gap -0.04 stood  0.0 (longest  0.0) recov 0 CONTACT t=8.74-8.76 who=0 robot->him +0.27 him->robot +1.25 depth -0.042 at [3.43, -0.29, -0.37] mode goto
+3 abreast d=0.75 y=0.3 v=1.3 seed=1            goto     time   9.1 path  3.5 gap -0.11 stood  0.0 (longest  0.0) recov 0 CONTACT t=8.98-9.06 who=0 robot->him +0.28 him->robot +1.30 depth -0.114 at [3.09, -0.46, -0.56] mode goto
+3 abreast d=0.75 y=0.6 v=0.8 seed=0            goto     time  19.2 path  9.0 gap  0.03 stood  0.0 (longest  0.0) recov 0 
+3 abreast d=0.75 y=0.6 v=0.8 seed=1            goto     time  11.1 path  4.7 gap -0.05 stood  0.0 (longest  0.0) recov 0 CONTACT t=11.02-11.06 who=0 robot->him +0.28 him->robot +0.79 depth -0.053 at [4.46, -0.06, -0.55] mode goto
+3 abreast d=0.75 y=0.6 v=1.0 seed=0            goto     time  16.0 path  7.4 gap  0.33 stood  0.0 (longest  0.0) recov 0 
+3 abreast d=0.75 y=0.6 v=1.0 seed=1            goto     time  10.4 path  4.1 gap -0.00 stood  0.4 (longest  0.3) recov 0 CONTACT t=10.36-10.36 who=0 robot->him +0.00 him->robot +0.82 depth -0.0 at [3.68, -0.46, -0.43] mode goto
+3 abreast d=0.75 y=0.6 v=1.3 seed=0            goto     time   9.0 path  3.6 gap -0.02 stood  0.0 (longest  0.0) recov 0 CONTACT t=8.92-8.96 who=0 robot->him +0.12 him->robot +1.03 depth -0.021 at [3.34, -0.48, -0.3] mode goto
+3 abreast d=0.75 y=0.6 v=1.3 seed=1            goto     time   9.1 path  3.8 gap -0.00 stood  0.0 (longest  0.0) recov 0 CONTACT t=9.04-9.04 who=0 robot->him -0.17 him->robot +0.41 depth -0.0 at [3.47, -0.6, -0.27] mode goto
+18 runs 13 contacts 152 s
+
+===== Goal on a line of walkers, last turn on the spot, fast people
+goal_on_line_1                                 arrived  time  34.0 path 13.0 gap  0.39 stood  0.6 (longest  0.5) recov 0 
+goal_on_line_2                                 arrived  time  69.1 path 21.8 gap  0.21 stood  5.6 (longest  0.7) recov 0 
+goal_on_line_3                                 goto     time  90.0 path 16.4 gap  0.45 stood 30.6 (longest  1.6) recov 1 
+last_turn_0.0                                  arrived  time  32.4 path  9.3 gap  0.26 stood  8.4 (longest  7.3) recov 0 
+last_turn_1.0                                  arrived  time  26.7 path  9.9 gap  0.24 stood  1.2 (longest  1.2) recov 0 
+last_turn_2.0                                  arrived  time  33.3 path  9.3 gap  0.47 stood  9.7 (longest  7.4) recov 0 
+STOP after last_turn_2.0
+209 s
+ 18:47:29 up  1:54,  0 user,  load average: 7.56, 7.48, 6.37
+
+===== Trace the run with the goal on the line of two walkers
+goal_on_line_2                                 arrived  time  69.1 path 21.8 gap  0.21 stood  5.6 (longest  0.7) recov 0 
+[(0.2, 'goto'), (46.7, 'waiting'), (46.9, 'goto'), (69.1, 'arrived')] [3.6, 16.7]
+ 13.5 at  5.63 -0.29 -0.09 v  0.45  0.10 cmd  0.51 -0.00  0.04 rel  0.51  0.00  0.05 lim 0.50 goto                                                     men ( 8.00,-0.56) ( 8.00,-1.52) | #1w(7.98,-0.50 v 0.00,-0.99 r 
+ 14.2 at  5.86 -0.31 -0.01 v  0.07  0.05 cmd -0.31  0.00  0.25 rel -0.30  0.00  0.25 lim 0.50 goto                                                     men ( 8.00,-1.26) ( 8.00,-0.68) | #1w(7.98,-0.99 v 0.00,-0.99 r 
+ 14.9 at  5.89 -0.31  0.04 v  0.15 -0.03 cmd  0.42  0.00  0.10 rel  0.30  0.00  0.17 lim 0.50 goto                                                     men ( 8.00,-1.96) ( 8.00, 0.16) | #1w(7.99,-1.89 v -0.00,-1.00 r
+ 15.6 at  6.11 -0.29  0.12 v  0.42 -0.09 cmd  0.49  0.00  0.10 rel  0.49  0.00  0.10 lim 0.50 goto                                                     men ( 8.00,-2.66) ( 8.00, 1.00) | #1w(7.99,-2.59 v -0.00,-0.99 r
+ 16.3 at  6.41 -0.23  0.17 v  0.41 -0.10 cmd  0.49  0.00  0.04 rel  0.43 -0.00  0.04 lim 0.50 goto                                                     men ( 8.00,-3.36) ( 8.00, 1.84) | #1w(7.99,-3.29 v 0.01,-1.00 r 
+ 17.0 at  6.72 -0.17  0.17 v  0.48 -0.05 cmd  0.50 -0.00  0.00 rel  0.50 -0.00  0.00 lim 0.50 goto                                                     men ( 8.00,-4.06) ( 8.00, 2.68) | #1w(8.00,-3.99 v 0.01,-1.00 r 
+ 17.7 at  7.05 -0.11  0.16 v  0.46  0.03 cmd  0.37 -0.00  0.11 rel  0.44 -0.00 -0.04 lim 0.50 goto                                                     men ( 8.00,-3.84) ( 8.00, 3.52) | #1w(8.00,-3.93 v 0.04,0.80 r 0
+ 18.4 at  7.34 -0.06  0.22 v  0.42  0.12 cmd  0.44  0.08 -0.11 rel  0.44  0.08 -0.01 lim 0.38 goto                                                     men ( 8.00,-3.14) ( 8.00, 4.24) | #1w(8.00,-3.19 v -0.00,1.01 r 
+ 19.1 at  7.55  0.06  0.41 v  0.17  0.28 cmd -0.30  0.31  0.02 rel -0.06  0.30  0.02 lim 0.28 goto                                                     men ( 8.00,-2.44) ( 8.00, 3.40) | #1w(8.00,-2.48 v 0.01,1.01 r 0
+ 19.8 at  7.45  0.17  0.44 v -0.20  0.27 cmd -0.30  0.32  0.04 rel -0.30  0.30  0.04 lim 0.36 goto                                                     men ( 8.00,-1.74) ( 8.00, 2.56) | #1w(8.00,-1.78 v 0.00,1.00 r 0
+ 20.5 at  7.23  0.23  0.43 v -0.26  0.12 cmd -0.31  0.03 -0.17 rel -0.30  0.03 -0.17 lim 0.49 goto                                                     men ( 8.00,-1.04) ( 8.00, 1.72) | #1w(7.99,-1.08 v -0.01,1.00 r 
+ 21.2 at  7.04  0.22  0.32 v -0.27 -0.05 cmd -0.16  0.03 -0.03 rel -0.30  0.03 -0.09 lim 0.50 goto                                                     men ( 8.00,-0.34) ( 8.00, 0.88) | #1w(7.98,-0.39 v -0.02,0.98 r 
+ 21.9 at  6.93  0.22  0.33 v -0.09 -0.01 cmd -0.31  0.33 -0.05 rel -0.16  0.25  0.04 lim 0.50 goto                                                     men ( 8.00, 0.36) ( 8.00, 0.04) | #1w(7.97,-0.29 v -0.03,0.99 r 
+ 22.6 at  6.84  0.29  0.23 v  0.06  0.02 cmd  0.23  0.03 -0.45 rel  0.23  0.02 -0.35 lim 0.50 goto                                                     men ( 8.00, 1.06) ( 8.00,-0.80) | #1w(8.20,0.23 v 0.30,0.62 r 0.
+ 23.3 at  6.92  0.33  0.03 v  0.12  0.05 cmd  0.11  0.02 -0.24 rel  0.11  0.02 -0.24 lim 0.50 goto                                                     men ( 8.00, 1.76) ( 8.00,-1.64) | #2w(7.99,-1.55 v 0.01,-1.20 r 
+ 24.0 at  7.03  0.33 -0.09 v  0.29  0.11 cmd  0.49  0.02 -0.16 rel  0.49  0.02 -0.16 lim 0.50 goto                                                     men ( 8.00, 2.46) ( 8.00,-2.48) | #2w(8.00,-2.38 v 0.00,-1.19 r 
+ 24.7 at  7.29  0.30 -0.18 v  0.38  0.11 cmd  0.31  0.02 -0.17 rel  0.37  0.02 -0.09 lim 0.44 goto                                                     men ( 8.00, 3.16) ( 8.00,-3.32) | #2w(7.98,-3.22 v -0.03,-1.18 r
+ 25.4 at  7.51  0.25 -0.26 v  0.28  0.06 cmd  0.25  0.02  0.01 rel  0.25  0.02 -0.10 lim 0.32 goto                                                     men ( 8.00, 3.86) ( 8.00,-4.16) | #2w(8.00,-4.08 v 0.02,-1.23 r 
+ 26.1 at  7.67  0.22 -0.36 v  0.17  0.08 cmd  0.25  0.32 -0.16 rel  0.18  0.30 -0.16 lim 0.23 goto                                                     men ( 8.00, 4.04) ( 8.00,-3.60) | #2w(8.00,-3.68 v 0.00,1.20 r 0
+ 26.8 at  7.80  0.25 -0.38 v  0.01 -0.04 cmd -0.30 -0.06 -0.05 rel -0.22  0.02  0.10 lim 0.22 goto                                                     men ( 8.00, 3.34) ( 8.00,-2.76) | #2w(8.00,-2.82 v 0.05,1.21 r 0
+ 27.5 at  7.70  0.31 -0.42 v -0.24 -0.15 cmd -0.30 -0.29 -0.04 rel -0.30 -0.22 -0.04 lim 0.27 goto                                                     men ( 8.00, 2.64) ( 8.00,-1.92) | #2w(8.00,-1.98 v -0.00,1.20 r 
+ 28.2 at  7.50  0.30 -0.45 v -0.27 -0.25 cmd -0.31 -0.30 -0.04 rel -0.30 -0.30 -0.04 lim 0.36 goto                                                     men ( 8.00, 1.94) ( 8.00,-1.08) | #2w(8.00,-1.13 v -0.01,1.20 r 
+ 28.9 at  7.26  0.25 -0.47 v -0.27 -0.20 cmd -0.31 -0.02 -0.36 rel -0.30 -0.30  0.04 lim 0.48 goto                                                     men ( 8.00, 1.24) ( 8.00,-0.24) | #2w(7.98,-0.30 v -0.02,1.19 r 
+ 29.6 at  7.08  0.25 -0.65 v -0.12 -0.01 cmd -0.01 -0.32 -0.16 rel -0.01 -0.24 -0.24 lim 0.50 goto                                                     men ( 8.00, 0.54) ( 8.00, 0.60) | #2w(7.97,-0.06 v -0.03,1.18 r 
+ 30.3 at  6.98  0.17 -0.66 v -0.02 -0.04 cmd -0.01 -0.03  0.10 rel -0.01 -0.02  0.10 lim 0.50 goto                                                     men ( 8.00,-0.16) ( 8.00, 1.44) | #2w(7.96,1.38 v -0.22,1.57 r 0
+ 31.0 at  6.95  0.13 -0.58 v  0.02  0.02 cmd  0.11 -0.02 -0.01 rel  0.11 -0.02  0.16 lim 0.50 goto                                                     men ( 8.00,-0.86) ( 8.00, 2.28) | #2w(7.99,2.20 v 0.02,1.22 r 0.
+ 31.7 at  6.98  0.08 -0.49 v  0.13 -0.05 cmd  0.43 -0.02  0.34 rel  0.25 -0.02  0.35 lim 0.50 goto                                                     men ( 8.00,-1.56) ( 8.00, 3.12) | #2w(7.99,3.03 v 0.01,1.19 r 0.
+ 32.4 at  7.17  0.01 -0.28 v  0.35 -0.10 cmd  0.37 -0.01  0.24 rel  0.37 -0.02  0.24 lim 0.48 goto                                                     men ( 8.00,-2.26) ( 8.00, 3.96) | #2w(7.99,3.87 v -0.00,1.19 r 0
+ 33.1 at  7.39 -0.04 -0.13 v  0.20 -0.11 cmd  0.31 -0.01  0.09 rel  0.06 -0.02  0.24 lim 0.36 goto                                                     men ( 8.00,-2.96) ( 8.00, 3.80) | #2w(8.00,3.88 v 0.12,-1.20 r 0
+ 33.8 at  7.54 -0.07 -0.22 v  0.26 -0.16 cmd  0.31 -0.32 -0.58 rel  0.31 -0.30 -0.59 lim 0.27 goto                                                     men ( 8.00,-3.66) ( 8.00, 2.96) | #2w(8.00,3.02 v 0.00,-1.21 r 0
+ 34.5 at  7.66 -0.26 -0.64 v  0.28 -0.19 cmd  0.19 -0.33 -0.55 rel  0.31 -0.30 -0.43 lim 0.26 goto                                                     men ( 8.00,-4.24) ( 8.00, 2.12) | #2w(8.00,2.18 v 0.00,-1.21 r 0
+ 35.2 at  7.64 -0.47 -0.90 v  0.07 -0.14 cmd  0.00 -0.34 -0.57 rel  0.00 -0.30 -0.56 lim 0.36 goto                                                     men ( 8.00,-3.54) ( 8.00, 1.28) | #2w(8.00,1.34 v -0.01,-1.20 r 
+ 35.9 at  7.51 -0.60 -1.32 v  0.20 -0.13 cmd  0.50 -0.34 -0.55 rel  0.39 -0.30 -0.56 lim 0.48 goto                                                     men ( 8.00,-2.84) ( 8.00, 0.44) | #2w(7.99,0.49 v -0.01,-1.22 r 
+ 36.6 at  7.35 -0.85 -1.74 v  0.41 -0.18 cmd  0.51 -0.34 -0.55 rel  0.51 -0.30 -0.55 lim 0.50 goto                                                     men ( 8.00,-2.14) ( 8.00,-0.40) | #2w(7.97,-0.35 v -0.02,-1.20 r
+ 37.3 at  7.11 -1.07 -2.16 v  0.41 -0.18 cmd  0.51 -0.34 -0.55 rel  0.44 -0.19 -0.55 lim 0.50 goto                                                     men ( 8.00,-1.44) ( 8.00,-1.24) | #2w(7.96,-0.82 v -0.03,-1.18 r
+ 38.0 at  6.80 -1.20 -2.53 v  0.49 -0.31 cmd  0.51 -0.13 -0.56 rel  0.51 -0.30 -0.32 lim 0.50 goto                                                     men ( 8.00,-0.74) ( 8.00,-2.08) | #2w(7.96,-2.01 v -0.37,-1.72 r
+ 38.7 at  6.45 -1.26 -2.91 v  0.50 -0.21 cmd  0.51 -0.13 -0.56 rel  0.51 -0.13 -0.56 lim 0.50 goto                                                     men ( 8.00,-0.04) ( 8.00,-2.92) | #2w(7.98,-2.85 v -0.01,-1.24 r
+ 39.4 at  6.10 -1.20 -3.33 v  0.46 -0.15 cmd  0.32 -0.13 -0.56 rel  0.45 -0.13 -0.56 lim 0.50 goto                                                     men ( 8.00, 0.66) ( 8.00,-3.76) | #2w(8.00,-3.66 v 0.02,-1.17 r 
+ 40.1 at  5.93 -1.03 -3.75 v  0.23 -0.17 cmd  0.19 -0.35 -0.56 rel  0.19 -0.30 -0.56 lim 0.50 goto                                                     men ( 8.00, 1.36) ( 8.00,-4.00) | #2w(7.98,-4.15 v -0.06,0.41 r 
+ 40.8 at  5.92 -0.82 -4.17 v  0.27 -0.03 cmd  0.32 -0.05 -0.56 rel  0.32 -0.05 -0.56 lim 0.50 goto                                                     men ( 8.00, 2.06) ( 8.00,-3.16) | #2w(7.99,-3.23 v -0.01,1.20 r 
+ 41.5 at  5.91 -0.63 -4.59 v  0.22  0.05 cmd  0.26 -0.04 -0.56 rel  0.25 -0.04 -0.56 lim 0.50 goto                                                     men ( 8.00, 2.76) ( 8.00,-2.32) | #2w(7.99,-2.39 v -0.00,1.20 r 
+ 42.2 at  5.96 -0.45 -5.00 v  0.31  0.02 cmd  0.45 -0.11 -0.56 rel  0.38 -0.03 -0.56 lim 0.50 goto                                                     men ( 8.00, 3.46) ( 8.00,-1.48) | #2w(7.99,-1.54 v -0.00,1.21 r 
+ 42.9 at  6.11 -0.22 -5.40 v  0.47 -0.05 cmd  0.51 -0.03 -0.43 rel  0.51 -0.03 -0.43 lim 0.50 goto                                                     men ( 8.00, 4.16) ( 8.00,-0.64) | #2w(7.98,-0.71 v -0.00,1.20 r 
+ 43.6 at  6.38 -0.02 -5.72 v  0.50 -0.14 cmd  0.26 -0.02 -0.44 rel  0.51 -0.11 -0.33 lim 0.50 goto                                                     men ( 8.00, 3.74) ( 8.00, 0.20) | #2w(7.97,0.13 v -0.02,1.21 r 0
+ 44.3 at  6.61  0.07 -6.05 v  0.27 -0.12 cmd  0.19 -0.02 -0.44 rel  0.19 -0.03 -0.44 lim 0.50 goto                                                     men ( 8.00, 3.04) ( 8.00, 1.04) | #2w(7.98,0.95 v -0.00,1.18 r 0
+ 45.0 at  6.71  0.08 -6.33 v  0.11 -0.07 cmd  0.19 -0.10 -0.34 rel  0.19 -0.02 -0.34 lim 0.42 goto                                                     men ( 8.00, 2.34) ( 8.00, 1.88) | #2w(7.93,2.05 v -0.26,2.26 r 0
+ 45.7 at  6.78  0.05 -6.63 v  0.05 -0.02 cmd  0.44 -0.32 -0.57 rel  0.07 -0.16 -0.49 lim 0.50 goto                                                     men ( 8.00, 1.64) ( 8.00, 2.72) | #2w(8.00,2.63 v 0.09,0.92 r 0.
+ 46.4 at  6.75 -0.00 -6.72 v -0.07  0.05 cmd  0.00  0.00  0.00 rel  0.00  0.00  0.00 lim 0.50 goto                                                     men ( 8.00, 0.94) ( 8.00, 3.56) | #2w(8.00,3.46 v 0.01,1.19 r 0.
+ 47.1 at  6.73 -0.01 -6.70 v  0.03  0.08 cmd  0.25 -0.02  0.17 rel  0.13 -0.02  0.17 lim 0.50 goto                                                     men ( 8.00, 0.24) ( 8.00, 4.20) | #2w(7.99,4.29 v 0.00,1.16 r 0.
+ 47.8 at  6.76 -0.05 -6.65 v  0.03  0.04 cmd  0.00  0.00  0.00 rel  0.00  0.00  0.00 lim 0.50 goto                                                     men ( 8.00,-0.46) ( 8.00, 3.36) | #2w(8.00,3.43 v 0.02,-1.20 r 0
+ 48.5 at  6.78 -0.06 -6.62 v  0.09 -0.06 cmd  0.19 -0.31  0.04 rel  0.19 -0.09 -0.16 lim 0.50 goto                                                     men ( 8.00,-1.16) ( 8.00, 2.52) | #2w(7.99,2.58 v -0.00,-1.20 r 
+ 49.2 at  6.87 -0.19 -6.80 v  0.34 -0.28 cmd  0.51 -0.32 -0.57 rel  0.51 -0.30 -0.58 lim 0.50 goto                                                     men ( 8.00,-1.86) ( 8.00, 1.68) | #2w(7.99,1.74 v 0.01,-1.20 r 0
+ 49.9 at  6.94 -0.32 -6.67 v -0.05 -0.15 cmd -0.30 -0.02  0.56 rel -0.29 -0.03  0.57 lim 0.50 goto                                                     men ( 8.00,-2.56) ( 8.00, 0.84) | #2w(7.99,0.90 v -0.00,-1.20 r 
+ 50.6 at  6.87 -0.32 -6.31 v -0.05 -0.07 cmd -0.00 -0.02  0.43 rel -0.00 -0.03  0.43 lim 0.50 goto                                                     men ( 8.00,-3.26) ( 8.00, 0.00) | #2w(7.98,0.06 v -0.02,-1.20 r 
+ 51.3 at  6.89 -0.33 -6.11 v  0.15  0.01 cmd  0.25 -0.02  0.15 rel  0.25 -0.02  0.15 lim 0.50 goto                                                     men ( 8.00,-3.96) ( 8.00,-0.84) | #2w(7.97,-0.76 v -0.00,-1.18 r
+ 52.0 at  7.03 -0.31 -6.03 v  0.28  0.07 cmd  0.44 -0.02  0.09 rel  0.37 -0.02  0.16 lim 0.50 goto                                                     men ( 8.00,-3.94) ( 8.00,-1.68) | #2w(7.99,-1.59 v 0.02,-1.19 r 
+ 52.7 at  7.27 -0.26 -5.88 v  0.38  0.08 cmd  0.44  0.07  0.58 rel  0.44  0.06  0.51 lim 0.45 goto                                                     men ( 8.00,-3.24) ( 8.00,-2.52) | #2w(7.99,-2.43 v 0.01,-1.20 r 
+ 53.4 at  7.49 -0.11 -5.55 v  0.38  0.12 cmd  0.31  0.30  0.23 rel  0.44  0.21  0.33 lim 0.30 goto                                                     men ( 8.00,-2.54) ( 8.00,-3.36) | #2w(8.00,-3.34 v 0.02,-1.29 r 
+ 54.1 at  7.58  0.15 -5.37 v  0.38  0.18 cmd  0.44  0.31  0.24 rel  0.44  0.30  0.24 lim 0.27 goto                                                     men ( 8.00,-1.84) ( 8.00,-4.20) | #2w(8.01,-4.12 v 0.01,-1.11 r 
+ 54.8 at  7.59  0.46 -5.22 v  0.35  0.14 cmd  0.51  0.32  0.58 rel  0.44  0.30  0.41 lim 0.38 goto                                                     men ( 8.00,-1.14) ( 8.00,-3.56) | #2w(8.01,-3.61 v 0.00,1.27 r 0
+ 55.5 at  7.51  0.79 -4.82 v  0.48  0.13 cmd  0.51  0.33  0.56 rel  0.51  0.30  0.56 lim 0.50 goto                                                     men ( 8.00,-0.44) ( 8.00,-2.72) | #2w(8.02,-2.78 v 0.02,1.20 r 0
+ 56.2 at  7.34  1.10 -4.40 v  0.48  0.11 cmd  0.51  0.33  0.55 rel  0.51  0.26  0.56 lim 0.50 goto                                                     men ( 8.00, 0.26) ( 8.00,-1.88) | #2w(8.00,-1.94 v -0.01,1.20 r 
+ 56.9 at  7.05  1.32 -3.98 v  0.43  0.25 cmd  0.32  0.34  0.55 rel  0.32  0.30  0.55 lim 0.50 goto                                                     men ( 8.00, 0.96) ( 8.00,-1.04) | #2w(7.99,-1.10 v -0.01,1.20 r 
+ 57.6 at  6.79  1.34 -3.56 v  0.24  0.24 cmd  0.19  0.12  0.55 rel  0.19  0.13  0.55 lim 0.50 goto                                                     men ( 8.00, 1.66) ( 8.00,-0.20) | #2w(7.98,-0.26 v -0.02,1.19 r 
+ 58.3 at  6.63  1.30 -3.14 v  0.20  0.20 cmd  0.19  0.12  0.55 rel  0.19  0.13  0.55 lim 0.50 goto                                                     men ( 8.00, 2.36) ( 8.00, 0.64) | #2w(7.98,0.58 v -0.00,1.20 r 0
+ 59.0 at  6.51  1.22 -2.72 v  0.19  0.17 cmd  0.19  0.34  0.56 rel  0.19  0.27  0.56 lim 0.50 goto                                                     men ( 8.00, 3.06) ( 8.00, 1.48) | #2w(7.98,1.40 v -0.01,1.18 r 0
+ 59.7 at  6.47  1.03 -2.30 v  0.19  0.19 cmd  0.19  0.35  0.56 rel  0.19  0.30  0.56 lim 0.50 goto                                                     men ( 8.00, 3.76) ( 8.00, 2.32) | #2w(7.99,2.23 v 0.02,1.18 r 0.
+ 60.4 at  6.49  0.83 -1.88 v  0.28  0.03 cmd  0.25  0.13  0.56 rel  0.32  0.13  0.56 lim 0.50 goto                                                     men ( 8.00, 4.14) ( 8.00, 3.16) | #2w(7.99,3.07 v 0.02,1.20 r 0.
+ 61.1 at  6.55  0.63 -1.50 v  0.25 -0.03 cmd  0.25  0.04  0.14 rel  0.25  0.04  0.22 lim 0.50 goto                                                     men ( 8.00, 3.44) ( 8.00, 4.00) | #2w(7.98,3.73 v -0.01,1.28 r 0
+ 61.8 at  6.61  0.51 -1.42 v  0.21 -0.01 cmd  0.25  0.03 -0.60 rel  0.25  0.03 -0.16 lim 0.50 goto                                                     men ( 8.00, 2.74) ( 8.00, 3.76) | #2w(8.01,3.84 v -0.01,-1.17 r 
+ 62.5 at  6.64  0.35 -1.69 v  0.21  0.05 cmd  0.13  0.03 -0.23 rel  0.19  0.03 -0.33 lim 0.50 goto                                                     men ( 8.00, 2.04) ( 8.00, 2.92) | #2w(8.01,2.98 v -0.00,-1.21 r 
+ 63.2 at  6.63  0.27 -1.68 v  0.04  0.09 cmd  0.01 -0.28  0.01 rel  0.01 -0.06 -0.16 lim 0.50 goto                                                     men ( 8.00, 1.34) ( 8.00, 2.08) | #2w(8.00,2.26 v -0.03,-1.19 r 
+ 63.9 at  6.60  0.26 -1.68 v  0.01  0.09 cmd  0.01  0.01  0.11 rel  0.00  0.00  0.00 lim 0.50 goto                                                     men ( 8.00, 0.64) ( 8.00, 1.24) | #2w(8.00,2.02 v -0.01,-1.20 r 
+ 64.6 at  6.59  0.22 -1.45 v  0.18  0.06 cmd  0.32  0.01  0.57 rel  0.32  0.02  0.58 lim 0.50 goto                                                     men ( 8.00,-0.06) ( 8.00, 0.40) | #5w(8.19,0.25 v 0.13,-1.19 r 0
+ 65.3 at  6.67  0.03 -1.02 v  0.41 -0.02 cmd  0.51  0.01  0.56 rel  0.51  0.01  0.56 lim 0.50 goto                                protective_slow      men ( 8.00,-0.76) ( 8.00,-0.44) | #5w(8.06,-0.57 v -0.19,-1.16 r
+ 66.0 at  6.85 -0.17 -0.66 v  0.29 -0.08 cmd  0.19  0.01  0.44 rel  0.19  0.01  0.44 lim 0.50 goto                                                     men ( 8.00,-1.46) ( 8.00,-1.28) | #5w(7.97,-1.29 v -0.11,-1.05 r
+ 66.7 at  7.03 -0.25 -0.32 v  0.35 -0.09 cmd  0.45  0.01  0.56 rel  0.44  0.00  0.44 lim 0.50 goto                                                     men ( 8.00,-2.16) ( 8.00,-2.12) | #5w(7.98,-2.04 v 0.02,-1.08 r 
+ 67.4 at  7.29 -0.27  0.00 v  0.38 -0.05 cmd  0.32  0.00  0.33 rel  0.38  0.00  0.33 lim 0.44 goto                                                     men ( 8.00,-2.86) ( 8.00,-2.96) | #5w(7.99,-2.81 v 0.00,-1.08 r 
+ 68.1 at  7.52 -0.24  0.22 v  0.29  0.03 cmd  0.25  0.00  0.16 rel  0.25  0.00  0.16 lim 0.31 goto                                                     men ( 8.00,-3.56) ( 8.00,-3.80) | #5w(7.99,-3.51 v -0.01,-1.01 r
+ 68.8 at  7.68 -0.19  0.39 v  0.21  0.09 cmd  0.19  0.00  0.09 rel  0.19  0.00  0.09 lim 0.22 goto                                                     men ( 8.00,-4.26) ( 8.00,-3.96) | #5w(8.01,-4.09 v 0.13,-0.37 r 
+ 18:48:41 up  1:56,  0 user,  load average: 7.75, 7.55, 6.48
+
+===== Last turn alone and fast people
+last_turn_3.0                                  arrived  time  33.2 path  8.8 gap  0.41 stood 11.1 (longest  7.7) recov 0 
+last_turn_alone                                arrived  time  21.7 path  6.4 gap   inf stood  7.5 (longest  7.5) recov 0 
+fast_headon_y0.0                               arrived  time  27.3 path 12.4 gap  0.31 stood  0.0 (longest  0.0) recov 0 
+fast_behind_y0.0                               arrived  time  30.8 path 14.4 gap  0.59 stood  0.0 (longest  0.0) recov 0 
+fast_headon_y0.3                               arrived  time  27.1 path 12.2 gap  0.42 stood  0.0 (longest  0.0) recov 0 
+fast_behind_y0.3                               arrived  time  30.6 path 14.2 gap  0.64 stood  0.0 (longest  0.0) recov 0 
+fast_cross_x2.5                                arrived  time  30.5 path 12.3 gap  0.25 stood  1.8 (longest  1.8) recov 0 
+fast_cross_x3.5                                arrived  time  24.3 path  9.9 gap  0.70 stood  0.0 (longest  0.0) recov 0 
+fast_cross_x4.5                                arrived  time  22.4 path  9.9 gap  1.16 stood  0.0 (longest  0.0) recov 0 
+200 s
+ 18:52:07 up  1:59,  0 user,  load average: 6.41, 7.32, 6.63
+
+===== Somebody stops in front of the robot, somebody stands in the doorway
+door_stands_10                                 arrived  time  30.0 path  7.6 gap  0.86 stood  9.3 (longest  8.9) recov 2 
+door_stands_30                                 failed   time  36.7 path  3.7 gap  0.85 stood 31.4 (longest 29.3) recov 7 
+door_stands_45                                 failed   time  33.9 path  3.4 gap  1.44 stood 29.3 (longest 29.2) recov 7 
+stops_hall_0.8                                 arrived  time  27.8 path 10.8 gap  0.59 stood  0.0 (longest  0.0) recov 0 
+stops_corr2.4_0.8                              arrived  time  30.5 path 11.0 gap  0.21 stood  0.4 (longest  0.2) recov 0 
+stops_corr1.9_0.8                              arrived  time  41.2 path 12.3 gap  0.05 stood  5.6 (longest  0.5) recov 0 
+stops_corr1.9_1.3                              arrived  time  39.4 path 12.1 gap  0.06 stood  4.5 (longest  0.6) recov 0 
+131 s
+ 18:54:19 up  2:01,  0 user,  load average: 5.64, 6.62, 6.46
+
+===== Trace the run in which the robot gave up at the doorway
+door_stands_30                                 failed   time  36.7 path  3.7 gap  0.85 stood 31.4 (longest 29.3) recov 7 
+[(0.2, 'goto'), (5.1, 'waiting'), (6.8, 'recovery'), (9.5, 'waiting'), (11.3, 'recovery'), (14.0, 'waiting'), '...', (29.5, 'recovery'), (32.2, 'waiting'), (33.9, 'goto'), (35.1, 'waiting'), (36.7, 'failed')] [0.4, 3.8]
+  3.8 at  1.13  0.18  0.04 v  0.43  0.23 cmd  0.29  0.10  0.05 rel  0.29  0.10  0.05 lim 0.50 goto                                                     men ( 3.50, 0.00) | #1w(3.42,-0.04 v -0.21,-0.14 r 0.21 h15)
+  4.7 at  1.39  0.26 -0.01 v  0.19  0.12 cmd  0.00  0.00  0.00 rel  0.00  0.00  0.00 lim 0.00 goto     no global path                                  men ( 3.50, 0.00) | #1-(3.49,0.00 v 0.02,0.01 r 0.21 h24)
+  5.6 at  1.45  0.28 -0.01 v  0.01  0.09 cmd  0.00  0.00  0.00 rel  0.00  0.00  0.00 lim 0.00 waiting  no global path                                  men ( 3.50, 0.00) | #1-(3.51,0.00 v 0.06,-0.00 r 0.22 h31)
+  6.5 at  1.46  0.29 -0.01 v  0.00  0.03 cmd  0.00  0.00  0.00 rel  0.00  0.00  0.00 lim 0.00 waiting  no global path                                  men ( 3.50, 0.00) | 
+  7.4 at  1.45  0.29  0.20 v -0.01 -0.04 cmd -0.01  0.01  0.45 rel -0.01  0.01  0.45 lim 0.00 recovery turning to update the map                       men ( 3.50, 0.00) | 
+  8.3 at  1.44  0.29  0.55 v -0.01 -0.09 cmd -0.01  0.01  0.24 rel -0.01  0.01  0.24 lim 0.00 recovery turning to update the map                       men ( 3.50, 0.00) | 
+  9.2 at  1.44  0.28  0.77 v -0.00 -0.08 cmd  0.00  0.00  0.00 rel  0.00  0.00  0.00 lim 0.00 recovery no global path                                  men ( 3.50, 0.00) | 
+ 10.1 at  1.44  0.28  0.77 v -0.00 -0.03 cmd  0.00  0.00  0.00 rel  0.00  0.00  0.00 lim 0.00 waiting  no global path                                  men ( 3.50, 0.00) | 
+ 11.0 at  1.44  0.28  0.77 v -0.00  0.05 cmd  0.00  0.00  0.00 rel  0.00  0.00  0.00 lim 0.00 waiting  no global path                                  men ( 3.50, 0.00) | 
+ 11.9 at  1.43  0.29  0.56 v -0.00  0.11 cmd -0.00  0.01 -0.46 rel -0.00  0.01 -0.46 lim 0.00 recovery turning to update the map                       men ( 3.50, 0.00) | 
+ 12.8 at  1.42  0.30  0.21 v -0.00  0.10 cmd -0.00  0.01 -0.24 rel -0.00  0.01 -0.24 lim 0.00 recovery turning to update the map                       men ( 3.50, 0.00) | 
+ 13.7 at  1.42  0.31 -0.01 v -0.00  0.03 cmd  0.00  0.00  0.00 rel  0.00  0.00  0.00 lim 0.00 recovery no global path                                  men ( 3.50, 0.00) | 
+ 14.6 at  1.42  0.31 -0.02 v -0.00 -0.05 cmd  0.00  0.00  0.00 rel  0.00  0.00  0.00 lim 0.00 waiting  no global path                                  men ( 3.50, 0.00) | 
+ 15.5 at  1.42  0.30 -0.02 v -0.00 -0.10 cmd  0.00  0.00  0.00 rel  0.00  0.00  0.00 lim 0.00 waiting  no global path                                  men ( 3.50, 0.00) | 
+ 16.4 at  1.42  0.30 -0.22 v -0.00 -0.09 cmd -0.00  0.00 -0.43 rel -0.00  0.00 -0.44 lim 0.00 recovery turning to update the map                       men ( 3.50, 0.00) | 
+ 17.3 at  1.41  0.29 -0.55 v -0.00 -0.03 cmd -0.00  0.01 -0.23 rel -0.00  0.00 -0.23 lim 0.00 recovery turning to update the map                       men ( 3.50, 0.00) | 
+ 18.2 at  1.41  0.30 -0.77 v -0.00  0.05 cmd  0.00  0.00  0.00 rel -0.00  0.01 -0.15 lim 0.00 recovery no global path                                  men ( 3.50, 0.00) | 
+ 19.1 at  1.42  0.30 -0.78 v -0.00  0.10 cmd  0.00  0.00  0.00 rel  0.00  0.00  0.00 lim 0.00 waiting  no global path                                  men ( 3.50, 0.00) | 
+ 20.0 at  1.42  0.31 -0.78 v -0.00  0.09 cmd  0.00  0.00  0.00 rel  0.00  0.00  0.00 lim 0.00 waiting  no global path                                  men ( 3.50, 0.00) | 
+ 20.9 at  1.42  0.32 -0.62 v -0.00  0.03 cmd -0.00 -0.00  0.47 rel -0.00 -0.00  0.47 lim 0.00 recovery turning to update the map                       men ( 3.50, 0.00) | 
+ 21.8 at  1.42  0.32 -0.25 v -0.00 -0.05 cmd -0.00 -0.00  0.25 rel -0.00 -0.00  0.25 lim 0.00 recovery turning to update the map                       men ( 3.50, 0.00) | 
+ 22.7 at  1.42  0.31 -0.01 v -0.00 -0.10 cmd -0.00  0.00  0.17 rel -0.00 -0.00  0.17 lim 0.00 recovery turning to update the map                       men ( 3.50, 0.00) | 
+ 23.6 at  1.42  0.30  0.02 v -0.00 -0.09 cmd  0.00  0.00  0.00 rel  0.00  0.00  0.00 lim 0.00 waiting  no global path                                  men ( 3.50, 0.00) | 
+ 24.5 at  1.42  0.29  0.02 v -0.00 -0.03 cmd  0.00  0.00  0.00 rel  0.00  0.00  0.00 lim 0.00 waiting  no global path                                  men ( 3.50, 0.00) | 
+ 25.4 at  1.42  0.30  0.13 v -0.00  0.05 cmd -0.00  0.01  0.45 rel -0.00  0.01  0.45 lim 0.00 recovery turning to update the map                       men ( 3.50, 0.00) | 
+ 26.3 at  1.41  0.31  0.49 v -0.00  0.10 cmd -0.00  0.00  0.33 rel -0.00  0.01  0.33 lim 0.00 recovery turning to update the map                       men ( 3.50, 0.00) | 
+ 27.2 at  1.41  0.32  0.74 v -0.00  0.09 cmd -0.00 -0.00  0.24 rel -0.00  0.00  0.24 lim 0.00 recovery turning to update the map                       men ( 3.50, 0.00) | 
+ 28.1 at  1.40  0.32  0.78 v -0.00  0.03 cmd  0.00  0.00  0.00 rel  0.00  0.00  0.00 lim 0.00 waiting  no global path                                  men ( 3.50, 0.00) | 
+ 29.0 at  1.40  0.32  0.78 v -0.00 -0.05 cmd  0.00  0.00  0.00 rel  0.00  0.00  0.00 lim 0.00 waiting  no global path                                  men ( 3.50, 0.00) | 
+ 29.9 at  1.41  0.31  0.67 v -0.00 -0.10 cmd -0.00  0.00 -0.47 rel -0.00 -0.00 -0.48 lim 0.00 recovery turning to update the map                       men ( 3.50, 0.00) | 
+ 30.8 at  1.41  0.30  0.28 v -0.00 -0.09 cmd -0.00  0.00 -0.25 rel -0.00  0.00 -0.35 lim 0.00 recovery turning to update the map                       men ( 3.50, 0.00) | 
+ 31.7 at  1.41  0.30  0.03 v -0.00 -0.03 cmd -0.00  0.00 -0.17 rel -0.00  0.00 -0.25 lim 0.00 recovery turning to update the map                       men ( 3.50, 0.00) | 
+ 32.6 at  1.41  0.30 -0.01 v -0.00  0.05 cmd  0.00  0.00  0.00 rel  0.00  0.00  0.00 lim 0.00 waiting  no global path                                  men ( 3.50, 0.00) | 
+ 33.5 at  1.41  0.31 -0.01 v -0.00  0.10 cmd  0.00  0.00  0.00 rel  0.00  0.00  0.00 lim 0.00 waiting  no global path                                  men ( 3.34, 0.23) | #2-(3.31,0.24 v -0.40,0.07 r 0.20 h2)
+ 34.4 at  1.45  0.29  0.05 v  0.18 -0.05 cmd  0.44 -0.31  0.17 rel  0.38 -0.30  0.18 lim 0.47 goto                                                     men ( 2.82, 0.96) | #2w(2.85,0.89 v -0.56,0.78 r 0.21 h11)
+ 35.3 at  1.59  0.22  0.10 v  0.04  0.00 cmd  0.00  0.00  0.00 rel  0.00  0.00  0.00 lim 0.00 waiting  no global path                                  men ( 2.29, 1.69) | #2w(2.31,1.62 v -0.58,0.81 r 0.21 h20)
+ 36.2 at  1.61  0.22  0.10 v  0.00 -0.05 cmd  0.00  0.00  0.00 rel  0.00  0.00  0.00 lim 0.00 waiting  no global path                                  men ( 1.77, 2.42) | #2w(1.80,2.36 v -0.57,0.81 r 0.21 h29)
+ 18:54:50 up  2:02,  0 user,  load average: 5.30, 6.45, 6.40
+
+===== Show the map at the doorway after the man has left
+door_stands_30                                 failed   time  36.7 path  3.7 gap  0.85 stood 31.4 (longest 29.3) recov 7 
+--- t=33.9 man at [3.11 0.55] robot [1.41 0.31] path (array([1.41, 0.31]), array([7., 0.]))   (. free, # obstacle, v drop, blank unknown; rows y=0.8..-0.8, columns x=2.6..5.6, 5 cm)
+ 0.80 ...............#                                            
+ 0.75 ...............#                                            
+ 0.70 ...............#                                            
+ 0.65 ...............#                                       .    
+ 0.60 ...............##                               .  ....... .
+ 0.55 .................#                 .........................
+ 0.50 ..................        ..................................
+ 0.45 ............................................................
+ 0.40 ............................................................
+ 0.35 ............................................................
+ 0.30 ............................................................
+ 0.25 ............................................................
+ 0.20 ............................................................
+ 0.15 ............................................................
+ 0.10 .................................................... .......
+ 0.05 ....................................................  ......
+-0.00 ........................................ ........... .......
+-0.05 .............#..............................................
+-0.10 .............###............................................
+-0.15 ..............###...........................................
+-0.20 ................#.........................................  
+-0.25 .............................................  ...........  
+-0.30 ........................................................    
+-0.35 ................#.......................................    
+-0.40 ...............#####....................................... 
+-0.45 ...............#    ........................................
+-0.50 ...............#        ....................................
+-0.55 ...............#           .................................
+-0.60 ...............#              ..............................
+-0.65 ...............#                 ...........................
+-0.70 ...............#                    ........................
+-0.75 ...............#                       .....................
+--- t=35.1 man at [2.41 1.53] robot [1.58 0.21] path none   (. free, # obstacle, v drop, blank unknown; rows y=0.8..-0.8, columns x=2.6..5.6, 5 cm)
+ 0.80 ...............#                                            
+ 0.75 ...............#                                            
+ 0.70 ...............#                                            
+ 0.65 ...............#                                       .    
+ 0.60 ...............#                                .  ....... .
+ 0.55 ...............#                   .........................
+ 0.50 ...............#          ..................................
+ 0.45 ...............#####........................................
+ 0.40 ............................................................
+ 0.35 ............................................................
+ 0.30 ............................................................
+ 0.25 ............................................................
+ 0.20 ............................................................
+ 0.15 ............................................................
+ 0.10 ............................................................
+ 0.05 ............................................................
+-0.00 ............................................................
+-0.05 .............#..............................................
+-0.10 .............###............................................
+-0.15 ..............###...........................................
+-0.20 ................#...........................................
+-0.25 ............................................................
+-0.30 ............................................................
+-0.35 ............................................................
+-0.40 ...............#####........................................
+-0.45 ...............#    ........................................
+-0.50 ...............#        ....................................
+-0.55 ...............#           .................................
+-0.60 ...............#              ..............................
+-0.65 ...............#                 ...........................
+-0.70 ...............#                    ........................
+-0.75 ...............#                       .....................
+--- t=36.1 man at [1.83 2.34] robot [1.61 0.22] path none   (. free, # obstacle, v drop, blank unknown; rows y=0.8..-0.8, columns x=2.6..5.6, 5 cm)
+ 0.80 ...............#                                            
+ 0.75 ...............#                                            
+ 0.70 ...............#                                            
+ 0.65 ...............#                                       .    
+ 0.60 ...............#                                .  .........
+ 0.55 ...............#                   .........................
+ 0.50 ...............#          ..................................
+ 0.45 ...............#####........................................
+ 0.40 ............................................................
+ 0.35 ............................................................
+ 0.30 ............................................................
+ 0.25 ............................................................
+ 0.20 ............................................................
+ 0.15 ............................................................
+ 0.10 ............................................................
+ 0.05 ............................................................
+-0.00 ............................................................
+-0.05 .............#..............................................
+-0.10 .............###............................................
+-0.15 ..............###...........................................
+-0.20 ............................................................
+-0.25 ............................................................
+-0.30 ............................................................
+-0.35 ............................................................
+-0.40 ...............#####........................................
+-0.45 ...............#    ........................................
+-0.50 ...............#        ....................................
+-0.55 ...............#           .................................
+-0.60 ...............#              ..............................
+-0.65 ...............#                 ...........................
+-0.70 ...............#                    ........................
+-0.75 ...............#                       .....................
+ 18:55:24 up  2:02,  0 user,  load average: 4.89, 6.21, 6.32
+
+===== Measure obstacles left where somebody stood and then walked off
+leaves towards  180 deg, seed 0: obstacle cells left 2 s later   0, 5 s later   0  
+leaves towards  180 deg, seed 1: obstacle cells left 2 s later   0, 5 s later   0  
+leaves towards  135 deg, seed 0: obstacle cells left 2 s later   0, 5 s later   0  
+leaves towards  135 deg, seed 1: obstacle cells left 2 s later   0, 5 s later   0  
+leaves towards   90 deg, seed 0: obstacle cells left 2 s later   6, 5 s later   2  cells from x -0.27..-0.18 y -0.18..+0.03 around where he stood
+leaves towards   90 deg, seed 1: obstacle cells left 2 s later   0, 5 s later   0  
+leaves towards    0 deg, seed 0: obstacle cells left 2 s later   0, 5 s later   0  
+leaves towards    0 deg, seed 1: obstacle cells left 2 s later   0, 5 s later   0  
+leaves towards  -90 deg, seed 0: obstacle cells left 2 s later   0, 5 s later   0  
+leaves towards  -90 deg, seed 1: obstacle cells left 2 s later   1, 5 s later   1  cells from x -0.27..-0.27 y +0.03..+0.03 around where he stood
+leaves towards -135 deg, seed 0: obstacle cells left 2 s later   0, 5 s later   0  
+leaves towards -135 deg, seed 1: obstacle cells left 2 s later   0, 5 s later   0  
+stood 5.0 s, walls at 14.0 m: runs 12, with cells left after 2 s 2, after 5 s 2, mean cells [0.6 0.2] 90 s
+ 18:57:22 up  2:04,  0 user,  load average: 5.25, 5.85, 6.17
+
+===== How long the robot waits at a doorway after somebody has left it
+stands    8 s, leaves up       seed 0: through the door  12.9 s after he left obstacle cells in the free doorway N s after he left: {3.0: 1, 6.0: 2, 12.0: 8}
+stands    8 s, leaves up       seed 1: through the door  12.2 s after he left obstacle cells in the free doorway N s after he left: {3.0: 0, 6.0: 3, 12.0: 9}
+stands    8 s, leaves down     seed 0: failed after 23.8 s                    obstacle cells in the free doorway N s after he left: {3.0: 2, 6.0: 5, 12.0: 5, 20.0: 5}
+stands    8 s, leaves down     seed 1: through the door  13.1 s after he left obstacle cells in the free doorway N s after he left: {3.0: 2, 6.0: 3, 12.0: 8}
+stands    8 s, leaves back     seed 0: failed after 22.7 s                    obstacle cells in the free doorway N s after he left: {3.0: 4, 6.0: 5, 12.0: 5, 20.0: 5}
+stands    8 s, leaves back     seed 1: through the door  12.6 s after he left obstacle cells in the free doorway N s after he left: {3.0: 1, 6.0: 3, 12.0: 7}
+stands    8 s, leaves straight seed 0: through the door  13.4 s after he left obstacle cells in the free doorway N s after he left: {3.0: 0, 6.0: 0, 12.0: 8}
+stands    8 s, leaves straight seed 1: through the door  13.0 s after he left obstacle cells in the free doorway N s after he left: {3.0: 0, 6.0: 0, 12.0: 8}
+stands   16 s, leaves up       seed 0: through the door  14.0 s after he left obstacle cells in the free doorway N s after he left: {3.0: 5, 6.0: 3, 12.0: 8}
+stands   16 s, leaves up       seed 1: failed after 17.0 s                    obstacle cells in the free doorway N s after he left: {3.0: 4, 6.0: 3, 12.0: 3}
+stands   16 s, leaves down     seed 0: failed after 17.0 s                    obstacle cells in the free doorway N s after he left: {3.0: 6, 6.0: 6, 12.0: 8}
+STOP
+ 19:01:02 up  2:08,  0 user,  load average: 7.06, 6.22, 6.22
+
+===== Find which voxels keep the doorway closed
+ 0.5 s after he left (robot at [1.57 0.32 0.69]): occupied voxels in the free doorway 2717, x 2.88..3.73 y -0.38..0.42, heights [0.08 0.12 0.17 0.18 0.23 0.28 0.33 0.38 0.42 0.43 0.47 0.53 0.57 0.62
+ 0.63 0.68 0.7  0.73 0.75 0.77 0.78 0.8  0.82 0.85 0.88 0.9  0.93 0.95
+ 0.98 1.  ]  mode recovery turning to update the map
+    0.60 ...............#                        
+    0.50 ...............#                      ..
+    0.40 ...............#####....................
+    0.30 ........................................
+    0.20 ...............#........................
+    0.10 .................................  ..  .
+    0.00 .................. ......... ..... .... 
+   -0.10 ......................... .......... ...
+   -0.20 ................. ....... ....... .... .
+   -0.30 ........................................
+   -0.40 ...................................... .
+   -0.50 .................##  ...................
+   -0.60 ...............#           .............
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/952302915169/scratchpad/review3/system/ghostwhy.py", line 25, in <module>
+    r = run(w, (7, 0), seed=seed, max_time=leave + max(when) + 0.3, hook=hook); show("doorway", r)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/claude-0/s/952302915169/scratchpad/review3/system/mid.py", line 131, in run
+    hook(t, body, view, nav, out)
+  File "/tmp/claude-0/s/952302915169/scratchpad/review3/system/ghostwhy.py", line 19, in hook
+    vox = np.asarray(maps[0].occupied_voxels(), float).reshape(-1, len(np.asarray(maps[0].occupied_voxels())) // max(1, len(np.asarray(maps[0].occupied_voxels())))) if False else np.asarray(maps[0].occupied_voxels(), float).reshape(-1, 3)
+                                                                                                                                                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: cannot reshape array of size 357740 into shape (3)
+ 19:01:27 up  2:08,  0 user,  load average: 7.01, 6.28, 6.25
+
+===== Check the layout of the voxel list
+893:std::vector<float> LocalMap::occupied_voxels() const {
+894-  std::vector<float> out;
+895-  const float c = float(cfg_.cell);
+896-  for (int x = bx_; x < bx_ + cfg_.nx; ++x)
+897-    for (int y = by_; y < by_ + cfg_.ny; ++y)
+898-      for (int z = bz_; z < bz_ + kLevels; ++z) {
+899-        const size_t q = column(x, y), k = q * kLevels + level(z);
+900-        if (!(occupied_[q] & level_bit(z))) continue;
+901-        out.insert(out.end(), {(float(x) + 0.5f) * c, (float(y) + 0.5f) * c, float(z) * c + zmean_[k], odds_[k]});
+902-      }
+903-  return out;
+904-}
+905-
+906-}  // namespace g1rt
+153:      .def("occupied_voxels", [](const LocalMap& s) {
+154:        const auto v = s.occupied_voxels();
+
+===== Find which voxels keep the doorway closed
+ 0.5 s after he left (robot at [1.57 0.32 0.69]): occupied voxels in the free doorway 27, x 3.33..3.38 y 0.17..0.23, heights [0.  0.1 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.  1.1 1.2 1.3] odds [2.2 3.  3.4]  mode recovery turning to update the map
+    0.60 ...............#                        
+    0.50 ...............#                      ..
+    0.40 ...............#####....................
+    0.30 ........................................
+    0.20 ...............#........................
+    0.10 .................................  ..  .
+    0.00 .................. ......... ..... .... 
+   -0.10 ......................... .......... ...
+   -0.20 ................. ....... ....... .... .
+   -0.30 ........................................
+   -0.40 ...................................... .
+   -0.50 .................##  ...................
+   -0.60 ...............#           .............
+ 2.0 s after he left (robot at [1.48 0.46 0.29]): occupied voxels in the free doorway 11, x 3.33..3.38 y 0.17..0.23, heights [0.  0.1 0.6 0.7 0.8 0.9 1.3] odds [1.  1.2 3.6]  mode recovery turning to update the map
+    0.60 ...............#                        
+    0.50 ...............#                      ..
+    0.40 ...............#####....................
+    0.30 ........................................
+    0.20 ...............#........................
+    0.10 .....................................  .
+    0.00 ........................................
+   -0.10 ........................................
+   -0.20 ...................................... .
+   -0.30 ........................................
+   -0.40 ........................................
+   -0.50 ...............#     ...................
+   -0.60 ...............#           .............
+ 6.0 s after he left (robot at [ 1.75  0.46 -0.37]): occupied voxels in the free doorway 2, x 3.33..3.38 y 0.17..0.23, heights [1.3] odds [3.6 3.6 3.6]  mode recovery turning to update the map
+    0.60 ...............#                        
+    0.50 ...............#                      ..
+    0.40 ...............####.....................
+    0.30 ........................................
+    0.20 ...............#........................
+    0.10 ........................................
+    0.00 ........................................
+   -0.10 ........................................
+   -0.20 ........................................
+   -0.30 ........................................
+   -0.40 ................###.....................
+   -0.50 ...............#    ....................
+   -0.60 ...............#        ................
+15.0 s after he left (robot at [ 1.77  0.47 -0.2 ]): occupied voxels in the free doorway 2, x 3.33..3.38 y 0.17..0.23, heights [1.3] odds [3.6 3.6 3.6]  mode recovery turning to update the map
+    0.60 ...............#                        
+    0.50 ...............#                      ..
+    0.40 ...............####.....................
+    0.30 ........................................
+    0.20 ...............#........................
+    0.10 ........................................
+    0.00 ........................................
+   -0.10 ........................................
+   -0.20 ........................................
+   -0.30 ........................................
+   -0.40 ................###.....................
+   -0.50 ...............#   #....................
+   -0.60 ...............#        ................
+doorway                                        recovery time  26.5 path  3.4 gap  1.23 stood 20.0 (longest 11.9) recov 5 
+track history around the moment at which he left (time after leaving, true position, tracks id/pos/vel/hits/walks)
+-0.24 [3.5 0. ] []
+-0.14 [3.5 0. ] []
+-0.04 [3.5 0. ] []
+ 0.06 [ 3.45 -0.06] []
+ 0.16 [ 3.4  -0.15] [(2, array([ 3.33, -0.22]), array([0., 0.]), 1, False)]
+ 0.26 [ 3.34 -0.23] [(2, array([ 3.29, -0.22]), array([-0.27,  0.02]), 2, False)]
+ 0.36 [ 3.28 -0.31] [(2, array([ 3.24, -0.27]), array([-0.35, -0.28]), 3, True)]
+ 0.46 [ 3.22 -0.39] [(2, array([ 3.22, -0.33]), array([-0.31, -0.41]), 4, True)]
+ 0.56 [ 3.16 -0.47] [(2, array([ 3.18, -0.39]), array([-0.32, -0.5 ]), 5, True)]
+ 0.66 [ 3.11 -0.55] [(2, array([ 3.14, -0.47]), array([-0.36, -0.57]), 6, True)]
+ 0.76 [ 3.05 -0.63] [(2, array([ 3.08, -0.55]), array([-0.41, -0.64]), 7, True)]
+ 0.86 [ 2.99 -0.71] [(2, array([ 3.03, -0.63]), array([-0.46, -0.69]), 8, True)]
+ 0.96 [ 2.93 -0.8 ] [(2, array([ 2.97, -0.71]), array([-0.48, -0.71]), 9, True)]
+ 1.06 [ 2.87 -0.88] [(2, array([ 2.91, -0.8 ]), array([-0.52, -0.76]), 10, True)]
+ 1.16 [ 2.82 -0.96] [(2, array([ 2.85, -0.88]), array([-0.54, -0.78]), 11, True)]
+ 1.26 [ 2.76 -1.04] [(2, array([ 2.79, -0.97]), array([-0.55, -0.79]), 12, True)]
+ 1.36 [ 2.7  -1.12] [(2, array([ 2.73, -1.05]), array([-0.56, -0.81]), 13, True)]
+ 1.46 [ 2.64 -1.2 ] [(2, array([ 2.67, -1.14]), array([-0.58, -0.82]), 14, True)]
+ 1.56 [ 2.58 -1.28] [(2, array([ 2.61, -1.22]), array([-0.58, -0.82]), 15, True)]
+ 19:01:47 up  2:09,  0 user,  load average: 6.64, 6.24, 6.23
+
+===== Repeat the doorway runs with a ceiling
+stands    8 s, leaves down     seed 0: through the door  13.3 s after he left obstacle cells in the free doorway N s after he left: {3.0: 2, 6.0: 4, 12.0: 8}
+stands    8 s, leaves down     seed 1: through the door  13.4 s after he left obstacle cells in the free doorway N s after he left: {3.0: 0, 6.0: 2, 12.0: 8}
+stands    8 s, leaves back     seed 0: through the door  13.1 s after he left obstacle cells in the free doorway N s after he left: {3.0: 0, 6.0: 1, 12.0: 8}
+stands    8 s, leaves back     seed 1: through the door  13.2 s after he left obstacle cells in the free doorway N s after he left: {3.0: 0, 6.0: 2, 12.0: 8}
+stands    8 s, leaves up       seed 0: through the door  12.8 s after he left obstacle cells in the free doorway N s after he left: {3.0: 0, 6.0: 2, 12.0: 8}
+stands    8 s, leaves up       seed 1: through the door  13.3 s after he left obstacle cells in the free doorway N s after he left: {3.0: 0, 6.0: 0, 12.0: 8}
+stands   16 s, leaves down     seed 0: through the door  11.1 s after he left obstacle cells in the free doorway N s after he left: {3.0: 1, 6.0: 4}
+stands   16 s, leaves down     seed 1: through the door  11.3 s after he left obstacle cells in the free doorway N s after he left: {3.0: 0, 6.0: 5}
+stands   16 s, leaves back     seed 0: through the door  11.0 s after he left obstacle cells in the free doorway N s after he left: {3.0: 0, 6.0: 8}
+stands   16 s, leaves back     seed 1: through the door  11.5 s after he left obstacle cells in the free doorway N s after he left: {3.0: 0, 6.0: 5}
+stands   16 s, leaves up       seed 0: through the door  10.8 s after he left obstacle cells in the free doorway N s after he left: {3.0: 0, 6.0: 5}
+stands   16 s, leaves up       seed 1: through the door  14.6 s after he left obstacle cells in the free doorway N s after he left: {3.0: 3, 6.0: 0, 12.0: 7}
+STOP
+ 19:05:21 up  2:12,  0 user,  load average: 4.94, 6.24, 6.29
+
+===== NOTE
+You've hit your 5-hour limit · resets 9:50pm (UTC)

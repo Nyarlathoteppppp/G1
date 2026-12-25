@@ -1,0 +1,1 @@
+ legs 0 scans 10851 path 676.5 end-start [-112.18   80.24   -2.84] extent [207.9 141.6   3.3] sigma end 0.003 ignored 0.284 prof 0 0 disputed 0 conflict 0 ms [2.86 4.62]

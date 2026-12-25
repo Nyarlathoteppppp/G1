@@ -1,0 +1,23 @@
+{
+ "control": {
+  "cpu_mean": 0.5,
+  "cpu_p95": 0.6,
+  "rss_max_mb": 141.6,
+  "pss_max_mb": 114.57,
+  "n": 51
+ },
+ "mapping": {
+  "cpu_mean": 0.1,
+  "cpu_p95": 0.13,
+  "rss_max_mb": 136.86,
+  "pss_max_mb": 109.1,
+  "n": 51
+ },
+ "robot": {
+  "cpu_mean": 0.54,
+  "cpu_p95": 0.61,
+  "rss_max_mb": 436.84,
+  "pss_max_mb": 404.46,
+  "n": 51
+ }
+}

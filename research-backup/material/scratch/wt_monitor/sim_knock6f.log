@@ -1,0 +1,21 @@
+  t= 10.0 pos=(0.90,-0.15) mode=goto safety=active cmd=[0.25 0.01 0.05] ()
+  t= 20.0 pos=(3.76,-0.25) mode=goto safety=active cmd=[0.25 0.02 0.05] ()
+  t= 30.0 pos=(6.38,-0.54) mode=goto safety=active cmd=[0.25 0.01 0.05] ()
+  t= 40.0 pos=(9.07,0.17) mode=goto safety=active cmd=[ 0.25 -0.07  0.17] ()
+  t= 50.0 pos=(10.74,2.27) mode=goto safety=active cmd=[ 0.24  0.   -0.17] ()
+  t= 60.0 pos=(10.26,1.73) mode=goto safety=active cmd=[ 0.18 -0.1  -0.29] ()
+  t= 70.0 pos=(8.90,-0.03) mode=goto safety=active cmd=[ 0.25  0.01 -0.05] ()
+  t= 80.0 pos=(7.56,-1.39) mode=goto safety=active cmd=[0.15 0.03 0.39] ()
+  t= 90.0 pos=(8.47,-1.60) mode=goto safety=active cmd=[0.   0.   0.16] ('protective_stop',)
+  t=100.0 pos=(10.03,-1.85) mode=goto safety=active cmd=[ 0.37  0.02 -0.12] ()
+  t=110.0 pos=(9.94,-3.04) mode=goto safety=active cmd=[ 0.19 -0.02 -0.26] ()
+  t=120.0 pos=(7.44,-2.84) mode=goto safety=active cmd=[ 0.39 -0.08  0.02] ()
+  t=130.0 pos=(5.75,-2.01) mode=arrived safety=active cmd=[0. 0. 0.] ()
+  t=140.0 pos=(7.40,-1.42) mode=goto safety=active cmd=[0.25 0.01 0.17] ()
+  t=150.0 pos=(5.18,-0.31) mode=goto safety=active cmd=[0.51 0.02 0.12] ()
+  t=160.0 pos=(2.40,-0.03) mode=goto safety=active cmd=[0.25 0.02 0.01] ()
+  t=170.0 pos=(0.26,0.05) mode=arrived safety=active cmd=[0. 0. 0.] ()
+  t=180.0 pos=(1.54,0.59) mode=goto safety=active cmd=[ 0.15 -0.09  0.24] ()
+{"scene": "office", "seed": 6, "camera": "factory", "knock": [1.0, 2.0, 15.0, 60.0], "seconds": 180.0, "path_m": 41.89, "odometry_rmse_cm": 0.9, "collisions": 0, "case": "right", "said": [], "state": "converged", "reasons": [], "deviation": {"deg": 0.02, "cm": 0.1, "ms": 0.1}, "changes_s_ago": [], "converged_s": 33.5, "adopted": [], "final_error_deg_cm_ms": [0.02, 0.11, 0.19], "keyframes": 170, "cpu_ms": 48, "psnr_first_half": 39.43, "psnr_second_half": 43.93}
+{"scene": "office", "seed": 6, "camera": "factory", "knock": [1.0, 2.0, 15.0, 60.0], "seconds": 180.0, "path_m": 41.89, "odometry_rmse_cm": 0.9, "collisions": 0, "case": "0:0:0", "said": [[98.6, "camera 0 (d435i_factory): mounting or clock differ from the calibration in use by 0.4 deg, 0.8 cm, +5 ms"]], "state": "converged", "reasons": [], "deviation": {"deg": 0.97, "cm": 1.9, "ms": 13.4}, "changes_s_ago": [], "converged_s": 33.5, "adopted": [], "final_error_deg_cm_ms": [0.1, 0.22, 1.83], "keyframes": 250, "cpu_ms": 58, "psnr_first_half": 38.15, "psnr_second_half": 39.87}
+{"scene": "office", "seed": 6, "camera": "factory", "knock": [1.0, 2.0, 15.0, 60.0], "seconds": 180.0, "path_m": 41.89, "odometry_rmse_cm": 0.9, "collisions": 0, "case": "0:0:0 adopt", "said": [[98.6, "camera 0 (d435i_factory): mounting or clock differ from the calibration in use by 0.4 deg, 0.8 cm, +5 ms"], [128.8, "camera 0 (d435i_factory): calibration changed by 0.74 deg, 1.5 cm, +10.8 ms"]], "state": "converged", "reasons": [], "deviation": {"deg": 0.25, "cm": 0.5, "ms": 2.5}, "changes_s_ago": [], "converged_s": 33.5, "adopted": [127.52], "final_error_deg_cm_ms": [0.1, 0.22, 1.83], "keyframes": 250, "cpu_ms": 58, "psnr_first_half": 38.15, "psnr_second_half": 41.68}

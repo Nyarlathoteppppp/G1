@@ -1,0 +1,29 @@
+short_corridor 0-315 s: gate active for 309 s, walking speed p50/p95 0.45/0.90 m/s, latched 4 times
+ reasons: {'tilt': 4}
+ (time, reasons, tilt rad, roll/pitch rate rad/s, speed m/s)
+   (np.float64(104.52), ('tilt',), 0.07, 2.52, 1.48)
+   (np.float64(116.96), ('tilt',), 0.07, 2.7, 0.38)
+   (np.float64(137.82), ('tilt',), 0.16, 3.18, 1.36)
+   (np.float64(206.36), ('tilt',), 0.05, 2.77, 0.59)
+long_corridor 0-400 s: gate active for 353 s, walking speed p50/p95 0.44/0.88 m/s, latched 43 times
+ reasons: {'tilt': 43}
+ (time, reasons, tilt rad, roll/pitch rate rad/s, speed m/s)
+   (np.float64(67.68), ('tilt',), 0.09, 2.65, 0.55)
+   (np.float64(69.12), ('tilt',), 0.07, 2.52, 0.47)
+   (np.float64(72.68), ('tilt',), 0.01, 2.6, 0.87)
+   (np.float64(86.26), ('tilt',), 0.08, 2.59, 0.41)
+   (np.float64(92.66), ('tilt',), 0.06, 2.58, 0.06)
+   (np.float64(99.7), ('tilt',), 0.07, 2.71, 0.59)
+   (np.float64(107.54), ('tilt',), 0.08, 2.85, 0.37)
+   (np.float64(108.98), ('tilt',), 0.07, 2.86, 0.57)
+   (np.float64(110.42), ('tilt',), 0.07, 2.75, 0.44)
+   (np.float64(116.9), ('tilt',), 0.09, 2.72, 0.48)
+   (np.float64(124.74), ('tilt',), 0.09, 2.53, 0.28)
+   (np.float64(126.9), ('tilt',), 0.11, 2.68, 0.49)
+run 0-90 s: gate active for 87 s, walking speed p50/p95 0.10/1.09 m/s, latched 1 times
+ reasons: {'tilt': 1}
+ (time, reasons, tilt rad, roll/pitch rate rad/s, speed m/s)
+   (np.float64(52.16), ('tilt',), 0.05, 3.37, 0.67)
+spin 0-58 s: gate active for 56 s, walking speed p50/p95 0.16/0.51 m/s, latched 0 times
+ reasons: {}
+ (time, reasons, tilt rad, roll/pitch rate rad/s, speed m/s)

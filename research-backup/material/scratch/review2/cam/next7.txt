@@ -1,0 +1,19 @@
+[hands 8 %] 22.4: camera 0 (d435i_factory): the images do not fit the LiDAR points at all (large knock, clock step or dirty lens)
+scene office, seed 3: 45.0 s, 11.14 m, odometry 0.4 cm, wall 43 s
+clean                 : off by 0.03 deg median, 0.04 max; adopted []; in use: off by 0.00 deg, +0.0 ms; state converged, finding None, reasons [], keyframes 64, problem None
+hands 8 %             : off by 0.05 deg median, 0.08 max; adopted []; in use: off by 0.00 deg, +0.0 ms; state converged, finding None, reasons [], keyframes 64, problem None
+tracker 140482220770176 (time, stage, refused in a row, median mismatch, n, groups, lost)
+   [(5.1, 0, 0, None, 0, 0, False), (9.3, 0, 0, 0.0, 3, 3, False), (12.9, 0, 0, 0.0, 9, 9, False), (16.5, 1, 0, 0.0, 12, 15, False), (20.1, 2, 0, 0.0, 12, 21, False), (23.7, 2, 0, 0.0, 12, 27, False), (27.3, 2, 0, 0.0, 12, 33, False), (30.9, 2, 0, 0.0, 12, 35, False), (34.5, 2, 0, 0.0, 12, 35, False), (38.1, 2, 0, 0.0, 12, 38, False), (41.7, 2, 0, 0.0, 12, 44, False)] (43.5, 2, 0, 0.0, 12, 47, False)
+tracker 140482217741680 (time, stage, refused in a row, median mismatch, n, groups, lost)
+   [(5.1, 0, 0, None, 0, 0, False), (9.3, 0, 0, 0.33, 3, 3, False), (12.9, 0, 0, 0.83, 9, 9, False), (16.5, 1, 0, 0.87, 12, 15, True), (20.1, 2, 0, 0.73, 12, 21, False), (23.7, 2, 0, 0.44, 12, 27, False), (27.3, 2, 0, 0.29, 12, 33, False), (30.9, 2, 0, 0.09, 12, 35, False), (34.5, 2, 0, 0.01, 12, 35, False), (38.1, 2, 0, 0.3, 12, 38, False), (41.7, 2, 0, 0.35, 12, 44, False)] (43.5, 2, 0, 0.31, 12, 47, False)
+[grey arms 15 %] 39.2: camera 0 (forward): the images do not fit the LiDAR points at all (large knock, clock step or dirty lens)
+scene office, seed 3: 45.0 s, 11.21 m, odometry 0.41 cm, wall 37 s
+clean                 : off by 0.12 deg median, 0.17 max; adopted []; in use: off by 0.00 deg, +0.0 ms; state converged, finding None, reasons [], keyframes 64, problem None
+grey arms 15 %        : off by None deg median, None max; adopted []; in use: off by 0.00 deg, +0.0 ms; state tracking, finding lost, reasons ['rot_x is not precise enough', 'rot_y is not precise enough', 'rot_z is not precise enough', 'trans_x is not precise enough', 'trans_z is not precise enough', 'time is not precise enough'], keyframes 64, problem None
+tracker 140399346916320 (time, stage, refused in a row, median mismatch, n, groups, lost)
+   [(5.1, 0, 0, None, 0, 0, False), (9.3, 0, 0, 0.0, 3, 3, False), (12.9, 0, 0, 0.0, 9, 9, False), (16.5, 1, 0, 0.0, 12, 15, False), (20.1, 2, 0, 0.0, 12, 21, False), (23.7, 2, 0, 0.02, 12, 27, False), (27.3, 2, 0, 0.06, 12, 33, False), (30.9, 2, 0, 0.0, 12, 35, False), (34.5, 2, 0, 0.0, 12, 35, False), (38.1, 2, 0, 0.0, 12, 37, False), (41.7, 2, 0, 0.0, 12, 43, False)] (43.5, 2, 0, 0.0, 12, 46, False)
+tracker 140399343600704 (time, stage, refused in a row, median mismatch, n, groups, lost)
+   [(5.1, 0, 0, None, 0, 0, False), (9.3, 0, 0, 0.4, 3, 3, False), (12.9, 0, 0, 0.51, 9, 9, False), (16.5, 1, 0, 0.51, 12, 15, False), (20.1, 2, 0, 0.52, 12, 21, False), (23.7, 2, 0, 0.61, 12, 27, False), (27.3, 2, 0, 0.55, 12, 33, False), (30.9, 2, 0, 0.51, 12, 35, False)] (32.7, 2, 0, 0.91, 12, 35, True)
+tracker 140399343905504 (time, stage, refused in a row, median mismatch, n, groups, lost)
+   [(33.3, 0, 0, None, 0, 0, False), (36.9, 0, 0, 0.43, 5, 4, False), (40.5, 0, 0, 0.51, 11, 10, False)] (43.5, 1, 0, 0.72, 12, 14, False)
+finished

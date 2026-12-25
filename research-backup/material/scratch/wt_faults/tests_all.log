@@ -1,0 +1,19 @@
+........................................................................ [ 20%]
+........................................................................ [ 40%]
+...............................s........................................ [ 61%]
+........................................................................ [ 81%]
+............................s.....s.....ss......................         [100%]
+============================= slowest 12 durations =============================
+20.51s setup    realtime/tests/test_faults.py::test_no_plan
+12.52s call     realtime/tests/test_g1_adapter.py::test_dds_closed_loop
+10.16s call     realtime/tests/test_runtime.py::test_stored_map_is_continued_by_another_session
+8.88s call     realtime/tests/test_faults.py::test_images_with_a_wrong_stamp_or_none
+8.82s call     realtime/tests/test_calibration.py::test_tracker_converges_and_detects_a_moved_camera
+7.79s call     realtime/tests/test_visualization.py::test_complete_stack_in_simulation
+7.60s call     realtime/tests/test_lio.py::test_niches_that_no_normal_shows_still_tell_the_position
+7.22s setup    realtime/tests/test_runtime.py::test_messages_survive_the_buffer
+6.96s call     realtime/tests/test_calibration.py::test_refine_recovers_injected_error
+5.73s call     realtime/tests/test_lio.py::test_the_profile_test_finds_nothing_where_there_is_nothing[hall]
+5.29s call     realtime/tests/test_g1_adapter.py::test_dds_shadow_mode_transmits_nothing
+4.35s call     realtime/tests/test_lio.py::test_the_profile_test_finds_nothing_where_there_is_nothing[blank]
+347 passed, 5 skipped in 234.57s (0:03:54)

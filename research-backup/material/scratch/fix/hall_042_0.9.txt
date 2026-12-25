@@ -1,0 +1,4 @@
+{"width": 0.9, "switches": [], "success": false, "state": "scanning", "asked_at_s": 13.5, "ended_at_s": 100.0, "surfaces_seen": 0.58, "robot_when_asked": [0.69, -0.04, -0.03], "robot_at_the_end": [-0.49, -0.09, 0.24], "largest_turn_deg": 36, "collisions": []}
+     0.8  exploring
+     1.4  looking at 6.2 m of surface from (0.28, 0.07), 0.27 m/s, 58% seen
+  mapped surface that has never been in a picture: 7.7 m between x = -3.9 and -0.5; largest distance to a wall on free ground 0.43 m

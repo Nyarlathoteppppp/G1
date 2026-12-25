@@ -1,0 +1,19 @@
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+levels 3 (default)       syn_corrdoor  rmax 19: max|x err| 0.515 m ATE 20.13 cm
+levels 3 (default)       syn_corr      rmax 19: max|x err| 18.897 m ATE 756.99 cm
+levels 3 (default)       syn_office20  rmax 40: max|x err| 0.015 m ATE 0.49 cm
+levels 1                 syn_corrdoor  rmax 19: max|x err| 0.082 m ATE 2.32 cm
+levels 1                 syn_corr      rmax 19: max|x err| 14.419 m ATE 552.41 cm
+levels 1                 syn_office20  rmax 40: max|x err| 0.018 m ATE 0.63 cm
+levels 2                 syn_corrdoor  rmax 19: max|x err| 0.265 m ATE 10.70 cm
+levels 2                 syn_corr      rmax 19: max|x err| 25.559 m ATE 1015.13 cm
+levels 2                 syn_office20  rmax 40: max|x err| 0.018 m ATE 0.62 cm
+min_points 20            syn_corrdoor  rmax 19: max|x err| 0.512 m ATE 20.53 cm
+min_points 20            syn_corr      rmax 19: max|x err| 20.361 m ATE 816.38 cm
+min_points 20            syn_office20  rmax 40: max|x err| 0.016 m ATE 0.51 cm
+information_scale 0.05   syn_corrdoor  rmax 19: max|x err| 0.488 m ATE 19.62 cm
+information_scale 0.05   syn_corr      rmax 19: max|x err| 7.738 m ATE 302.20 cm
+information_scale 0.05   syn_office20  rmax 40: max|x err| 0.015 m ATE 0.50 cm
+huber 1.0                syn_corrdoor  rmax 19: max|x err| 0.494 m ATE 19.48 cm
+huber 1.0                syn_corr      rmax 19: max|x err| 14.627 m ATE 577.81 cm
+huber 1.0                syn_office20  rmax 40: max|x err| 0.012 m ATE 0.39 cm

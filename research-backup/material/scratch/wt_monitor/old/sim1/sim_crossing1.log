@@ -1,0 +1,18 @@
+  t= 10.0 pos=(1.55,-0.04) mode=goto safety=active cmd=[0.52 0.01 0.31] ()
+  t= 20.0 pos=(5.71,-0.85) mode=goto safety=active cmd=[ 0.3  -0.07  0.04] ()
+  t= 30.0 pos=(9.57,0.03) mode=goto safety=active cmd=[ 0.2  -0.    0.08] ()
+  t= 40.0 pos=(9.17,2.01) mode=goto safety=active cmd=[0.47 0.05 0.3 ] ()
+  t= 50.0 pos=(6.51,2.33) mode=goto safety=active cmd=[ 0.24  0.11 -0.17] ()
+  t= 60.0 pos=(5.17,3.45) mode=goto safety=active cmd=[-0.01  0.3   0.58] ()
+  t= 70.0 pos=(4.18,1.25) mode=goto safety=active cmd=[ 0.51  0.02 -0.09] ()
+  t= 80.0 pos=(0.27,0.02) mode=arrived safety=active cmd=[0. 0. 0.] ()
+  t= 90.0 pos=(0.82,-2.42) mode=goto safety=active cmd=[0.53 0.04 0.41] ()
+  t=100.0 pos=(3.65,-2.41) mode=goto safety=active cmd=[ 0.24  0.03 -0.08] ()
+  t=110.0 pos=(4.95,-3.35) mode=goto safety=active cmd=[0. 0. 0.] ()
+  t=120.0 pos=(6.22,-2.77) mode=goto safety=active cmd=[0.25 0.06 0.04] ()
+  t=130.0 pos=(9.45,-0.48) mode=goto safety=active cmd=[ 0.3  -0.    0.06] ()
+  t=140.0 pos=(9.19,0.25) mode=goto safety=active cmd=[0.25 0.05 0.3 ] ()
+  t=150.0 pos=(5.68,-0.42) mode=goto safety=active cmd=[ 0.01  0.03 -0.07] ()
+{"scene": "crossing", "seed": 1, "camera": "forward", "knock": null, "seconds": 156.0, "path_m": 46.37, "odometry_rmse_cm": 0.26, "collisions": 0, "case": "right", "said": [], "state": "converged", "reasons": [], "deviation": {"deg": 0.02, "cm": 0.0, "ms": 0.3}, "changes_s_ago": [], "converged_s": 26.3, "adopted": [], "final_error_deg_cm_ms": [0.02, 0.07, 0.24], "keyframes": 209, "cpu_ms": 69, "psnr_first_half": 27.15, "psnr_second_half": 27.88}
+{"scene": "crossing", "seed": 1, "camera": "forward", "knock": null, "seconds": 156.0, "path_m": 46.37, "odometry_rmse_cm": 0.26, "collisions": 0, "case": "1:2:15", "said": [[34.6, "camera 0 (forward): mounting or clock differ from the calibration in use by 1.0 deg, 2.4 cm, +15 ms"]], "state": "converged", "reasons": [], "deviation": {"deg": 0.98, "cm": 1.8, "ms": 15.2}, "changes_s_ago": [], "converged_s": 27.5, "adopted": [], "final_error_deg_cm_ms": [0.04, 0.78, 0.19], "keyframes": 209, "cpu_ms": 69, "psnr_first_half": 22.3, "psnr_second_half": 22.46}
+{"scene": "crossing", "seed": 1, "camera": "forward", "knock": null, "seconds": 156.0, "path_m": 46.37, "odometry_rmse_cm": 0.26, "collisions": 0, "case": "1:2:15 adopt", "said": [[34.6, "camera 0 (forward): mounting or clock differ from the calibration in use by 1.0 deg, 2.4 cm, +15 ms"], [58.6, "camera 0 (forward): calibration changed by 0.97 deg, 1.8 cm, +15.4 ms"]], "state": "converged", "reasons": [], "deviation": {"deg": 0.01, "cm": 0.2, "ms": -0.3}, "changes_s_ago": [], "converged_s": 27.5, "adopted": [57.53], "final_error_deg_cm_ms": [0.04, 0.78, 0.19], "keyframes": 209, "cpu_ms": 69, "psnr_first_half": 25.99, "psnr_second_half": 26.46}

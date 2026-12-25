@@ -1,0 +1,137 @@
+diff --git a/realtime/cpp/include/g1rt/local_map.hpp b/realtime/cpp/include/g1rt/local_map.hpp
+index d819724..1e64f8e 100644
+--- a/realtime/cpp/include/g1rt/local_map.hpp
++++ b/realtime/cpp/include/g1rt/local_map.hpp
+@@ -159,7 +159,8 @@ class LocalMap {
+   void analyse_ground(double t, const V3& foot);
+   void track(double t, const float* xyz, size_t n, const V3& origin);
+   void distances();
+-  void find_blind_edges(const float* xyz, size_t n, const V3& origin, const V3& foot);
++  void find_blind_edges(double t, const float* xyz, size_t n, const V3& origin, const V3& foot);
++  std::vector<V3> walking(double t) const;  // position and reach of everybody who is known to move about
+ 
+   LocalMapConfig cfg_;
+   float inv_;
+diff --git a/realtime/cpp/include/g1rt/planner.hpp b/realtime/cpp/include/g1rt/planner.hpp
+index 58957a6..d868981 100644
+--- a/realtime/cpp/include/g1rt/planner.hpp
++++ b/realtime/cpp/include/g1rt/planner.hpp
+@@ -121,8 +121,9 @@ struct LocalResult {
+   double time_to_contact = 0;     // with a moving object, inf when none is predicted
+   int candidates = 0, admissible = 0;
+   std::vector<V3> trajectory;     // predicted poses of the selected command
+-  // For every admissible command: vx vy wz, score, and the unweighted goal, heading, clearance, miss, smallest clearance.
+-  std::vector<std::array<float, 9>> table;
++  // For every admissible command: vx vy wz, score, and the unweighted goal, heading, clearance, miss, smallest clearance,
++  // risk of contact with somebody, closeness to somebody.
++  std::vector<std::array<float, 11>> table;
+   double ms = 0;
+ };
+ 
+diff --git a/realtime/cpp/src/bind_planner.cpp b/realtime/cpp/src/bind_planner.cpp
+index fa6b41f..aa6cc59 100644
+--- a/realtime/cpp/src/bind_planner.cpp
++++ b/realtime/cpp/src/bind_planner.cpp
+@@ -159,7 +159,7 @@ void bind_planner(py::module_& m) {
+       .def_readonly("admissible", &LocalResult::admissible)
+       .def_readonly("ms", &LocalResult::ms)
+       .def_property_readonly("table", [](const LocalResult& r) {
+-        CArray<float> t({py::ssize_t(r.table.size()), py::ssize_t(9)});
++        CArray<float> t({py::ssize_t(r.table.size()), py::ssize_t(11)});
+         for (size_t i = 0; i < r.table.size(); ++i) std::copy(r.table[i].begin(), r.table[i].end(), t.mutable_data(py::ssize_t(i), 0));
+         return t;
+       })
+diff --git a/realtime/cpp/src/local_map.cpp b/realtime/cpp/src/local_map.cpp
+index f9f9df8..fe149e1 100644
+--- a/realtime/cpp/src/local_map.cpp
++++ b/realtime/cpp/src/local_map.cpp
+@@ -270,13 +270,9 @@ LocalMapStats LocalMap::update(double t, const float* xyz, size_t n, const V3& o
+   // robot would see a wall wherever a person has been during the last moments. The planner gets the track.
+   static thread_local std::vector<uint8_t> on_track;
+   on_track.assign(n, 0);
+-  for (const Track& k : tracks_) {
+-    if (k.hits < cfg_.confirm_hits || k.v.norm() < cfg_.moving_speed) continue;
+-    const Eigen::Vector2d p = k.p + k.v * (t - k.t);
+-    const double r = k.radius + 0.25;
++  for (const V3& k : walking(t))
+     for (int32_t i : dyn_index_)
+-      if ((Eigen::Vector2d(xyz[3 * i], xyz[3 * i + 1]) - p).squaredNorm() < r * r) on_track[size_t(i)] = 1;
+-  }
++      if (std::hypot(xyz[3 * i] - k.x(), xyz[3 * i + 1] - k.y()) < k.z()) on_track[size_t(i)] = 1;
+ 
+   // Fresh returns block at once; the flag expires early when they are not confirmed.
+   auto expire = [&](const std::vector<uint32_t>& list, float hold, float below) {
+@@ -330,7 +326,7 @@ LocalMapStats LocalMap::update(double t, const float* xyz, size_t n, const V3& o
+   st.ms_ground = ms_since(mark);
+   mark = Clock::now();
+   distances();
+-  find_blind_edges(xyz, n, origin, foot);
++  find_blind_edges(t, xyz, n, origin, foot);
+   st.ms_esdf = ms_since(mark);
+   mark = Clock::now();
+   track(t, xyz, n, origin);
+@@ -600,9 +596,20 @@ std::vector<float> LocalMap::unknown_distance() const {
+   return out;
+ }
+ 
++std::vector<V3> LocalMap::walking(double t) const {
++  std::vector<V3> out;
++  for (const Track& k : tracks_) {
++    if (k.hits < cfg_.confirm_hits || k.v.norm() < cfg_.moving_speed) continue;
++    const Eigen::Vector2d p = k.p + k.v * (t - k.t);
++    out.emplace_back(p.x(), p.y(), k.radius + 0.25);
++  }
++  return out;
++}
++
+ // Somebody who steps out from behind something is first seen at close range, so the robot has to know such places. What
+-// the last scan could not see follows from the closest return per direction, at the heights that hide a person.
+-void LocalMap::find_blind_edges(const float* xyz, size_t n, const V3& origin, const V3& foot) {
++// the last scan could not see follows from the closest return per direction, at the heights that hide a person. Somebody
++// who walks about hides others too, but if that counted, the robot would be slow whenever it has to get out of the way.
++void LocalMap::find_blind_edges(double t, const float* xyz, size_t n, const V3& origin, const V3& foot) {
+   blind_.clear();
+   if (cfg_.blind_range <= 0) return;
+   constexpr int kBins = 720;
+@@ -610,9 +617,11 @@ void LocalMap::find_blind_edges(const float* xyz, size_t n, const V3& origin, co
+   auto bin = [&](float dx, float dy) { return std::clamp(int((std::atan2(dy, dx) + float(M_PI)) * scale), 0, kBins - 1); };
+   std::array<float, kBins> first, second, see;
+   first.fill(kInf), second.fill(kInf);
++  const std::vector<V3> people = walking(t);
+   for (size_t i = 0; i < n; ++i) {
+     const float* p = xyz + 3 * i;
+     if (p[2] < low || p[2] > high) continue;
++    if (std::any_of(people.begin(), people.end(), [&](const V3& k) { return std::hypot(p[0] - k.x(), p[1] - k.y()) < k.z(); })) continue;
+     const float dx = p[0] - float(origin.x()), dy = p[1] - float(origin.y()), r = std::sqrt(dx * dx + dy * dy);
+     const size_t b = size_t(bin(dx, dy));
+     if (r < first[b]) second[b] = first[b], first[b] = r;
+diff --git a/realtime/cpp/src/planner.cpp b/realtime/cpp/src/planner.cpp
+index 0bed15a..91586d0 100644
+--- a/realtime/cpp/src/planner.cpp
++++ b/realtime/cpp/src/planner.cpp
+@@ -505,7 +505,7 @@ LocalResult plan_local(const GridView& g, const LocalRequest& q, const LocalPlan
+                              c.w_smooth * (std::fabs(vx - q.velocity.x()) + 0.6 * std::fabs(wz - q.velocity.z())) +
+                              c.w_lateral * std::fabs(vy) + (vx < 0 ? c.w_backward * (0.3 - vx) : 0.0);
+         if (c.explain)
+-          best.table.push_back({float(vx), float(vy), float(wz), float(score), float(goal_cost), float(heading), float(clear_cost / c.horizon * 2.0), float(miss), min_clear});
++          best.table.push_back({float(vx), float(vy), float(wz), float(score), float(goal_cost), float(heading), float(clear_cost / c.horizon * 2.0), float(miss), min_clear, float(risk), float(dyn_cost / c.dynamic_horizon * 2.0)});
+         if (score < best_score) {
+           best_score = score;
+           best.feasible = true;
+diff --git a/realtime/tests/test_people.py b/realtime/tests/test_people.py
+index ba86fb8..dfd4e32 100644
+--- a/realtime/tests/test_people.py
++++ b/realtime/tests/test_people.py
+@@ -94,6 +94,12 @@ def test_blind_edges_lie_beside_the_shadow_of_a_wall():
+     assert np.linalg.norm(e - [1.8, 0.45], axis=1).min() < 0.5
+ 
+ 
++def test_the_shadow_of_somebody_who_walks_by_is_no_blind_corner():
++    """The robot walks slowly past places that hide people. Behind somebody it sees anyway this would only keep it from getting away."""
++    edges = [len(local.blind_edges) for t, local, *_ in watch(hall(Walker([(2.0, -3.5), (2.0, 3.5)], speed=1.0, start=1.0)), 6.0) if t > 2.5]
++    assert np.mean(np.array(edges) > 0) < 0.05
++
++
+ # ---- planning ---------------------------------------------------------------------------------------
+ def test_speed_beside_a_hidden_place_leaves_time_to_stop():
+     n = LocalNavigator(NavigatorConfig())

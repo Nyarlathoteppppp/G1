@@ -1,0 +1,9 @@
+realtime.vision.lingbot_local:route_model on 127.0.0.1:7822
+answers 41 age p50/p95/max [0.71  1.353 1.634] longest pause without a drop 0.7
+drop at 14.0 for 0.5 s: last answer 0.23 s before it, first one 0.15 s after its end; commands that move the robot meanwhile 1.00 of 18
+drop at 20.0 for 3.0 s: last answer 0.10 s before it, first one 0.56 s after its end; commands that move the robot meanwhile 0.52 of 143
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/952302915169/scratchpad/pm/drop.py", line 44, in <module>
+    print(f"drop at {b} for {s} s: last answer {b - before[-1, 0]:.2f} s before it, first one {after[0, 0] - b - s:.2f} s after its end; "
+                                                                                               ~~~~~^^^^^^
+IndexError: index 0 is out of bounds for axis 0 with size 0

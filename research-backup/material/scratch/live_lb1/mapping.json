@@ -1,0 +1,124 @@
+{
+ "status": {
+  "cameras": {
+   "0": {
+    "name": "forward",
+    "state": "converged",
+    "deviation": {
+     "deg": 0.09,
+     "cm": 1.3,
+     "ms": -0.3
+    },
+    "sigma": {
+     "deg": 0.1,
+     "cm": 0.8,
+     "ms": 2.0
+    },
+    "finding": null,
+    "for_s": null,
+    "warning": false,
+    "reasons": [],
+    "age_s": 1.2,
+    "changes_s_ago": [],
+    "keyframes": 56,
+    "replaced": 2,
+    "cpu_s": 3.2,
+    "adopted": [],
+    "problem": null
+   }
+  },
+  "path_model": {
+   "state": "ready",
+   "submitted": 170,
+   "results": 3,
+   "expired": 3,
+   "restarts": 0,
+   "timeouts": 0,
+   "errors": 0,
+   "last_error": "ConnectionRefusedError: [Errno 111] Connection refused",
+   "infer_ms_p50_p95": [
+    2282.2,
+    2420.0
+   ],
+   "address": "127.0.0.1:7831",
+   "link_ms_p50_p95": [
+    4.4,
+    6.2
+   ],
+   "kb_p50": 14.8
+  },
+  "scans": 343,
+  "keyframes": 9,
+  "voxels": 155471,
+  "colored": 49699,
+  "map_mb": 18.6,
+  "localised": true,
+  "position": [
+   9.379,
+   0.333,
+   -0.614
+  ],
+  "mode": "goto",
+  "safety": "hold",
+  "waiting_maps": 0,
+  "autosave": null,
+  "route": 60,
+  "lost_scans": 0,
+  "backlog": 0
+ },
+ "stages_ms": {
+  "live_view": {
+   "n": 388,
+   "p50": 2.224,
+   "p95": 15.877,
+   "p99": 26.304,
+   "max": 33.225
+  },
+  "camera_monitor": {
+   "n": 58,
+   "p50": 141.767,
+   "p95": 276.229,
+   "p99": 318.06,
+   "max": 345.901
+  },
+  "map_insert": {
+   "n": 343,
+   "p50": 8.184,
+   "p95": 20.459,
+   "p99": 34.361,
+   "max": 63.129
+  },
+  "scan_to_map": {
+   "n": 343,
+   "p50": 75.167,
+   "p95": 122.78,
+   "p99": 153.397,
+   "max": 200.25
+  },
+  "color_fusion": {
+   "n": 70,
+   "p50": 4.163,
+   "p95": 22.573,
+   "p99": 37.108,
+   "max": 40.526
+  },
+  "global_plan": {
+   "n": 169,
+   "p50": 0.047,
+   "p95": 65.734,
+   "p99": 87.742,
+   "max": 100.78
+  },
+  "loop_detect": {
+   "n": 9,
+   "p50": 0.014,
+   "p95": 0.398,
+   "p99": 0.598,
+   "max": 0.648
+  }
+ },
+ "events": {
+  "image_dropped": 7,
+  "image_without_pose": 1
+ }
+}

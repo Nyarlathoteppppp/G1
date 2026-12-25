@@ -1,0 +1,3 @@
+export OMP_NUM_THREADS=1 LINGBOT_NAVI_WEIGHTS=/home/user/work/lingbot_local/weights LINGBOT_NAVI_SOURCE=/home/user/robbyant/lingbot-navi
+cd /home/user/G1; D=/home/user/work/lingbot_review
+nice -n 10 /home/user/venvs/lingbot_local/bin/python -I -m realtime.benchmarks.lingbot_local openloop /home/user/data/grandtour/2024-11-11-16-14-23 --scene /home/user/work/lingbot_local/scene.npz --cache $D/feat --backend openvino:bf16 --onnx /home/user/work/lingbot_local/onnx --threads 2 --windows 60 --count 26 --evaluate 1 --camera-height 0.72 --offsets 0 0.5 -0.5 1 -1 --save $D/openloop_aa.npz > $D/openloop_aa.log 2>&1; echo done >> $D/openloop_aa.log

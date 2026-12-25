@@ -1,0 +1,16 @@
+ideal: candidates 101676, kept 80730 (79.4%); rejected because no other view 96%, colour mismatch 4%
+   best-gap (repository)       median |err|   2.9, >36:  7.9%, speckle between same-colour neighbours 3.0
+   weighted running mean       median |err|   1.6, >36:  7.8%, speckle between same-colour neighbours 1.3
+   weighted mean + online gain median |err|   1.6, >36:  7.8%, speckle between same-colour neighbours 1.3
+exposure +-1 EV independent: candidates 101676, kept 72454 (71.3%); rejected because no other view 69%, colour mismatch 31%
+   best-gap (repository)       median |err|  28.9, >36: 36.6%, speckle between same-colour neighbours 27.0
+   weighted running mean       median |err|  12.8, >36:  9.4%, speckle between same-colour neighbours 3.4
+   weighted mean + online gain median |err|   2.4, >36:  7.7%, speckle between same-colour neighbours 1.3
+exposure slow drift -1..+1: candidates 101676, kept 80419 (79.1%); rejected because no other view 95%, colour mismatch 5%
+   best-gap (repository)       median |err|  52.5, >36: 64.5%, speckle between same-colour neighbours 11.0
+   weighted running mean       median |err|  55.4, >36: 65.9%, speckle between same-colour neighbours 2.2
+   weighted mean + online gain median |err|   1.3, >36:  5.5%, speckle between same-colour neighbours 1.0
+5 cm map offset: candidates 91026, kept 70198 (77.1%); rejected because no other view 96%, colour mismatch 4%
+   best-gap (repository)       median |err|   2.9, >36: 16.4%, speckle between same-colour neighbours 3.0
+   weighted running mean       median |err|   1.7, >36: 16.5%, speckle between same-colour neighbours 1.3
+   weighted mean + online gain median |err|   1.7, >36: 16.5%, speckle between same-colour neighbours 1.3

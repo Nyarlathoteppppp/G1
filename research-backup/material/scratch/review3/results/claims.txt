@@ -1,0 +1,1274 @@
+
+===== NOTE
+I'll start by setting up my copy and reading the commits, the diff and the draft.
+
+===== List raw data and design files
+/tmp/claude-0/s/952302915169/scratchpad/ped:
+total 23436
+drwxr-xr-x 14 root root    4096 Dec 24 18:23 .
+drwx------ 90 root root   36864 Dec 24 18:24 ..
+drwxr-xr-x  2 root root    4096 Dec 24 18:06 __pycache__
+-rwxr-xr-x  1 root root 1598104 Dec 24 13:06 _core_c0.so
+-rw-r--r--  1 root root     496 Dec 24 18:23 abq.sh
+-rw-r--r--  1 root root     926 Dec 24 17:21 aside.py
+-rw-r--r--  1 root root   27276 Dec 24 11:02 b0_crossing.jsonl
+-rw-r--r--  1 root root     202 Dec 24 11:02 b0_crossing.txt
+-rw-r--r--  1 root root       0 Dec 24 11:02 b0_crowd.jsonl
+-rwxr-xr-x  1 root root     206 Dec 24 11:02 bg.sh
+-rwxr-xr-x  1 root root     352 Dec 24 12:40 both.sh
+-rw-r--r--  1 root root    1364 Dec 24 10:50 brief.py
+-rw-r--r--  1 root root  917515 Dec 24 10:47 c_1009.pkl
+-rw-r--r--  1 root root     179 Dec 24 10:47 c_1009.txt
+-rw-r--r--  1 root root 1135396 Dec 24 10:47 c_1014.pkl
+-rw-r--r--  1 root root     178 Dec 24 10:47 c_1014.txt
+-rw-r--r--  1 root root  113337 Dec 24 10:47 c_1029.pkl
+-rw-r--r--  1 root root     175 Dec 24 10:47 c_1029.txt
+-rw-r--r--  1 root root 4293550 Dec 24 10:47 c_1031.pkl
+-rw-r--r--  1 root root     264 Dec 24 10:47 c_1031.txt
+-rw-r--r--  1 root root 1449329 Dec 24 10:47 c_1033.pkl
+-rw-r--r--  1 root root     183 Dec 24 10:47 c_1033.txt
+-rw-r--r--  1 root root 1513662 Dec 24 10:47 c_1036.pkl
+-rw-r--r--  1 root root     182 Dec 24 10:47 c_1036.txt
+-rw-r--r--  1 root root 1616856 Dec 24 10:47 c_1038.pkl
+-rw-r--r--  1 root root     183 Dec 24 10:47 c_1038.txt
+-rw-r--r--  1 root root     542 Dec 24 12:06 cell.py
+-rw-r--r--  1 root root    1490 Dec 24 12:07 cellwhy.py
+-rw-r--r--  1 root root    1388 Dec 24 18:08 comeback.py
+-rw-r--r--  1 root root    1592 Dec 24 12:14 cost.py
+-rw-r--r--  1 root root    1820 Dec 24 17:22 counted.py
+-rw-r--r--  1 root root    1828 Dec 24 17:31 counted2.py
+-rw-r--r--  1 root root 2021540 Dec 24 12:46 d_new.npz
+-rw-r--r--  1 root root 2021540 Dec 24 12:50 d_new2.npz
+-rw-r--r--  1 root root 2021540 Dec 24 12:59 d_new3.npz
+-rw-r--r--  1 root root 2021540 Dec 24 12:46 d_old.npz
+-rw-r--r--  1 root root    1869 Dec 24 12:46 dump.py
+-rw-r--r--  1 root root    5692 Dec 24 10:53 e_base_1000.jsonl
+-rw-r--r--  1 root root     708 Dec 24 11:55 edges.py
+-rw-r--r--  1 root root    1882 Dec 24 17:49 emerges.py
+-rw-r--r--  1 root root    1185 Dec 24 17:05 firstpass.py
+-rw-r--r--  1 root root    1077 Dec 24 12:54 flips.py
+-rw-r--r--  1 root root     288 Dec 24 12:58 follow.py
+-rw-r--r--  1 root root    1823 Dec 24 17:40 fringe.py
+-rw-r--r--  1 root root    1200 Dec 24 17:49 fringe2.py
+drwxr-xr-x  2 root root    4096 Dec 24 18:23 full
+-rw-r--r--  1 root root    1529 Dec 24 17:07 full.py
+-rw-r--r--  1 root root  526456 Dec 24 11:05 full_1033.pkl
+-rw-r--r--  1 root root     186 Dec 24 11:05 full_1033.txt
+-rw-r--r--  1 root root     396 Dec 24 16:55 g1.txt
+-rw-r--r--  1 root root    3969 Dec 24 17:31 g2_new.txt
+-rw-r--r--  1 root root    3969 Dec 24 17:31 g2_old.txt
+-rw-r--r--  1 root root     992 Dec 24 12:33 gate.py
+-rw-r--r--  1 root root     643 Dec 24 17:21 geometry.py
+-rw-r--r--  1 root root    1299 Dec 24 13:09 ghost_left.py
+-rw-r--r--  1 root root     671 Dec 24 13:04 ghost_where.py
+-rw-r--r--  1 root root    1581 Dec 24 13:03 ghosts.py
+-rw-r--r--  1 root root    3604 Dec 24 17:18 grazing.py
+-rw-r--r--  1 root root    2155 Dec 24 17:28 grazing2.py
+drwxr-xr-x  2 root root    4096 Dec 24 12:13 grid
+-rw-r--r--  1 root root    5157 Dec 24 12:03 grid.py
+-rw-r--r--  1 root root    1080 Dec 24 12:01 gridshow.py
+-rw-r--r--  1 root root     659 Dec 24 12:31 headon.py
+-rw-r--r--  1 root root     405 Dec 24 12:32 headon2.py
+-rwxr-xr-x  1 root root     366 Dec 24 11:57 loop.sh
+-rw-r--r--  1 root root     739 Dec 24 17:12 mind.py
+-rw-r--r--  1 root root    1373 Dec 24 18:12 mind2.py
+-rw-r--r--  1 root root     338 Dec 24 10:52 one.py
+-rw-r--r--  1 root root     874 Dec 24 16:53 outs.py
+-rw-r--r--  1 root root    1378 Dec 24 12:18 pair.py
+-rwxr-xr-x  1 root root     264 Dec 24 10:54 pause_after_find.sh
+-rw-r--r--  1 root root      29 Dec 24 11:04 paused.txt
+-rw-r--r--  1 root root     892 Dec 24 10:54 plane.py
+-rw-r--r--  1 root root   37952 Dec 24 12:46 planner_clean.cpp
+-rw-r--r--  1 root root   35468 Dec 24 12:42 planner_gate1.cpp
+-rw-r--r--  1 root root     250 Dec 24 12:20 prof.py
+-rw-r--r--  1 root root     397 Dec 24 12:52 prof2.py
+-rwxr-xr-x  1 root root     367 Dec 24 12:17 queue.sh
+-rwxr-xr-x  1 root root     357 Dec 24 12:31 queue2.sh
+-rw-r--r--  1 root root     206 Dec 24 12:20 quick.py
+-rw-r--r--  1 root root     560 Dec 24 10:54 r2rows.py
+-rw-r--r--  1 root root    1021 Dec 24 12:50 rate.py
+-rw-r--r--  1 root root   73980 Dec 24 10:45 response.json
+-rw-r--r--  1 root root    2833 Dec 24 10:44 response.py
+-rw-r--r--  1 root root     584 Dec 24 12:46 same.py
+-rw-r--r--  1 root root     706 Dec 24 18:13 scan8.py
+-rw-r--r--  1 root root    1518 Dec 24 10:47 show.py
+-rw-r--r--  1 root root    1608 Dec 24 12:43 split.py
+-rw-r--r--  1 root root    1289 Dec 24 17:09 st.py
+-rw-r--r--  1 root root    1589 Dec 24 17:36 stands.py
+-rw-r--r--  1 root root    2147 Dec 24 17:37 stands_old.txt
+-rw-r--r--  1 root root     654 Dec 24 12:51 starts.py
+-rw-r--r--  1 root root    1371 Dec 24 17:41 starts_again.py
+-rw-r--r--  1 root root     329 Dec 24 12:31 stopq.sh
+-rw-r--r--  1 root root     581 Dec 24 17:35 stops.py
+-rw-r--r--  1 root root     258 Dec 24 12:10 stopv.sh
+-rwxr-xr-x  1 root root     325 Dec 24 12:50 study1.sh
+-rw-r--r--  1 root root     336 Dec 24 17:07 study2.sh
+-rw-r--r--  1 root root     356 Dec 24 17:15 study3.sh
+-rw-r--r--  1 root root     364 Dec 24 18:10 study4.sh
+-rw-r--r--  1 root root     506 Dec 24 10:56 sum.py
+-rw-r--r--  1 root root     100 Dec 24 16:55 t1.txt
+-rw-r--r--  1 root root     100 Dec 24 13:00 t2.txt
+-rw-r--r--  1 root root 1907852 Dec 24 17:15 t2_1000.pkl
+-rw-r--r--  1 root root     183 Dec 24 17:15 t2_1000.txt
+-rw-r--r--  1 root root     110 Dec 24 13:00 t3.txt
+-rw-r--r--  1 root root   34256 Dec 24 10:43 t_1009.txt
+-rw-r--r--  1 root root   29767 Dec 24 10:43 t_1014.txt
+-rw-r--r--  1 root root   34426 Dec 24 10:43 t_1033.txt
+-rwxr-xr-x  1 root root     354 Dec 24 12:41 table.sh
+-rw-r--r--  1 root root   17326 Dec 24 17:00 test_people_turn.py
+-rwxr-xr-x  1 root root    1074 Dec 24 12:46 timing.sh
+-rw-r--r--  1 root root    1278 Dec 24 12:31 todo.py
+-rw-r--r--  1 root root    1238 Dec 24 12:39 tp.txt
+-rw-r--r--  1 root root    2329 Dec 24 17:15 trace.py
+-rw-r--r--  1 root root    1071 Dec 24 17:17 trackerr.py
+-rw-r--r--  1 root root     100 Dec 24 12:39 ts.txt
+-rw-r--r--  1 root root    1974 Dec 24 17:02 turngrid.py
+-rw-r--r--  1 root root     820 Dec 24 18:06 turnlist.py
+drwxr-xr-x  2 root root    4096 Dec 24 11:02 v
+drwxr-xr-x  3 root root    4096 Dec 24 12:18 v2
+drwxr-xr-x  2 root root    4096 Dec 24 12:36 v3
+drwxr-xr-x  2 root root    4096 Dec 24 12:21 v3_bench_bug
+drwxr-xr-x  2 root root    4096 Dec 24 12:41 v4
+drwxr-xr-x  2 root root    4096 Dec 24 12:51 v5
+drwxr-xr-x  2 root root    4096 Dec 24 17:11 v6
+drwxr-xr-x  2 root root    4096 Dec 24 17:30 v7
+drwxr-xr-x  2 root root    4096 Dec 24 18:14 v8
+-rw-r--r--  1 root root    1418 Dec 24 11:02 variants.py
+-rw-r--r--  1 root root     708 Dec 24 11:05 walkthrough.py
+-rw-r--r--  1 root root    2864 Dec 24 17:08 waver.py
+-rw-r--r--  1 root root    1443 Dec 24 11:01 why.py
+-rw-r--r--  1 root root    1962 Dec 24 12:19 why_slow.py
+
+/tmp/claude-0/s/952302915169/scratchpad/ped/__pycache__:
+total 44
+drwxr-xr-x  2 root root  4096 Dec 24 18:06 .
+drwxr-xr-x 14 root root  4096 Dec 24 18:23 ..
+-rw-r--r--  1 root root  5845 Dec 24 17:31 grazing2.cpython-312.pyc
+-rw-r--r--  1 root root 12931 Dec 24 12:06 grid.cpython-312.pyc
+-rw-r--r--  1 root root  4654 Dec 24 18:06 turngrid.cpython-312.pyc
+-rw-r--r--  1 root root  3481 Dec 24 12:19 variants.cpython-312.pyc
+
+/tmp/claude-0/s/952302915169/scratchpad/ped/full:
+total 92
+drwxr-xr-x  2 root root  4096 Dec 24 18:23 .
+drwxr-xr-x 14 root root  4096 Dec 24 18:23 ..
+-rw-r--r--  1 root root     0 Dec 24 18:23 abq.log
+total 60
+drwxr-xr-x  6 root root  4096 Dec 24 11:59 .
+drwx------ 90 root root 36864 Dec 24 18:24 ..
+drwxr-xr-x  8 root root  4096 Dec 24 13:11 attack
+drwxr-xr-x  8 root root  4096 Dec 24 13:11 audit
+drwxr-xr-x  9 root root  4096 Dec 24 13:08 diagnosis
+drwxr-xr-x  3 root root  4096 Dec 24 12:16 literature
+
+===== List raw data directories and running processes
+/tmp/claude-0/s/952302915169/scratchpad/ped/full:
+total 92
+drwxr-xr-x  2 root root  4096 Dec 24 18:23 .
+drwxr-xr-x 14 root root  4096 Dec 24 18:23 ..
+-rw-r--r--  1 root root     0 Dec 24 18:23 abq.log
+-rw-r--r--  1 root root 12806 Dec 24 12:04 blind_crossing_1000.txt
+-rw-r--r--  1 root root 14135 Dec 24 13:15 c0_crossing_1000.txt
+-rw-r--r--  1 root root 14048 Dec 24 17:10 ghost1_crossing_1000.txt
+-rw-r--r--  1 root root  1723 Dec 24 18:24 p00_crossing_1000.txt
+-rw-r--r--  1 root root 14142 Dec 24 17:24 turn2_crossing_1000.txt
+-rw-r--r--  1 root root 14060 Dec 24 18:23 turn8_crossing_1000.txt
+
+/tmp/claude-0/s/952302915169/scratchpad/ped/v6:
+total 60
+drwxr-xr-x  2 root root 4096 Dec 24 17:11 .
+drwxr-xr-x 14 root root 4096 Dec 24 18:23 ..
+-rw-r--r--  1 root root 2027 Dec 24 17:15 base_conflict.jsonl
+-rw-r--r--  1 root root 2948 Dec 24 17:10 base_returns.jsonl
+-rw-r--r--  1 root root 1827 Dec 24 17:14 change3_conflict.jsonl
+-rw-r--r--  1 root root 2865 Dec 24 17:10 change3_returns.jsonl
+-rw-r--r--  1 root root  221 Dec 24 17:15 log.txt
+-rw-r--r--  1 root root 2116 Dec 24 17:15 turn05_conflict.jsonl
+-rw-r--r--  1 root root 2329 Dec 24 17:10 turn05_returns.jsonl
+-rw-r--r--  1 root root 1980 Dec 24 17:15 turn05change15_conflict.jsonl
+-rw-r--r--  1 root root 2273 Dec 24 17:11 turn05change15_returns.jsonl
+-rw-r--r--  1 root root 1897 Dec 24 17:14 turn05change3_conflict.jsonl
+-rw-r--r--  1 root root 2281 Dec 24 17:11 turn05change3_returns.jsonl
+-rw-r--r--  1 root root 1947 Dec 24 17:14 turn15_conflict.jsonl
+-rw-r--r--  1 root root 2290 Dec 24 17:10 turn15_returns.jsonl
+
+/tmp/claude-0/s/952302915169/scratchpad/ped/v7:
+total 120
+drwxr-xr-x  2 root root 4096 Dec 24 17:30 .
+drwxr-xr-x 14 root root 4096 Dec 24 18:23 ..
+-rw-r--r--  1 root root    0 Dec 24 17:15 log.txt
+-rw-r--r--  1 root root 4813 Dec 24 17:26 none_conflict.jsonl
+-rw-r--r--  1 root root 5321 Dec 24 17:23 none_crossing.jsonl
+-rw-r--r--  1 root root 1568 Dec 24 17:30 none_crowd.jsonl
+-rw-r--r--  1 root root 2655 Dec 24 17:28 none_passage.jsonl
+-rw-r--r--  1 root root 3473 Dec 24 17:29 none_returns.jsonl
+-rw-r--r--  1 root root 5067 Dec 24 17:26 t05c3_conflict.jsonl
+-rw-r--r--  1 root root 5329 Dec 24 17:23 t05c3_crossing.jsonl
+-rw-r--r--  1 root root 1572 Dec 24 17:31 t05c3_crowd.jsonl
+-rw-r--r--  1 root root 2658 Dec 24 17:28 t05c3_passage.jsonl
+-rw-r--r--  1 root root 2377 Dec 24 17:29 t05c3_returns.jsonl
+-rw-r--r--  1 root root 5022 Dec 24 17:26 t05c6_conflict.jsonl
+-rw-r--r--  1 root root 5324 Dec 24 17:23 t05c6_crossing.jsonl
+-rw-r--r--  1 root root 1570 Dec 24 17:31 t05c6_crowd.jsonl
+-rw-r--r--  1 root root 2652 Dec 24 17:28 t05c6_passage.jsonl
+-rw-r--r--  1 root root 2252 Dec 24 17:29 t05c6_returns.jsonl
+-rw-r--r--  1 root root 5087 Dec 24 17:26 t10c6_conflict.jsonl
+-rw-r--r--  1 root root 5328 Dec 24 17:23 t10c6_crossing.jsonl
+-rw-r--r--  1 root root 1570 Dec 24 17:31 t10c6_crowd.jsonl
+-rw-r--r--  1 root root 2654 Dec 24 17:28 t10c6_passage.jsonl
+-rw-r--r--  1 root root 2261 Dec 24 17:29 t10c6_returns.jsonl
+
+/tmp/claude-0/s/952302915169/scratchpad/ped/v8:
+total 60
+drwxr-xr-x  2 root root 4096 Dec 24 18:14 .
+drwxr-xr-x 14 root root 4096 Dec 24 18:23 ..
+-rw-r--r--  1 root root  221 Dec 24 18:18 log.txt
+-rw-r--r--  1 root root 2075 Dec 24 18:12 p00c3_conflict.jsonl
+-rw-r--r--  1 root root 3196 Dec 24 18:18 p00c3_crossing.jsonl
+-rw-r--r--  1 root root 2738 Dec 24 18:13 p00c3_returns.jsonl
+-rw-r--r--  1 root root 2136 Dec 24 18:12 p05c3_conflict.jsonl
+-rw-r--r--  1 root root 3198 Dec 24 18:18 p05c3_crossing.jsonl
+-rw-r--r--  1 root root 2364 Dec 24 18:13 p05c3_returns.jsonl
+-rw-r--r--  1 root root 2170 Dec 24 18:12 p05c6_conflict.jsonl
+-rw-r--r--  1 root root 3196 Dec 24 18:18 p05c6_crossing.jsonl
+-rw-r--r--  1 root root 2701 Dec 24 18:14 p05c6_returns.jsonl
+-rw-r--r--  1 root root 2157 Dec 24 18:12 p10c3_conflict.jsonl
+-rw-r--r--  1 root root 3197 Dec 24 18:18 p10c3_crossing.jsonl
+-rw-r--r--  1 root root 2513 Dec 24 18:14 p10c3_returns.jsonl
+Thu Dec 24 18:24:50 UTC 2026
+USER       PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+root     25533 98.6  4.8 1249504 803624 ?      R    18:23   0:52 /home/user/venvs/rt/bin/python -P -c from multiprocessing.spawn import spawn_main; spawn_main(tracker_fd=6, pipe_handle=16) --multiprocessing-fork
+root     25531 98.4  6.0 1495848 988640 ?      R    18:23   0:51 /home/user/venvs/rt/bin/python -P -c from multiprocessing.spawn import spawn_main; spawn_main(tracker_fd=6, pipe_handle=12) --multiprocessing-fork
+root     25534 98.4  4.7 1237756 776712 ?      R    18:23   0:51 /home/user/venvs/rt/bin/python -P -c from multiprocessing.spawn import spawn_main; spawn_main(tracker_fd=6, pipe_handle=18) --multiprocessing-fork
+root     25532 97.1  4.8 1293160 796820 ?      R    18:23   0:51 /home/user/venvs/rt/bin/python -P -c from multiprocessing.spawn import spawn_main; spawn_main(tracker_fd=6, pipe_handle=14) --multiprocessing-fork
+root     25529  7.0  0.3 426332 62352 ?        Sl   18:23   0:03 /home/user/venvs/rt/bin/python -m realtime.benchmarks.closed_loop_batch crossing --runs 40 --first 1000 --jobs 4 --max-time 120
+root     18447  0.7  1.4 39647300 245164 ?     Sl   16:52   0:40 /opt/claude-code/bin/claude --preload /home/claude/.claude/remote/spare.sock
+root         1  0.2  0.0  67908 11100 ?        SLl  16:52   0:11 /process_api --firecracker-init --addr 0.0.0.0:2024 --max-ws-buffer-size 32768 --block-local-connections --log-vsock-port 5002 --control-vsock-port 5001 --listen-vsock-port 2024 --tcp-readiness-only
+root     25530  0.0  0.0  17216 12764 ?        S    18:23   0:00 /home/user/venvs/rt/bin/python -P -c from multiprocessing.resource_tracker import main;main(5)
+root        15  0.0  0.0      0     0 ?        I    16:52   0:01 [rcu_preempt]
+root     25415  0.0  0.0   4476  3380 ?        Ss   18:23   0:00 bash /tmp/claude-0/s/952302915169/scratchpad/ped/abq.sh crossing 1000 40 p00=p_turn:0 p02=p_turn:0.02
+root     18439  0.0  0.2 1742148 45544 ?       Sl   16:52   0:01 /usr/local/bin/environment-manager task-run --stdin --session cse_015KNrywxMy9Gs3c8vASxzhA --session-mode resume --upgrade-claude-code=False
+root        12  0.0  0.0      0     0 ?        I    16:52   0:00 [kworker/u16:0-events_unbound]
+64321      361  0.0  0.0   5508  4524 ?        SL   16:52   0:00 sbx-telemetry-collector
+root        46  0.0  0.0      0     0 ?        I    16:52   0:00 [kworker/u16:1-writeback]
+
+===== Make own copy of the frozen snapshot and view run helpers
+/tmp/claude-0/s/952302915169/scratchpad/review3/claims/wt:
+total 80
+drwxr-xr-x  4 root root  4096 Dec 24 18:24 .
+drwxr-xr-x  3 root root  4096 Dec 24 18:24 ..
+-rw-r--r--  1 root root    41 Dec 24 18:24 COMMIT
+-rw-r--r--  1 root root 57982 Dec 24 18:24 DIFF
+drwxr-xr-x  3 root root  4096 Dec 24 18:24 fusion
+drwxr-xr-x 21 root root  4096 Dec 24 18:24 realtime
+
+/tmp/claude-0/s/952302915169/scratchpad/review3/claims/wt/realtime:
+total 1680
+drwxr-xr-x 21 root root    4096 Dec 24 18:24 .
+drwxr-xr-x  4 root root    4096 Dec 24 18:24 ..
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 .pytest_cache
+-rw-r--r--  1 root root    7784 Dec 24 18:24 README.md
+-rw-r--r--  1 root root       0 Dec 24 18:24 __init__.py
+drwxr-xr-x  2 root root    4096 Dec 24 18:24 __pycache__
+-rwxr-xr-x  1 root root 1610392 Dec 24 18:24 _core.cpython-312-x86_64-linux-gnu.so
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 benchmarks
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 calibration
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 config
+drwxr-xr-x  4 root root    4096 Dec 24 18:24 cpp
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 g1_adapter
+-rw-r--r--  1 root root    2043 Dec 24 18:24 geometry.py
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 localization
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 mapping
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 navigation
+-rw-r--r--  1 root root     456 Dec 24 18:24 requirements.txt
+-rwxr-xr-x  1 root root    3240 Dec 24 18:24 run.sh
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 runtime
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 safety
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 semantic_memory
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 sensors
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 simulation
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 synchronization
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 tests
+lrwxrwxrwx  1 root root      34 Dec 24 18:24 third_party -> /home/user/G1/realtime/third_party
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 vision
+drwxr-xr-x  3 root root    4096 Dec 24 18:24 visualization
+#!/bin/bash
+# wt_run.sh WORKTREE module|file.py [args]: runs a module (or a script) against one working copy
+W=$1; M=$2; shift 2; export OMP_NUM_THREADS=1 PYTHONPATH=$W PYTHONSAFEPATH=1; cd /home/user/work
+case $M in *.py) exec /home/user/venvs/rt/bin/python $M "$@" ;; *) exec /home/user/venvs/rt/bin/python -m $M "$@" ;; esac
+#!/bin/bash
+# wt_test.sh WORKTREE [pytest args]: tests of one working copy
+W=$1; shift; cd $W; export OMP_NUM_THREADS=1 PYTHONPATH=$W PYTHONSAFEPATH=1 G1_DDS_PYTHON=/home/user/venvs/g1_adapter/bin/python LINGBOT_NAVI_SOURCE=/home/user/robbyant/lingbot-navi G1_DESCRIPTION=/home/user/ref/unitreerobotics/unitree_ros/robots/g1_description
+exec /home/user/venvs/rt/bin/python -m pytest -q -p no:cacheprovider "$@"
+
+===== Compare my copy with the reviewed commit
+9f2a43d9afd10079e0c47be31b12491a6d3c234e
+ M realtime/benchmarks/encounters.py
+ecd0d80fc9bd9437da56e2a4dcd44b8c938ed6c2
+Thu Dec 24 18:24:56 UTC 2026
+
+===== View the full-simulation raw data
+{"scene": "crossing", "seed": 1003, "start": [11.15, 3.65, -0.32], "success": true, "mode": "arrived", "time_s": 16.6, "path_m": 4.39, "goal_distance_m": 0.243, "collisions": [], "fallen": false, "min_clearance_m": 0.573, "min_pedestrian_gap_m": 2.561, "odometry_max_cm": 0.43, "contacts_before_release": 0, "walked_into": 0, "standing_s": 1.2}
+{"scene": "crossing", "seed": 1000, "start": [3.65, 0.85, -1.125], "success": true, "mode": "arrived", "time_s": 24.3, "path_m": 7.4, "goal_distance_m": 0.265, "collisions": [], "fallen": false, "min_clearance_m": 1.795, "min_pedestrian_gap_m": 0.545, "odometry_max_cm": 0.36, "contacts_before_release": 0, "walked_into": 0, "standing_s": 1.3}
+{"scene": "crossing", "seed": 1002, "start": [4.75, 3.55, -2.061], "success": true, "mode": "arrived", "time_s": 26.3, "path_m": 7.17, "goal_distance_m": 0.254, "collisions": [], "fallen": false, "min_clearance_m": 1.126, "min_pedestrian_gap_m": 1.253, "odometry_max_cm": 0.66, "contacts_before_release": 0, "walked_into": 0, "standing_s": 1.2}
+{"scene": "crossing", "seed": 1005, "start": [6.35, -0.75, 2.453], "success": true, "mode": "arrived", "time_s": 27.4, "path_m": 7.95, "goal_distance_m": 0.258, "collisions": [], "fallen": false, "min_clearance_m": 1.192, "min_pedestrian_gap_m": 0.787, "odometry_max_cm": 0.4, "contacts_before_release": 0, "walked_into": 0, "standing_s": 1.6}
+{"scene": "crossing", "seed": 1001, "start": [-1.05, -3.75, -2.171], "success": true, "mode": "arrived", "time_s": 47.0, "
+----
+{"scene": "crossing", "seed": 1036, "start": [1.15, -3.25, 1.832], "success": true, "mode": "arrived", "time_s": 54.5, "path_m": 15.87, "goal_distance_m": 0.268, "collisions": [], "fallen": false, "min_clearance_m": 0.832, "min_pedestrian_gap_m": 0.596, "odometry_max_cm": 0.58, "contacts_before_release": 0, "walked_into": 0, "standing_s": 3.8}
+{"scene": "crossing", "runs": 40, "success": 40, "contact_runs": 0, "robot_walked_into": 0, "contacts_before_release": 0, "fallen": 0, "time_s_p50_max": [31.1, 56.7], "min_clearance_m_min_p5_p50": [0.548, 0.552, 1.019], "standing_s_max": 6.4}
+---
+blind_crossing_1000.txt 41
+{"scene": "crossing", "runs": 40, "success": 31, "collision_runs": 9, "fallen": 3, "time_s_p50_max": [25.1, 52.2], "min_clearance_m_min_p5_p50": [0.535, 0.556, 1.079], "standing_s_max": 10.2}
+c0_crossing_1000.txt 41
+{"scene": "crossing", "runs": 40, "success": 39, "contact_runs": 1, "robot_walked_into": 0, "contacts_before_release": 0, "fallen": 1, "time_s_p50_max": [26.4, 81.9], "min_clearance_m_min_p5_p50": [0.523, 0.545, 1.121], "standing_s_max": 20.5}
+ghost1_crossing_1000.txt 41
+{"scene": "crossing", "runs": 40, "success": 40, "contact_runs": 0, "robot_walked_into": 0, "contacts_before_release": 0, "fallen": 0, "time_s_p50_max": [28.2, 60.4], "min_clearance_m_min_p5_p50": [0.543, 0.557, 1.154], "standing_s_max": 9.9}
+p00_crossing_1000.txt 9
+{"scene": "crossing", "seed": 1008, "start": [0.85, -0.05, -1.647], "success": true, "mode": "arrived", "time_s": 31.3, "path_m": 10.7, "goal_distance_m": 0.261, "collisions": [], "fallen": false, "min_clearance_m": 2.047, "min_pedestrian_gap_m": 0.953, "odometry_max_cm": 0.43, "contacts_before_release": 0, "walked_into": 0, "standing_s": 1.8}
+turn2_crossing_1000.txt 41
+{"scene": "crossing", "runs": 40, "success": 39, "contact_runs": 1, "robot_walked_into": 0, "contacts_before_release": 0, "fallen": 0, "time_s_p50_max": [32.1, 59.4], "min_clearance_m_min_p5_p50": [0.544, 0.558, 1.132], "standing_s_max": 9.2}
+turn8_crossing_1000.txt 41
+{"scene": "crossing", "runs": 40, "success": 40, "contact_runs": 0, "robot_walked_into": 0, "contacts_before_release": 0, "fallen": 0, "time_s_p50_max": [31.1, 56.7], "min_clearance_m_min_p5_p50": [0.548, 0.552, 1.019], "standing_s_max": 6.4}
+
+===== Recompute full-simulation contact and time figures from raw data
+== blind 40
+   1009 start [3.55, -0.55, 0.641] mode arrived fallen False time 31.4 before release None [('walker_0', 8.14, -0.06)]
+   1010 start [0.85, 2.35, -3.084] mode arrived fallen False time 37.4 before release None [('walker_2', 28.22, 0.01)]
+   1014 start [1.05, -0.65, -2.567] mode goto fallen True time 23.6 before release None [('walker_0', 23.06, 0.01)]
+   1026 start [0.25, -3.75, -1.064] mode arrived fallen False time 50.6 before release None [('walker_2', 34.7, -0.06)]
+   1027 start [5.85, 1.35, -1.292] mode arrived fallen False time 24.8 before release None [('walker_2', 13.49, -0.01)]
+   1029 start [3.95, -2.65, -2.453] mode goto fallen True time 6.3 before release None [('walker_0', 5.64, 0.01)]
+   1031 start [4.25, -2.55, -1.15] mode arrived fallen False time 25.8 before release None [('walker_0', 5.65, -0.0)]
+   1033 start [0.95, -4.15, 2.612] mode goto fallen True time 35.6 before release None [('walker_2', 34.87, 0.03)]
+   1036 start [1.15, -3.25, 1.832] mode arrived fallen False time 50.8 before release None [('walker_0', 24.07, -0.04)]
+== c0 40
+   1031 start [0.75, -3.55, -0.91] mode goto fallen True time 35.5 before release 0 [('walker_2', 34.42, -0.45)]
+== ghost1 40
+== turn2 40
+   1000 start [3.65, 0.85, -1.125] mode arrived fallen False time 27.5 before release 0 [('walker_2', 20.51, -0.43)]
+== turn8 40
+starts equal to turn8: {'blind': 38, 'c0': 40, 'ghost1': 40, 'turn2': 40, 'turn8': 40}
+starts that differ blind/turn8 [(1029, [3.95, -2.65, -2.453], [9.15, 3.55, 2.726]), (1031, [4.25, -2.55, -1.15], [0.75, -3.55, -0.91])]
+blind mean time 28.68 median 25.4 p95 50.6 max 52.2 | ped gap min 0.054 p5 0.16 p50 0.57 | stood mean 3.27 max 10.2 | path p50 7.1 mean 8.15
+c0 mean time 32.34 median 28.4 p95 56.5 max 81.9 | ped gap min 0.046 p5 0.34 p50 0.74 | stood mean 2.61 max 20.5 | path p50 7.9 mean 9.24
+ghost1 mean time 30.62 median 28.2 p95 51.5 max 60.4 | ped gap min 0.310 p5 0.34 p50 0.79 | stood mean 2.08 max 9.9 | path p50 8.7 mean 8.90
+turn2 mean time 35.61 median 29.8 p95 58.4 max 59.4 | ped gap min 0.078 p5 0.34 p50 0.69 | stood mean 3.45 max 9.2 | path p50 9.4 mean 9.86
+turn8 mean time 33.65 median 31.1 p95 53.3 max 56.7 | ped gap min 0.279 p5 0.34 p50 0.70 | stood mean 2.24 max 6.4 | path p50 9.3 mean 9.72
+c0 minus blind: +3.25 s [+0.67,+6.41] median +0.20 n 38
+ghost1 minus c0: -1.72 s [-4.93,+1.06] median -0.25 n 40
+turn2 minus ghost1: +4.99 s [+1.97,+8.31] median +0.75 n 40
+turn2 minus c0: +3.27 s [+0.22,+6.44] median +0.75 n 40
+turn8 minus ghost1: +3.02 s [+0.86,+5.36] median +0.50 n 40
+turn8 minus c0: +1.30 s [-1.57,+4.02] median +0.25 n 40
+turn8 minus turn2: -1.97 s [-4.22,-0.08] median -0.25 n 40
+turn8 minus blind: +4.35 s [+2.28,+6.62] median +0.60 n 38
+
+===== List design analyses and see variants and tracking summaries
+design:
+attack
+audit
+diagnosis
+literature
+
+design/attack:
+__pycache__
+_plan2.cpython-312-x86_64-linux-gnu.so
+_plan3.cpython-312-x86_64-linux-gnu.so
+_plan4.cpython-312-x86_64-linux-gnu.so
+_plan5.cpython-312-x86_64-linux-gnu.so
+a_crossing.jsonl
+chain.sh
+chain1.log
+check.py
+cpp
+each.py
+eng1
+eng2
+lab.py
+look.py
+one.py
+rem
+scenes.py
+seeds.py
+slew.py
+sweep.py
+t1.py
+t3.py
+t_beside.py
+t_blind.py
+t_corridor.py
+t_false.py
+t_ghost.py
+t_goal.py
+t_stay.py
+t_turn.py
+wt
+
+design/attack/__pycache__:
+lab.cpython-312.pyc
+scenes.cpython-312.pyc
+
+design/attack/cpp:
+bind2.cpp
+bind2.o
+build.sh
+plan2.cpp
+plan2.o
+plan2_head.cpp
+plan2_tail.cpp
+planner2.hpp
+
+design/attack/eng1:
+bind.o
+bind_planner.cpp
+build.sh
+planner.cpp
+planner.hpp
+planner.o
+
+design/attack/eng2:
+bind.o
+bind_planner.cpp
+build.sh
+planner.cpp
+planner.hpp
+planner.o
+
+design/attack/rem:
+bind.o
+bind_planner.cpp
+build.sh
+planner.cpp
+planner.hpp
+planner.o
+
+design/attack/wt:
+realtime
+"""Planar bench with changed settings. variants.py SCENE RUNS FIRST JOBS OUTDIR NAME[=key:value,key:value]...
+Keys of the local planner are given as they are, those of the navigator with a leading n."""
+import json, multiprocessing as mp, sys
+from pathlib import Path
+from realtime.benchmarks import encounters as E
+from realtime.navigation.navigator import NavigatorConfig
+
+def make(spec):
+    def f():
+        c = NavigatorConfig()
+        for kv in filter(None, spec.split(",")):
+            k, v = kv.split(":"); o, k = (c, k[2:]) if k.startswith("n.") else (c.local, k)
+            assert hasattr(o, k), k
+            setattr(o, k, type(getattr(o, k))(float(v)))
+        return c
+    return f
+
+def one(job):
+    scene, seed, name, spec = job
+    return name, E.run(scene, seed, make(spec))
+
+if __name__ == "__main__":
+    scene, runs, first, jobs, out = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4]), Path(sys.argv[5])
+    specs = [(a.split("=", 1) + [""])[:2] for a in sys.argv[6:]]
+    rows = {n: [] for n, _ in specs}
+    with mp.get_context("spawn").Pool(jobs) as pool:
+        for name, r in pool.imap_unordered(one, [(scene, first + k, n, s) for k in range(runs) for n, s in specs]):
+            rows[name].append(r)
+            with open(out / f"{name}_{scene}.jsonl", "a") as f: f.write(json.dumps(r) + "\n")
+    for n, _ in specs: print(n, json.dumps(E.summary(rows[n])), flush=True)
+"""todo.py OUTDIR SCENE FIRST RUNS JOBS NAME[=spec]...: like variants.py, but only the seeds that are missing; in order of the seeds"""
+import json, multiprocessing as mp, sys, importlib.util
+from pathlib import Path
+from realtime.benchmarks import encounters as E
+spec = importlib.util.spec_from_file_location("variants", "/tmp/claude-0/s/952302915169/scratchpad/ped/variants.py"); V = importlib.util.module_from_spec(spec); sys.modules["variants"] = V; spec.loader.exec_module(V)
+def one(job):
+    scene, seed, name, s = job
+    return name, E.run(scene, seed, V.make(s))
+if __name__ == "__main__":
+    out, scene, first, runs, jobs = Path(sys.argv[1]), sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5]); out.mkdir(parents=True, exist_ok=True)
+    todo = []
+    for a in sys.argv[6:]:
+        n, s = (a.split("=", 1) + [""])[:2]; f = out / f"{n}_{scene}.jsonl"
+        done = {json.loads(l)["seed"] for l in open(f)} if f.exists() else set()
+        todo += [(scene, k, n, s) for k in range(first, first + runs) if k not in done]
+    todo.sort(key=lambda j: j[1])
+    with mp.get_context("spawn").Pool(jobs) as pool:
+        for n, r in pool.imap_unordered(one, todo):
+            with open(out / f"{n}_{scene}.jsonl", "a") as f: f.write(json.dumps(r) + "\n")
+/usr/lib/python3.12/multiprocessing/resource_tracker.py:254: UserWarning: resource_tracker: There appear to be 6 leaked semaphore objects to clean up at shutdown
+  warnings.warn('resource_tracker: There appear to be %d '
+/usr/lib/python3.12/multiprocessing/resource_tracker.py:254: UserWarning: resource_tracker: There appear to be 6 leaked semaphore objects to clean up at shutdown
+  warnings.warn('resource_tracker: There appear to be %d '
+once along         scans 120, with ghosts 0.00, cells mean 0.0 max 0 | cells under people mean 9.1
+to and fro         scans 120, with ghosts 0.00, cells mean 0.0 max 0 | cells under people mean 0.1
+towards and back   scans 120, with ghosts 0.00, cells mean 0.0 max 0 | cells under people mean 0.5
+two people         scans 120, with ghosts 0.48, cells mean 1.1 max 4 | cells under people mean 0.5
+line x 0.8 robot -0.2 m/s edge  0.0 pillar [-0.73 -1.15]: lost  0  aside worst 0.03  sideways speed worst 0.04 rms 0.014
+line x 0.8 robot -0.2 m/s edge -0.1 pillar [-0.67 -1.16]: lost  0  aside worst 0.03  sideways speed worst 0.04 rms 0.016
+ALL lost 7 of 3328  aside p99 0.155 worst 0.213  sideways p99 0.409 worst 0.786 over 0.2 m/s 0.041
+line x 0.8 robot -0.2 m/s edge  0.0 pillar [-0.73 -1.15]: lost  0  aside worst 0.03  sideways speed worst 0.04 rms 0.012
+line x 0.8 robot -0.2 m/s edge -0.1 pillar [-0.67 -1.16]: lost  0  aside worst 0.03  sideways speed worst 0.04 rms 0.014
+ALL lost 0 of 3328  aside p99 0.055 worst 0.095  sideways p99 0.145 worst 0.655 over 0.2 m/s 0.007
+x 5.0 robot 0.1 seed 0: walks again 0 times, neither listed nor in the map 0 scans, in the map after 0.10000000000000009 s, fastest 0.00
+x 5.0 robot 0.1 seed 1: walks again 0 times, neither listed nor in the map 0 scans, in the map after 0.10000000000000009 s, fastest 0.00
+ALL [13 22]
+
+===== List the diagnosis, audit and literature analyses
+diagnosis
+diagnosis/common.py
+diagnosis/b1
+diagnosis/b1/build.log
+diagnosis/b1/Makefile
+diagnosis/b1/CMakeFiles
+diagnosis/b1/cmake_install.cmake
+diagnosis/b1/cmake.log
+diagnosis/b1/_core.cpython-312-x86_64-linux-gnu.so
+diagnosis/b1/CMakeCache.txt
+diagnosis/a2_model.py
+diagnosis/batch1.sh
+diagnosis/a8_setoff.py
+diagnosis/replay.py
+diagnosis/a3_avoidable.py
+diagnosis/body.py
+diagnosis/batch7.sh
+diagnosis/a9_dilution.py
+diagnosis/run.sh
+diagnosis/w0
+diagnosis/w0/DIFF
+diagnosis/w0/fusion
+diagnosis/w0/realtime
+diagnosis/w0/COMMIT
+diagnosis/rtrace.py
+diagnosis/w1
+diagnosis/w1/DIFF
+diagnosis/w1/fusion
+diagnosis/w1/realtime
+diagnosis/w1/COMMIT
+diagnosis/batch4.txt
+diagnosis/batch7.txt
+diagnosis/batch1.txt
+diagnosis/a3_1014.txt
+diagnosis/a3_1033.txt
+diagnosis/a10_need.py
+diagnosis/a3_1031.txt
+diagnosis/batch6.txt
+diagnosis/patch4.py
+diagnosis/batch5.txt
+diagnosis/batch3.sh
+diagnosis/batch2.sh
+diagnosis/w3
+diagnosis/w3/STATE
+diagnosis/w3/DIFF
+diagnosis/w3/fusion
+diagnosis/w3/realtime
+diagnosis/w3/obj
+diagnosis/w3/COMMIT
+diagnosis/a3_1038.txt
+diagnosis/batch4.sh
+diagnosis/batch2.txt
+diagnosis/a3_1009.txt
+diagnosis/mk.sh
+diagnosis/people2.inc
+diagnosis/a6_since_change.py
+diagnosis/a5_where.py
+diagnosis/w2
+diagnosis/w2/DIFF
+diagnosis/w2/fusion
+diagnosis/w2/realtime
+diagnosis/w2/obj
+diagnosis/w2/COMMIT
+diagnosis/a3_1036.txt
+diagnosis/batch5.sh
+diagnosis/a4_terms.py
+diagnosis/stress.py
+diagnosis/a7_invisible.py
+diagnosis/batch3.txt
+diagnosis/__pycache__
+diagnosis/__pycache__/body.cpython-312.pyc
+diagnosis/__pycache__/common.cpython-312.pyc
+diagnosis/a1_overview.py
+diagnosis/patch1.py
+diagnosis/batch6.sh
+diagnosis/w4
+diagnosis/w4/STATE
+diagnosis/w4/DIFF
+diagnosis/w4/fusion
+diagnosis/w4/realtime
+diagnosis/w4/obj
+diagnosis/w4/COMMIT
+diagnosis/strace.py
+diagnosis/people.inc
+audit
+audit/before2.py
+audit/common.py
+audit/starts.py
+audit/expo.py
+audit/counter.py
+audit/why.py
+audit/replay.py
+audit/expo3.py
+audit/t1.py
+audit/buildfix
+audit/buildfix/Makefile
+audit/buildfix/CMakeFiles
+audit/buildfix/cmake_install.cmake
+audit/buildfix/_core.cpython-312-x86_64-linux-gnu.so
+audit/buildfix/CMakeCache.txt
+audit/wrap.py
+audit/buildfix.log
+audit/line.py
+audit/jump2.py
+audit/bench2.py
+audit/recloop.sh
+audit/counter_1032.npy
+audit/benchrun.py
+audit/counter2.py
+audit/counter_1013.npy
+audit/full_gaps.npy
+audit/shape.py
+audit/shapecmp.py
+audit/queue3.sh
+audit/w1.py
+audit/hybrid_slow.py
+audit/series.py
+audit/queue3.txt
+audit/eyes.py
+audit/counter.npy
+11M	attack
+207M	audit
+70M	diagnosis
+154M	literature
+
+===== Recompute how long after a turn the six contacts happened
+[{'route': [(4.0, -4.2), (4.0, 4.2)], 'speed': 1.0, 'start': 4.5, 'loop': True, 'reactive': False, 'radius': 0.22, 'height': 1.7, 's': 0.0, '_r': array([[ 4. , -4.2],
+       [ 4. ,  4.2],
+       [ 4. , -4.2]]), '_l': array([ 0. ,  8.4, 16.8])}, {'route': [(10.5, 0.3), (-1.0, 0.3), (-1.0, -3.8), (10.5, -3.8)], 'speed': 0.9, 'start': 6.0, 'loop': True, 'reactive': True, 'radius': 0.22, 'height': 1.7, 's': 0.0, '_r': array([[10.5,  0.3],
+       [-1. ,  0.3],
+       [-1. , -3.8],
+       [10.5, -3.8],
+       [10.5,  0.3]]), '_l': array([ 0. , 11.5, 15.6, 27.1, 31.2])}, {'route': [(7.6, 4.2), (7.6, -4.2)], 'speed': 1.2, 'start': 11.0, 'loop': True, 'reactive': False, 'radius': 0.22, 'height': 1.7, 's': 0.0, '_r': array([[ 7.6,  4.2],
+       [ 7.6, -4.2],
+       [ 7.6,  4.2]]), '_l': array([ 0. ,  8.4, 16.8])}]
+walker 0 [(np.float64(4.5), 'sets off'), (np.float64(12.9), 'turn'), (np.float64(21.3), 'turn'), (np.float64(29.7), 'turn'), (np.float64(38.1), 'turn')]
+  contact seed 1009 at 8.14 last change (np.float64(4.5), 'sets off') since 3.64
+  contact seed 1014 at 23.02 last change (np.float64(21.3), 'turn') since 1.72
+  contact seed 1033 at 24.023 last change (np.float64(21.3), 'turn') since 2.72
+  contact seed 1036 at 24.657 last change (np.float64(21.3), 'turn') since 3.36
+walker 2 [(np.float64(11.0), 'sets off'), (np.float64(18.0), 'turn'), (np.float64(25.0), 'turn'), (np.float64(32.0), 'turn'), (np.float64(39.0), 'turn')]
+  contact seed 1031 at 20.8 last change (np.float64(18.0), 'turn') since 2.8
+  contact seed 1038 at 20.445 last change (np.float64(18.0), 'turn') since 2.45
+
+===== Run the ghost-cell script against the reviewed version
+once along         scans 120, with ghosts 0.00, cells mean 0.0 max 0 | cells under people mean 7.8
+to and fro         scans 120, with ghosts 0.00, cells mean 0.0 max 0 | cells under people mean 0.0
+towards and back   scans 120, with ghosts 0.46, cells mean 0.5 max 1 | cells under people mean 0.1
+two people         scans 120, with ghosts 0.19, cells mean 0.4 max 2 | cells under people mean 0.3
+
+real	0m19.322s
+user	0m18.748s
+sys	0m0.220s
+/tmp/claude-0/s/952302915169/scratchpad/snap/blind/COMMIT 0f3685dcc4
+/tmp/claude-0/s/952302915169/scratchpad/snap/c0/COMMIT acefcf347b
+/tmp/claude-0/s/952302915169/scratchpad/snap/change1/COMMIT 0f3685dcc4
+/tmp/claude-0/s/952302915169/scratchpad/snap/fast1/COMMIT 0f3685dcc4
+/tmp/claude-0/s/952302915169/scratchpad/snap/gate1/COMMIT 0f3685dcc4
+/tmp/claude-0/s/952302915169/scratchpad/snap/ghost1/COMMIT 524686e13d
+/tmp/claude-0/s/952302915169/scratchpad/snap/ghost1t/COMMIT 524686e13d
+/tmp/claude-0/s/952302915169/scratchpad/snap/graded/COMMIT 0f3685dcc4
+/tmp/claude-0/s/952302915169/scratchpad/snap/old/COMMIT 0f3685dcc4
+/tmp/claude-0/s/952302915169/scratchpad/snap/trap1/COMMIT 0f3685dcc4
+/tmp/claude-0/s/952302915169/scratchpad/snap/trap2/COMMIT 0f3685dcc4
+/tmp/claude-0/s/952302915169/scratchpad/snap/trap3/COMMIT 0f3685dcc4
+/tmp/claude-0/s/952302915169/scratchpad/snap/trap4/COMMIT 0f3685dcc4
+/tmp/claude-0/s/952302915169/scratchpad/snap/turn1/COMMIT 9f2a43d9af
+/tmp/claude-0/s/952302915169/scratchpad/snap/turn2/COMMIT 9f2a43d9af
+/tmp/claude-0/s/952302915169/scratchpad/snap/turn3/COMMIT 9f2a43d9af
+/tmp/claude-0/s/952302915169/scratchpad/snap/turn4/COMMIT 9f2a43d9af
+/tmp/claude-0/s/952302915169/scratchpad/snap/turn5/COMMIT 9f2a43d9af
+/tmp/claude-0/s/952302915169/scratchpad/snap/turn6/COMMIT 9f2a43d9af
+/tmp/claude-0/s/952302915169/scratchpad/snap/turn7/COMMIT 9f2a43d9af
+/tmp/claude-0/s/952302915169/scratchpad/snap/turn8/COMMIT 9f2a43d9af
+/tmp/claude-0/s/952302915169/scratchpad/snap/turn8e/COMMIT 9f2a43d9af
+
+===== Run the ghost-cell script against the version before the fix
+26M	/tmp/claude-0/s/952302915169/scratchpad/review3/claims
+once along         scans 120, with ghosts 1.00, cells mean 168.9 max 230 | cells under people mean 22.0
+to and fro         scans 120, with ghosts 1.00, cells mean 148.3 max 232 | cells under people mean 31.5
+towards and back   scans 120, with ghosts 1.00, cells mean 108.8 max 158 | cells under people mean 45.7
+two people         scans 120, with ghosts 1.00, cells mean 198.4 max 293 | cells under people mean 48.3
+
+real	0m25.450s
+user	0m24.999s
+sys	0m0.236s
+d210087e492e35fd55a10ebf09ebe989  /tmp/claude-0/s/952302915169/scratchpad/review3/claims/wt_c0/realtime/_core.cpython-312-x86_64-linux-gnu.so
+ba7a918b014f12236baa4f122bd828e7  /tmp/claude-0/s/952302915169/scratchpad/review3/claims/wt_ghost1/realtime/_core.cpython-312-x86_64-linux-gnu.so
+7d0ba536aff2b8d3a5a799cfb09b6e95  /tmp/claude-0/s/952302915169/scratchpad/review3/claims/wt_turn2/realtime/_core.cpython-312-x86_64-linux-gnu.so
+2a449a033b39ae21ae54ff1f982c8ea0  /tmp/claude-0/s/952302915169/scratchpad/review3/claims/wt/realtime/_core.cpython-312-x86_64-linux-gnu.so
+Thu Dec 24 18:28:15 UTC 2026
+
+===== Recompute the 75 and 21 percent figures from the audit data
+runs 13 calls 3719
+ghosts within 2 m (the script counts d<2.0): pooled 0.478, mean of runs 0.482
+any non-static cell within 1 m, incl. those under people: pooled 0.241 mean of runs 0.241
+cells where a person is now: pooled 0.355
+within 1 m and no cells under people at all: 0.066
+1006 0.54 0.06
+1009 0.65 0.42
+1010 0.38 0.16
+1013 0.51 0.20
+1014 0.41 0.26
+1015 0.47 0.29
+1019 0.56 0.21
+1024 0.37 0.15
+1026 0.44 0.25
+1030 0.68 0.43
+1031 0.40 0.24
+1032 0.41 0.25
+1033 0.45 0.22
+"""Recorded planning calls of the full simulation once more, with the local map as it was and with the obstacle cells removed that belong to nobody static.
+counter.py FILE...  (a fresh LocalNavigator per call, map = the recorded window of +-2.5 m)"""
+import sys, time
+sys.path.insert(0, "/tmp/claude-0/s/952302915169/scratchpad/design/audit"); from common import *
+from types import SimpleNamespace as NS
+from realtime import _core
+from realtime.geometry import inv, transform
+from realtime.navigation.navigator import LocalNavigator, NavigatorConfig
+from realtime.runtime.messages import Goal, Guidance, LocalView
+PIL = [(x, y, 0.25) for x in (3.0, 7.0) for y in (3.2, -3.2)]
+rows = []; t0 = time.time()
+dt = lambda s: np.maximum(0, (_core.distance_transform((s >= 2).astype(np.uint8)) - 0.5) * .05).astype(np.float32)
+for f in sys.argv[1:]:
+    o = full(f); G = o.d["T_true_odom"]; I = inv(G); R = I[:2, :2]; goal = transform(I, np.array([[10., 0., 0.]]))[0, :2]
+    for i, c in enumerate(o.d["calls"]):
+        if o.t[i] < 6.2 or c["path"] is None or len(c["path"]) < 2 or c["mode"] not in ("goto", "waiting"): continue
+        s = c["state"]; jj, ii = np.nonzero(s >= 2)
+        w = transform(G, np.column_stack([c["origin"][0] + (ii + .5) * .05, c["origin"][1] + (jj + .5) * .05, np.zeros(len(ii))]))[:, :2]
+        st = (w[:, 0] < -1.8) | (w[:, 0] > 11.8) | (np.abs(w[:, 1]) > 4.8)
+        for x, y, r in PIL: st |= np.hypot(w[:, 0] - x, w[:, 1] - y) < r + .12
+        # somebody who stands (walker_1 in front of the robot) is a real obstacle
+        for j in range(3):
+            if np.linalg.norm(o.P[i, j] - o.P[max(0, i - 6), j]) < .1: st |= np.hypot(*(w - o.P[i, j]).T) < .4
+        g = ~st; clean = s.copy(); clean[jj[g], ii[g]] = 1
+        dg = np.hypot(*(w[g] - o.q[i, :2]).T).min() if g.any() else 9.
+        cmds = []
+        for m in ((s, clean) if g.any() else (s,)):
+            nav = LocalNavigator(NavigatorConfig()); nav.accept(Guidance(o.t[i], np.eye(4), Goal(1, goal, None, ""), c["path"]))
+            T = np.eye(4); a = c["pose"][2]; T[:2, :2] = [[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]]; T[:2, 3] = c["pose"][:2]
+            tr = [NS(position=transform(I, np.array([[*k[0], 0.]]))[0, :2], velocity=R @ k[1], radius=k[2], hits=k[3], t=k[4], covariance=np.diag([0, 0, k[5] / 2, k[5] / 2])) for k in c["tracks"]]
+            v = LocalView(c["scan"], m, None, dt(m), np.asarray(c["origin"]), NS(cell=.05, moving_speed=.3), tr, c["blind_pts"])
+            out = nav.step(o.t[i], v, T, c["vel"], c["age"], None, c["released"], True); cmds.append((*out.command, out.clearance))
+        if len(cmds) == 1: cmds *= 2
+        dw = np.linalg.norm(o.P[i][[0, 2]] - o.q[i, :2], axis=1).min()
+        rows.append((o.seed, o.t[i], g.sum(), dg, *o.cmd[i], *cmds[0], *cmds[1], dw))
+R = np.array(rows); np.save(A + "counter.npy", R)
+sp = lambda a: np.hypot(R[:, a], R[:, a + 1])
+rec, wi, wo = sp(4), sp(7), sp(11)
+print(len(R), "calls", round(time.time() - t0, 1), "s; repeated command equals the recorded one (0.1 m/s) in", np.mean(np.hypot(R[:, 4] - R[:, 7], R[:, 5] - R[:, 8]) < .1).round(3))
+m = R[:, 2] > 0
+print("calls with ghosts in the window %.2f, within 1 m %.2f" % (m.mean(), (R[:, 3] < 1).mean()))
+d = np.hypot(R[:, 7] - R[:, 11], R[:, 8] - R[:, 12])
+for name, k in (("all", slice(None)), ("ghosts", m), ("ghosts within 1.5 m", R[:, 3] < 1.5), ("a walker within 2 m", R[:, -1] < 2.0)):
+    print(f"{name:22s} n {len(R[k]):5d} | decision differs by > 0.2 m/s without the ghosts: {np.mean(d[k] > .2):.3f} | stands with ghosts {np.mean(wi[k] < .05):.3f}, without {np.mean(wo[k] < .05):.3f} | speed {wi[k].mean():.3f} / {wo[k].mean():.3f} | towards the goal {R[k][:, 7].mean():.3f} / {R[k][:, 11].mean():.3f}")
+import numpy as np, glob, json
+A = "/tmp/claude-0/s/952302915169/scratchpad/design/audit/"
+R = np.concatenate([np.load(f) for f in sorted(glob.glob(A + "counter_1*.npy"))])
+F = {}
+for l in open("/tmp/claude-0/s/952302915169/scratchpad/ped/full/blind_crossing_1000.txt"):
+    if l.startswith("{"):
+        r = json.loads(l)
+        if "seed" in r: F[r["seed"]] = r
+# cut what comes after a contact
+keep = np.ones(len(R), bool)
+for s, r in F.items():
+    c = [x["t"] for x in r["collisions"] if x["t"] > 6.2]
+    if c: keep &= ~((R[:, 0] == s) & (R[:, 1] > min(c)))
+R = R[keep]
+rec, V = R[:, 4:7], {"as recorded map": R[:, 7:11], "without ghosts": R[:, 11:15], "without cells under people": R[:, 15:19], "without ghosts, unknown free": R[:, 19:23]}; dw = R[:, -1]; near = R[:, 3]
+sp = lambda c: np.hypot(c[:, 0], c[:, 1])
+print(len(R), "calls; the repeated command equals the recorded one within 0.1 m/s in", np.mean(np.hypot(*(rec[:, :2] - V["as recorded map"][:, :2]).T) < .1).round(3), "| ghosts in the window", (R[:, 2] > 0).mean().round(2), "within 1 m", (near < 1).mean().round(2))
+base = V["as recorded map"]
+for name, m in (("all calls", np.ones(len(R), bool)), ("walker 0/2 within 2 m", dw < 2), ("ghost within 1 m", near < 1)):
+    print(name, "n", m.sum())
+    for k, c in V.items(): print(f"   {k:30s} forward speed {c[m, 0].mean():.3f}, speed {sp(c)[m].mean():.3f}, stands {np.mean(sp(c)[m] < .05):.3f}, sideways > 0.2: {np.mean(np.abs(c[m, 1]) > .2):.3f}, decision differs > 0.2 m/s {np.mean(np.hypot(*(c[m, :2] - base[m, :2]).T) > .2):.3f}")
+# lost way: forward speed that ghosts take away, per run
+for s in np.unique(R[:, 0]):
+    m = R[:, 0] == s; print(int(s), "seconds of decision with a loss > 0.2 m/s:", round(float((sp(V["without ghosts"])[m] - sp(base)[m] > .2).sum() * .1), 1), "of", round(m.sum() * .1, 1), "| forward way lost", round(float((V["without ghosts"][m, 0] - base[m, 0]).sum() * .1), 2), "m", "contact" if any(x["t"] > 6.2 for x in F[int(s)]["collisions"]) else "")
+
+===== Rerun the 63-case turn-round grid on the reviewed version
+distance 0.8 speed 0.8:   0.05   0.05   0.05   0.05  -0.11   0.04   0.05
+distance 0.8 speed 1.0:   0.02   0.02   0.02   0.02  -0.10   0.02   0.02
+distance 0.8 speed 1.2:   0.02   0.02   0.02   0.02  -0.06   0.02   0.02
+distance 1.1 speed 0.8:   0.13   0.13   0.13   0.13   0.00   0.09   0.13
+distance 1.1 speed 1.0:   0.08   0.08   0.08   0.08  -0.12   0.03   0.08
+distance 1.1 speed 1.2:   0.03   0.03   0.03   0.03  -0.13   0.03   0.03
+distance 1.4 speed 0.8:   0.21   0.21   0.11   0.05   0.04   0.17   0.21
+distance 1.4 speed 1.0:   0.14   0.14   0.14   0.14   0.12   0.14   0.14
+distance 1.4 speed 1.2:   0.10   0.10   0.10   0.10   0.09   0.04   0.10
+contacts 5 deeper than 5 cm 5 of 63
+
+real	0m31.880s
+user	0m30.250s
+sys	0m0.181s
+
+===== Recompute audit shares and rerun the turn grid on the version before the change
+3899 calls; the repeated command equals the recorded one within 0.1 m/s in 0.919 | ghosts in the window 0.75 within 1 m 0.21
+all calls n 3899
+   as recorded map                forward speed 0.326, speed 0.365, stands 0.126, sideways > 0.2: 0.225, decision differs > 0.2 m/s 0.000
+   without ghosts                 forward speed 0.353, speed 0.380, stands 0.122, sideways > 0.2: 0.173, decision differs > 0.2 m/s 0.104
+   without cells under people     forward speed 0.330, speed 0.369, stands 0.124, sideways > 0.2: 0.222, decision differs > 0.2 m/s 0.024
+   without ghosts, unknown free   forward speed 0.353, speed 0.380, stands 0.122, sideways > 0.2: 0.173, decision differs > 0.2 m/s 0.104
+walker 0/2 within 2 m n 1295
+   as recorded map                forward speed 0.286, speed 0.345, stands 0.181, sideways > 0.2: 0.283, decision differs > 0.2 m/s 0.000
+   without ghosts                 forward speed 0.345, speed 0.373, stands 0.173, sideways > 0.2: 0.147, decision differs > 0.2 m/s 0.232
+   without cells under people     forward speed 0.298, speed 0.353, stands 0.178, sideways > 0.2: 0.273, decision differs > 0.2 m/s 0.062
+   without ghosts, unknown free   forward speed 0.345, speed 0.373, stands 0.173, sideways > 0.2: 0.147, decision differs > 0.2 m/s 0.232
+ghost within 1 m n 820
+   as recorded map                forward speed 0.270, speed 0.353, stands 0.113, sideways > 0.2: 0.373, decision differs > 0.2 m/s 0.000
+   without ghosts                 forward speed 0.383, speed 0.407, stands 0.109, sideways > 0.2: 0.104, decision differs > 0.2 m/s 0.418
+   without cells under people     forward speed 0.283, speed 0.360, stands 0.113, sideways > 0.2: 0.351, decision differs > 0.2 m/s 0.073
+   without ghosts, unknown free   forward speed 0.383, speed 0.407, stands 0.109, sideways > 0.2: 0.104, decision differs > 0.2 m/s 0.418
+1001 seconds of decision with a loss > 0.2 m/s: 0.9 of 44.8 | forward way lost 1.14 m 
+1006 seconds of decision with a loss > 0.2 m/s: 0.0 of 23.4 | forward way lost 0.0 m 
+1009 seconds of decision with a loss > 0.2 m/s: 0.0 of 2.0 | forward way lost -0.01 m contact
+1010 seconds of decision with a loss > 0.2 m/s: 0.6 of 22.1 | forward way lost 0.64 m contact
+1013 seconds of decision with a loss > 0.2 m/s: 0.6 of 25.8 | forward way lost 0.44 m 
+1014 seconds of decision with a loss > 0.2 m/s: 0.1 of 16.9 | forward way lost 0.05 m contact
+1015 seconds of decision with a loss > 0.2 m/s: 0.7 of 34.5 | forward way lost 1.39 m 
+1019 seconds of decision with a loss > 0.2 m/s: 0.0 of 26.2 | forward way lost 0.54 m 
+1024 seconds of decision with a loss > 0.2 m/s: 0.5 of 25.9 | forward way lost 0.26 m 
+1026 seconds of decision with a loss > 0.2 m/s: 0.6 of 28.5 | forward way lost 0.23 m contact
+1030 seconds of decision with a loss > 0.2 m/s: 1.7 of 24.8 | forward way lost 2.47 m 
+1031 seconds of decision with a loss > 0.2 m/s: 0.7 of 18.4 | forward way lost 0.25 m 
+1032 seconds of decision with a loss > 0.2 m/s: 0.1 of 35.7 | forward way lost 1.62 m 
+1033 seconds of decision with a loss > 0.2 m/s: 0.7 of 28.7 | forward way lost 0.97 m contact
+counter.npy (1868, 16) runs [np.int64(1010), np.int64(1015), np.int64(1026), np.int64(1032), np.int64(1036)] ghosts in the window 0.739 within 1 m 0.229
+counter_1001.npy (1222, 24) runs [np.int64(1001), np.int64(1006), np.int64(1009), np.int64(1010)] ghosts in the window 0.735 within 1 m 0.221
+counter_1013.npy (1039, 24) runs [np.int64(1013), np.int64(1014), np.int64(1015), np.int64(1019)] ghosts in the window 0.773 within 1 m 0.232
+counter_1024.npy (1123, 24) runs [np.int64(1024), np.int64(1026), np.int64(1030), np.int64(1031)] ghosts in the window 0.765 within 1 m 0.261
+counter_1032.npy (1228, 24) runs [np.int64(1032), np.int64(1033), np.int64(1036), np.int64(1038)] ghosts in the window 0.777 within 1 m 0.237
+distance 0.8 speed 0.8:  -0.39  -0.31  -0.14   0.03   0.05   0.05   0.05
+distance 0.8 speed 1.0:  -0.31  -0.30  -0.13   0.01   0.02   0.02   0.02
+distance 0.8 speed 1.2:  -0.19  -0.34  -0.17  -0.04   0.02   0.02   0.02
+distance 1.1 speed 0.8:  -0.41  -0.27  -0.06   0.10   0.13   0.13   0.13
+distance 1.1 speed 1.0:  -0.42  -0.23  -0.05   0.07   0.07   0.07   0.07
+distance 1.1 speed 1.2:  -0.19  -0.37  -0.18   0.03   0.03   0.03   0.03
+distance 1.4 speed 0.8:  -0.41  -0.23  -0.05   0.12   0.19   0.19   0.19
+distance 1.4 speed 1.0:  -0.38  -0.19   0.02   0.13   0.13   0.13   0.13
+distance 1.4 speed 1.2:  -0.38  -0.32  -0.10   0.09   0.09   0.09   0.09
+contacts 27 deeper than 5 cm 25 of 63
+
+real	0m39.132s
+user	0m33.718s
+sys	0m0.100s
+
+===== Refine the turn grid around the critical moment
+person turns in 1.0 s, before 0.8; columns: begins to turn this long after he passed [1.6  1.65 1.7  1.75 1.8  1.85 1.9  1.95 2.  ]
+distance 0.8 speed 0.8:   0.05   0.05   0.01   0.05  -0.11  -0.04  -0.03   0.02   0.04
+distance 0.8 speed 1.0:   0.02   0.02   0.02  -0.11  -0.10  -0.03   0.00   0.02   0.02
+distance 0.8 speed 1.2:   0.02  -0.18  -0.11  -0.12  -0.06  -0.04   0.01   0.02   0.02
+distance 1.1 speed 0.8:   0.13  -0.15   0.12  -0.07   0.00  -0.01   0.04   0.05   0.09
+distance 1.1 speed 1.0:   0.08   0.08  -0.20   0.08  -0.12  -0.05  -0.05   0.00   0.03
+distance 1.1 speed 1.2:   0.03   0.03   0.03   0.03  -0.13  -0.05  -0.04   0.02   0.03
+distance 1.4 speed 0.8:   0.05   0.11  -0.04   0.04   0.04   0.05   0.08   0.14   0.17
+distance 1.4 speed 1.0:   0.14   0.00   0.05   0.09   0.12   0.11   0.14   0.14   0.14
+distance 1.4 speed 1.2:   0.10   0.10   0.10  -0.16   0.09  -0.08  -0.02  -0.00   0.04
+contacts 26 deeper than 5 cm 16 of 81 deepest -0.203 | by column [0 2 3 4 5 7 4 1 0] | 53 s
+
+===== Same 63 cases with people who turn faster or slower than the planner assumes
+person turns in 0.05 s, before 0.8; columns: begins to turn this long after he passed [1.  1.2 1.4 1.6 1.8 2.  2.2]
+distance 0.8 speed 0.8:   0.05   0.05   0.05   0.05   0.05   0.05   0.05
+distance 0.8 speed 1.0:   0.02   0.02   0.02   0.02   0.02   0.02   0.02
+distance 0.8 speed 1.2:   0.02   0.02   0.02   0.02   0.02   0.02   0.02
+distance 1.1 speed 0.8:   0.13   0.13   0.13   0.13   0.13   0.13   0.13
+distance 1.1 speed 1.0:   0.08   0.08   0.08   0.08   0.08   0.08   0.08
+distance 1.1 speed 1.2:   0.03   0.03   0.03   0.03   0.03   0.03   0.03
+distance 1.4 speed 0.8:   0.21   0.18   0.15   0.14   0.21   0.19   0.18
+distance 1.4 speed 1.0:   0.14   0.14   0.14   0.14   0.14   0.14   0.07
+distance 1.4 speed 1.2:   0.10   0.10   0.10   0.10   0.10   0.10   0.10
+contacts 0 deeper than 5 cm 0 of 63 deepest 0.015 | by column [0 0 0 0 0 0 0] | 28 s
+person turns in 0.5 s, before 0.8; columns: begins to turn this long after he passed [1.  1.2 1.4 1.6 1.8 2.  2.2]
+distance 0.8 speed 0.8:   0.05   0.05   0.05   0.05   0.05   0.05   0.05
+distance 0.8 speed 1.0:   0.02   0.02   0.02   0.02   0.02   0.02   0.02
+distance 0.8 speed 1.2:   0.02   0.02   0.02   0.02   0.02   0.02   0.02
+distance 1.1 speed 0.8:   0.13   0.13   0.13   0.13   0.13  -0.06   0.06
+distance 1.1 speed 1.0:   0.08   0.08   0.08   0.08   0.08   0.08   0.03
+distance 1.1 speed 1.2:   0.03   0.03   0.03   0.03   0.03   0.03   0.03
+distance 1.4 speed 0.8:   0.21   0.21   0.21   0.14   0.12   0.03   0.18
+distance 1.4 speed 1.0:   0.14   0.14   0.14   0.14   0.14   0.09   0.14
+distance 1.4 speed 1.2:   0.10   0.10   0.10   0.10   0.10   0.10   0.02
+contacts 1 deeper than 5 cm 1 of 63 deepest -0.059 | by column [0 0 0 0 0 1 0] | 34 s
+person turns in 2.0 s, before 0.8; columns: begins to turn this long after he passed [1.  1.2 1.4 1.6 1.8 2.  2.2]
+distance 0.8 speed 0.8:  -0.36  -0.22  -0.05   0.05   0.05   0.05   0.05
+distance 0.8 speed 1.0:  -0.28  -0.20  -0.04   0.02   0.02   0.02   0.02
+distance 0.8 speed 1.2:  -0.37  -0.20  -0.02   0.02   0.02   0.02   0.02
+distance 1.1 speed 0.8:  -0.29  -0.14   0.01   0.13   0.13   0.13   0.13
+distance 1.1 speed 1.0:  -0.41  -0.27  -0.08   0.05   0.08   0.08   0.08
+distance 1.1 speed 1.2:  -0.36  -0.23  -0.05   0.03   0.03   0.03   0.03
+distance 1.4 speed 0.8:  -0.21  -0.08   0.16   0.21   0.21   0.21   0.21
+distance 1.4 speed 1.0:  -0.25  -0.12  -0.01   0.14   0.14   0.14   0.14
+distance 1.4 speed 1.2:  -0.41  -0.26  -0.06   0.09   0.10   0.10   0.10
+contacts 25 deeper than 5 cm 22 of 63 deepest -0.415 | by column [9 9 7 0 0 0 0] | 47 s
+
+===== Same turn-time variation with the planner before the change
+person turns in 0.05 s, before 0.8; columns: begins to turn this long after he passed [1.  1.2 1.4 1.6 1.8 2.  2.2]
+contacts 39 deeper than 5 cm 28 of 63 deepest -0.375 | by column [5 7 8 9 9 1 0] | 37 s
+person turns in 0.5 s, before 0.8; columns: begins to turn this long after he passed [1.  1.2 1.4 1.6 1.8 2.  2.2]
+contacts 38 deeper than 5 cm 32 of 63 deepest -0.415 | by column [9 9 9 9 2 0 0] | 35 s
+person turns in 2.0 s, before 0.8; columns: begins to turn this long after he passed [1.  1.2 1.4 1.6 1.8 2.  2.2]
+contacts 5 deeper than 5 cm 4 of 63 deepest -0.175 | by column [5 0 0 0 0 0 0] | 40 s
+
+===== Full fine grid for the new and the old planner
+Command did not complete within its 120s timeout and was moved to the background (ID: bvz6ca130). Output is being written to: /tmp/claude-0/-home-user-G1/261c2a95-a4fa-54f8-a44b-cd31593c2854/tasks/bvz6ca130.output. If it exits while you are still working you will be notified, but it is terminated when you give your final response and no notification can follow that — so do not end your turn to wait for it; if you need its result, wait for it before giving your final response. It is running now: do not start a second copy while it runs. No output had been read from it when it was moved. A program that buffers its output, or a pipe into one such as tail, can keep the output file empty until the command finishes. To check interim output, use Read on that file path.
+
+===== Wait for the fine-grid result
+person turns in 1.0 s, before 0.8; columns: begins to turn this long after he passed [1.   1.05 1.1  1.15 1.2  1.25 1.3  1.35 1.4  1.45 1.5  1.55 1.6  1.65
+distance 1.4 speed 1.2:   0.10   0.10   0.10   0.10   0.10   0.10   0.10   0.10   0.10   0.10   0.10   0.10   0.10   0.10   0.10  -0.16   0.09  -0.08  -0.02  -0.00   0.04   0.06   0.10   0.10   0.10
+contacts 33 deeper than 5 cm 21 of 225 deepest -0.203 | by column [0 0 0 0 0 0 0 0 0 1 1 1 1 3 4 5 5 7 4 1 0 0 0 0 0] | 131 s
+Thu Dec 24 18:38:29 UTC 2026
+
+===== Summarise the planar bench raw data for returns and conflict
+v7/none_returns.jsonl            runs 12 seeds 5100-5111 arrived 12 meetings 62 contacts 17 runs 9 approach>0.1 6 <10cm 24 deepest -0.39 mean time 64.6 p50 62.4
+v7/t05c3_returns.jsonl           runs 12 seeds 5100-5111 arrived 6 meetings 81 contacts 1 runs 1 approach>0.1 0 <10cm 2 deepest -0.04 mean time 84.1 p50 87.9
+v7/t05c6_returns.jsonl           runs 12 seeds 5100-5111 arrived 9 meetings 73 contacts 0 runs 0 approach>0.1 0 <10cm 1 deepest 0.02 mean time 76.6 p50 75.3
+v7/t10c6_returns.jsonl           runs 12 seeds 5100-5111 arrived 7 meetings 75 contacts 0 runs 0 approach>0.1 0 <10cm 1 deepest 0.08 mean time 80.2 p50 87.8
+v8/p00c3_returns.jsonl           runs 12 seeds 5100-5111 arrived 12 meetings 64 contacts 7 runs 5 approach>0.1 0 <10cm 15 deepest -0.38 mean time 67.3 p50 65.4
+v8/p05c3_returns.jsonl           runs 12 seeds 5100-5111 arrived 10 meetings 67 contacts 2 runs 2 approach>0.1 0 <10cm 4 deepest -0.25 mean time 71.3 p50 64.7
+v8/p05c6_returns.jsonl           runs 12 seeds 5100-5111 arrived 10 meetings 71 contacts 6 runs 6 approach>0.1 0 <10cm 8 deepest -0.37 mean time 74.2 p50 72.9
+v8/p10c3_returns.jsonl           runs 12 seeds 5100-5111 arrived 11 meetings 66 contacts 4 runs 3 approach>0.1 0 <10cm 10 deepest -0.28 mean time 70.5 p50 70.2
+v7/none_conflict.jsonl           runs 24 seeds 5100-5123 arrived 24 meetings 185 contacts 0 runs 0 approach>0.1 0 <10cm 1 deepest 0.10 mean time 66.7 p50 65.3
+v7/t05c3_conflict.jsonl          runs 24 seeds 5100-5123 arrived 21 meetings 209 contacts 1 runs 1 approach>0.1 0 <10cm 2 deepest -0.08 mean time 74.0 p50 71.8
+v7/t05c6_conflict.jsonl          runs 24 seeds 5100-5123 arrived 21 meetings 218 contacts 0 runs 0 approach>0.1 0 <10cm 1 deepest 0.06 mean time 76.7 p50 78.5
+v7/t10c6_conflict.jsonl          runs 24 seeds 5100-5123 arrived 21 meetings 214 contacts 1 runs 1 approach>0.1 0 <10cm 2 deepest -0.07 mean time 75.3 p50 73.1
+v8/p00c3_conflict.jsonl          runs 10 seeds 5100-5109 arrived 10 meetings 87 contacts 0 runs 0 approach>0.1 0 <10cm 1 deepest 0.10 mean time 73.5 p50 73.1
+v8/p05c3_conflict.jsonl          runs 10 seeds 5100-5109 arrived 9 meetings 86 contacts 1 runs 1 approach>0.1 0 <10cm 2 deepest -0.03 mean time 72.0 p50 68.6
+v8/p05c6_conflict.jsonl          runs 10 seeds 5100-5109 arrived 8 meetings 91 contacts 1 runs 1 approach>0.1 0 <10cm 3 deepest -0.08 mean time 76.8 p50 73.2
+v8/p10c3_conflict.jsonl          runs 10 seeds 5100-5109 arrived 9 meetings 89 contacts 1 runs 1 approach>0.1 0 <10cm 1 deepest -0.01 mean time 74.8 p50 72.9
+
+===== Pairwise comparison of the planar bench variants
+v8 conflict  p05c6 minus p05c3: +4.82 s [-1.89,+11.83] median +5.8 n 10 | contact runs 1 -> 1 | not arrived in 90 s 1 -> 2 | contacts/meetings 1/86 -> 1/91
+v8 conflict  p05c3 minus p00c3: -1.50 s [-7.01,+3.12] median -0.1 n 10 | contact runs 0 -> 1 | not arrived in 90 s 0 -> 1 | contacts/meetings 0/87 -> 1/86
+v8 conflict  p10c3 minus p05c3: +2.78 s [-0.05,+6.18] median +1.1 n 10 | contact runs 1 -> 1 | not arrived in 90 s 1 -> 1 | contacts/meetings 1/86 -> 1/89
+v8 returns   p05c6 minus p05c3: +2.91 s [-0.97,+8.10] median +0.1 n 12 | contact runs 2 -> 6 | not arrived in 90 s 2 -> 2 | contacts/meetings 2/67 -> 6/71
+v8 returns   p05c3 minus p00c3: +4.04 s [+0.29,+8.33] median +0.9 n 12 | contact runs 5 -> 2 | not arrived in 90 s 0 -> 2 | contacts/meetings 7/64 -> 2/67
+v8 returns   p10c3 minus p05c3: -0.82 s [-4.93,+3.21] median +0.4 n 12 | contact runs 2 -> 3 | not arrived in 90 s 2 -> 1 | contacts/meetings 2/67 -> 4/66
+v8 crossing  p05c6 minus p05c3: +1.15 s [-2.87,+4.43] median +0.3 n 24 | contact runs 0 -> 0 | not arrived in 90 s 0 -> 0
+v8 crossing  p05c3 minus p00c3: +1.07 s [-1.40,+4.67] median +0.0 n 24 | contact runs 0 -> 0 | not arrived in 90 s 0 -> 0
+v8 crossing  p10c3 minus p05c3: +0.65 s [-2.66,+3.70] median +0.1 n 24 | contact runs 0 -> 0 | not arrived in 90 s 0 -> 0
+v7 conflict  t05c6 minus t05c3: +2.69 s [-1.93,+6.92] median +2.5 n 24 | contact runs 1 -> 0 | not arrived in 90 s 3 -> 3 | contacts/meetings 1/209 -> 0/218
+v7 conflict  t05c3 minus none: +7.31 s [+4.04,+10.78] median +6.5 n 24 | contact runs 0 -> 1 | not arrived in 90 s 0 -> 3 | contacts/meetings 0/185 -> 1/209
+v7 returns   t05c6 minus t05c3: -7.50 s [-14.92,-0.12] median -7.3 n 12 | contact runs 1 -> 0 | not arrived in 90 s 6 -> 3 | contacts/meetings 1/81 -> 0/73
+v7 returns   t05c3 minus none: +19.53 s [+13.92,+25.45] median +15.9 n 12 | contact runs 9 -> 1 | not arrived in 90 s 0 -> 6 | contacts/meetings 17/62 -> 1/81
+v7 crossing  t05c6 minus t05c3: -0.06 s [-2.06,+1.83] median +0.1 n 40 | contact runs 0 -> 0 | not arrived in 90 s 0 -> 0
+v7 crossing  t05c3 minus none: +5.77 s [+2.97,+8.88] median +1.3 n 40 | contact runs 0 -> 0 | not arrived in 90 s 0 -> 0
+v7 passage   t05c6 minus t05c3: -0.01 s [-0.53,+0.51] median +0.1 n 20 | contact runs 0 -> 0 | not arrived in 90 s 0 -> 0
+v7 passage   t05c3 minus none: +0.24 s [-0.86,+1.59] median +0.0 n 20 | contact runs 0 -> 0 | not arrived in 90 s 0 -> 0
+v7 crowd     t05c6 minus t05c3: +0.54 s [-0.18,+1.35] median +0.0 n 12 | contact runs 0 -> 0 | not arrived in 90 s 0 -> 0
+v7 crowd     t05c3 minus none: +0.59 s [+0.21,+1.02] median +0.2 n 12 | contact runs 0 -> 0 | not arrived in 90 s 0 -> 0
+"""waver.py SPEC...: somebody walks towards the robot, almost exactly in the middle; how often does the robot change its mind about the side?"""
+import sys, multiprocessing as mp, numpy as np, importlib.util
+import realtime.tests.test_people as T
+from realtime.benchmarks.encounters import DT, SENT, Body
+from realtime.runtime.messages import Goal, Guidance
+from realtime.safety.supervisor import SafetyConfig
+from realtime.tests.test_safety_and_planner import Room
+spec = importlib.util.spec_from_file_location("variants", "/tmp/claude-0/s/952302915169/scratchpad/ped/variants.py"); V = importlib.util.module_from_spec(spec); sys.modules["variants"] = V; spec.loader.exec_module(V)
+def one(job):
+    s, seed, speed, y0, width = job
+    rng = np.random.default_rng(seed)
+    nav = T.LocalNavigator(V.make("" if s == "-" else s)()); body, acc, goal = Body((0.0, 0.0, 0.0), rng), SafetyConfig().acc_v * DT, Goal(1, np.array([6.0, 0.0]))
+    view, discs = Room(9.0).view(), np.array([(d.x, d.y, d.r) for d in nav.cfg.local.footprint])
+    sent, waiting, low, said = np.zeros(3), [], np.inf, []
+    for n in range(int(6.5 / speed / DT)):
+        t = n * DT; at = lambda t: 5.5 - speed * t
+        if n % 5 == 0:
+            e, f = rng.normal(0, 0.025, 2), rng.normal(0, 0.05, 2)
+            view.tracks[:] = [T.track((at(t - 0.05) + e[0], y0 + e[1]), (-speed + f[0], f[1]), t - 0.05)]
+            q = body.ahead(t, 0.08)
+            nav.accept(Guidance(t, np.eye(4), goal, np.array([body.q[:2], goal.position])))
+            cmd = nav.step(t, view, T.make(T.rot("z", q[2]), [*q[:2], 0.0]), body.velocity(t), 0.13, None, sent).command
+            waiting.append((t + SENT, cmd)); said.append(cmd)
+        aim = waiting.pop(0)[1] if waiting and waiting[0][0] <= t else aim if n else sent
+        sent = np.where(np.abs(aim) > np.abs(sent), sent + np.clip(aim - sent, -acc, acc), aim)
+        body.step(t, sent)
+        hull = body.q[:2] + discs[:, :2] @ T.rot("z", body.q[2])[:2, :2].T
+        low = min(low, float((np.hypot(hull[:, 0] - at(t + DT), hull[:, 1] - y0) - discs[:, 2]).min()) - 0.22)
+    vy = np.array(said)[:, 1]; side = np.sign(vy[np.abs(vy) > 0.12]); jump = np.linalg.norm(np.diff(np.array(said)[:, :2], axis=0), axis=1)
+    return s, int((np.diff(side) != 0).sum()), float((jump > 0.25).mean() * 10), low
+if __name__ == "__main__":
+    specs = sys.argv[1:]
+    jobs = [(s, k, v, y, 0) for s in specs for k in range(6) for v in (0.8, 1.2) for y in (-0.05, 0.0, 0.05)]
+    with mp.get_context("spawn").Pool(4) as pool: rows = pool.map(one, jobs, chunksize=6)
+    for s in specs:
+        r = np.array([x[1:] for x in rows if x[0] == s]); print(f"{s:40s} changes of the side {r[:,0].mean():.2f} (max {r[:,0].max():.0f}), jumps/s {r[:,1].mean():.2f}, contacts {(r[:,2]<0).sum()}/{len(r)}, gap p10 {np.percentile(r[:,2],10):.2f} p50 {np.median(r[:,2]):.2f}")
+import importlib.util
+import numpy as np
+spec = importlib.util.spec_from_file_location("tp", "/home/user/G1/realtime/tests/test_people.py"); T = importlib.util.module_from_spec(spec); spec.loader.exec_module(T)
+print("one plan: distance, speed, offset, creep -> command, predicted gap from the centre")
+for d, v, off, cr in [(2.4, 1.2, 0, 0), (2.6, 1.2, 0, 0), (2.8, 1.2, 0, 0), (3.2, 1.2, 0, 0), (2.6, 1.2, .2, 0), (2.6, 1.2, -.3, 0), (2.0, 1.0, 0, -.08), (2.4, 1.0, 0, -.08), (2.4, 1.0, 0, .08), (2.8, 1.0, 0, .08), (2.8, 1.0, 0, -.08)]:
+    r, gap = T.meet((d, off), (-v, 0.0), cr); print(d, v, off, cr, "->", np.round(r.command, 2), round(float(gap), 3))
+import importlib.util
+import numpy as np
+spec = importlib.util.spec_from_file_location("tp", "/home/user/G1/realtime/tests/test_people.py"); T = importlib.util.module_from_spec(spec); spec.loader.exec_module(T)
+for d in (1.0, 1.2, 1.4, 1.5, 1.6, 1.8, 2.0):
+    r, gap = T.meet((d, .05), (-1.2, 0.0)); print(d, "->", np.round(r.command, 2), round(float(gap), 3), "contact in", round(r.time_to_contact, 2))
+"""flips.py ROOT-spec SCENE SEEDS spec...: how restless the commands are: changes between two plans"""
+import sys, json
+import numpy as np
+sys.path.insert(0, "/tmp/claude-0/s/952302915169/scratchpad/ped")
+import variants as V
+from realtime.benchmarks import encounters as E
+scene, seeds = sys.argv[1], [int(k) for k in sys.argv[2].split(",")]
+for spec in sys.argv[3:]:
+    side = drop = n = 0; t = []; low = []
+    for s in seeds:
+        tr = []; r = E.run(scene, s, V.make("" if spec == "-" else spec), trace=tr); c = np.array([x["out"].command for x in tr]); near = np.array([len(x["tracks"]) > 0 for x in tr])
+        d = np.diff(c, axis=0); m = near[1:]
+        side += int(((c[1:, 1] * c[:-1, 1] < 0) & (np.abs(d[:, 1]) > .3) & m).sum()); drop += int(((d[:, 0] < -.25) & m).sum()); n += int(m.sum()); t.append(r["time_s"]); low += r.get("meetings", [r["gap_m"]])
+    print(f"{spec:40s} plans with people {n}, side changes {side}, sudden brakes {drop} | time {np.mean(t):.1f} | gaps P5/P50 {np.percentile(low, 5):.2f} {np.median(low):.2f} min {min(low):.2f}", flush=True)
+
+===== Check whether the old-planner grid has finished
+person turns in 1.0 s, before 0.8; columns: begins to turn this long after he passed [1.   1.05 1.1  1.15 1.2  1.25 1.3  1.35 1.4  1.45 1.5  1.55 1.6  1.65
+distance 1.4 speed 1.2:   0.10   0.10   0.10   0.10   0.10   0.10   0.10   0.10   0.10   0.10   0.10   0.10   0.10   0.10   0.10  -0.16   0.09  -0.08  -0.02  -0.00   0.04   0.06   0.10   0.10   0.10
+contacts 33 deeper than 5 cm 21 of 225 deepest -0.203 | by column [0 0 0 0 0 0 0 0 0 1 1 1 1 3 4 5 5 7 4 1 0 0 0 0 0] | 131 s
+person turns in 1.0 s, before 0.8; columns: begins to turn this long after he passed [1.   1.05 1.1  1.15 1.2  1.25 1.3  1.35 1.4  1.45 1.5  1.55 1.6  1.65
+distance 1.4 speed 1.2:  -0.38  -0.42  -0.39  -0.33  -0.32  -0.25  -0.20  -0.24  -0.10  -0.10  -0.02  -0.01   0.09   0.09   0.09   0.09   0.09   0.09   0.09   0.09   0.09   0.09   0.09   0.09   0.09
+contacts 100 deeper than 5 cm 88 of 225 deepest -0.422 | by column [9 9 9 9 9 9 9 9 8 9 5 5 1 0 0 0 0 0 0 0 0 0 0 0 0] | 127 s
+
+[exited with code 0]
+
+===== Turn grid for people who need two seconds, reviewed planner
+final, person turns in 2.0 s, before 0.8: contacts 47 of 135 (35%), deeper than 5 cm 40, deepest -0.424 m | by moment of the turn 0.20:0 0.40:6 0.60:8 0.80:8 1.00:9 1.20:9 1.40:7 1.60:0 1.80:0 2.00:0 2.20:0 2.40:0 2.60:0 2.80:0 3.00:0 | 95 s
+
+===== Same grid with the turn model switched off
+off, person turns in 2.0 s, before 0.8: contacts 44 of 135 (33%), deeper than 5 cm 33, deepest -0.425 m | by moment of the turn 0.20:4 0.40:7 0.60:7 0.80:9 1.00:8 1.20:7 1.40:2 1.60:0 1.80:0 2.00:0 2.20:0 2.40:0 2.60:0 2.80:0 3.00:0 | 88 s
+
+===== Same grid with the planner before the change
+contacts 41 deeper than 5 cm 40 of 135 deepest -0.427 | by column [9 9 9 9 5 0 0 0 0 0 0 0 0 0 0] | 82 s
+
+===== Turn grid with the planner assuming a two-second turn
+turn_time:2.0, person turns in 2.0 s, before 0.8: contacts 44 of 135 (33%), deeper than 5 cm 38, deepest -0.410 m | by moment of the turn 0.20:4 0.40:6 0.60:8 0.80:8 1.00:8 1.20:6 1.40:4 1.60:0 1.80:0 2.00:0 2.20:0 2.40:0 2.60:0 2.80:0 3.00:0 | 89 s
+Thu Dec 24 18:46:17 UTC 2026
+
+===== Timeline of one two-second-turn case
+ -1.1 s after he passed | he is at -1.10, tracker says  1.00 m/s (gait  1.00) | robot x -0.76 y -0.01 v  0.50 -0.08 | command -0.30  0.30  0.05
+ -0.9 s after he passed | he is at -0.90, tracker says  1.00 m/s (gait  1.00) | robot x -0.68 y -0.02 v  0.38 -0.05 | command -0.33  0.31  0.04
+ -0.7 s after he passed | he is at -0.70, tracker says  1.00 m/s (gait  1.00) | robot x -0.64 y  0.01 v  0.21  0.16 | command -0.36  0.31  0.04
+ -0.5 s after he passed | he is at -0.50, tracker says  1.00 m/s (gait  1.00) | robot x -0.63 y  0.05 v  0.04  0.22 | command -0.38  0.30  0.04
+ -0.3 s after he passed | he is at -0.30, tracker says  1.00 m/s (gait  1.00) | robot x -0.65 y  0.08 v -0.12  0.11 | command -0.38  0.01  0.10
+ -0.1 s after he passed | he is at -0.10, tracker says  1.00 m/s (gait  1.00) | robot x -0.70 y  0.09 v -0.22  0.08 | command -0.38  0.01  0.10
+  0.1 s after he passed | he is at  0.10, tracker says  1.00 m/s (gait  1.00) | robot x -0.75 y  0.12 v -0.28  0.16 | command -0.38  0.01  0.10
+  0.3 s after he passed | he is at  0.30, tracker says  1.00 m/s (gait  1.00) | robot x -0.81 y  0.14 v -0.28  0.11 | command -0.08  0.00 -0.11
+  0.5 s after he passed | he is at  0.50, tracker says  1.00 m/s (gait  1.00) | robot x -0.85 y  0.13 v -0.18 -0.05 | command -0.07  0.01 -0.11
+  0.7 s after he passed | he is at  0.70, tracker says  1.00 m/s (gait  1.00) | robot x -0.87 y  0.11 v -0.13 -0.05 | command -0.07  0.01 -0.10
+  0.9 s after he passed | he is at  0.90, tracker says  1.00 m/s (gait  1.00) | robot x -0.89 y  0.13 v -0.09  0.09 | command  0.05  0.01 -0.10
+  1.1 s after he passed | he is at  1.10, tracker says  1.00 m/s (gait  1.00) | robot x -0.90 y  0.15 v -0.03  0.08 | command  0.06  0.00 -0.04
+  1.3 s after he passed | he is at  1.29, tracker says  1.00 m/s (gait  1.00) | robot x -0.90 y  0.14 v  0.01 -0.07 | command  0.25  0.01 -0.10
+  1.5 s after he passed | he is at  1.46, tracker says  0.90 m/s (gait  0.90) | robot x -0.88 y  0.12 v  0.08 -0.06 | command  0.26  0.01 -0.10
+  1.7 s after he passed | he is at  1.57, tracker says  0.70 m/s (gait  0.70) | robot x -0.85 y  0.13 v  0.16  0.08 | command  0.26  0.01 -0.10
+  1.9 s after he passed | he is at  1.65, tracker says  0.50 m/s (gait  0.50) | robot x -0.81 y  0.15 v  0.21  0.07 | command  0.46  0.00 -0.04
+  2.1 s after he passed | he is at  1.69, tracker says  0.30 m/s (gait  0.50) | robot x -0.75 y  0.14 v  0.29 -0.07 | command  0.46  0.00  0.01
+  2.3 s after he passed | he is at  1.69, tracker says  0.10 m/s (gait  0.50) | robot x -0.68 y  0.11 v  0.36 -0.06 | command  0.46  0.01  0.00
+  2.5 s after he passed | he is at  1.65, tracker says -0.10 m/s (gait  0.50) | robot x -0.60 y  0.12 v  0.40  0.08 | command  0.47  0.01  0.00
+  2.7 s after he passed | he is at  1.57, tracker says -0.30 m/s (gait  0.50) | robot x -0.52 y  0.13 v  0.43  0.07 | command  0.47  0.00 -0.04
+  2.9 s after he passed | he is at  1.45, tracker says -0.50 m/s (gait -0.50) | robot x -0.43 y  0.12 v  0.43 -0.07 | command  0.47 -0.30 -0.26
+  3.1 s after he passed | he is at  1.29, tracker says -0.70 m/s (gait -0.70) | robot x -0.35 y  0.09 v  0.41 -0.11 | command  0.47 -0.29 -0.17
+  3.3 s after he passed | he is at  1.10, tracker says -0.90 m/s (gait -0.90) | robot x -0.27 y  0.06 v  0.43 -0.04 | command  0.48 -0.30  0.01
+  3.5 s after he passed | he is at  0.90, tracker says -1.00 m/s (gait -1.00) | robot x -0.18 y  0.03 v  0.45 -0.10 | command  0.48 -0.31  0.37
+  3.7 s after he passed | he is at  0.70, tracker says -1.00 m/s (gait -1.00) | robot x -0.10 y -0.03 v  0.46 -0.28 | command  0.48 -0.31  0.36
+  3.9 s after he passed | he is at  0.50, tracker says -1.00 m/s (gait -1.00) | robot x -0.01 y -0.10 v  0.46 -0.28 | command  0.48 -0.31  0.35
+  4.1 s after he passed | he is at  0.30, tracker says -1.00 m/s (gait -1.00) | robot x  0.08 y -0.13 v  0.47 -0.15 | command  0.48 -0.31  0.24
+  4.3 s after he passed | he is at  0.10, tracker says -1.00 m/s (gait -1.00) | robot x  0.18 y -0.16 v  0.47 -0.14 | command  0.49 -0.02  0.03
+  4.5 s after he passed | he is at -0.10, tracker says -1.00 m/s (gait -1.00) | robot x  0.27 y -0.18 v  0.47 -0.20 | command  0.49 -0.02  0.03
+  4.7 s after he passed | he is at -0.30, tracker says -1.00 m/s (gait -1.00) | robot x  0.37 y -0.21 v  0.47 -0.14 | command  0.49 -0.01  0.04
+smallest gap -0.273 robot in the end [ 0.43 -0.2   0.08]
+
+===== Check what the remembered gait is during a turn, and try a corrected memory
+turn 0.5 s, walked 0.8 m/s: a quarter through the turn speed  0.48 remembered  0.80 -> planner says 0.20 done (truth 0.25) | half-way speed  0.16 remembered  0.80 -> 0.40 (truth 0.50)
+turn 0.5 s, walked 1.0 m/s: a quarter through the turn speed  0.60 remembered  1.00 -> planner says 0.20 done (truth 0.25) | half-way speed  0.20 remembered  1.00 -> 0.40 (truth 0.50)
+turn 0.5 s, walked 1.2 m/s: a quarter through the turn speed  0.72 remembered  1.20 -> planner says 0.20 done (truth 0.25) | half-way speed  0.24 remembered  1.20 -> 0.40 (truth 0.50)
+turn 1.0 s, walked 0.8 m/s: a quarter through the turn speed  0.48 remembered  0.80 -> planner says 0.20 done (truth 0.25) | half-way speed  0.00 remembered  0.80 -> 0.50 (truth 0.50)
+turn 1.0 s, walked 1.0 m/s: a quarter through the turn speed  0.60 remembered  1.00 -> planner says 0.20 done (truth 0.25) | half-way speed  0.00 remembered  1.00 -> 0.50 (truth 0.50)
+turn 1.0 s, walked 1.2 m/s: a quarter through the turn speed  0.72 remembered  1.20 -> planner says 0.20 done (truth 0.25) | half-way speed  0.00 remembered  1.20 -> 0.50 (truth 0.50)
+turn 1.5 s, walked 0.8 m/s: a quarter through the turn speed  0.37 remembered  0.48 -> planner says 0.11 done (truth 0.25) | half-way speed  0.05 remembered  0.48 -> 0.44 (truth 0.50)
+turn 1.5 s, walked 1.0 m/s: a quarter through the turn speed  0.47 remembered  0.60 -> planner says 0.11 done (truth 0.25) | half-way speed  0.07 remembered  0.60 -> 0.44 (truth 0.50)
+turn 1.5 s, walked 1.2 m/s: a quarter through the turn speed  0.56 remembered  0.72 -> planner says 0.11 done (truth 0.25) | half-way speed  0.08 remembered  0.72 -> 0.44 (truth 0.50)
+turn 2.0 s, walked 0.8 m/s: a quarter through the turn speed  0.40 remembered  0.40 -> planner says 0.00 done (truth 0.25) | half-way speed  0.00 remembered  0.40 -> 0.50 (truth 0.50)
+turn 2.0 s, walked 1.0 m/s: a quarter through the turn speed  0.50 remembered  0.50 -> planner says 0.00 done (truth 0.25) | half-way speed  0.00 remembered  0.50 -> 0.50 (truth 0.50)
+turn 2.0 s, walked 1.2 m/s: a quarter through the turn speed  0.60 remembered  0.60 -> planner says 0.00 done (truth 0.25) | half-way speed  0.00 remembered  0.60 -> 0.50 (truth 0.50)
+kept, person turns in 2.0 s, before 0.8: contacts 0 of 135 (0%), deeper than 5 cm 0, deepest 0.015 m | by moment of the turn 0.20:0 0.40:0 0.60:0 0.80:0 1.00:0 1.20:0 1.40:0 1.60:0 1.80:0 2.00:0 2.20:0 2.40:0 2.60:0 2.80:0 3.00:0 | 90 s
+
+===== Corrected memory with one-second turns on the fine grid
+kept, person turns in 1.0 s, before 0.8: contacts 6 of 189 (3%), deeper than 5 cm 1, deepest -0.071 m | by moment of the turn 1.00:0 1.05:0 1.10:0 1.15:0 1.20:0 1.25:0 1.30:0 1.35:0 1.40:0 1.45:0 1.50:0 1.55:0 1.60:0 1.65:0 1.70:0 1.75:2 1.80:2 1.85:2 1.90:0 1.95:0 2.00:0 | 118 s
+Thu Dec 24 18:50:25 UTC 2026
+
+===== Check the remembered gait with simulated scans through the real tracker
+turn 1.0 s at x 1.6 seed 0: when the tracker says he stands (0.8 s into the turn) the remembered walk is 0.66 m/s (truth 1.00) | 0.0:0.99/0.99 0.1:0.98/0.98 0.2:0.94/0.94 0.3:0.87/0.87 0.4:0.79/0.79 0.5:0.66/0.66 0.6:0.48/0.66 0.7:0.31/0.66 0.8:-0.24/0.66 0.9:-0.63/-0.63 1.0:-0.77/-0.77
+turn 1.0 s at x 1.6 seed 1: when the tracker says he stands (0.8 s into the turn) the remembered walk is 0.65 m/s (truth 1.00) | 0.0:0.99/0.99 0.1:0.98/0.98 0.2:0.94/0.94 0.3:0.87/0.87 0.4:0.78/0.78 0.5:0.65/0.65 0.6:0.48/0.65 0.7:0.31/0.65 0.8:0.13/0.65 0.9:-0.64/-0.64 1.0:-0.94/-0.94
+turn 1.0 s at x 2.5 seed 0: when the tracker says he stands (0.8 s into the turn) the remembered walk is 0.82 m/s (truth 1.00) | 0.0:1.01/1.01 0.1:0.98/0.98 0.2:0.94/0.94 0.3:0.88/0.88 0.4:0.82/0.82 0.5:0.65/0.82 0.6:0.49/0.82 0.7:0.31/0.82 0.8:-0.25/0.82 0.9:-0.63/0.82 1.0:-0.78/-0.78
+turn 1.0 s at x 2.5 seed 1: when the tracker says he stands (0.8 s into the turn) the remembered walk is 0.82 m/s (truth 1.00) | 0.0:1.00/1.00 0.1:0.98/0.98 0.2:0.94/0.94 0.3:0.88/0.88 0.4:0.82/0.82 0.5:0.66/0.82 0.6:0.49/0.82 0.7:0.31/0.82 0.8:-0.30/0.82 0.9:-0.66/-0.66 1.0:-0.80/-0.80
+turn 2.0 s at x 1.6 seed 0: when the tracker says he stands (1.4 s into the turn) the remembered walk is 0.47 m/s (truth 1.00) | 0.0:0.99/0.99 0.1:0.99/0.99 0.2:0.97/0.97 0.3:0.93/0.93 0.4:0.89/0.89 0.5:0.83/0.83 0.6:0.75/0.75 0.7:0.65/0.65 0.8:0.56/0.56 0.9:0.47/0.47 1.0:0.35/0.47 1.1:0.25/0.47 1.2:0.16/0.47 1.3:0.06/0.47 1.4:-0.06/0.47 1.5:-0.16/0.47 1.6:-0.26/0.47 1.7:-0.37/0.47 1.8:-0.46/-0.46 1.9:-0.55/-0.55 2.0:-0.66/-0.66
+turn 2.0 s at x 1.6 seed 1: when the tracker says he stands (1.4 s into the turn) the remembered walk is 0.46 m/s (truth 1.00) | 0.0:0.99/0.99 0.1:0.99/0.99 0.2:0.96/0.96 0.3:0.93/0.93 0.4:0.89/0.89 0.5:0.83/0.83 0.6:0.74/0.74 0.7:0.65/0.65 0.8:0.56/0.56 0.9:0.46/0.46 1.0:0.35/0.46 1.1:0.25/0.46 1.2:0.16/0.46 1.3:0.06/0.46 1.4:-0.06/0.46 1.5:-0.16/0.46 1.6:-0.25/0.46 1.7:-0.36/0.46 1.8:-0.46/-0.46 1.9:-0.55/-0.55 2.0:-0.66/-0.66
+turn 2.0 s at x 2.5 seed 0: when the tracker says he stands (1.3 s into the turn) the remembered walk is 0.46 m/s (truth 1.00) | 0.0:1.01/1.01 0.1:0.98/0.98 0.2:0.97/0.97 0.3:0.94/0.94 0.4:0.91/0.91 0.5:0.82/0.82 0.6:0.73/0.73 0.7:0.65/0.65 0.8:0.56/0.56 0.9:0.46/0.46 1.0:0.35/0.46 1.1:0.26/0.46 1.2:0.17/0.46 1.3:0.04/0.46 1.4:-0.06/0.46 1.5:-0.15/0.46 1.6:-0.26/0.46 1.7:-0.36/0.46 1.8:-0.45/-0.45 1.9:-0.56/-0.56 2.0:-0.66/-0.66
+turn 2.0 s at x 2.5 seed 1: when the tracker says he stands (1.3 s into the turn) the remembered walk is 0.47 m/s (truth 1.00) | 0.0:1.00/1.00 0.1:0.98/0.98 0.2:0.96/0.96 0.3:0.93/0.93 0.4:0.90/0.90 0.5:0.82/0.82 0.6:0.73/0.73 0.7:0.65/0.65 0.8:0.57/0.57 0.9:0.47/0.47 1.0:0.36/0.47 1.1:0.26/0.47 1.2:0.16/0.47 1.3:0.05/0.47 1.4:-0.06/0.47 1.5:-0.15/0.47 1.6:-0.25/0.47 1.7:-0.36/0.47 1.8:-0.46/-0.46 1.9:-0.55/-0.55 2.0:-0.66/-0.66
+
+===== Turn grid with velocities from the tracking filter instead of the true ones
+velocities from the filter, noise 0.0: final, person turns in 1.0 s, before 0.8: contacts 52 of 63 (83%), deeper than 5 cm 21, deepest -0.368 m | by moment of the turn 1.00:6 1.20:7 1.40:8 1.60:9 1.80:9 2.00:7 2.20:6 | 41 s
+velocities from the filter, noise 0.0: kept, person turns in 1.0 s, before 0.8: contacts 43 of 63 (68%), deeper than 5 cm 7, deepest -0.056 m | by moment of the turn 1.00:6 1.20:6 1.40:6 1.60:6 1.80:6 2.00:7 2.20:6 | 40 s
+
+===== Same with the turn model off, and with two-second turns
+velocities from the filter, noise 0.0: off, person turns in 1.0 s, before 0.8: contacts 50 of 63 (79%), deeper than 5 cm 26, deepest -0.407 m | by moment of the turn 1.00:6 1.20:7 1.40:7 1.60:9 1.80:9 2.00:6 2.20:6 | 34 s
+velocities from the filter, noise 0.0: final, person turns in 2.0 s, before 0.8: contacts 51 of 63 (81%), deeper than 5 cm 30, deepest -0.424 m | by moment of the turn 1.00:9 1.20:9 1.40:9 1.60:6 1.80:6 2.00:6 2.20:6 | 53 s
+
+===== Give the filter a warm start and repeat
+"""grid3.py VARIANT TURN K0 K1 DK [NOISE]: grid2.py, but the planner gets the velocity from the tracking filter of the planar bench (positions every 0.1 s),
+not the true velocity of 0.15 s ago as in the tests."""
+import sys
+sys.argv, args = sys.argv[:6], sys.argv[1:]
+import numpy as np
+import realtime.tests.test_people as T
+from realtime.benchmarks import encounters as E
+noise = float(args[5]) if len(args) > 5 else 0.0
+real_meeting = T.meeting; box = {}
+def meeting(*a, **k):
+    box["eyes"] = E.Eyes(np.random.default_rng(1), [], noise); return real_meeting(*a, **k)
+def track(p, v, t, walks=True, sigma=0.17):
+    e = box["eyes"]; p, v = np.array(p, float), np.array(v, float)
+    if not e.tracks:                                             # he has been in sight for a while already
+        for j in range(20, 0, -1): e.look(t - 0.1 * j, np.array([1e3, 1e3]), [(p - 0.1 * j * v, v)])
+    e.look(t, np.array([1e3, 1e3]), [(np.array(p, float), np.array(v, float))])
+    c = [k for k in e.copy() if k.hits >= 1]
+    if not c: return T0(p, v, t, walks, sigma)
+    k = min(c, key=lambda k: np.linalg.norm(k.position - p)); k.id = 1; return k
+T0 = T.track; T.meeting = meeting; T.track = track
+print("velocities from the filter, noise", noise, end=": ")
+exec(open("/tmp/claude-0/s/952302915169/scratchpad/review3/claims/s/grid2.py").read())
+velocities from the filter, noise 0.0: final, person turns in 1.0 s, before 0.8: contacts 22 of 63 (35%), deeper than 5 cm 16, deepest -0.368 m | by moment of the turn 1.00:0 1.20:0 1.40:4 1.60:8 1.80:8 2.00:2 2.20:0 | 40 s
+velocities from the filter, noise 0.0: kept, person turns in 1.0 s, before 0.8: contacts 3 of 63 (5%), deeper than 5 cm 1, deepest -0.055 m | by moment of the turn 1.00:0 1.20:0 1.40:0 1.60:0 1.80:1 2.00:2 2.20:0 | 38 s
+
+===== Turn model off, and two-second turns, with the warm filter
+velocities from the filter, noise 0.0: off, person turns in 1.0 s, before 0.8: contacts 28 of 63 (44%), deeper than 5 cm 22, deepest -0.422 m | by moment of the turn 1.00:4 1.20:5 1.40:7 1.60:8 1.80:4 2.00:0 2.20:0 | 32 s
+velocities from the filter, noise 0.0: final, person turns in 2.0 s, before 0.8: contacts 27 of 63 (43%), deeper than 5 cm 25, deepest -0.416 m | by moment of the turn 1.00:9 1.20:9 1.40:8 1.60:1 1.80:0 2.00:0 2.20:0 | 44 s
+velocities from the filter, noise 0.0:
+Command did not complete within its 120s timeout and was moved to the background (ID: b66gd3fah). Output is being written to: /tmp/claude-0/-home-user-G1/261c2a95-a4fa-54f8-a44b-cd31593c2854/tasks/b66gd3fah.output. If it exits while you are still working you will be notified, but it is terminated when you give your final response and no notification can follow that — so do not end your turn to wait for it; if you need its result, wait for it before giving your final response. It is running now: do not start a second copy while it runs. To check interim output, use Read on that file path.
+
+===== Collect the background result and see what the author is changing now
+velocities from the filter, noise 0.0: off, person turns in 1.0 s, before 0.8: contacts 28 of 63 (44%), deeper than 5 cm 22, deepest -0.422 m | by moment of the turn 1.00:4 1.20:5 1.40:7 1.60:8 1.80:4 2.00:0 2.20:0 | 32 s
+velocities from the filter, noise 0.0: final, person turns in 2.0 s, before 0.8: contacts 27 of 63 (43%), deeper than 5 cm 25, deepest -0.416 m | by moment of the turn 1.00:9 1.20:9 1.40:8 1.60:1 1.80:0 2.00:0 2.20:0 | 44 s
+velocities from the filter, noise 0.0: kept, person turns in 2.0 s, before 0.8: contacts 2 of 63 (3%), deeper than 5 cm 0, deepest -0.015 m | by moment of the turn 1.00:0 1.20:0 1.40:2 1.60:0 1.80:0 2.00:0 2.20:0 | 49 s
+
+[exited with code 0]
+Thu Dec 24 18:57:58 UTC 2026
+0
+
+===== Closed loop with simulated scans and the real tracker, reviewed version
+final turn 1.0 distance 0.8 speed 0.8: -0.02@3.9
+final turn 1.0 distance 0.8 speed 1.0:  0.02@-0.1
+final turn 1.0 distance 0.8 speed 1.2: -0.22@4.4
+final turn 1.0 distance 1.1 speed 0.8: -0.32@4.5
+final turn 1.0 distance 1.1 speed 1.0:  0.08@-0.1
+final turn 1.0 distance 1.1 speed 1.2:  0.02@4.1
+final turn 1.0 distance 1.4 speed 0.8: -0.34@4.4
+final turn 1.0 distance 1.4 speed 1.0: -0.21@4.4
+final turn 1.0 distance 1.4 speed 1.2:  0.05@4.1
+final turn 1.0 s, turns [1.6] s after he passed: contacts 5 of 9, deeper than 5 cm 4, deepest -0.34 | 48 s
+
+real	0m49.224s
+user	0m37.067s
+sys	0m0.311s
+
+===== Run the remaining real-tracker loop cases one after the other
+Command running in background with ID: bdh4os5zx. Output is being written to: /tmp/claude-0/-home-user-G1/261c2a95-a4fa-54f8-a44b-cd31593c2854/tasks/bdh4os5zx.output. If it exits while you are still working you will be notified, but it is terminated when you give your final response and no notification can follow that — so do not end your turn to wait for it; if you need its result, wait for it before giving your final response. To check interim output, use Read on that file path.
+
+===== Check the chain and read the earlier bench-timing audit
+Thu Dec 24 19:00:09 UTC 2026
+timing   1000-1039 n  38 | not arrived 0 | time 19.7 [17.09 22.37] median 17.6 | path 7.95 | passes/run 1.13 [0.87 1.39] | offset 10 25 50 % [0.65 0.81 1.05] | planned standing 1.2 s, stood 1.3 s, flips 2.7, mean command 0.411 | touched by 0/2: outline 1 [1034], discs 2 [1009, 1034]; walker 1: []
+real     1000-1039 n  38 | not arrived 1 | time 25.9 [20.59 32.1 ] median 18.7 | path 8.81 | passes/run 1.47 [1.13 1.84] | offset 10 25 50 % [0.71 0.87 1.06] | planned standing 4.3 s, stood 4.3 s, flips 5.2, mean command 0.351 | touched by 0/2: outline 2 [1019, 1020], discs 3 [1009, 1019, 1020]; walker 1: []
+1000-1039 real minus timing, n 38: time 6.25 [ 2.65 10.96] median 1.2, passes 0.34 [0.13 0.55], planned standing 3.10 [1.11 5.67], path 0.86 [0.39 1.47]
+"""The planar bench again, with switches for what differs from the full simulation. Same planner, navigator and gate.
+
+run(name, seed, opt, noise=..., init=...): opt is a dict
+  phase   step of the ten-hertz cycle in which the plan is made (bench: 3 = view 0.06 s old; full simulation: 0 = 0.10 s)
+  commit  steps from the plan until the gate sees it (bench 0, full simulation 2)
+  wire    steps from the gate until the robot obeys (bench 1, full simulation 2)
+  stopper True: a reactive walker who stands is seen standing (the bench thinks that it walks)
+  sway    (along, across) amplitude of the sway in the velocity
+"""
+import functools
+from collections import deque
+import numpy as np
+from realtime.benchmarks import encounters as E
+from realtime.navigation.navigator import GlobalPlanner, LocalNavigator, Mode, NavigatorConfig
+from realtime.runtime.messages import Guidance, Report
+from realtime.safety.supervisor import SafetyInput, SafetySupervisor
+import sys; sys.path.insert(0, "/tmp/claude-0/s/952302915169/scratchpad/design/audit")
+from common import body_gap, disc_gap
+DT, SCAN, PLAN = E.DT, E.SCAN, E.PLAN
+BENCH = dict(phase=3, commit=0, wire=1, stopper=False)
+FULL = dict(phase=0, commit=2, wire=2, stopper=True, stand=True)
+
+def run(name, seed, opt=None, noise=1, config=None, begin=5.6, max_time=90.0, init=None, until=None, trace=None, hook=None, live=None, glog=None):
+    o = {**BENCH, **(opt or {})}
+    rng = np.random.default_rng([seed, noise])
+    hall, people, start, goal = E.scenario(name, seed)
+    c = config() if config else NavigatorConfig()
+    n0 = 0
+    if init is not None:
+        begin, start = init["t"], init["q"]
+        for w, s in zip(people, init["s"]): w.s = s
+        n0 = int(round(init["t"] / DT))
+    body, eyes, nav, planner, gate = E.Body(start, rng), E.Eyes(rng, hall.pillars), LocalNavigator(c), GlobalPlanner(c), SafetySupervisor()
+    if init is not None:
+        body.v[:] = init["v"]
+        for w in people:                                       # they have been watched for long
+            p, v = np.asarray(w.position()), np.asarray(w.velocity(init["t"]))
+            eyes.tracks.append(E.SimpleNamespace(position=p.copy(), velocity=v.copy(), covariance=np.diag([.002, .002, .006, .006]), t=init["t"] - 0.1, hits=50, radius=0.21))
+        gate.step(SafetyInput(init["t"] - 1.0, 0.05, 0.0, np.zeros(3), 0.0)); gate.arm(init["t"] - 0.4)
+        gate._last[:] = init.get("last", np.zeros(3)); nav.drift.bias = np.array(init.get("bias", np.zeros(3)))
+    task = planner.go_to(goal)
+    view, out, waiting, planned = None, None, deque(), 0.0
+    released, views, sent = np.zeros(3) if init is None else np.array(init.get("last", np.zeros(3))), deque(), deque()
+    contacts, standing, length, last = [], {}, 0.0, body.q[:2].copy()
+    prev = [np.asarray(w.position()).copy() for w in people]
+    log = []
+    for n in range(n0, int(max_time / DT)):
+        t = n * DT
+        if until is not None and t > until: break
+        for w in people: w.advance(DT, t, body.q[:2])
+        while sent and sent[0][0] <= n: released = sent.popleft()[1]
+        body.step(t, released)
+        if hook is not None and hasattr(hook, 'pose'): hook.pose(t, body.q)
+        length, last = length + float(np.linalg.norm(body.q[:2] - last)), body.q[:2].copy()
+        now_v = []
+        for i, w in enumerate(people):
+            p = np.asarray(w.position()).copy()
+            now_v.append((p - prev[i]) / DT if o["stopper"] else w.velocity(t)); prev[i] = p
+        P = np.array(prev)
+        log.append((t, *body.q, *body.v, *P.ravel()))
+
+===== Prepare the first-seen test and wait for the chain
+final turn 1.0 s, turns [1.4, 1.8] s after he passed: contacts 9 of 18, deeper than 5 cm 9, deepest -0.33 | 102 s
+
+===== Wait for the chain of real-tracker cases
+final turn 1.0 s, turns [1.4, 1.8] s after he passed: contacts 9 of 18, deeper than 5 cm 9, deepest -0.33 | 102 s
+Thu Dec 24 19:03:03 UTC 2026
+
+===== Write a pytest plugin that switches features off
+final turn 1.0 s, turns [1.4, 1.8] s after he passed: contacts 9 of 18, deeper than 5 cm 9, deepest -0.33 | 102 s
+kept turn 1.0 s, turns [1.4, 1.6, 1.8] s after he passed: contacts 3 of 27, deeper than 5 cm 2, deepest -0.13 | 130 s
+Thu Dec 24 19:03:36 UTC 2026
+64:    grid: _core.GridPlannerConfig = field(default_factory=_core.GridPlannerConfig)
+65:    local: _core.LocalPlannerConfig = field(default_factory=_core.LocalPlannerConfig)
+66:    reanchor: ReanchorConfig = field(default_factory=ReanchorConfig)
+149:    def update(self, now: float, grid: GlobalGrid, local: LocalView, T_odom_imu: np.ndarray, T_map_odom: np.ndarray, start: np.ndarray,
+258:def _variant(config: _core.LocalPlannerConfig, **changes) -> _core.LocalPlannerConfig:
+259:    out = _core.LocalPlannerConfig()
+305:    def step(self, now: float, local: LocalView, T_odom_body: np.ndarray, velocity: np.ndarray, observation_age: float,
+513:    def __init__(self, local: LocalNavigator, planner: GlobalPlanner, publish):
+/tmp/claude-0/s/952302915169/scratchpad/review3/claims/wt/realtime/runtime/config.py:21:    local_map: _core.LocalMapConfig = field(default_factory=_core.LocalMapConfig)
+
+===== Wait for the real-tracker chain to finish
+final turn 1.0 s, turns [1.4, 1.8] s after he passed: contacts 9 of 18, deeper than 5 cm 9, deepest -0.33 | 102 s
+kept turn 1.0 s, turns [1.4, 1.6, 1.8] s after he passed: contacts 3 of 27, deeper than 5 cm 2, deepest -0.13 | 130 s
+off turn 1.0 s, turns [1.4, 1.6, 1.8] s after he passed: contacts 21 of 27, deeper than 5 cm 16, deepest -0.39 | 113 s
+Thu Dec 24 19:05:26 UTC 2026
+
+===== NOTE
+You've hit your 5-hour limit · resets 9:50pm (UTC)

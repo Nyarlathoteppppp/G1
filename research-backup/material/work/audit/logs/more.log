@@ -1,0 +1,14 @@
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+syn_corr rmax 12 max err 36.69 m; first scan with loc>0.10: err 0.01 m; H/B<10: err 0.01 m; H/B<3: err 0.01 m; min H/B 0.99
+syn_corr rmax 19 max err 18.90 m; first scan with loc>0.10: err 0.15 m; H/B<10: err 0.00 m; H/B<3: err 0.00 m; min H/B 0.82
+syn_corr rmax 25 max err 1.43 m; first scan with loc>0.10: never; H/B<10: err 0.00 m; H/B<3: err 0.00 m; min H/B 0.87
+syn_corr rmax 30 max err 0.25 m; first scan with loc>0.10: never; H/B<10: err 0.00 m; H/B<3: err 0.00 m; min H/B 1.09
+syn_floor (open hall, floor only) committed       max err 532.27 m, |x| 526.27, |y| 79.71; match min 0.83; loc p50/max 74/133 mm; share loc>0.1 0.13, H/B<3 1.00; H/B p50 1.40; gated dirs 0.00
+syn_floor (open hall, floor only) gate k=3        max err 89.81 m, |x| 89.78, |y| 2.14; match min 0.86; loc p50/max 86/138 mm; share loc>0.1 0.27, H/B<3 0.96; H/B p50 2.05; gated dirs 1.74
+syn_floor (open hall, floor only) leg only        max err 0.81 m, |x| 0.45, |y| 0.72; match min 0.86; loc p50/max 76/128 mm; share loc>0.1 0.16, H/B<3 1.00; H/B p50 1.86; gated dirs 0.00
+syn_floor (open hall, floor only) gate k=3 + leg  max err 0.47 m, |x| 0.46, |y| 0.45; match min 0.86; loc p50/max 77/120 mm; share loc>0.1 0.11, H/B<3 1.00; H/B p50 1.89; gated dirs 2.04
+Traceback (most recent call last):
+  File "/home/user/work/audit/proto/more.py", line 15, in <module>
+    base=_core.LioConfig
+         ^^^^^
+NameError: name '_core' is not defined

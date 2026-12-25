@@ -1,0 +1,285 @@
+EEEEEEEFF.                                                               [100%]
+==================================== ERRORS ====================================
+________________________ ERROR at setup of test_no_plan ________________________
+
+    @pytest.fixture(scope="module")
+    def trip():
+>       return drive(ON_THE_WAY, 20.0, predictor=OraclePredictor())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+realtime/tests/test_faults.py:74: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+realtime/tests/test_faults.py:66: in drive
+    sim = ClosedLoop(room(), RunConfig(0, seconds, faults=[Fault(k, *v) for k, v in faults.items()], **parts.pop("run", {})), **parts)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+realtime/simulation/closed_loop.py:128: in __init__
+    self.robot = G1Robot(world)
+                 ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <realtime.simulation.robot.G1Robot object at 0x7fd28527fb30>
+world = World(items=[Item(shape='box', center=(5.5, 0.0, -0.05), size=(15, 5.0, 0.1), color_a=(0.45, 0.4, 0.34), color_b=(0.55...15, yaw=0.0, label='', solid=True)], walkers=[], start=(0.0, 0.0, 0.0), goal=(11.0, 0.0, None), target='', name='room')
+root = PosixPath('/home/user/wt/merge/realtime/third_party/unitree_rl_gym')
+
+    def __init__(self, world: World, root: Path = RL_GYM):
+        import mujoco
+    
+        self._mj = mujoco
+>       spec = mujoco.MjSpec.from_file(str(root / "resources/robots/g1_description/g1_12dof.xml"))
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ValueError: ParseXML: Error opening file '/home/user/wt/merge/realtime/third_party/unitree_rl_gym/resources/robots/g1_description/g1_12dof.xml'
+
+realtime/simulation/robot.py:37: ValueError
+_________________ ERROR at setup of test_no_state_of_the_robot _________________
+
+    @pytest.fixture(scope="module")
+    def trip():
+>       return drive(ON_THE_WAY, 20.0, predictor=OraclePredictor())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+realtime/tests/test_faults.py:74: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+realtime/tests/test_faults.py:66: in drive
+    sim = ClosedLoop(room(), RunConfig(0, seconds, faults=[Fault(k, *v) for k, v in faults.items()], **parts.pop("run", {})), **parts)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+realtime/simulation/closed_loop.py:128: in __init__
+    self.robot = G1Robot(world)
+                 ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <realtime.simulation.robot.G1Robot object at 0x7fd28527fb30>
+world = World(items=[Item(shape='box', center=(5.5, 0.0, -0.05), size=(15, 5.0, 0.1), color_a=(0.45, 0.4, 0.34), color_b=(0.55...15, yaw=0.0, label='', solid=True)], walkers=[], start=(0.0, 0.0, 0.0), goal=(11.0, 0.0, None), target='', name='room')
+root = PosixPath('/home/user/wt/merge/realtime/third_party/unitree_rl_gym')
+
+    def __init__(self, world: World, root: Path = RL_GYM):
+        import mujoco
+    
+        self._mj = mujoco
+>       spec = mujoco.MjSpec.from_file(str(root / "resources/robots/g1_description/g1_12dof.xml"))
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ValueError: ParseXML: Error opening file '/home/user/wt/merge/realtime/third_party/unitree_rl_gym/resources/robots/g1_description/g1_12dof.xml'
+
+realtime/simulation/robot.py:37: ValueError
+________________ ERROR at setup of test_no_answers_of_the_model ________________
+
+    @pytest.fixture(scope="module")
+    def trip():
+>       return drive(ON_THE_WAY, 20.0, predictor=OraclePredictor())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+realtime/tests/test_faults.py:74: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+realtime/tests/test_faults.py:66: in drive
+    sim = ClosedLoop(room(), RunConfig(0, seconds, faults=[Fault(k, *v) for k, v in faults.items()], **parts.pop("run", {})), **parts)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+realtime/simulation/closed_loop.py:128: in __init__
+    self.robot = G1Robot(world)
+                 ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <realtime.simulation.robot.G1Robot object at 0x7fd28527fb30>
+world = World(items=[Item(shape='box', center=(5.5, 0.0, -0.05), size=(15, 5.0, 0.1), color_a=(0.45, 0.4, 0.34), color_b=(0.55...15, yaw=0.0, label='', solid=True)], walkers=[], start=(0.0, 0.0, 0.0), goal=(11.0, 0.0, None), target='', name='room')
+root = PosixPath('/home/user/wt/merge/realtime/third_party/unitree_rl_gym')
+
+    def __init__(self, world: World, root: Path = RL_GYM):
+        import mujoco
+    
+        self._mj = mujoco
+>       spec = mujoco.MjSpec.from_file(str(root / "resources/robots/g1_description/g1_12dof.xml"))
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ValueError: ParseXML: Error opening file '/home/user/wt/merge/realtime/third_party/unitree_rl_gym/resources/robots/g1_description/g1_12dof.xml'
+
+realtime/simulation/robot.py:37: ValueError
+_________________ ERROR at setup of test_mapping_process_hangs _________________
+
+    @pytest.fixture(scope="module")
+    def trip():
+>       return drive(ON_THE_WAY, 20.0, predictor=OraclePredictor())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+realtime/tests/test_faults.py:74: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+realtime/tests/test_faults.py:66: in drive
+    sim = ClosedLoop(room(), RunConfig(0, seconds, faults=[Fault(k, *v) for k, v in faults.items()], **parts.pop("run", {})), **parts)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+realtime/simulation/closed_loop.py:128: in __init__
+    self.robot = G1Robot(world)
+                 ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <realtime.simulation.robot.G1Robot object at 0x7fd28527fb30>
+world = World(items=[Item(shape='box', center=(5.5, 0.0, -0.05), size=(15, 5.0, 0.1), color_a=(0.45, 0.4, 0.34), color_b=(0.55...15, yaw=0.0, label='', solid=True)], walkers=[], start=(0.0, 0.0, 0.0), goal=(11.0, 0.0, None), target='', name='room')
+root = PosixPath('/home/user/wt/merge/realtime/third_party/unitree_rl_gym')
+
+    def __init__(self, world: World, root: Path = RL_GYM):
+        import mujoco
+    
+        self._mj = mujoco
+>       spec = mujoco.MjSpec.from_file(str(root / "resources/robots/g1_description/g1_12dof.xml"))
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ValueError: ParseXML: Error opening file '/home/user/wt/merge/realtime/third_party/unitree_rl_gym/resources/robots/g1_description/g1_12dof.xml'
+
+realtime/simulation/robot.py:37: ValueError
+______________ ERROR at setup of test_mapping_process_starts_anew ______________
+
+    @pytest.fixture(scope="module")
+    def trip():
+>       return drive(ON_THE_WAY, 20.0, predictor=OraclePredictor())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+realtime/tests/test_faults.py:74: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+realtime/tests/test_faults.py:66: in drive
+    sim = ClosedLoop(room(), RunConfig(0, seconds, faults=[Fault(k, *v) for k, v in faults.items()], **parts.pop("run", {})), **parts)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+realtime/simulation/closed_loop.py:128: in __init__
+    self.robot = G1Robot(world)
+                 ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <realtime.simulation.robot.G1Robot object at 0x7fd28527fb30>
+world = World(items=[Item(shape='box', center=(5.5, 0.0, -0.05), size=(15, 5.0, 0.1), color_a=(0.45, 0.4, 0.34), color_b=(0.55...15, yaw=0.0, label='', solid=True)], walkers=[], start=(0.0, 0.0, 0.0), goal=(11.0, 0.0, None), target='', name='room')
+root = PosixPath('/home/user/wt/merge/realtime/third_party/unitree_rl_gym')
+
+    def __init__(self, world: World, root: Path = RL_GYM):
+        import mujoco
+    
+        self._mj = mujoco
+>       spec = mujoco.MjSpec.from_file(str(root / "resources/robots/g1_description/g1_12dof.xml"))
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ValueError: ParseXML: Error opening file '/home/user/wt/merge/realtime/third_party/unitree_rl_gym/resources/robots/g1_description/g1_12dof.xml'
+
+realtime/simulation/robot.py:37: ValueError
+______________ ERROR at setup of test_control_process_starts_anew ______________
+
+    @pytest.fixture(scope="module")
+    def trip():
+>       return drive(ON_THE_WAY, 20.0, predictor=OraclePredictor())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+realtime/tests/test_faults.py:74: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+realtime/tests/test_faults.py:66: in drive
+    sim = ClosedLoop(room(), RunConfig(0, seconds, faults=[Fault(k, *v) for k, v in faults.items()], **parts.pop("run", {})), **parts)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+realtime/simulation/closed_loop.py:128: in __init__
+    self.robot = G1Robot(world)
+                 ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <realtime.simulation.robot.G1Robot object at 0x7fd28527fb30>
+world = World(items=[Item(shape='box', center=(5.5, 0.0, -0.05), size=(15, 5.0, 0.1), color_a=(0.45, 0.4, 0.34), color_b=(0.55...15, yaw=0.0, label='', solid=True)], walkers=[], start=(0.0, 0.0, 0.0), goal=(11.0, 0.0, None), target='', name='room')
+root = PosixPath('/home/user/wt/merge/realtime/third_party/unitree_rl_gym')
+
+    def __init__(self, world: World, root: Path = RL_GYM):
+        import mujoco
+    
+        self._mj = mujoco
+>       spec = mujoco.MjSpec.from_file(str(root / "resources/robots/g1_description/g1_12dof.xml"))
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ValueError: ParseXML: Error opening file '/home/user/wt/merge/realtime/third_party/unitree_rl_gym/resources/robots/g1_description/g1_12dof.xml'
+
+realtime/simulation/robot.py:37: ValueError
+_______________________ ERROR at setup of test_poor_data _______________________
+
+    @pytest.fixture(scope="module")
+    def trip():
+>       return drive(ON_THE_WAY, 20.0, predictor=OraclePredictor())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+realtime/tests/test_faults.py:74: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+realtime/tests/test_faults.py:66: in drive
+    sim = ClosedLoop(room(), RunConfig(0, seconds, faults=[Fault(k, *v) for k, v in faults.items()], **parts.pop("run", {})), **parts)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+realtime/simulation/closed_loop.py:128: in __init__
+    self.robot = G1Robot(world)
+                 ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <realtime.simulation.robot.G1Robot object at 0x7fd28527fb30>
+world = World(items=[Item(shape='box', center=(5.5, 0.0, -0.05), size=(15, 5.0, 0.1), color_a=(0.45, 0.4, 0.34), color_b=(0.55...15, yaw=0.0, label='', solid=True)], walkers=[], start=(0.0, 0.0, 0.0), goal=(11.0, 0.0, None), target='', name='room')
+root = PosixPath('/home/user/wt/merge/realtime/third_party/unitree_rl_gym')
+
+    def __init__(self, world: World, root: Path = RL_GYM):
+        import mujoco
+    
+        self._mj = mujoco
+>       spec = mujoco.MjSpec.from_file(str(root / "resources/robots/g1_description/g1_12dof.xml"))
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ValueError: ParseXML: Error opening file '/home/user/wt/merge/realtime/third_party/unitree_rl_gym/resources/robots/g1_description/g1_12dof.xml'
+
+realtime/simulation/robot.py:37: ValueError
+=================================== FAILURES ===================================
+____________________ test_images_with_a_wrong_stamp_or_none ____________________
+
+    def test_images_with_a_wrong_stamp_or_none():
+        """The map is not coloured with them, and goes on with the next good one."""
+>       look = drive(WITH_A_CAMERA, 11.2, run=dict(camera="forward", camera_size=(160, 120)))
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+realtime/tests/test_faults.py:136: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+realtime/tests/test_faults.py:66: in drive
+    sim = ClosedLoop(room(), RunConfig(0, seconds, faults=[Fault(k, *v) for k, v in faults.items()], **parts.pop("run", {})), **parts)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+realtime/simulation/closed_loop.py:128: in __init__
+    self.robot = G1Robot(world)
+                 ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <realtime.simulation.robot.G1Robot object at 0x7fd283a15340>
+world = World(items=[Item(shape='box', center=(5.5, 0.0, -0.05), size=(15, 5.0, 0.1), color_a=(0.45, 0.4, 0.34), color_b=(0.55...15, yaw=0.0, label='', solid=True)], walkers=[], start=(0.0, 0.0, 0.0), goal=(11.0, 0.0, None), target='', name='room')
+root = PosixPath('/home/user/wt/merge/realtime/third_party/unitree_rl_gym')
+
+    def __init__(self, world: World, root: Path = RL_GYM):
+        import mujoco
+    
+        self._mj = mujoco
+>       spec = mujoco.MjSpec.from_file(str(root / "resources/robots/g1_description/g1_12dof.xml"))
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ValueError: ParseXML: Error opening file '/home/user/wt/merge/realtime/third_party/unitree_rl_gym/resources/robots/g1_description/g1_12dof.xml'
+
+realtime/simulation/robot.py:37: ValueError
+_____________ test_the_load_of_the_machine_does_not_change_the_run _____________
+
+    def test_the_load_of_the_machine_does_not_change_the_run():
+        """The search for a known place is repeated less often when it takes long. In the simulation it takes no time."""
+>       m = ClosedLoop(room(), RunConfig()).core.map
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+realtime/tests/test_faults.py:157: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+realtime/simulation/closed_loop.py:128: in __init__
+    self.robot = G1Robot(world)
+                 ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <realtime.simulation.robot.G1Robot object at 0x7fd283a17710>
+world = World(items=[Item(shape='box', center=(5.5, 0.0, -0.05), size=(15, 5.0, 0.1), color_a=(0.45, 0.4, 0.34), color_b=(0.55...15, yaw=0.0, label='', solid=True)], walkers=[], start=(0.0, 0.0, 0.0), goal=(11.0, 0.0, None), target='', name='room')
+root = PosixPath('/home/user/wt/merge/realtime/third_party/unitree_rl_gym')
+
+    def __init__(self, world: World, root: Path = RL_GYM):
+        import mujoco
+    
+        self._mj = mujoco
+>       spec = mujoco.MjSpec.from_file(str(root / "resources/robots/g1_description/g1_12dof.xml"))
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ValueError: ParseXML: Error opening file '/home/user/wt/merge/realtime/third_party/unitree_rl_gym/resources/robots/g1_description/g1_12dof.xml'
+
+realtime/simulation/robot.py:37: ValueError
+============================= slowest 5 durations ==============================
+0.06s setup    realtime/tests/test_faults.py::test_no_plan
+
+(4 durations < 0.005s hidden.  Use -vv to show these durations.)
+=========================== short test summary info ============================
+FAILED realtime/tests/test_faults.py::test_images_with_a_wrong_stamp_or_none
+FAILED realtime/tests/test_faults.py::test_the_load_of_the_machine_does_not_change_the_run
+ERROR realtime/tests/test_faults.py::test_no_plan - ValueError: ParseXML: Err...
+ERROR realtime/tests/test_faults.py::test_no_state_of_the_robot - ValueError:...
+ERROR realtime/tests/test_faults.py::test_no_answers_of_the_model - ValueErro...
+ERROR realtime/tests/test_faults.py::test_mapping_process_hangs - ValueError:...
+ERROR realtime/tests/test_faults.py::test_mapping_process_starts_anew - Value...
+ERROR realtime/tests/test_faults.py::test_control_process_starts_anew - Value...
+ERROR realtime/tests/test_faults.py::test_poor_data - ValueError: ParseXML: E...
+2 failed, 1 passed, 7 errors in 0.37s

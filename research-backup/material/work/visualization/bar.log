@@ -1,0 +1,3 @@
+http://127.0.0.1:8821/
+{"scene": "crossing", "success": false, "mode": "goto", "time_s": 8.0, "path_m": 1.02, "wall_s": 7.5, "lag_s": 5.84}
+{"live_view_ms": {"n": 94, "p50": 2.247, "p95": 9.991, "p99": 14.372, "max": 44.67}, "events": {}, "sent_bytes": {}, "blocks": 1594, "points": 54933, "colored": 0, "skipped": 149, "pending": 0, "clients": 0, "store_mb": 0.57, "loadavg": [18.48, 17.65, 14.41]}

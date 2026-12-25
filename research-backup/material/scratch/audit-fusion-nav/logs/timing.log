@@ -1,0 +1,15 @@
+map points 2048386
+cKDTree build 0.75 s
+points in 7.5 m ball: 741027, in image: 88397, accepted 32984
+   ball query -> list       21.9 ms
+   list -> array            17.2 ms
+   project                  44.5 ms
+   inside                    8.5 ms
+   zbuffer                   7.3 ms
+   span filters              4.1 ms
+   gates                     1.7 ms
+   jpeg decode               1.9 ms
+   sum 107.1 ms per visible(); paint() calls it twice per frame -> 214 ms/frame; 1219 frames x2 -> 3.2 min for 898 eligible frames
+   repository visible(): 100.0 ms mean
+incremental A (scan points only, numpy, incl. voxel grouping): 1.1 ms for 20000 returns
+incremental B (rolling 5 cm local map, 333721 voxels): 16.2 ms per image

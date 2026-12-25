@@ -1,0 +1,27 @@
+............connection closed: ConnectionError: the other end has closed the connection
+................................                             [100%]
+=============================== warnings summary ===============================
+realtime/tests/test_remote_model.py::test_the_detector_can_be_on_another_machine_and_forgets_a_picture_that_is_lost
+  /home/user/venvs/rt/lib/python3.12/site-packages/_pytest/threadexception.py:54: PytestUnhandledThreadExceptionWarning: Exception in thread watch-model
+  
+  Traceback (most recent call last):
+    File "/usr/lib/python3.12/threading.py", line 1073, in _bootstrap_inner
+      self.run()
+    File "/usr/lib/python3.12/threading.py", line 1010, in run
+      self._target(*self._args, **self._kwargs)
+    File "/home/user/G1/realtime/vision/remote.py", line 150, in _run
+      with socket.create_connection(self._address, 0.5) as sock:      # so that a lost first packet is repeated soon
+  TypeError: 'bool' object does not support the context manager protocol
+  
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+    warnings.warn(pytest.PytestUnhandledThreadExceptionWarning(msg))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 5 durations ==============================
+7.64s setup    realtime/tests/test_path_model.py::test_it_is_asked_with_pose_and_route_of_the_moment_of_the_picture
+2.27s call     realtime/tests/test_remote_model.py::test_a_link_that_falls_silent_costs_one_answer_and_no_model
+2.00s call     realtime/tests/test_remote_model.py::test_closing_does_not_wait_for_a_name_server
+1.83s call     realtime/tests/test_path_model.py::test_the_control_process_takes_predictions_of_its_own_odometry
+1.64s call     realtime/tests/test_remote_model.py::test_a_slow_link_is_not_a_silent_one
+44 passed, 1 warning in 27.93s

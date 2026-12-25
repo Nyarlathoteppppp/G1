@@ -1,0 +1,3 @@
+realtime.vision.lingbot_local:PlannerModel on 127.0.0.1:7831
+connected: 127.0.0.1
+connection closed: ConnectionError: the other end has closed the connection

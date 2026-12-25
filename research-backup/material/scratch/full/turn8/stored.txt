@@ -1,0 +1,8 @@
+.............................                                            [100%]
+============================= slowest 5 durations ==============================
+6.66s setup    realtime/tests/test_stored_maps.py::test_coordinates_keep_their_meaning_whichever_map_is_recognised_last[True]
+1.55s call     realtime/tests/test_stored_maps.py::test_all_processes_are_told_to_end_at_once
+1.10s call     realtime/tests/test_stored_maps.py::test_saving_takes_its_turn_and_the_map_goes_on_meanwhile
+0.94s call     realtime/tests/test_stored_maps.py::test_coordinates_keep_their_meaning_whichever_map_is_recognised_last[True]
+0.84s call     realtime/tests/test_stored_maps.py::test_a_map_put_aside_survives_until_it_is_joined
+29 passed in 18.44s

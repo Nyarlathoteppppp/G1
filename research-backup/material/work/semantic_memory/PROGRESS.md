@@ -1,0 +1,37 @@
+# semantic_memory 进度
+- [x] 读完笔记与官方源码（spatial_memory/、navigation_transformer/）
+- [ ] 正在做：venv(/home/user/venvs/semantic_memory) + 权重按张量下载转 BF16
+- 计划：空间块只在编码记忆时用（编码后释放），语言模型用增量缓存（全注意力 KV + GLA 递推状态），每个 token 只算一次
+- [x] 权重已下载并转 BF16：ckpt/{spatial,rest}.safetensors（完成后要删除）；venv 可用
+- [x] realtime/semantic_memory/depth.py、memory.py 初版已写（未测）
+- 查实：官方样例 memory.npz 特征 100% 可由 BF16 精确表示
+- [x] resolve.py、tests/test_semantic_memory.py：rt venv 17 过 2 跳（无 torch），semantic_memory venv 19 全过（含与官方 builder 逐位一致）
+- [ ] 正在做：vision/lingbot_global.py = 官方类 + 分阶段 mmap 加载 + 增量 _run_branches（只替换 adapter._run_branches，生成逻辑用官方 generate_joint）
+- [x] vision/lingbot_global.py 初版；src/smoke.py 用官方样例记忆验证（logs/smoke.log）
+- 数据：GrandTour 图像是汽车博物馆（赛车 6 号、黑色路虎、红色摩托车、封闭式摩托等，见 out/sheet.jpg）
+- benchmark: realtime/benchmarks/semantic_grandtour.py 五阶段 views/features/memory/ask/score；views 全程在跑（logs/views.log）
+- 注意：磁盘只剩约 4 GB（多任务），权重 12 GB 用完立刻删；机器负载 17，2 线程 + OMP_WAIT_POLICY=PASSIVE
+- [x] views 阶段完成：341 视图、22 次回环、覆盖率中位 0.60（窗口 0.1→4 s 只从 0.593→0.61）；depth P50 65 ms（负载 19）
+- [ ] features 阶段在跑（logs/features.log，可续跑）
+- 坑：8.4 GB 语言权重 mmap 后，页缓存被其他任务挤掉，每次前向都从磁盘重读（76 GB/10 次）。对策：加载时把 32 层线性层量化成 INT8（按输出通道，仅权重），放匿名内存约 4 GB；多 token 时临时还原成 BF16（AMX）
+- 磁盘紧：空间块编码完最终记忆后保存 prefix，再删 spatial.safetensors
+- 坑：全部任务共享一个内存 cgroup，16:09 发生一次 OOM（被杀的是别人的 7.8 GB 进程）。对策：本模块进程 oom_score_adj=1000 + 启动前检查可用内存（yield_memory）
+- 坑：INT8 量化输出矩阵时整块转 FP32，峰值 9 GB，自己的两个进程被 OOM 杀（oom_score_adj 起作用，没影响别人）；已改为 1024 行一块。features 单独重跑
+- [x] 增量求值与官方全量求值一致性测试（随机小网络）通过；features 改为隔 4 取 1 的由粗到细顺序，可随时停
+- [x] mapper.py（在线：选视图、延后取点、特征迟到时按关键帧落图），测试通过
+- [ ] features 每视图约 10 s（负载 20）；到 171 张（隔 2 取 1）就停，然后 memory → ask（先编码并存 encoded.pt，再删 spatial.safetensors）→ score → 笔记 lingbot-global-bridge.md → 删权重
+- 真值框 out/truth.json（手工，投影叠加核对 out/truth.jpg）；src/truth.txt
+- [x] features 180/341；memory 阶段完成（out/memory_g1rt.npz, memory.npz）
+- [x] encode 完成：9435 点 175 s（负载 17，RSS 峰值 3.4 GB），out/encoded.pt。正在 ask --int8（out/answers_int8.jsonl，可续）
+- **关键结果**：全局模型在本机跑通（INT8，每问约 75–130 s，8 次前向）。前 5 问：路虎、黄车、红摩托、封闭摩托落在目标上；“6 号橙色赛车”答到 (3.1,-21.3)，错（真值约 (15,-5.7)）
+- **12 问全部完成（INT8）**：10 个存在的目标 8 个对；2 个不存在的都正确拒绝。错：6 号橙车、白色开轮赛车（答到另一辆开轮赛车附近）。out/answers_int8.jsonl
+- 正在：src/verify.py（真实权重上增量 vs 官方全量）→ BF16 重问若干 → 定位/路线测试 → 删权重 → 写笔记
+- 真值修正（看到答案之后才补，须声明）：红摩托原来只标了一辆，补标平台前排另一辆；答案在它框外约 0.1 m、与相邻的黑车之间，算“含糊”。严格计：10 个存在目标中 7 个落在框内、1 个含糊、2 个错；不存在 2/2 拒绝
+- 橙车答案落在橙色保时捷上（颜色对、类别错）；白色开轮赛车落在另一辆白/橙 35 号开轮车附近
+- verify（BF16，grounding）：隐藏状态相对误差 0.0155，argmax 相同，中心差 0.079 m
+- [x] BF16 重问：与 INT8 答到同一物体，位置差 0.02–0.29 m，两处错误相同（与量化无关）；负载 5–8 时 BF16 每问 15–23 s。正在跑 src/probe.py（定位/路线/前沿，out/probe.jsonl）
+- 定位：7 个未入库视图全部 0.8–1.1 m / 4–5.5°，且误差一律是相机后方 0.64–1.1 m（系统性，不能当模型精度写）。官方样例自带真值与官方预测：官方自己误差 0.37 m / 4.4°。src/probe2.py 正在排查：官方样例走我的包装、640x352、不同 HFOV
+- 17:39 第二次 OOM：我的 INT8 进程(6668)和别人的 pid 7000（约 2.9 GB）同时被杀，我的加载是诱因之一，要在返回值里说明。之后只用 BF16 mmap（文件页可回收），不再开 INT8
+- 路线任务跑通 1 条：80 点，72 空闲/8 未知/0 障碍，26.2 m（直线 23.4），460 s（页缓存被挤，反复读盘）
+- **官方样例对照**：我的包装（BF16、增量求值）给出的位姿与官方公布的预测差 0.01 m / 0.2°；官方预测对真值误差 0.37 m / 4.4°（n=1）。包装无误。剩两组图像格式变体（out/probe2.jsonl），之后收尾：写笔记 → 重跑测试 → 删权重与大文件 → 返回
+- [x] 全部完成：localize 默认裁 640x352（原 4:3 画幅造成约 0.8 m 后移偏差）；笔记写完；两个 venv 测试通过；权重、特征、编码缓存已删。保留 out/{answers,answers_int8,probe,probe2,score_int8}.jsonl、truth.json、memory_g1rt.npz
