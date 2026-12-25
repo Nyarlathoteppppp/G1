@@ -321,6 +321,55 @@ def test_remembers_how_somebody_walked_who_slows_down():
     assert not gaits.update([])
 
 
+# Found by an independent review just before the work was paused on 2026-12-25 and confirmed, not repaired yet: `Gaits` lets the remembered walk follow
+# the speed down when it falls by less than a fifth from one position to the next. See NEXT_STEPS.md, item 1. Remove the marks with the repair.
+known_defect = pytest.mark.xfail(strict=True, reason="Gaits forgets the walk of somebody who slows down little by little, NEXT_STEPS.md item 1")
+
+
+@pytest.mark.parametrize("seconds", [0.6, 1.0, pytest.param(1.5, marks=known_defect), pytest.param(2.0, marks=known_defect)])
+def test_remembers_the_walk_of_somebody_who_slows_down_little_by_little(seconds):
+    """Positions come ten times a second, and from one to the next nobody loses a fifth of his speed. Until he comes back it must be known
+    how fast he walked, because that tells how far his turn has got."""
+    from realtime.navigation.navigator import Gaits
+
+    gaits = Gaits()
+    for t in np.arange(0.0, 1.0 + seconds, 0.1):
+        v = 1.0 - 2.0 * max(t - 1.0, 0.0) / seconds                       # begins to turn after one second
+        g = gaits.update([track((0.0, 0.0), (0.0, v), t)])[0][1]
+        assert g == pytest.approx(v) if abs(v) >= 0.95 else g > 0.95 or g == pytest.approx(v) and abs(v) >= 0.75, (t, v, g)
+
+
+class Turner(Walker):
+    """Walks along his route and turns round on the spot at `turn_at`, which takes him `turn` seconds."""
+    turn_at, turn = 4.0, 2.0
+
+    def _way(self, now):
+        from realtime.benchmarks.encounters import turned
+
+        return turned((now - self.turn_at) / self.turn)
+
+    def advance(self, dt, now, robot):
+        self.s = self.speed * (max(min(now, self.turn_at) - self.start, 0.0) + self.turn * self._way(now)[0])
+
+    def velocity(self, now):
+        return super().velocity(now) * self._way(now)[1]
+
+
+@known_defect
+@pytest.mark.parametrize("turn", [1.0, 2.0])
+def test_knows_how_somebody_walked_when_he_turns_round(turn):
+    """The same with the tracker, which smooths the speed."""
+    from realtime.navigation.navigator import Gaits
+
+    who, gaits, known = Turner([(1.6, -3.5), (1.6, 3.5)], speed=1.0, start=1.0), Gaits(), []
+    who.turn = turn
+    for t, local, p, v in watch(hall(who), who.turn_at + turn):
+        k = [(k, g[1]) for k, g in zip(local.tracks, gaits.update(local.tracks)) if k.walks and np.linalg.norm(k.position - p[0]) < 0.5]
+        if t > who.turn_at and k and abs(k[0][0].velocity[1]) < 0.5:
+            known.append(k[0][1])
+    assert len(known) >= 4 and min(known) > 0.85, known
+
+
 def test_does_not_overlook_somebody_who_is_just_turning_round():
     """He is right in front of the robot, and the tracker says that he stands. The map does not show him yet."""
     from realtime.runtime.messages import Goal, Guidance
