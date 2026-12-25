@@ -10,7 +10,7 @@
 | 分支 [`claude/g1-research-backup-20261225-0808Z`](https://github.com/Nyarlathoteppppp/G1/tree/claude/g1-research-backup-20261225-0808Z) | 暂停时的源码，加上 `research-backup/` 目录：没进仓库的脚本、原始结果和审查结论 |
 | [备份分支的 ZIP](https://github.com/Nyarlathoteppppp/G1/archive/refs/heads/claude/g1-research-backup-20261225-0808Z.zip) | GitHub 自动生成，内容同上 |
 
-**没有 Git 标签，也没有 Release。** 云端会话没有这两项权限：推送标签返回 403，创建 Release 的答复是“not permitted for this session type”。需要的话由仓库所有者在网页上建：Releases → Draft a new release → 标签填 `research-backup-20261225-0808Z`，Target 选上面的备份分支 → 勾选 Set as a pre-release，说明写“科研备份快照，不是正式软件版本”。
+**没有 Git 标签，也没有 Release。** 云端会话没有这两项权限：推送标签返回 403，创建 Release 的答复是“not permitted for this session type”。需要的话由仓库所有者在网页上建：Releases → Draft a new release → 标签填 `research-backup-20261225-0808Z`，Target 选上面的备份分支 → 勾选 Set as a pre-release，说明写“科研备份快照，不是正式软件版本”。Release 页会自动附上该分支的 Source code (zip)，不用另外上传。
 
 `main` 由仓库所有者维护，没有改动。合入前的旧工作分支（`wt/faults`、`wt/find`、`wt/monitor` 等）的内容都已在研究分支里，没有单独推送；它们的原始提交在 `research-backup/git/old-branches.bundle` 里。
 
@@ -66,7 +66,12 @@
 - 原离线流程 `fusion/run.sh test`：75 + 13 + 11 = 99 项全部通过。
 - 公开数据和权重的下载地址抽查过，都有效。
 
-从远端重新克隆后的核对结果：待补。
+从 GitHub 重新克隆到全新目录，不用旧环境，只按 [RESUME.md](RESUME.md) 操作（2026-12-25）：
+
+- `setup`、`build`、`sim-assets` 都成功。全量测试 652 项通过，12 项跳过（没装可选环境），4 项已知缺陷，0 失败。原离线流程 99 项全部通过。
+- 克隆内容与云端工作目录逐文件一致。
+- 备份分支（材料提交 `104a122`）3954 个文件的校验和全部一致，旧分支包能取出全部 14 个引用。
+- 备份分支的 ZIP 从公开链接下载正常，约 35 MB，压缩包自检通过。
 
 ## 6. 隐私、密钥与许可
 

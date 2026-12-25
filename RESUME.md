@@ -31,7 +31,7 @@ sudo apt install -y git cmake make g++ libeigen3-dev ffmpeg      # uv 见 https:
 bash realtime/run.sh setup         # Python 3.12 环境，装在 realtime/.venv
 bash realtime/run.sh build         # C++ 核心，4 核约 3 分钟
 bash realtime/run.sh sim-assets    # 宇树公开的 G1 模型与行走策略，仅仿真用
-bash realtime/run.sh test          # 全量测试，4 核约 4 分钟；缺少可选环境的会跳过
+bash realtime/run.sh test          # 全量测试，4 核约 4 分钟；预期 652 过、12 跳过、4 xfailed
 cd fusion && bash run.sh test      # 原离线流程，不能被改坏
 ```
 
@@ -55,7 +55,7 @@ cd fusion && bash run.sh test      # 原离线流程，不能被改坏
 git fetch origin claude/g1-research-backup-20261225-0808Z
 git worktree add ../g1-backup FETCH_HEAD && cd ../g1-backup/research-backup
 sha256sum -c SHA256SUMS --quiet                                       # 没有输出就是完整
-git fetch git/old-branches.bundle 'refs/*:refs/old/*'                 # 只在要翻合入前的旧版本时用
+git fetch "$PWD/git/old-branches.bundle" 'refs/*:refs/old/*'          # 只在要翻合入前的旧版本时用
 ```
 
 各目录的内容见 [BACKUP_MANIFEST.md](BACKUP_MANIFEST.md) 第 2 节。脚本里的路径是旧机器的，重跑前要改。
