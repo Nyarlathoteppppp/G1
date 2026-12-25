@@ -15,7 +15,6 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 
-from realtime import _core
 from realtime.geometry import transform, yaw_of
 
 from .cells import DROP, OBSTACLE
@@ -162,6 +161,8 @@ class Fence:
         """The local map with the areas closed on it."""
         if not self.areas:
             return view
+        from realtime import _core          # not at the top: machines that only serve a model read `Area` and have no compiled core
+
         c, state = view.config.cell, view.state.copy()
         shut = close(state, view.grid_origin, c, self.areas)
         if shut is None:
