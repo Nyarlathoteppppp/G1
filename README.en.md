@@ -126,7 +126,7 @@ A LiDAR recording from the G1 and a phone video are enough to build a coloured m
 
 - **No real robot yet**, and no timing on an Orin NX or a GPU. The simulated IMU is less noisy than a real one, and the pedestrians do not behave like people. [Checklist for the first tests (ZH)](docs/realtime/deployment.md#11-实机核实清单)
 - **A stock G1 needs an extra camera facing forward.** The factory camera looks down and does not see walls above 1 m. The public G1 recordings contain no camera data, so coloured mapping has only been tried on a quadruped's recording and in simulation. [Choosing a camera (ZH)](docs/realtime/hardware.md)
-- **Glass and mirrors** let the laser through or show things that are not there. Nothing handles them yet, and areas cannot be marked as off limits in the software, so such places have to be avoided.
+- **Glass and mirrors** let the laser through or show things that are not there. The robot does not recognise them; a person has to mark them on the map as off limits (tried in simulation only).
 - **Thin ropes and rails** are easy to miss. In real data, a 5 mm barrier rope 2–2.5 m away was marked as an obstacle in only 27% of the scans.
 - **Long blank corridors** make the position drift along the corridor. The system reports the error, slows down, and stops when it grows too large. In simulation it arrived from 8 of 10 new starting points, up to 0.9 m off, and stopped on the way from the other 2.
 - **Two rooms with identical furniture** cannot be told apart, and the robot may recognise the wrong one.

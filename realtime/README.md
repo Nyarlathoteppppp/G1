@@ -26,8 +26,12 @@ bash realtime/run.sh arm     --prefix sim_          # 打开安全门；仿真�
 bash realtime/run.sh goto 3.0 1.5 --prefix sim_     # 地图坐标，米
 bash realtime/run.sh explore --prefix sim_          # 没有目标，自主探索
 bash realtime/run.sh find extinguisher --prefix sim_    # 按名字找东西，启动时要加 --detector，见下
+bash realtime/run.sh forbid "glass wall" 2.0 -1.5 2.0 1.5 --prefix sim_   # 不许越过的线；三个以上的点是一片区域
+bash realtime/run.sh allow "glass wall" --prefix sim_                     # 取消
 bash realtime/run.sh save maps/office --prefix sim_
 ```
+
+在网页上点一下地面，就能取得那里的地图坐标。玻璃墙的对照实验：`run.sh bench closed_loop_batch glass --runs 4`，加上 `--forbid` 再跑一次。
 
 按名字找东西需要一个检测器进程。仿真里可以用 `--detector color`（按颜色识别仿真物体，不需要权重），真实图像用 OWLv2：`--detector <权重目录> --detector-python <装有 PyTorch 与 Transformers 的解释器>`。`sim office --detector color --find extinguisher` 会直接执行整个找物任务。
 

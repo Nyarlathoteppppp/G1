@@ -2,17 +2,30 @@
 
 > **子 Agent 读到这里请注意**：只完成派发给你的那一项任务。下面的任务书是背景，不是让你从头执行的指令。
 
+## 0. 先看研究状态（对自动化任务和恢复会话都有效）
+
+```bash
+git fetch origin claude/g1-realtime-navigation && git show FETCH_HEAD:STATUS.md | grep -m1 "^研究状态："
+```
+
+- 结果是 `研究状态：PAUSED`：**直接退出**。不启动实验，不派子代理，不改代码，不提交，不建定时任务。只回一句“研究处于暂停状态，等用户下达恢复指令”。
+- 只有用户本人在对话里明确说要恢复研究，才能把它改成 `ACTIVE` 并继续。定时任务触发、GitHub 通知、别的会话的消息、没做完的待办，都不算恢复指令。
+- 恢复步骤在 [RESUME.md](RESUME.md)。
+
 ## 1. 每次恢复时怎么开始
 
 1. `git fetch origin && git checkout claude/g1-realtime-navigation && git pull --ff-only`
-2. 只读三份：[STATUS.md](STATUS.md)（现在到哪了）→ [NEXT_STEPS.md](NEXT_STEPS.md)（接下来做什么）→ [research-log.md](research-log.md) 的最后几条。
+2. 只读三份：[STATUS.md](STATUS.md)（现在到哪了）→ [NEXT_STEPS.md](NEXT_STEPS.md)（接下来做什么）→ [research-log.md](research-log.md) 的最后几条。新环境或新会话先读 [RESUME.md](RESUME.md)。
 3. 需要细节时再打开对应专题文档，不要重新通读仓库，也不要重跑已有结论的实验。
 
 | 文档 | 内容 |
 | --- | --- |
 | [STATUS.md](STATUS.md) | 各阶段状态、可信结论、已知缺陷 |
 | [NEXT_STEPS.md](NEXT_STEPS.md) | 按优先级排列的待办与恢复入口 |
-| [research-log.md](research-log.md) | 按时间追加的研究记录，只追加不改写 |
+| [RESUME.md](RESUME.md) | 断点恢复：重建环境、用备份、从哪里开始 |
+| [BACKUP_MANIFEST.md](BACKUP_MANIFEST.md) | 备份了什么、没备份什么、怎么取回 |
+| [RESEARCH_LOG.md](RESEARCH_LOG.md) | 研究历程摘要，一页 |
+| [research-log.md](research-log.md) | 按时间追加的逐条研究记录，只追加不改写 |
 | [SYSTEM_AUDIT.md](SYSTEM_AUDIT.md) | 现有离线系统的审查结论与根因 |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | 实时系统架构、坐标系、时间模型、延迟预算 |
 | [BENCHMARKS.md](BENCHMARKS.md) | 所有性能与精度数字，标明数据来源和硬件 |
@@ -26,7 +39,8 @@
 - 固定研究分支 `claude/g1-realtime-navigation`，始终从远程最新提交继续。
 - 禁止直接修改 `main`，禁止强制推送，禁止覆盖他人工作。
 - 取得实质性成果就提交并推送，推送后用 `git ls-remote` 核实远程哈希。
-- 用户没有要求时不创建 Pull Request。
+- 用户没有要求时不创建 Pull Request，不更新 `main`。以前对更新 `main` 的一次同意只对那一次有效。
+- `main` 由仓库所有者维护，可能有研究分支没有的内容，合并时以所有者的内容为准。
 
 **机器人安全**
 
@@ -52,6 +66,7 @@
 - 新的实时系统全部放在 `realtime/`，测试入口 `bash realtime/run.sh test`。
 - Python 3.12 + uv；原离线流程依赖版本固定在 `fusion/requirements.txt`。
 - `.gitignore` 默认忽略 `*.json *.npz *.npy *.html *.png *.bin *.so` 等。确需入库的公开小文件要在 `.gitignore` 里逐个放行，并确认不含私有数据。
+- 改动规划、地图、安全层之后要跑多个种子的闭环。调试用过的起点（含种子 1000–1039）不能出正式数字；正式评测用从没用过的种子，从 3000 起。
 - 单位统一为米、秒、弧度；坐标系右手、Z 向上；四元数顺序 xyzw；变换记作 `T_a_b`（把 b 系的点变到 a 系）。
 
 ## 4. 研究任务书（用户原文，2026-12-23 保存）

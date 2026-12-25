@@ -15,9 +15,15 @@ for f in livox_points livox_imu prism_position dlio_map_odometry hdr_front; do
 done
 for f in tf hdr_front hdr_front_caminfo livox_imu; do curl -L -o $out/metadata/$f.yaml "$base/$m/metadata/$f.yaml"; done
 
+# 相机实验另外需要图像，约 0.6 GB。data/ 里的同名包只有时间戳和内参，图像在 images/，要自己解到 img/
+mkdir -p $out/images $out/img
+curl -L -C - --retry 5 -o $out/images/hdr_front.tar "$base/$m/images/hdr_front.tar" && tar xf $out/images/hdr_front.tar -C $out/img
+
 bash realtime/run.sh bench lio_grandtour $out                    # 里程计精度
 bash realtime/run.sh bench fusion_grandtour $out --camera hdr_front --stop 600
 ```
+
+其他相机换掉名字即可。`2024-11-11-16-14-23` 上还用过：`alphasense_front_center`、`hdr_left`、`depth_camera_front_upper`、`depth_camera_front_lower`、`zed2i_left_images`、`zed2i_depth_image`，以及 `data/` 里的 `anymal_state_odometry`、`cpt7_ie_tc_odometry`、`tf`；`metadata/` 里取同名的 `.yaml` 与 `_caminfo.yaml`。全部用过的文件和校验和在备份 Release 的 `material/env/data_sha256.txt`。
 
 本项目用过的任务：`2024-11-02-21-12-51`（植被，最小）、`2024-11-11-16-14-23`（室内外，相机实验都用它）、`2024-11-18-17-13-09`、`2024-12-09-09-41-46`、`2024-10-01-11-47-44`、`2024-11-14-13-45-37`（巷道，平移退化）。
 
