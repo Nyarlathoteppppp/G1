@@ -2,7 +2,7 @@
 
 > 2026-12-24。四位审查者各用一份代码副本（提交 `ecd0d80`）审查行人规划，没写完报告就因额度用完停了。
 > 下面是从他们的实验输出里整理出来的。**都是中间结果：平面试验或模拟雷达，本机 CPU，没有第二个人复核，没有真机。** 恢复研究后，每一条先自己复现，再写失败测试，再改。
-> 原始输出和脚本在备份 Release 的 `material/scratch/review3/`（`results/{tracker,planner,system,claims}.txt`）。
+> 原始输出和脚本在备份分支的 `research-backup/material/scratch/review3/`（`results/{tracker,planner,system,claims}.txt`）。
 > “旧版”指改行人规则之前的代码；“深”指两个圆重叠的深度，0 是刚碰到。
 
 ## 1. 要先修的问题

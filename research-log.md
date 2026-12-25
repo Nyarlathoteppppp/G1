@@ -538,3 +538,5 @@
    - 暂停时没有在跑的实验和子代理。第 59 条说的“后半评测在跑”没有跑完：找物 44 次已完成（44/44 找到），其余 24 块放弃，恢复后用最终代码从种子 3000 起重跑。
    - 还没进 `BENCHMARKS.md` 的数字、有依据的参数和踩过的坑，收在 [checkpoint-2026-12-25.md](docs/realtime/notes/checkpoint-2026-12-25.md)。
    - `main` 在 12 月 25 日由仓库所有者改写过两个提交，加了首页的办公室实测内容。研究分支的 README 没有这部分，恢复时先看 `main`。
+
+**64. 备份的落点：分支，不是标签和 Release（2026-12-25）。** 云端会话推送标签返回 403，创建 Release 的答复是“not permitted for this session type”，没有换别的办法绕过。没进仓库的材料改放分支 `claude/g1-research-backup-20261225-0808Z` 的 `research-backup/` 目录。提交 `24fec16` 里的 `BACKUP_MANIFEST.md`、`RESUME.md` 写了标签和 Release 已存在，是错的，已改正。

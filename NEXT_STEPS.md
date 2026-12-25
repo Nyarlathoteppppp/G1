@@ -49,7 +49,7 @@
 
 ## 7. 相机监测的自身遮罩
 
-机器人自己的手臂入画会误报。补丁写好了，没合入：备份材料 `scratch/review2/cam/own_body_mask.patch`。等真机相机位置定下来再定遮罩形状。
+机器人自己的手臂入画会误报。补丁写好了，没合入：备份分支的 `research-backup/material/scratch/review2/cam/own_body_mask.patch`。等真机相机位置定下来再定遮罩形状。
 
 ## 8. 科研总结
 

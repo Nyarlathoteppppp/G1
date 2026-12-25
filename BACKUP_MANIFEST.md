@@ -7,22 +7,25 @@
 | 位置 | 内容 |
 | --- | --- |
 | 分支 `claude/g1-realtime-navigation` | 全部源码、测试、文档、图。**以它为准** |
-| 标签 `research-backup-20261225-0808Z` | 打快照时的提交 |
-| [Release `research-backup-20261225-0808Z`](https://github.com/Nyarlathoteppppp/G1/releases/tag/research-backup-20261225-0808Z)（Pre-release） | 附件 `G1-research-snapshot-20261225.zip` 与 `SHA256SUMS.txt` |
+| 分支 [`claude/g1-research-backup-20261225-0808Z`](https://github.com/Nyarlathoteppppp/G1/tree/claude/g1-research-backup-20261225-0808Z) | 暂停时的源码，加上 `research-backup/` 目录：没进仓库的脚本、原始结果和审查结论 |
+| [备份分支的 ZIP](https://github.com/Nyarlathoteppppp/G1/archive/refs/heads/claude/g1-research-backup-20261225-0808Z.zip) | GitHub 自动生成，内容同上 |
 
-`main` 由仓库所有者维护，没有改动。合入前的旧工作分支（`wt/faults`、`wt/find`、`wt/monitor` 等）的内容都已在研究分支里，没有单独推送；它们的原始提交在附件的 git bundle 里。
+**没有 Git 标签，也没有 Release。** 云端会话没有这两项权限：推送标签返回 403，创建 Release 的答复是“not permitted for this session type”。需要的话由仓库所有者在网页上建：Releases → Draft a new release → 标签填 `research-backup-20261225-0808Z`，Target 选上面的备份分支 → 勾选 Set as a pre-release，说明写“科研备份快照，不是正式软件版本”。
 
-## 2. 附件 ZIP 里有什么
+`main` 由仓库所有者维护，没有改动。合入前的旧工作分支（`wt/faults`、`wt/find`、`wt/monitor` 等）的内容都已在研究分支里，没有单独推送；它们的原始提交在 `research-backup/git/old-branches.bundle` 里。
 
-| 目录 | 内容 | 大小 |
-| --- | --- | --- |
-| `source/` | 打标签时的源码 | 约 15 MB |
-| `git/G1-all.bundle` | 全部本地分支、标签、11 个悬空提交，以及远程 `main` | 约 22 MB |
-| `material/scratch/`、`material/work/` | 没进仓库的实验脚本、原始结果、笔记，约 4000 个文件；含正式评测 r1、r2 的逐次轨迹 | 约 200 MB |
-| `material/reviews/` | 独立审查和调研的结论原文，以及派发用的脚本 | 0.6 MB |
-| `material/env/` | 五个 Python 环境的包版本、93 个第三方仓库的地址与提交、公开数据和权重的校验和、系统工具版本 | 0.1 MB |
-| `NOT_IN_BACKUP.tsv` | 没备份的文件逐项列表：1 MB 以上逐个列，小的按目录汇总 | 0.4 MB |
-| `SHA256SUMS` | 每个文件的校验和 | 0.5 MB |
+备份分支只用来存档：不要合并，不要在上面开发。它让完整克隆多下载约 20 MB；转存到 Release 之后可以删掉。
+
+## 2. `research-backup/` 里有什么
+
+| 路径 | 内容 |
+| --- | --- |
+| `material/scratch/`、`material/work/` | 没进仓库的实验脚本、原始结果、笔记；含正式评测 r1、r2 的逐次结果 |
+| `material/reviews/` | 独立审查和调研的结论原文，以及派发用的脚本 |
+| `material/env/` | 五个 Python 环境的包版本、93 个第三方仓库的地址与提交、公开数据和权重的校验和、系统工具版本 |
+| `git/old-branches.bundle` | 合入前的旧分支和 11 个悬空提交，要在本仓库的克隆里使用 |
+| `NOT_IN_BACKUP.tsv` | 没备份的文件逐项列表：1 MB 以上逐个列，小的按目录汇总 |
+| `SHA256SUMS` | 每个文件的校验和 |
 
 ## 3. 没有备份的内容
 
@@ -38,6 +41,7 @@
 | 宇树 G1 模型与行走策略 | 0.2 GB | 仿真 | 第三方文件 | `bash realtime/run.sh sim-assets` |
 | 约 90 个第三方仓库的克隆，含 `Robbyant/lingbot-navi`、`lingbot-map`、`lingbot-map-v2`、宇树 SDK | 8 GB | 源码阅读、接口核对 | 第三方代码 | 地址与提交在 `material/env/third_party_repos.tsv` |
 | 下载的论文、网页、演示视频 | 2.9 GB | 文献调查 | 有版权 | 链接在 `docs/realtime/notes/`，文件名在 `NOT_IN_BACKUP.tsv` |
+| 仿真存下来的地图：重定位和找物试验的 `color.npz`、`keyframes.npz` 等，单个 300 KB 以上 | 0.15 GB | 重定位、找物的输入 | 放进 git 会让每次克隆多 125 MB | 同目录的脚本重新生成；逐次结果是文本，已备份 |
 | 中间缓存（`.pkl`、`.npy`、`.npz`） | 15 GB | 加速重复试验；里程计逐帧缓存、渲染用的地图、相机监测的回放 | 太大，可重新生成 | 同目录的脚本加公开数据或仿真 |
 | 截图与渲染图 | 0.6 GB | 检查网页和首页 | 可重新生成 | 入选的在 `docs/images/` |
 | Python 环境、编译产物 | 10 GB | – | 可重新生成 | `realtime/run.sh setup`、`build`；其他环境见 `material/env/` |
@@ -56,13 +60,13 @@
 
 ## 5. 核对结果
 
-打标签的这个提交上（4 核 x86，2026-12-25）：
+暂停时的代码（提交 `24fec16`，4 核 x86，2026-12-25）：
 
 - 实时系统全量测试：659 项通过，5 项跳过，4 项标为已知缺陷（步速记忆，见 [NEXT_STEPS.md](NEXT_STEPS.md) 第 1 项），0 失败。
 - 原离线流程 `fusion/run.sh test`：75 + 13 + 11 = 99 项全部通过。
 - 公开数据和权重的下载地址抽查过，都有效。
 
-Release 附件的校验和、从远端重新克隆后的测试结果，在标签之后的提交里补到这里。
+从远端重新克隆后的核对结果：待补。
 
 ## 6. 隐私、密钥与许可
 

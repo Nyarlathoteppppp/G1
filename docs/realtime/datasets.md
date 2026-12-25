@@ -23,7 +23,7 @@ bash realtime/run.sh bench lio_grandtour $out                    # 里程计精�
 bash realtime/run.sh bench fusion_grandtour $out --camera hdr_front --stop 600
 ```
 
-其他相机换掉名字即可。`2024-11-11-16-14-23` 上还用过：`alphasense_front_center`、`hdr_left`、`depth_camera_front_upper`、`depth_camera_front_lower`、`zed2i_left_images`、`zed2i_depth_image`，以及 `data/` 里的 `anymal_state_odometry`、`cpt7_ie_tc_odometry`、`tf`；`metadata/` 里取同名的 `.yaml` 与 `_caminfo.yaml`。全部用过的文件和校验和在备份 Release 的 `material/env/data_sha256.txt`。
+其他相机换掉名字即可。`2024-11-11-16-14-23` 上还用过：`alphasense_front_center`、`hdr_left`、`depth_camera_front_upper`、`depth_camera_front_lower`、`zed2i_left_images`、`zed2i_depth_image`，以及 `data/` 里的 `anymal_state_odometry`、`cpt7_ie_tc_odometry`、`tf`；`metadata/` 里取同名的 `.yaml` 与 `_caminfo.yaml`。全部用过的文件和校验和在备份分支的 `research-backup/material/env/data_sha256.txt`（见 [BACKUP_MANIFEST.md](../../BACKUP_MANIFEST.md)）。
 
 本项目用过的任务：`2024-11-02-21-12-51`（植被，最小）、`2024-11-11-16-14-23`（室内外，相机实验都用它）、`2024-11-18-17-13-09`、`2024-12-09-09-41-46`、`2024-10-01-11-47-44`、`2024-11-14-13-45-37`（巷道，平移退化）。
 

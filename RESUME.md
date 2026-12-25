@@ -1,6 +1,6 @@
 # RESUME · 断点恢复说明
 
-写给没有任何历史对话的人或 AI。只靠 GitHub 仓库和备份 Release 就能接着做。
+写给没有任何历史对话的人或 AI。只靠 GitHub 仓库就能接着做。
 
 ## 0. 先确认可以恢复
 
@@ -37,7 +37,7 @@ cd fusion && bash run.sh test      # 原离线流程，不能被改坏
 
 看一眼整个系统：`bash realtime/run.sh sim office`，打开 `http://127.0.0.1:8765`。
 
-用到时再装的部分（准确版本在 Release 材料的 `material/env/*.txt`）：
+用到时再装的部分（准确版本在备份分支的 `research-backup/material/env/*.txt`）：
 
 | 需要做什么 | 怎么装 |
 | --- | --- |
@@ -45,28 +45,22 @@ cd fusion && bash run.sh test      # 原离线流程，不能被改坏
 | 真实 LingBot 局部规划器 | 克隆 `Robbyant/lingbot-navi` 提交 `3036732`，权重用 `python fusion/prepare_local.py --download --out DIR`，之后设 `LINGBOT_NAVI_SOURCE`、`LINGBOT_NAVI_WEIGHTS`；见 [lingbot-local-bridge.md](docs/realtime/notes/lingbot-local-bridge.md) |
 | 真实开放词表检测 | Hugging Face `google/owlv2-base-patch16-ensemble`，装有 PyTorch、Transformers 的环境 |
 | 关节运动学对照测试 | 克隆 `unitreerobotics/unitree_ros`，`export G1_DESCRIPTION=…/robots/g1_description` |
-| 真实数据评测 | [datasets.md](docs/realtime/datasets.md)；共约 18 GB，按需下载，校验和在 `material/env/data_sha256.txt` |
+| 真实数据评测 | [datasets.md](docs/realtime/datasets.md)；共约 18 GB，按需下载，校验和在备份分支的 `research-backup/material/env/data_sha256.txt` |
 
-## 3. 用备份 Release
+## 3. 用备份分支
 
-在仓库的 Releases 页找最新的 `research-backup-*`（标着 Pre-release，是科研快照，不是软件版本）。附件 ZIP 里：
-
-| 目录 | 内容 |
-| --- | --- |
-| `source/` | 打标签时的完整源码 |
-| `git/G1-all.bundle` | 全部本地分支和悬空提交，包括合入前的旧版本 |
-| `material/scratch/`、`material/work/` | 没进仓库的实验脚本、原始结果和笔记。脚本里的路径是旧机器的，重跑前要改 |
-| `material/reviews/` | 各次独立审查和调研的结论原文 |
-| `material/env/` | 各 Python 环境的包版本、第三方仓库的地址与提交、公开数据的校验和 |
-| `NOT_IN_BACKUP.tsv` | 没有备份的文件逐项列表，含大小、原因、取回方法 |
-| `SHA256SUMS` | 每个文件的校验和 |
+没进仓库的实验脚本和原始结果在分支 `claude/g1-research-backup-20261225-0808Z` 的 `research-backup/` 目录。只在需要时取，不要合并进研究分支：
 
 ```bash
-unzip G1-research-snapshot-*.zip -d snapshot && cd snapshot/G1-research-snapshot && sha256sum -c SHA256SUMS --quiet
-git clone git/G1-all.bundle old-branches          # 只在要翻旧版本时用
+git fetch origin claude/g1-research-backup-20261225-0808Z
+git worktree add ../g1-backup FETCH_HEAD && cd ../g1-backup/research-backup
+sha256sum -c SHA256SUMS --quiet                                       # 没有输出就是完整
+git fetch git/old-branches.bundle 'refs/*:refs/old/*'                 # 只在要翻合入前的旧版本时用
 ```
 
-常用的几批脚本（都在 `material/scratch/`）：
+各目录的内容见 [BACKUP_MANIFEST.md](BACKUP_MANIFEST.md) 第 2 节。脚本里的路径是旧机器的，重跑前要改。
+
+常用的几批脚本（都在 `research-backup/material/scratch/`）：
 
 | 路径 | 用途 |
 | --- | --- |
