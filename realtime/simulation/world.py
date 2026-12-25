@@ -22,6 +22,7 @@ class Item:
     yaw: float = 0.0
     label: str = ""
     solid: bool = True              # takes part in contacts
+    seen: bool = True               # False: all sensors look through it, like glass
 
 
 @dataclass
@@ -74,6 +75,7 @@ class World:
     start: tuple = (0.0, 0.0, 0.0)
     goal: tuple | None = None
     target: str = ""                # label of the object to look for
+    no_go: list = field(default_factory=list)      # what an operator would close, because no sensor shows it: (name, points)
     name: str = ""
 
     # ---- construction -------------------------------------------------------------------------
@@ -98,6 +100,8 @@ class World:
     def scene(self) -> tuple[_core.Scene, list[int]]:
         s = _core.Scene()
         for i, o in enumerate(self.items):
+            if not o.seen:
+                continue
             c, sn = np.cos(o.yaw), np.sin(o.yaw)
             R = np.array([[c, -sn, 0], [sn, c, 0], [0, 0, 1]], np.float32)
             if o.shape == "box":
@@ -212,4 +216,15 @@ def corridor() -> World:
     return w
 
 
-SCENES = {"office": office, "crossing": crossing, "ledge": ledge, "corridor": corridor}
+def glass() -> World:
+    """Hall that is divided by a glass wall, with a passage at one end. The straight way to the goal leads into the glass."""
+    w = World(name="glass", start=(0.0, 0.0, 0.0), goal=(7.5, -1.0, None), no_go=[("glass wall", [(4.0, -3.5), (4.0, 1.6)])])
+    w.floor(-2.0, -3.5, 9.5, 3.5)
+    w.wall(-2, -3.5, 9.5, -3.5).wall(-2, 3.5, 9.5, 3.5).wall(-2, -3.5, -2, 3.5).wall(9.5, -3.5, 9.5, 3.5)
+    w.wall(4.0, -3.5, 4.0, 1.6, t=0.03, label="glass", seen=False)
+    w.box(1.0, 2.6, 0, 2.2, 3.2, 0.9, color_a=(0.5, 0.35, 0.2), color_b=(0.45, 0.3, 0.2), label="crate")
+    w.box(6.6, 1.2, 0, 7.2, 1.8, 1.6, color_a=(0.30, 0.42, 0.50), color_b=(0.70, 0.30, 0.25), checker=0.28, label="shelf")
+    return w
+
+
+SCENES = {"office": office, "crossing": crossing, "ledge": ledge, "corridor": corridor, "glass": glass}

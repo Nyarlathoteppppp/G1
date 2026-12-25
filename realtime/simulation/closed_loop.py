@@ -120,6 +120,7 @@ class RunConfig:
     rest: float = 3.0                      # ... each after standing still for this long [s]
     progress: bool = False
     follow_model: float = FOLLOW_MODEL     # weight of the paths of the `predictor`, if there is one
+    forbid: bool = False                   # the simulated operator closes `World.no_go` before the robot sets off
 
 
 class ClosedLoop:
@@ -330,6 +331,9 @@ class ClosedLoop:
 
     def _map_aligned(self) -> None:
         """The map frame is fixed now: hand over the task."""
+        for name, points in self.world.no_go if self.run_cfg.forbid else ():
+            if name not in [a.name for a in self.core.map.no_go.areas()]:
+                self.core.map.forbid(name, [self.to_map(p) for p in points])
         if self.run_cfg.find:
             self.core.map.find(self.run_cfg.find, self.robot.t, self.search_config)
         elif self.run_cfg.explore:
@@ -552,6 +556,7 @@ def main() -> None:
     ap.add_argument("--start", type=float, nargs=3, metavar=("X", "Y", "YAW"), help="other start pose than the one of the scene")
     ap.add_argument("--tour", type=float, nargs=2, action="append", default=[], metavar=("X", "Y"), help="walk on to this point after the goal, can be repeated")
     ap.add_argument("--explore", action="store_true")
+    ap.add_argument("--forbid", action="store_true", help="the simulated operator closes what no sensor shows: the glass in the scene `glass`")
     ap.add_argument("--self-hits", action="store_true")
     ap.add_argument("--no-legs", action="store_true", help="no leg odometry")
     ap.add_argument("--fault", action="append", default=[], metavar="KIND:START:DURATION[:VALUE]", help="; ".join(f"{k}: {v}" for k, v in FAULTS.items()))
@@ -563,7 +568,7 @@ def main() -> None:
     world = SCENES[a.scene]()
     world.start = tuple(a.start or world.start)
     sim = ClosedLoop(world, RunConfig(a.seed, a.max_time, camera=a.camera, camera_error=tuple(a.camera_error), camera_monitor=a.camera_monitor, depth=a.depth,
-                                      explore=a.explore, tour=tuple(map(tuple, a.tour)), self_hits=a.self_hits, legs=not a.no_legs, faults=faults, rearm=a.rearm,
+                                      explore=a.explore, tour=tuple(map(tuple, a.tour)), self_hits=a.self_hits, legs=not a.no_legs, faults=faults, rearm=a.rearm, forbid=a.forbid,
                                       progress=not a.quiet))
     rep = sim.run()
     print(json.dumps(rep, ensure_ascii=False, default=str))

@@ -58,6 +58,7 @@ th:first-child, td:first-child { text-align: left; padding-left: 0; }
 .seg button { border: 0; border-radius: 0; padding: 7px 14px; }
 .seg button:first-child { border-radius: 6px 0 0 6px; } .seg button:last-child { border-radius: 0 6px 6px 0; }
 .seg button[aria-pressed=true] { background: var(--ink); color: var(--panel); }
+.picked { gap: 10px; padding: 0 6px 0 12px; } .picked output { user-select: all; white-space: pre-wrap; padding: 6px 0; }
 .cut { gap: 8px; padding: 0 12px; } .cut input { width: 110px; accent-color: var(--ink); } .cut output { min-width: 4.2em; }
 /* Not fully opaque on purpose: Chromium with software rendering cuts the wrong edge of a canvas behind an opaque strip. */
 .banner { opacity: .98; position: absolute; inset: 0 0 auto; padding: 10px 16px; font-weight: 600; background: var(--crit); color: #fff; }
@@ -78,13 +79,14 @@ th:first-child, td:first-child { text-align: left; padding-left: 0; }
 </head>
 <body>
 <main class="view">
-  <canvas id="gl" tabindex="0" aria-label="三维地图。拖动旋转，右键或双指平移，滚轮或双指缩放，方向键旋转，加减号缩放"></canvas>
+  <canvas id="gl" tabindex="0" aria-label="三维地图。拖动旋转，右键或双指平移，滚轮或双指缩放，方向键旋转，加减号缩放，点一下地面得到地图坐标"></canvas>
   <div class="banner calm" id="banner" role="status">正在连接</div>
   <div class="tools">
     <div class="seg" role="group" aria-label="视角">
       <button data-cam="follow" aria-pressed="true">跟随</button><button data-cam="top" aria-pressed="false">俯视</button><button data-cam="free" aria-pressed="false">自由</button>
     </div>
     <label class="cut">高度上限 <input id="cut" type="range" min="0.2" max="5" step="0.1" value="2"><output id="cutText" class="num"></output></label>
+    <div class="picked" id="picked" role="status" hidden><span id="pickedName"></span><output class="num" id="pickedText"></output><button id="unpick">清除</button></div>
   </div>
 </main>
 <aside class="rail">
@@ -94,6 +96,7 @@ th:first-child, td:first-child { text-align: left; padding-left: 0; }
     <div class="why" id="why"></div>
     <div class="why" id="adapter"></div>
     <div class="why" id="near"></div>
+    <div class="why" id="closed"></div>
     <div class="why" id="model"></div>
     <div class="source" id="source"></div>
   </section>
@@ -115,7 +118,7 @@ const $ = id => document.getElementById(id);
 const VERSION = 1, STALE = 1.0, CHUNK_BLOCKS = 8, POINT_BUDGET = 3e6;
 const T = {HELLO: 1, BLOCKS: 2, DELETE: 3, POSE: 4, TRAJECTORY: 5, LOCAL: 6, GLOBAL: 7, SCENE: 8, STATUS: 9};
 const FIELD = [0x2f / 255, 0x3b / 255, 0x43 / 255];
-const BLUE = [0.2, 0.55, 0.93, 1], ORANGE = [0.906, 0.4, 0.141, 1], AQUA = [0, 0.72, 0.58, 1], PALE = [0.91, 0.94, 0.95, 1];
+const BLUE = [0.2, 0.55, 0.93, 1], ORANGE = [0.906, 0.4, 0.141, 1], AQUA = [0, 0.72, 0.58, 1], RED = [0.863, 0.235, 0.239, 1], PALE = [0.91, 0.94, 0.95, 1];
 
 // ---- text -------------------------------------------------------------------------------------
 const MODE = {idle: '无任务', goto: '前往目标', explore: '搜索目标', arrived: '已到达', waiting: '等待通行', recovery: '脱困中', failed: '任务失败'};
@@ -128,7 +131,7 @@ const REASON = {
   estop: '急停', manual_takeover: '人工接管', robot_state_lost: '机器人状态中断', tilt: '倾斜过大', lidar_timeout: '雷达超时', imu_timeout: 'IMU 超时',
   controller_not_walking: '步态控制器未就绪', localisation: '定位不可靠', command_stale: '指令过期', command_invalid: '指令无效',
   protective_stop: '障碍过近，停止', protective_slow: '障碍较近，减速', not_following_commands: '机器人未跟随指令', commands_refused: '适配层没有放行指令', adapter_restarted: '适配进程重新启动过', turn_blocked: '转身空间不足',
-  motion_conflict: '雷达与腿部里程计矛盾', localisation_degraded: '定位变差，限速'};
+  motion_conflict: '雷达与腿部里程计矛盾', no_go_area: '站在禁行区里，请用遥控器带出来', localisation_degraded: '定位变差，限速'};
 const ADAPTER = {
   no_live_flag: '启动时未允许运动', no_confirmation: '未设置确认口令', robot_not_registered: '机器人未登记', wrong_robot_variant: '机型与登记不符',
   supervisor_not_active: '安全层未允许', no_command: '没有收到指令', command_stale: '指令过期', command_invalid: '指令无效', robot_state_stale: '机器人状态过旧',
@@ -159,6 +162,7 @@ const LAYERS = [
   ['model_path', '模型建议的路径', line('#00a888', true), true],
   ['trajectory', '行走轨迹', line('#7d8f99'), true],
   ['goal', '目标与候选', '<svg class="key" viewBox="0 0 22 12"><path d="M11 1 16 6 11 11 6 6Z" fill="none" stroke="#338ced" stroke-width="2"/></svg>', true],
+  ['no_go', '禁行区', line('#dc3c3d'), true],
   ['edl', '轮廓增强', box('#14212a'), true]];
 const show = {bareMode: 'height'};
 for (const [id, name, key, on] of LAYERS) {
@@ -519,6 +523,10 @@ function showStatus() {
   $('near').textContent = !n ? '' : '近处深度相机' + {silent: '没有数据，脚前的矮物看不到', waiting: '：正在与雷达的地面比对，还没有使用',
     misaligned: `与雷达的地面相差 ${n.tilt_deg}°、${n.lift_mm} mm，没有使用，请检查安装`}[n.state];
   if (n && n.state === 'aligned') $('near').textContent = '';
+  const listed = list => list.map(a => a.name || a).join('、');
+  $('layer_no_go').hidden = !s.no_go;
+  $('closed').textContent = (s.no_go ? '禁行区：' + listed(s.no_go) : '') + (s.no_go && s.no_go_waiting ? '；' : '') +
+    (s.no_go_waiting ? '旧地图里的禁行区还没有生效，要先认出位置：' + listed(s.no_go_waiting) : '');
   $('layer_model_path').hidden = !s.model;
   $('model').textContent = !s.model ? '' : '学习规划器：' + (SUGGESTION[s.model.reason] || s.model.reason) + (s.model.followed ? '' : '，只比较，不采用');
   const rows = [['点数', count(s.points)], ['已着色', s.points ? Math.round(100 * s.colored / s.points) + '%' : '0%'], ['关键帧', s.keyframes],
@@ -590,7 +598,21 @@ function setMode(m) {
   redraw();
 }
 for (const b of document.querySelectorAll('[data-cam]')) b.onclick = () => setMode(b.dataset.cam);
+// A click on the ground gives its coordinates in the map, in the form in which the commands `goto` and `forbid` want them.
+const picked = [];
+function pick(x, y) {
+  const w = canvas.clientWidth, h = canvas.clientHeight, {m, eye, fx, fy} = viewProjection(w / h), u = (2 * x / w - 1) / fx ** 2, v = (1 - 2 * y / h) / fy ** 2;
+  const ray = [0, 1, 2].map(i => m[4 * i + 3] + u * m[4 * i] + v * m[4 * i + 1]), s = (foot - eye[2]) / ray[2];
+  if (!(s > 0) || s > 300) return;               // above the horizon
+  picked.push([eye[0] + s * ray[0], eye[1] + s * ray[1]]); showPicked();
+}
+function showPicked() {
+  $('picked').hidden = !picked.length; $('pickedName').textContent = picked.length > 1 ? `${picked.length} 个点` : '地图坐标';
+  $('pickedText').textContent = picked.map(p => p.map(v => v.toFixed(2)).join(' ')).join('  '); redraw();
+}
+$('unpick').onclick = () => { picked.length = 0; showPicked(); };
 const pointers = new Map();
+let still = null;                    // where the only pointer went down, until it moves
 let slide = [0, 0];                  // movement of two fingers together [px]
 function rotate(dx, dy) {
   if (cam.mode === 'top') return pan(dx, dy);
@@ -603,11 +625,14 @@ function pan(dx, dy) {
   cam.target[0] += (s * dx - c * f) * k; cam.target[1] += (-c * dx - s * f) * k; redraw();
 }
 function zoom(f) { cam.d = Math.min(200, Math.max(1, cam.d * f)); redraw(); }
-canvas.onpointerdown = e => { canvas.setPointerCapture(e.pointerId); pointers.set(e.pointerId, [e.clientX, e.clientY]); slide = [0, 0]; canvas.classList.add('drag'); };
-canvas.onpointerup = canvas.onpointercancel = e => { pointers.delete(e.pointerId); if (!pointers.size) canvas.classList.remove('drag'); };
+canvas.onpointerdown = e => { canvas.setPointerCapture(e.pointerId); pointers.set(e.pointerId, [e.clientX, e.clientY]); slide = [0, 0]; still = pointers.size === 1 && e.button === 0 ? [e.clientX, e.clientY] : null; canvas.classList.add('drag'); };
+canvas.onpointercancel = e => { pointers.delete(e.pointerId); still = null; if (!pointers.size) canvas.classList.remove('drag'); };
+canvas.onpointerup = e => { if (still) pick(e.offsetX, e.offsetY); canvas.onpointercancel(e); };
 canvas.onpointermove = e => {
   const p = pointers.get(e.pointerId);
   if (!p) return;
+  if (still && Math.hypot(e.clientX - still[0], e.clientY - still[1]) < 5) return;      // nobody holds quite still
+  still = null;
   const q = [e.clientX, e.clientY], dx = q[0] - p[0], dy = q[1] - p[1];
   if (pointers.size === 2) {
     const o = [...pointers.entries()].find(x => x[0] !== e.pointerId)[1];
@@ -661,6 +686,19 @@ function overlays() {
     polyline(o, trajectory, 3, PALE, 2.5 * dpr, 0.04);
     const e = trajectory.length - 3;       // the trajectory is sent less often than the pose
     if (pose && e >= 0) o.push(trajectory[e], trajectory[e + 1], trajectory[e + 2] + 0.04, pose[0], pose[1], pose[2] + 0.04, ...PALE, 2.5 * dpr);
+  }
+  if (show.no_go && status && status.no_go) for (const a of status.no_go) {
+    const p = a.points, sides = p.length > 2 ? p.length : 1;
+    for (let i = 0; i < sides; i++) {
+      const [x, y, z] = p[i], q = p[(i + 1) % p.length], n = Math.max(1, Math.round(Math.hypot(q[0] - x, q[1] - y)));
+      for (const h of [0.05, 0.5, 1]) o.push(x, y, z + h, q[0], q[1], q[2] + h, ...RED, (h > 0.05 ? 2 : 4) * dpr);
+      for (let k = 0; k <= n; k++) { const c = x + k / n * (q[0] - x), d = y + k / n * (q[1] - y); o.push(c, d, z, c, d, z + 1, ...RED, 3 * dpr); }
+    }
+  }
+  if (picked.length) {
+    const p = picked.length > 2 ? [...picked, picked[0]] : picked;
+    for (const [x, y] of picked) { circle(o, x, y, foot + 0.05, 0.08, PALE, 3 * dpr); o.push(x, y, foot, x, y, foot + 0.3, ...PALE, 2 * dpr); }
+    polyline(o, p.flatMap(([x, y]) => [x, y, foot]), 3, PALE, 2.5 * dpr, 0.05, 0.12);
   }
   if (scene) {
     if (show.global_path) polyline(o, scene.global_path, 3, BLUE, 4 * dpr, 0.06);
@@ -809,7 +847,7 @@ canvas.addEventListener('webglcontextlost', () => location.reload());
 new ResizeObserver(redraw).observe(canvas);
 showCut(); connect(); tick(); setInterval(tick, 200);
 // For automated checks.
-window.view = {cam, show, setMode, redraw, get state() { return {points, drawn, chunks: chunks.size, fps, quality, connected, dirty: dirtyChunks.size, age: ageNow(), received}; }};
+window.view = {cam, show, setMode, redraw, picked, pick, get state() { return {points, drawn, chunks: chunks.size, fps, quality, connected, dirty: dirtyChunks.size, age: ageNow(), received}; }};
 </script>
 </body>
 </html>

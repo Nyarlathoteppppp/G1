@@ -22,6 +22,7 @@ from realtime.geometry import inv, rotation_angle, transform
 from realtime.mapping.backend import MapBackend
 from realtime.mapping.consistency import Consistency, ConsistencyCheck
 from realtime.mapping.global_grid import GlobalGrid
+from realtime.mapping.no_go import NoGo
 from realtime.semantic_memory.objects import ObjectMap
 
 from .map_files import is_name, new_name, read_index, sync
@@ -48,9 +49,9 @@ class StoredMap:
     `frame`: name of the map frame, which a map keeps through loop closures. `name`: of its subdirectory, see `map_files.py`.
     `library`: directory in which it is kept for good, None for a map of this run."""
 
-    def __init__(self, color, backend: MapBackend, grid: GlobalGrid, things: ObjectMap, frame: str, name: str | None = None,
+    def __init__(self, color, backend: MapBackend, grid: GlobalGrid, things: ObjectMap, no_go: NoGo, frame: str, name: str | None = None,
                  library: Path | None = None, config: RecogniseConfig | None = None):
-        self.color, self.backend, self.grid, self.things, self.frame, self.library = color, backend, grid, things, frame, library
+        self.color, self.backend, self.grid, self.things, self.no_go, self.frame, self.library = color, backend, grid, things, no_go, frame, library
         self.name = name or new_name(frame)
         self.cfg = config or RecogniseConfig()
         self.searches = self.refused = 0
@@ -110,7 +111,9 @@ class StoredMap:
         """Moves the map by T and returns its voxels, for the running map to take in. What belongs to a keyframe that was still
         open goes to the last one; its number would be that of the next keyframe of the robot."""
         last = len(self.backend.keyframes) - 1
-        self.things.reanchor(self.backend.move(T))
+        moved = self.backend.move(T)
+        self.things.reanchor(moved)
+        self.no_go.reanchor(moved)
         for o in (self.things, self.things.looked):
             o.owner = np.minimum(o.owner, last)
         c = self.color.extract()
@@ -121,7 +124,7 @@ class StoredMap:
         """Copies the map and returns a function that writes it into the directory of maps `path`; it may run in another thread."""
         d, c = path / self.name, self.color.extract()
         write_graph = self.backend.storage(d)
-        parts = {"grid": self.grid.arrays() | {"frame": self.frame}, "things": self.things.arrays(), "color": {k: c[k] for k in COLOR}}
+        parts = {"grid": self.grid.arrays() | {"frame": self.frame}, "things": self.things.arrays(), "no_go": self.no_go.arrays(), "color": {k: c[k] for k in COLOR}}
 
         def write() -> None:
             shutil.rmtree(d, ignore_errors=True)         # left by a process that was killed
@@ -135,7 +138,7 @@ class StoredMap:
 
     @classmethod
     def load(cls, d: Path, color_config, backend_config, library: Path | None = None) -> "StoredMap":
-        b, color, things = MapBackend.load(d, backend_config), _core.ColorMap(color_config), ObjectMap()
+        b, color, things, no_go = MapBackend.load(d, backend_config), _core.ColorMap(color_config), ObjectMap(), NoGo()
         with np.load(d / "grid.npz", allow_pickle=False) as g, np.load(d / "color.npz", allow_pickle=False) as c:
             grid = GlobalGrid.from_arrays(g, [k.T_map_imu for k in b.keyframes])
             color.load(*(np.ascontiguousarray(c[k]) for k in COLOR))
@@ -143,7 +146,10 @@ class StoredMap:
         if (d / "things.npz").exists():                  # maps of older versions have none
             with np.load(d / "things.npz", allow_pickle=False) as t:
                 things = ObjectMap.from_arrays(t)
-        return cls(color, b, grid, things, frame, d.name if is_name(d.name) else None, library)
+        if (d / "no_go.npz").exists():
+            with np.load(d / "no_go.npz", allow_pickle=False) as t:
+                no_go = NoGo.from_arrays(t)
+        return cls(color, b, grid, things, no_go, frame, d.name if is_name(d.name) else None, library)
 
 
 def load_maps(path: str | Path, color_config, backend_config, own: bool = False) -> tuple[str, list[StoredMap]]:

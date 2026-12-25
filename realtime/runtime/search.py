@@ -318,7 +318,7 @@ class ObjectSearch:
     def _snapshot(self, include=()):
         """Navigation map with the newest scan on top: (state, distance to obstacles, origin)."""
         s, p = self.map, self.map.packet
-        return s.grid.snapshot(s.grid.make_patch(-1, p.local, p.T_odom_imu, compress=False), s.backend.T_map_odom, include)
+        return s.grid.snapshot(s.grid.make_patch(-1, p.local, p.T_odom_imu, compress=False), s.backend.T_map_odom, include, s.no_go.areas())
 
     def _resolve(self, candidates: list[Match]) -> Resolution:
         s, c, ground, targets = self.map, self.cfg, self.map.ground(), []

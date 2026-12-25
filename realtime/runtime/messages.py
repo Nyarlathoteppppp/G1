@@ -20,6 +20,7 @@ from types import SimpleNamespace
 import numpy as np
 
 from realtime.geometry import quat_to_matrix
+from realtime.mapping.no_go import Area
 from realtime.navigation.reanchor import StampedPath
 
 
@@ -128,23 +129,25 @@ class Guidance:
     goal_sigma: float = 0.0              # how well the goal is known from where the robot is [m]
     frame: str = ""                      # name of the map frame ...
     phrase: str = ""                     # ... and of the thing that is being looked for, for a mapping process that takes over
+    no_go: list[Area] = field(default_factory=list)      # what an operator has closed, map frame
 
     def buffer(self) -> np.ndarray:
         g = self.goal
-        arrays = {"T": self.T_map_odom}
+        arrays = {"T": self.T_map_odom} | {f"no_go_{k}": a.points for k, a in enumerate(self.no_go)}
         if self.path is not None:
             arrays["path"] = np.asarray(self.path, float)
         goal = None if g is None else {"id": g.id, "position": None if g.position is None else [float(v) for v in g.position],
                                        "yaw": None if g.yaw is None else float(g.yaw), "label": g.label}
         return pack({"t": self.t, "goal": goal, "exhausted": bool(self.exhausted), "session": self.session, "localised": bool(self.localised),
-                     "map_t": self.map_t, "goal_sigma": self.goal_sigma, "frame": self.frame, "phrase": self.phrase}, arrays)
+                     "map_t": self.map_t, "goal_sigma": self.goal_sigma, "frame": self.frame, "phrase": self.phrase, "no_go": [a.name for a in self.no_go]}, arrays)
 
     @classmethod
     def read(cls, buf: np.ndarray) -> "Guidance":
         m, a = unpack(buf)
         g = m["goal"]
         goal = None if g is None else Goal(g["id"], None if g["position"] is None else np.array(g["position"]), g["yaw"], g["label"])
-        return cls(m["t"], a["T"], goal, a.get("path"), m["exhausted"], m["session"], m["localised"], m["map_t"], m["goal_sigma"], m["frame"], m["phrase"])
+        return cls(m["t"], a["T"], goal, a.get("path"), m["exhausted"], m["session"], m["localised"], m["map_t"], m["goal_sigma"], m["frame"], m["phrase"],
+                   [Area(n, a[f"no_go_{k}"]) for k, n in enumerate(m["no_go"])])
 
 
 @dataclass

@@ -80,7 +80,7 @@ def run_sim(a: argparse.Namespace) -> None:
     from realtime.simulation.closed_loop import ClosedLoop, RunConfig
     from realtime.simulation.world import SCENES
 
-    sim = ClosedLoop(SCENES[a.name](), RunConfig(a.seed, a.max_time, camera=a.camera, explore=a.explore))
+    sim = ClosedLoop(SCENES[a.name](), RunConfig(a.seed, a.max_time, camera=a.camera, explore=a.explore, forbid=a.forbid))
     view = LiveView(sim.core, a.host, a.port, a.budget_ms, source=f"仿真 {a.name}")
     print(view.url, flush=True)
     pace = Pacer(a.speed)
@@ -148,7 +148,7 @@ def run_grandtour(a: argparse.Namespace) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("what", choices=["sim", "grandtour"])
-    ap.add_argument("name", help="office, crossing or ledge; for grandtour the path of the mission")
+    ap.add_argument("name", help="office, crossing, ledge or glass; for grandtour the path of the mission")
     ap.add_argument("--camera", default="", help="sim: forward or factory; grandtour: hdr_front, alphasense_front_center")
     ap.add_argument("--speed", type=float, default=1.0)
     ap.add_argument("--host", default="127.0.0.1", help="the default is only reachable from this computer")
@@ -158,6 +158,7 @@ def main() -> None:
     ap.add_argument("--hold", type=float, default=-1.0, help="keep serving the final map for this long [s], negative = until interrupted")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--explore", action="store_true", help="sim: search instead of driving to a known goal")
+    ap.add_argument("--forbid", action="store_true", help="sim: the simulated operator closes what no sensor shows: the glass in the scene `glass`")
     ap.add_argument("--start", type=int, default=0, help="grandtour: first scan")
     ap.add_argument("--stop", type=int, default=None, help="grandtour: last scan")
     a = ap.parse_args()

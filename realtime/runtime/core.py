@@ -42,7 +42,7 @@ class RealtimeCore:
     def _publish(self) -> None:
         g = self.map.guidance(self._now)
         self.front.guidance = g
-        self.front.nav.accept(g)
+        self.front.accept(g)
 
     @property
     def near_field(self) -> dict | None:

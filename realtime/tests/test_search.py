@@ -333,7 +333,7 @@ def place(common, conflict):
 ])
 def test_when_a_stored_map_is_trusted(searches, places, answer, looks):
     o = Oracle(searches, places)
-    s = StoredMap(None, o, None, None, "f")
+    s = StoredMap(None, o, None, None, None, "f")
     s._check = o.check
     got, n = None, 0
     for k in range(looks):
