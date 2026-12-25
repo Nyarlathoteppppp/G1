@@ -2,7 +2,7 @@
 
 # Phone video aligned to a G1 LiDAR map (offline workflow)
 
-LingBot-Map 2.0 × Unitree G1 LiDAR. This is the first part of the project, and the workflow still works as described. For mapping while walking and autonomous navigation see the [project home](../README.en.md).
+[Office animation](../README.en.md#office-demo) · [Real-time navigation and simulation (ZH)](../realtime/README.md)
 
 **Locate a landmark from phone footage on a G1 LiDAR map.** Robbyant’s [LingBot-Map 2.0](https://github.com/Robbyant/lingbot-map-v2) estimates camera poses and pixel depths from video. Pick fixed features visible in both captures and the software aligns the reconstruction to the LiDAR map in metres.
 
@@ -31,6 +31,14 @@ Suppose a tour should stop at the East Wing display case. The team needs two pos
 2. **Where should the robot stand?** Measure a spot on the floor in front of the case and save it in `stands.json` under the landmark ID. Run [A*](../fusion/planner.py) to check whether the LiDAR grid contains a path from the start to that spot.
 
 The tools support human annotation and offline route checks. They send no motion commands to the G1.
+
+<a name="navigation"></a>
+
+## Connecting an offline map to navigation
+
+The offline [`fused.ply`](../fusion/sitefusion/merge.py) stores LiDAR points, colours and source references. The real-time system’s `--map` option reads a [map directory](../realtime/runtime/map_files.py) and restores [keyframes, a grid and colour data](../realtime/runtime/stored.py). A directory containing only the offline export lacks that state.
+
+For a request such as “take me to the water dispenser”, the offline landmark gives a point on the dispenser. An integration needs to match the site and map version, transform the landmark into the live map frame, then choose a reachable spot with a clear view using current obstacle data. The [goal selector](../realtime/semantic_memory/resolve.py) exists. Importing offline landmarks and transforming their coordinates still requires integration.
 
 ## Reproduce the office alignment
 

@@ -1,10 +1,11 @@
 中文 | [English](README.en.md) | [系统架构](ARCHITECTURE.md) | [测试数据](BENCHMARKS.md) | [真机部署手册](docs/realtime/deployment.md) | [离线融合](docs/offline-fusion.md)
 
-# 宇树 G1 人形机器人：实时建图与自主导航
+# 宇树 G1 实时导航与离线建图
 
-**机器人边走边把激光雷达和相机的数据合成一张彩色三维地图，在没去过的地方自己找路、找东西。** 不用提前扫描场地，也不用贴标记。定位、建图和避障在 4 核 x86 CPU 上就能实时跑，不需要 GPU。识别物体的模型单独运行，可以放在另一台电脑上。
+- **[看办公室实测](#office-demo)**　我们用 G1 EDU 扫描办公室，再用手机拍视频。蚂蚁灵波的 [LingBot-Map 2.0](https://github.com/Robbyant/lingbot-map-v2) 从视频重建场景，[离线工具](fusion/) 把画面中的物体标到雷达地图上。
+- **[跑导航仿真](#在自己的电脑上跑)**　[实时系统](realtime/) 在陌生环境中边建图边找路。定位、建图和避障可在 4 核 x86 CPU 上实时运行，无需 GPU。相机提供彩色画面，识别模型可单独部署。
 
-> **研究还在进行，没有在真机上运行过。** 实时系统的结果来自公开的机器人录制和仿真，每一项都写明来源。真机接口默认只检查指令、不下发。
+> 办公室数据来自真机采集。实时导航的结果来自公开录制回放和仿真，尚未在实体 G1 上自主行走，也未在 Orin NX 上测速。真机接口默认只检查指令，不下发运动命令。
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/realtime/map-growth-still.webp">
@@ -116,16 +117,37 @@ bash realtime/run.sh sim office --detector color --find extinguisher
 
 最后一条命令运行时，用浏览器打开 `http://127.0.0.1:8765`，就能看到地图随机器人行走长出来。机器人找到灭火器后，程序自己结束，约需 2–3 分钟。`--detector color` 按颜色认灭火器，代替真正的识别模型。更多场景、录制回放和公开数据集的用法见 [realtime/README.md](realtime/README.md)。
 
-## 没装相机时：用手机视频给雷达图上色
+<a name="office-demo"></a>
 
-![办公室雷达底图的俯视图，青绿和橙色是找到照片颜色的点，灰蓝色是其余的点](docs/images/office-coverage.png)
+## 办公室实测 · 手机视频与 G1 雷达融合
 
-只有 G1 的雷达录制和手机视频，也能事后合成彩色地图。[LingBot-Map 2.0](https://github.com/Robbyant/lingbot-map-v2) 从视频估计相机位姿和深度，人工选几个共同地标，就能对齐到以米为单位的雷达图。图中是我们自己录的一间办公室，录制不公开。2,048,386 个雷达点里，23.8% 的颜色得到至少两张照片印证。[操作步骤与公开样本](docs/offline-fusion.md)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/office-fusion-still.webp">
+  <img src="docs/images/office-fusion.webp" width="100%" alt="同一视角下的办公室。青色雷达点云、手机重建、保留雷达坐标的彩色点云依次切换">
+</picture>
+
+看右侧的弧形前台。第一幅是 **G1 雷达**量出的轮廓，第二幅是 **LingBot-Map 2.0** 从手机视频主段恢复的外观。选取两边都看得见的固定地标后，程序把两批视频对齐到雷达坐标系。第三幅保留雷达坐标，只给有多帧支持的点着色，其余点仍为青色。这个过程无需部署 LingBot-Navi。
+
+动图展示抽样点云，隐藏了地面和天花板。完整底图有 **2,048,386 个雷达点**，其中 **486,630 个（23.8%）** 获得至少两帧支持的颜色。[查看全图覆盖](docs/images/office-coverage.png) · [核对两批视频的贡献](fusion/results/README.md)
+
+### 在电脑上查看三维样本
+
+仓库提供[另一次单站扫描的公开样本](examples/office.npz)，覆盖玻璃隔断附近。完整办公室的原始录制和点云留在本地。准备好 Bash 和 [uv](https://docs.astral.sh/uv/) 后，在仓库根目录运行以下命令。
+
+```bash
+cd fusion
+bash run.sh setup
+bash run.sh demo
+```
+
+用浏览器打开生成的 `fusion/field/office.html`，切换“雷达”“视频”“叠合”，点选橙色 6 号点查看配准误差。[查看器截图](docs/images/office-viewer.png)
+
+[离线融合步骤](docs/offline-fusion.md) · [换场地复用](fusion/docs/跨场地融合.md) · [为什么实时导航不能直接加载 fused.ply](docs/offline-fusion.md#navigation)
 
 ## 还没做到的
 
-- **没有上过真机**，也没有在 Orin NX 或 GPU 上测过速度。仿真的 IMU 噪声比真机小，行人也不像真人。[实机核实清单](docs/realtime/deployment.md#11-实机核实清单)
-- **原装 G1 要另加一台朝前的相机。** 原厂相机朝下看，拍不到 1 米以上的墙面。公开的 G1 录制里没有相机数据，所以彩色建图只在四足机器人的录制和仿真里试过。[选型](docs/realtime/hardware.md)
+- **实时导航没有上过真机**，也没有在 Orin NX 或 GPU 上测过速度。仿真的 IMU 噪声比真机小，行人也不像真人。[实机核实清单](docs/realtime/deployment.md#11-实机核实清单)
+- **实时彩色建图需要合适的前视画面。** 原厂相机朝下看，拍不到 1 米以上的墙面。公开的 G1 录制里没有相机数据，所以实时彩色建图只在四足机器人的录制和仿真里试过。[选型](docs/realtime/hardware.md)
 - **玻璃和镜面**会让雷达穿透或看到虚像。目前没有专门处理，也还不能在软件里标出禁行区，只能避开这些地方。
 - **细绳和栏杆**容易漏看。真实数据里，5 毫米粗的围栏绳在 2–2.5 米处只有 27% 的帧被当成障碍。
 - **空白长走廊**里沿走廊方向会漂。系统会上报误差并减速，太大就停下。仿真里 10 个新起点到达 8 个，位置最多差 0.9 米，另外 2 个半路停下。

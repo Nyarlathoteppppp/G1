@@ -1,10 +1,11 @@
-[中文](README.md) | English | [Architecture (ZH)](ARCHITECTURE.md) | [Test results (ZH)](BENCHMARKS.md) | [Deployment guide (ZH)](docs/realtime/deployment.md) | [Offline workflow](docs/offline-fusion.en.md) (ZH: in Chinese only)
+[中文](README.md) | English | [Architecture (ZH)](ARCHITECTURE.md) | [Test results (ZH)](BENCHMARKS.md) | [Deployment guide (ZH)](docs/realtime/deployment.md) | [Offline workflow](docs/offline-fusion.en.md)
 
-# Unitree G1 humanoid: real-time mapping and navigation
+# Real-time navigation and offline mapping for the Unitree G1
 
-**While it walks, the robot turns LiDAR and camera data into one coloured 3D map, and it finds its way, and things it is asked for, in places it has never seen.** Nobody has to scan the place or put up markers beforehand. Localisation, mapping and obstacle avoidance keep up in real time on four x86 cores without a GPU. The model that recognises objects runs separately and can be on another computer.
+- **[Explore our office scan](#office-demo)** — We scanned an office with a G1 EDU and filmed it with a phone. Robbyant’s [LingBot-Map 2.0](https://github.com/Robbyant/lingbot-map-v2) reconstructs the scene from video. The [offline tools](fusion/) place landmarks from the footage on the LiDAR map.
+- **[Run the navigation simulation](#run-it-on-your-computer)** — The [real-time system](realtime/) maps unfamiliar rooms as it plans a route. Localisation, mapping and obstacle avoidance run on four x86 CPU cores without a GPU. An optional camera supplies images for colour and object recognition. The recognition model can run on a separate machine.
 
-> **This is ongoing research, and it has not run on a real robot yet.** The results of the real-time system come from public recordings of robots and from simulation, and each one names its source. By default the interface to the robot only checks commands and sends none.
+> The office scan came from a physical G1 EDU. Real-time navigation results come from public recordings and simulations. We have yet to test autonomous walking on a physical G1 or measure performance on the Orin NX. By default the robot interface checks commands without transmitting them.
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/realtime/map-growth-still.webp">
@@ -116,16 +117,37 @@ bash realtime/run.sh sim office --detector color --find extinguisher
 
 While the last command runs, open `http://127.0.0.1:8765` in a browser and watch the map grow as the robot walks (the page is in Chinese). The program ends by itself after 2–3 minutes, when the robot has found the extinguisher. `--detector color` recognises it by its colour, in place of the real model. More scenes, recording, playback and the public datasets are described in [realtime/README.md](realtime/README.md) (ZH).
 
-## No camera on the robot? Colour the map from a phone video
+<a name="office-demo"></a>
 
-![Top view of the LiDAR map of an office. Teal and orange points have a verified photo colour, blue-grey points have none](docs/images/office-coverage.en.png)
+## Office scan · Phone video and G1 LiDAR
 
-A LiDAR recording from the G1 and a phone video are enough to build a coloured map afterwards. [LingBot-Map 2.0](https://github.com/Robbyant/lingbot-map-v2) estimates camera poses and depth from the video, and a few landmarks picked by hand align it with the metric LiDAR map. The picture shows an office we recorded ourselves. That recording is not public. For 23.8% of the 2,048,386 LiDAR points, at least two photos agree on the colour. [Steps and public sample](docs/offline-fusion.en.md)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/office-fusion-still.webp">
+  <img src="docs/images/office-fusion.webp" width="100%" alt="One office from a fixed viewpoint. The views cycle through the LiDAR scan, the phone reconstruction and the scan coloured from video.">
+</picture>
+
+Watch the curved reception desk on the right. The **G1 LiDAR** scan shows its shape. **LingBot-Map 2.0** reconstructs its appearance from the main phone sequence. We picked fixed landmarks visible in both views to align two video batches to the LiDAR frame. The final view keeps each measured position and adds colour only where multiple frames agree. The remaining points stay cyan. This workflow runs without LingBot-Navi.
+
+The animation shows a sample with the floor and ceiling hidden. Of **2,048,386 LiDAR points** in the full map, **486,630 (23.8%)** have colour supported by at least two frames. [Full coverage](docs/images/office-coverage.en.png) · [Per-batch results (ZH)](fusion/results/README.md)
+
+### Explore the public sample in 3D
+
+The [public sample](examples/office.npz) comes from a separate stationary scan near the glass partition. The full office recordings and point cloud stay private. With Bash and [uv](https://docs.astral.sh/uv/) installed, run these commands from the repository root.
+
+```bash
+cd fusion
+bash run.sh setup
+bash run.sh demo
+```
+
+Open the generated `fusion/field/office.html` file in a browser. In the [viewer](docs/images/office-viewer.png), switch between LiDAR (雷达), video (视频) and overlay (叠合). Select orange marker 6 to inspect the registration error.
+
+[Offline workflow](docs/offline-fusion.en.md) · [Set up another site (ZH)](fusion/docs/跨场地融合.md) · [Why the navigation system cannot load fused.ply directly](docs/offline-fusion.en.md#navigation)
 
 ## What does not work yet
 
-- **No real robot yet**, and no timing on an Orin NX or a GPU. The simulated IMU is less noisy than a real one, and the pedestrians do not behave like people. [Checklist for the first tests (ZH)](docs/realtime/deployment.md#11-实机核实清单)
-- **A stock G1 needs an extra camera facing forward.** The factory camera looks down and does not see walls above 1 m. The public G1 recordings contain no camera data, so coloured mapping has only been tried on a quadruped's recording and in simulation. [Choosing a camera (ZH)](docs/realtime/hardware.md)
+- **No real-robot run for real-time navigation yet**, and no timing on an Orin NX or a GPU. The simulated IMU is less noisy than a real one, and the pedestrians do not behave like people. [Checklist for the first tests (ZH)](docs/realtime/deployment.md#11-实机核实清单)
+- **Real-time colour mapping needs a forward view.** The factory camera looks down and does not see walls above 1 m. The public G1 recordings contain no camera data, so real-time colour mapping has only been tried on a quadruped's recording and in simulation. [Choosing a camera (ZH)](docs/realtime/hardware.md)
 - **Glass and mirrors** let the laser through or show things that are not there. Nothing handles them yet, and areas cannot be marked as off limits in the software, so such places have to be avoided.
 - **Thin ropes and rails** are easy to miss. In real data, a 5 mm barrier rope 2–2.5 m away was marked as an obstacle in only 27% of the scans.
 - **Long blank corridors** make the position drift along the corridor. The system reports the error, slows down, and stops when it grows too large. In simulation it arrived from 8 of 10 new starting points, up to 0.9 m off, and stopped on the way from the other 2.
