@@ -6,7 +6,7 @@
 
 **把手机画面里的展品标到 G1 的激光雷达地图上。** 蚂蚁灵波（Robbyant）的 [LingBot-Map 2.0](https://github.com/Robbyant/lingbot-map-v2) 从视频估计相机位姿和每个像素的深度。在画面和雷达点云中手动选出相同的固定地标，程序就能把视觉重建对齐到以米为单位的雷达地图。
 
-[换场地操作手册](../fusion/docs/跨场地融合.md) · [配置模板](../examples/site.json) · [融合主程序](../fusion/fieldkit.py) · [两份点云配准](../fusion/cloud_pair.py) · [CPU 适配](../map2/port/cpu_infer.py) · [源码包](https://github.com/Nyarlathoteppppp/G1/archive/refs/heads/main.zip)
+[换场地操作手册](../fusion/docs/跨场地融合.md) · [配置模板](../examples/site.json) · [融合主程序](../fusion/fieldkit.py) · [两份点云配准](../fusion/cloud_pair.py) · [CPU 适配](../map2/port/cpu_infer.py) · [源码包](https://github.com/Nyarlathoteppppp/unitree-g1-mapping-and-navigation/archive/refs/heads/main.zip)
 
 ![办公室移动雷达底图的完整俯视投影，青绿和橙色分别是长片组和短片提供的多视角颜色，灰蓝色是其余实测点](images/office-coverage.png)
 
@@ -49,8 +49,8 @@
 [公开样本](../examples/office.npz)包含 339,454 个雷达点、145,000 个视觉点和 68 帧手机轨迹。用[六组对应点](../examples/landmarks.json)即可复算配准，无需机器人、GPU 或模型权重。首次用 Bash 和 [uv](https://docs.astral.sh/uv/) 联网准备 Python 3.12 依赖。
 
 ```bash
-git clone https://github.com/Nyarlathoteppppp/G1.git
-cd G1/fusion
+git clone https://github.com/Nyarlathoteppppp/unitree-g1-mapping-and-navigation.git
+cd unitree-g1-mapping-and-navigation/fusion
 bash run.sh setup
 bash run.sh example
 ```

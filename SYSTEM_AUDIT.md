@@ -2,8 +2,8 @@
 
 更新：2026-12-24（只更新了各项的解决情况，审查本身是 12-23 做的）。
 
-- **审查对象**：`fusion/`、`map2/`，commit `b097f2b`（这两个目录自 `23a9099` 起没有改动）。`realtime/` 只用来回答“老问题是否已解决”，按 commit `89cb281` 核对。`realtime/` 仍在快速变化，行号以该提交为准；`43b3091` 把核心拆成两半后，`scan_problem`、`drift_sigma` 在 `runtime/front.py`，回环修正在 `runtime/map_server.py`。“realtime”列和 4.7 节的“现状”按 2026-12-24 的代码更新过，修复的依据见 [research-log.md](https://github.com/Nyarlathoteppppp/G1/blob/claude/g1-realtime-navigation/research-log.md) 与 `BENCHMARKS.md` 第 1 节。
-- **明细**：雷达建图见 [audit-lidar.md](https://github.com/Nyarlathoteppppp/G1/blob/claude/g1-realtime-navigation/docs/realtime/notes/audit-lidar.md)（问题 L1–L20，实验 E1–E37）；配准、着色、规划、模型推理见 [audit-fusion-nav.md](https://github.com/Nyarlathoteppppp/G1/blob/claude/g1-realtime-navigation/docs/realtime/notes/audit-fusion-nav.md)（问题 P1–P22）。本文只汇总，不重复推导。关键结论的对抗复核见 [refute.md](https://github.com/Nyarlathoteppppp/G1/blob/claude/g1-realtime-navigation/docs/realtime/notes/refute.md)。
+- **审查对象**：`fusion/`、`map2/`，commit `b097f2b`（这两个目录自 `23a9099` 起没有改动）。`realtime/` 只用来回答“老问题是否已解决”，按 commit `89cb281` 核对。`realtime/` 仍在快速变化，行号以该提交为准；`43b3091` 把核心拆成两半后，`scan_problem`、`drift_sigma` 在 `runtime/front.py`，回环修正在 `runtime/map_server.py`。“realtime”列和 4.7 节的“现状”按 2026-12-24 的代码更新过，修复的依据见 [research-log.md](https://github.com/Nyarlathoteppppp/unitree-g1-mapping-and-navigation/blob/claude/g1-realtime-navigation/research-log.md) 与 `BENCHMARKS.md` 第 1 节。
+- **明细**：雷达建图见 [audit-lidar.md](https://github.com/Nyarlathoteppppp/unitree-g1-mapping-and-navigation/blob/claude/g1-realtime-navigation/docs/realtime/notes/audit-lidar.md)（问题 L1–L20，实验 E1–E37）；配准、着色、规划、模型推理见 [audit-fusion-nav.md](https://github.com/Nyarlathoteppppp/unitree-g1-mapping-and-navigation/blob/claude/g1-realtime-navigation/docs/realtime/notes/audit-fusion-nav.md)（问题 P1–P22）。本文只汇总，不重复推导。关键结论的对抗复核见 [refute.md](https://github.com/Nyarlathoteppppp/unitree-g1-mapping-and-navigation/blob/claude/g1-realtime-navigation/docs/realtime/notes/refute.md)。
 - **没有做到的**：没有真机；私有移动录制、完整地图、长片 03 的原始数据不在仓库里，所以仓库自己那 204 万点地图上的数字只能核对汇总表，不能重算。
 - **来源标记**：【源码】【合成】（本机用合成数据算）【公开集】（GrandTour，四足 + 倒装 MID-360，不是 G1）【公开样本】（`examples/office.npz`）【仓库记录】（仓库文档或结果表，未复算）【仿真】【推算】。
 

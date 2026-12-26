@@ -107,8 +107,8 @@
 不需要机器人，也不需要 GPU。准备好 Linux、git、[uv](https://docs.astral.sh/uv/)、CMake、make、C++17 编译器和 Eigen（Ubuntu 上是 `apt install git cmake make g++ libeigen3-dev`）。编译约 3 分钟，全部文件约占 700 MB。
 
 ```bash
-git clone https://github.com/Nyarlathoteppppp/G1.git
-cd G1
+git clone https://github.com/Nyarlathoteppppp/unitree-g1-mapping-and-navigation.git
+cd unitree-g1-mapping-and-navigation
 bash realtime/run.sh setup         # Python 3.12 环境
 bash realtime/run.sh build         # C++ 核心
 bash realtime/run.sh sim-assets    # 宇树公开的 G1 模型与行走策略，仅仿真用
@@ -167,7 +167,7 @@ bash run.sh demo
 | 下载测试用的公开数据 | [公开数据集](docs/realtime/datasets.md) |
 | 原有离线系统的问题分析 | [审查报告](SYSTEM_AUDIT.md) |
 
-每天的实验记录、失败的尝试和接下来的计划在[研究分支](https://github.com/Nyarlathoteppppp/G1/tree/claude/g1-realtime-navigation)。
+每天的实验记录、失败的尝试和接下来的计划在[研究分支](https://github.com/Nyarlathoteppppp/unitree-g1-mapping-and-navigation/tree/claude/g1-realtime-navigation)。
 
 ## 许可与署名
 

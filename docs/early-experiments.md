@@ -4,13 +4,13 @@
 
 **首次横屏试验**　已在 M1 Pro 16 GB 上用 LingBot-Map 2.0 基础权重完成横屏视频的 CPU 离线重建。68 帧全部输出预测，耗时约 7 分 39 秒。相邻帧重投影偏差中位数为 0.81 像素，但全局轨迹与 COLMAP 有明显分歧，尚未完成米制标定和雷达配准。
 
-[横屏实验报告与复现步骤](../map2/README.md) · [下载彩色点云与相机轨迹查看器](https://raw.githubusercontent.com/Nyarlathoteppppp/G1/8cce785e598c195d2c6e6850b912f60ab68ecd0c/map2/results/office.html) · [Mac CPU 适配](../map2/port/README.md)
+[横屏实验报告与复现步骤](../map2/README.md) · [下载彩色点云与相机轨迹查看器](https://raw.githubusercontent.com/Nyarlathoteppppp/unitree-g1-mapping-and-navigation/8cce785e598c195d2c6e6850b912f60ab68ecd0c/map2/results/office.html) · [Mac CPU 适配](../map2/port/README.md)
 
 ## G1 激光雷达静态采集
 
 在一台 Jetson Orin NX 16 GB 的 G1 EDU 上，实测读取 Livox MID-360、RealSense D435i 和机身状态，并把一次 30.47 秒的办公室静态扫描做成了离线三维查看器。当前已验证传感器读数和几何处理，尚未验证行走建图、自动避障或 LingBot-Navi 端侧推理。
 
-**[下载真实办公室点云查看器](https://raw.githubusercontent.com/Nyarlathoteppppp/G1/8cce785e598c195d2c6e6850b912f60ab68ecd0c/examples/office.html)**，将文件保存为 HTML，用支持 WebGL 2 的 Chrome 打开。无需安装 Python、连接机器人或启动服务器。历史演示保存在固定的旧版本中。当前主分支提供[数值样例和复算源码](../examples/METHOD.md)。
+**[下载真实办公室点云查看器](https://raw.githubusercontent.com/Nyarlathoteppppp/unitree-g1-mapping-and-navigation/8cce785e598c195d2c6e6850b912f60ab68ecd0c/examples/office.html)**，将文件保存为 HTML，用支持 WebGL 2 的 Chrome 打开。无需安装 Python、连接机器人或启动服务器。历史演示保存在固定的旧版本中。当前主分支提供[数值样例和复算源码](../examples/METHOD.md)。
 
 左键拖动旋转，右键或 Shift 拖动平移，滚轮缩放。测距模式依次点击两个可见回波，标点模式可改名并导出 JSON。点位是物体表面坐标，实际停靠点需要另选可站立的地面。图中空白也可能是遮挡。浏览器保存的标记应及时导出。
 

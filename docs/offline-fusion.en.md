@@ -6,7 +6,7 @@
 
 **Locate a landmark from phone footage on a G1 LiDAR map.** Robbyant’s [LingBot-Map 2.0](https://github.com/Robbyant/lingbot-map-v2) estimates camera poses and pixel depths from video. Pick fixed features visible in both captures and the software aligns the reconstruction to the LiDAR map in metres.
 
-[Site guide (ZH)](../fusion/docs/跨场地融合.md) · [Template](../examples/site.json) · [Fusion CLI](../fusion/fieldkit.py) · [Cloud pairs](../fusion/cloud_pair.py) · [CPU port](../map2/port/cpu_infer.py) · [ZIP](https://github.com/Nyarlathoteppppp/G1/archive/refs/heads/main.zip)
+[Site guide (ZH)](../fusion/docs/跨场地融合.md) · [Template](../examples/site.json) · [Fusion CLI](../fusion/fieldkit.py) · [Cloud pairs](../fusion/cloud_pair.py) · [CPU port](../map2/port/cpu_infer.py) · [ZIP](https://github.com/Nyarlathoteppppp/unitree-g1-mapping-and-navigation/archive/refs/heads/main.zip)
 
 ![Top view of all mobile LiDAR returns, grouped by the video set providing verified colour or shown in blue-grey if no colour is available](images/office-coverage.en.png)
 
@@ -49,8 +49,8 @@ For a request such as “take me to the water dispenser”, the offline landmark
 The [public sample](../examples/office.npz) includes 339,454 LiDAR returns, 145,000 visual points and 68 camera poses. Use the [six landmark pairs](../examples/landmarks.json) to reproduce the alignment without a robot, GPU or model weights. First-time setup uses Bash and [uv](https://docs.astral.sh/uv/) to fetch Python 3.12 dependencies.
 
 ```bash
-git clone https://github.com/Nyarlathoteppppp/G1.git
-cd G1/fusion
+git clone https://github.com/Nyarlathoteppppp/unitree-g1-mapping-and-navigation.git
+cd unitree-g1-mapping-and-navigation/fusion
 bash run.sh setup
 bash run.sh example
 ```

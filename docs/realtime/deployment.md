@@ -5,7 +5,7 @@
 - 硬件与采购：[hardware.md](hardware.md)
 - 标定：[calibration.md](calibration.md) 第 5 节
 - 运动许可、失效行为、故障表：[g1-adapter.md](g1-adapter.md) 第 5、6、9 节
-- 机器人接口依据：[notes/g1-interfaces.md](https://github.com/Nyarlathoteppppp/G1/blob/claude/g1-realtime-navigation/docs/realtime/notes/g1-interfaces.md)
+- 机器人接口依据：[notes/g1-interfaces.md](https://github.com/Nyarlathoteppppp/unitree-g1-mapping-and-navigation/blob/claude/g1-realtime-navigation/docs/realtime/notes/g1-interfaces.md)
 
 ## 0. 先读这几条
 
@@ -37,7 +37,7 @@ G1（PC1 运动控制，不开放）── DDS, eth0 ── PC2（Orin NX，机�
 ## 2. 安装（约 1 小时，机器人不需要上电）
 
 ```bash
-git clone https://github.com/Nyarlathoteppppp/G1 && cd G1
+git clone https://github.com/Nyarlathoteppppp/unitree-g1-mapping-and-navigation && cd unitree-g1-mapping-and-navigation
 sudo apt install git cmake make g++ libeigen3-dev
 bash realtime/run.sh setup && bash realtime/run.sh build
 uv pip install --python realtime/.venv/bin/python pyrealsense2       # 用 RealSense 时
@@ -63,7 +63,7 @@ bash realtime/run.sh probe --iface eth0 --seconds 30 --out probe.md
 | 雷达、雷达 IMU、lowstate 三个话题都在 | 频率约 10、200、≥ 20 Hz |
 | 点云与 IMU 时间戳同源，抖动、丢失 | 同源；丢失 0 |
 | 雷达 IMU 静止读数 | 模长 ≈ 1（单位 g），方向 ≈ (−0.051, 0, −0.999)，即倒装 |
-| `mode_machine` | 5：29 自由度；4、6、23 等为锁腰或其他型号，见 [notes/g1-interfaces.md](https://github.com/Nyarlathoteppppp/G1/blob/claude/g1-realtime-navigation/docs/realtime/notes/g1-interfaces.md) |
+| `mode_machine` | 5：29 自由度；4、6、23 等为锁腰或其他型号，见 [notes/g1-interfaces.md](https://github.com/Nyarlathoteppppp/unitree-g1-mapping-and-navigation/blob/claude/g1-realtime-navigation/docs/realtime/notes/g1-interfaces.md) |
 | 遥控器：关机再开机各看一次 | 在线比例随之变化。**若关机后仍显示在线，`remote_offline` 保护无效，不得进入第 7 步** |
 
 把 `probe.md` 存档；它含设备信息，不要提交到公开仓库。

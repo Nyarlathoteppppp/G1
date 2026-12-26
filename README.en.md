@@ -107,8 +107,8 @@ Walking, avoiding obstacles and stopping need only LiDAR, IMU and joint data. Wi
 You need neither a robot nor a GPU, only Linux with git, [uv](https://docs.astral.sh/uv/), CMake, make, a C++17 compiler and Eigen (on Ubuntu `apt install git cmake make g++ libeigen3-dev`). The build takes about 3 minutes, and all files together need about 700 MB.
 
 ```bash
-git clone https://github.com/Nyarlathoteppppp/G1.git
-cd G1
+git clone https://github.com/Nyarlathoteppppp/unitree-g1-mapping-and-navigation.git
+cd unitree-g1-mapping-and-navigation
 bash realtime/run.sh setup         # Python 3.12 environment
 bash realtime/run.sh build         # C++ core
 bash realtime/run.sh sim-assets    # Unitree's public G1 model and walking policy, for the simulation only
@@ -169,7 +169,7 @@ Most detailed documents are in Chinese.
 | Where do I get the public recordings? | [Datasets](docs/realtime/datasets.md) |
 | What was wrong with the earlier offline system? | [Audit](SYSTEM_AUDIT.md) |
 
-Daily notes, failed attempts and the plan for the next steps are on the [research branch](https://github.com/Nyarlathoteppppp/G1/tree/claude/g1-realtime-navigation).
+Daily notes, failed attempts and the plan for the next steps are on the [research branch](https://github.com/Nyarlathoteppppp/unitree-g1-mapping-and-navigation/tree/claude/g1-realtime-navigation).
 
 ## Licence and credits
 

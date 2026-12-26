@@ -1,7 +1,7 @@
 # 硬件选型与资源预算
 
 数字的来源逐处标明：**[实测·x86]** 本项目在云端 4 vCPU Xeon 2.3 GHz 上测得；**[仿真]**；**[论文]**、**[厂商]**；**[推算]**。
-本项目没有 Orin NX、GPU 或真机，凡是这些硬件上的耗时都写“待实机核实”。逐条依据见 [notes/deployment-latency.md](https://github.com/Nyarlathoteppppp/G1/blob/claude/g1-realtime-navigation/docs/realtime/notes/deployment-latency.md)、[notes/g1-interfaces.md](https://github.com/Nyarlathoteppppp/G1/blob/claude/g1-realtime-navigation/docs/realtime/notes/g1-interfaces.md)、[notes/fusion-survey.md](https://github.com/Nyarlathoteppppp/G1/blob/claude/g1-realtime-navigation/docs/realtime/notes/fusion-survey.md)。
+本项目没有 Orin NX、GPU 或真机，凡是这些硬件上的耗时都写“待实机核实”。逐条依据见 [notes/deployment-latency.md](https://github.com/Nyarlathoteppppp/unitree-g1-mapping-and-navigation/blob/claude/g1-realtime-navigation/docs/realtime/notes/deployment-latency.md)、[notes/g1-interfaces.md](https://github.com/Nyarlathoteppppp/unitree-g1-mapping-and-navigation/blob/claude/g1-realtime-navigation/docs/realtime/notes/g1-interfaces.md)、[notes/fusion-survey.md](https://github.com/Nyarlathoteppppp/unitree-g1-mapping-and-navigation/blob/claude/g1-realtime-navigation/docs/realtime/notes/fusion-survey.md)。
 
 ## 1. 结论
 

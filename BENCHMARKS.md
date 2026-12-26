@@ -8,7 +8,7 @@
 - **合成**：运动学生成的点云与 IMU，没有动力学。
 
 **没有任何真机实验，也没有 Orin NX 或 GPU 上的数字。** 除特别注明，硬件都是云端 4 vCPU Intel Xeon 2.3 GHz（支持 AMX），单线程，运行时有其他任务，耗时只能当上界参考。
-复现命令见文末。背景、失败尝试和根因见 [research-log.md](https://github.com/Nyarlathoteppppp/G1/blob/claude/g1-realtime-navigation/research-log.md)。
+复现命令见文末。背景、失败尝试和根因见 [research-log.md](https://github.com/Nyarlathoteppppp/unitree-g1-mapping-and-navigation/blob/claude/g1-realtime-navigation/research-log.md)。
 
 ## 1. 雷达惯性里程计
 

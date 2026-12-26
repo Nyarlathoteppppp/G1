@@ -69,7 +69,7 @@ r = L_b(π(T_b⁻¹ X)) − L_a(π(T_a⁻¹ X))        J = J_b − J_a
 
 1. 用先验标准差把状态白化，对 H 做特征分解。
 2. 一个方向只有同时满足两条才更新：曲率大于梯度噪声可能产生的曲率的 3 倍；标准差小于先验的 0.3 倍。其余方向回到起始值，标准差仍报先验值。（某个方向可能在粗层一度可观、移动了几厘米，之后又失去支持；漂到的位置不是估计结果，所以不保留。4.2 的 alphasense 60–80 s 就曾因此让 cam y 停在 2.8 cm。）
-3. 协方差取 `H⁻¹ (Σ b_k b_kᵀ) H⁻¹`，k 按关键帧分组。同一帧内的残差共享位姿、时间和曝光误差，按像素数平均会得到荒谬的小数；调研笔记 [novelty-search](https://github.com/Nyarlathoteppppp/G1/blob/claude/g1-realtime-navigation/docs/realtime/notes/novelty-search.md) 里 SA-LIVO 也指出了这一点。
+3. 协方差取 `H⁻¹ (Σ b_k b_kᵀ) H⁻¹`，k 按关键帧分组。同一帧内的残差共享位姿、时间和曝光误差，按像素数平均会得到荒谬的小数；调研笔记 [novelty-search](https://github.com/Nyarlathoteppppp/unitree-g1-mapping-and-navigation/blob/claude/g1-realtime-navigation/docs/realtime/notes/novelty-search.md) 里 SA-LIVO 也指出了这一点。
 4. 再加系统误差下限（默认旋转 0.1°、平移 8 mm、时间 2 ms），对应内参、测距和里程计误差，按 4.2 节不同时间段之间的散布取值。
 
 流式版本保留最近约 60 组法方程并逐步淡出，每组在当前估计处重新展开；代价突增的组（关灯、遮挡、里程计丢失）整组丢弃。
@@ -440,7 +440,7 @@ T_body_imu = body_from_joints(q, WaistConfig(locked=True))
 
 ## 8. 与已有工作的关系
 
-在线估计外参和时间偏移不是新方法：R3LIVE、LIC-Fusion、Park 等（RA-L 2020）、PA-LVIO、FREE-LIVO 都已做到，在线失配监测也有 OCAMO/LTO 与 Cal or No Cal（见 [novelty-search](https://github.com/Nyarlathoteppppp/G1/blob/claude/g1-realtime-navigation/docs/realtime/notes/novelty-search.md) C8）。本模块不作创新性主张。值得记录的是两个工程发现：自涂地图的光度法方程对常值误差不响应；同一图像梯度平方会虚报可观性。后者与工具变量估计的关系是否已有文献专门讨论，没有做过查重。
+在线估计外参和时间偏移不是新方法：R3LIVE、LIC-Fusion、Park 等（RA-L 2020）、PA-LVIO、FREE-LIVO 都已做到，在线失配监测也有 OCAMO/LTO 与 Cal or No Cal（见 [novelty-search](https://github.com/Nyarlathoteppppp/unitree-g1-mapping-and-navigation/blob/claude/g1-realtime-navigation/docs/realtime/notes/novelty-search.md) C8）。本模块不作创新性主张。值得记录的是两个工程发现：自涂地图的光度法方程对常值误差不响应；同一图像梯度平方会虚报可观性。后者与工具变量估计的关系是否已有文献专门讨论，没有做过查重。
 
 ## 9. 尚未验证
 
